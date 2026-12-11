@@ -40,6 +40,8 @@ export type Entry = {
 
 export type PackKind = "official" | "user";
 
+export type PackVisibility = "private" | "link" | "public";
+
 export type PackMeta = {
   id: string;
   name: string;
@@ -50,6 +52,10 @@ export type PackMeta = {
   version: number;
   count: number;
   shareCode?: string | null;
+  /** private: only the owner; link: anyone with the code; public: listed in the library. */
+  visibility?: PackVisibility;
+  /** How many devices added it (library only). */
+  installs?: number;
   /** True for packs this learner made (editable). Imported packs are read-only. */
   mine?: boolean;
   updatedAt: string;

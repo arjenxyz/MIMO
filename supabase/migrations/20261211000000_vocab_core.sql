@@ -97,6 +97,10 @@ create table if not exists public.pack_items (
 );
 create index if not exists pack_items_sense_idx on public.pack_items (sense_id);
 
+-- How many devices added a pack. Only a counter; the pack itself lives on the device.
+alter table public.packs add column if not exists installs integer not null default 0;
+create index if not exists packs_library_idx on public.packs (visibility, installs desc) where kind = 'user';
+
 -- ---------------------------------------------------------------------------
 -- Learners. Guests keep the same records in IndexedDB.
 -- ---------------------------------------------------------------------------
@@ -341,6 +345,31 @@ returns jsonb language sql stable security definer set search_path = public as $
   where p.share_code = upper(p_code) and p.visibility in ('link','public');
 $$;
 
+-- Public library of packs that learners chose to publish.
+create or replace function public.pack_library(p_query text default '', p_limit integer default 30, p_offset integer default 0)
+returns table (id text, name text, description text, color text, version integer, updated_at timestamptz,
+               author text, count bigint, installs integer, share_code text)
+language sql stable security definer set search_path = public as $$
+  select p.id, p.name, p.description, p.color, p.version, p.updated_at,
+         coalesce(lr.display_name, 'MIMO kullanıcısı'),
+         (select count(*) from pack_items i where i.pack_id = p.id),
+         p.installs, p.share_code
+  from packs p left join learners lr on lr.id = p.owner_id
+  where p.kind = 'user' and p.visibility = 'public'
+    and exists (select 1 from pack_items i where i.pack_id = p.id)
+    and (coalesce(trim(p_query), '') = ''
+         or p.name ilike '%' || trim(p_query) || '%'
+         or p.description ilike '%' || trim(p_query) || '%')
+  order by p.installs desc, p.updated_at desc
+  limit least(greatest(p_limit, 1), 50) offset greatest(p_offset, 0);
+$$;
+
+create or replace function public.note_install(p_pack text)
+returns void language sql security definer set search_path = public as $$
+  update packs set installs = installs + 1
+  where id = p_pack and (kind = 'official' or visibility in ('public','link'));
+$$;
+
 -- Ask for a word the dictionary does not have. Signed-in users only, 30 a day.
 create or replace function public.request_word(p_lemma text)
 returns text language plpgsql security definer set search_path = public as $$
@@ -394,6 +423,8 @@ revoke all on function public.claim_gen_jobs(integer) from public, anon, authent
 grant execute on function public.pack_entries(text) to anon, authenticated;
 grant execute on function public.entry_by_id(text) to anon, authenticated;
 grant execute on function public.shared_pack(text) to anon, authenticated;
+grant execute on function public.pack_library(text, integer, integer) to anon, authenticated;
+grant execute on function public.note_install(text) to anon, authenticated;
 grant execute on function public.request_word(text) to authenticated;
 grant execute on function public.report_entry(text, text, text, text) to anon, authenticated;
 

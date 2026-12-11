@@ -35,6 +35,7 @@ export default function SharedPackPage({ params }: { params: { code: string } })
 
   async function add() {
     await addPack({ ...pack!, mine: false }, true);
+    void remote.noteInstall(pack!.id);
     if (!settings.onboarded) await updateSettings({ onboarded: true, goal: "faculty" });
     setAdded(true);
   }

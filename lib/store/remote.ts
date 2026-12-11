@@ -3,7 +3,7 @@
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/client";
 import { SAMPLE_DET, SAMPLE_PACK, type DetItem } from "@/lib/content/sample";
-import type { Entry, Pack, PackMeta } from "@/lib/content/types";
+import type { Entry, Pack, PackMeta, PackVisibility } from "@/lib/content/types";
 import type { ReviewEntry } from "@/lib/engine/types";
 
 /** False in local development without Supabase keys: the app runs on sample content. */
@@ -62,6 +62,38 @@ export async function downloadPack(meta: PackMeta): Promise<Pack> {
   return { ...meta, senseIds: body.senseIds, entries: body.entries, count: body.senseIds.length };
 }
 
+/** Packs other learners published. Adding one copies it to this device. */
+export async function libraryPacks(query = "", offset = 0): Promise<PackMeta[]> {
+  const sb = supabase();
+  if (!sb) return [];
+  const { data, error } = await sb.rpc("pack_library", { p_query: query.slice(0, 60), p_limit: 30, p_offset: offset });
+  if (error) throw error;
+  return ((data ?? []) as {
+    id: string; name: string; description: string; color: string; version: number; updated_at: string;
+    author: string; count: number; installs: number; share_code: string | null;
+  }[]).map((p) => ({
+    id: p.id,
+    name: p.name,
+    description: p.description,
+    color: p.color,
+    kind: "user" as const,
+    author: p.author,
+    version: p.version,
+    updatedAt: p.updated_at,
+    count: Number(p.count),
+    installs: p.installs,
+    shareCode: p.share_code,
+    visibility: "public" as const,
+  }));
+}
+
+/** Counts an install. Failure is ignored: the pack is already on the device. */
+export async function noteInstall(packId: string) {
+  const sb = supabase();
+  if (!sb) return;
+  await sb.rpc("note_install", { p_pack: packId }).then(undefined, () => undefined);
+}
+
 export async function sharedPack(code: string): Promise<Pack | null> {
   const sb = supabase();
   if (!sb) return null;
@@ -80,12 +112,21 @@ export function newShareCode(): string {
   return [...bytes].map((b) => CODE_ALPHABET[b % CODE_ALPHABET.length]).join("");
 }
 
-/** Saves a user pack to the account and, if asked, makes it readable by link. */
-export async function publishPack(pack: Pack, share: boolean): Promise<Pack> {
+/**
+ * Saves a user pack to the account. "link" makes it readable with its code,
+ * "public" also lists it in the pack library.
+ */
+export async function publishPack(pack: Pack, visibility: PackVisibility = pack.visibility ?? "private"): Promise<Pack> {
   const sb = supabase();
   const user = await currentUser();
   if (!sb || !user) throw new Error("Paketi kaydetmek için giriş yapmalısın.");
-  const shareCode = share ? pack.shareCode || newShareCode() : pack.shareCode ?? null;
+  const shared = visibility !== "private";
+  const shareCode = shared ? pack.shareCode || newShareCode() : pack.shareCode ?? null;
+  if (shared) {
+    // The name shown on shared packs. Kept short; the learner can change it in settings later.
+    const name = String(user.user_metadata?.full_name ?? user.user_metadata?.name ?? "").trim().split(/\s+/)[0] || null;
+    await sb.from("learners").upsert({ id: user.id, display_name: name }, { onConflict: "id" }).then(undefined, () => undefined);
+  }
   const { error } = await sb.from("packs").upsert({
     id: pack.id,
     owner_id: user.id,
@@ -93,7 +134,7 @@ export async function publishPack(pack: Pack, share: boolean): Promise<Pack> {
     name: pack.name,
     description: pack.description,
     color: pack.color,
-    visibility: share ? "link" : "private",
+    visibility,
     share_code: shareCode,
     version: pack.version,
     updated_at: new Date().toISOString(),
@@ -116,7 +157,7 @@ export async function publishPack(pack: Pack, share: boolean): Promise<Pack> {
     const { error: e } = await sb.from("pack_items").insert(rows.slice(i, i + 500));
     if (e) throw e;
   }
-  return { ...pack, shareCode };
+  return { ...pack, shareCode, visibility };
 }
 
 export async function deleteRemotePack(id: string) {

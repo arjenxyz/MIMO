@@ -120,7 +120,7 @@ export function PackEditor({ initial }: { initial?: Pack }) {
     let saved = next;
     if (user) {
       try {
-        saved = await remote.publishPack(next, Boolean(next.shareCode));
+        saved = await remote.publishPack(next, next.visibility ?? (next.shareCode ? "link" : "private"));
       } catch {
         setNote("Hesabına kaydedilemedi; paket bu cihazda saklandı. Bağlantı gelince tekrar kaydet.");
       }

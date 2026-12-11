@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
+import type { PackVisibility } from "@/lib/content/types";
 import { senseLevel } from "@/lib/engine/facets";
 import { useLearner } from "@/lib/store/LearnerProvider";
 import { encodePack, packFileName } from "@/lib/store/packFile";
@@ -10,6 +11,12 @@ import * as remote from "@/lib/store/remote";
 import { Icon } from "../../ui/Icon";
 import { Loading } from "../../ui/Loading";
 import { PackEditor } from "../../ui/PackEditor";
+
+const SHARE_OPTIONS: { value: PackVisibility; label: string; hint: string }[] = [
+  { value: "private", label: "Sadece ben", hint: "Paket hesabında ve bu cihazda durur." },
+  { value: "link", label: "Bağlantısı olanlar", hint: "Bağlantıyı ya da kodu gönderdiğin kişiler ekleyebilir." },
+  { value: "public", label: "Herkes", hint: "Paket kütüphanesinde listelenir; isteyen kendi cihazına ekler." },
+];
 
 const LEVEL = {
   new: { label: "yeni", cls: "bg-line" },
@@ -23,7 +30,8 @@ export default function PackPage({ params }: { params: { id: string } }) {
   const { ready, packs, cards, user, addPack, removePack } = useLearner();
   const [editing, setEditing] = useState(false);
   const [confirm, setConfirm] = useState(false);
-  const [shareMsg, setShareMsg] = useState<string | null>(null);
+  const [shareMsg, setShareMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [sharing, setSharing] = useState(false);
   const pack = packs.find((p) => p.id === id);
 
   const rows = useMemo(() => {
@@ -55,16 +63,26 @@ export default function PackPage({ params }: { params: { id: string } }) {
     setTimeout(() => URL.revokeObjectURL(url), 2000);
   }
 
-  async function share() {
+  const visibility: PackVisibility = pack.visibility ?? (pack.shareCode ? "link" : "private");
+  const link = pack.shareCode ? `${typeof window === "undefined" ? "" : window.location.origin}/p/${pack.shareCode}` : null;
+
+  async function setVisibility(v: PackVisibility) {
+    if (v === visibility || sharing) return;
     setShareMsg(null);
+    setSharing(true);
     try {
-      const saved = await remote.publishPack(pack!, true);
+      const saved = await remote.publishPack(pack!, v);
       await addPack(saved, false);
-      const link = `${window.location.origin}/p/${saved.shareCode}`;
-      await navigator.clipboard?.writeText(link).catch(() => undefined);
-      setShareMsg(link);
+      if (v !== "private") {
+        await navigator.clipboard?.writeText(`${window.location.origin}/p/${saved.shareCode}`).catch(() => undefined);
+        setShareMsg({ ok: true, text: v === "public" ? "Paket kütüphanede listelendi. Bağlantısı da kopyalandı." : "Bağlantı kopyalandı." });
+      } else {
+        setShareMsg({ ok: true, text: "Paylaşım kapatıldı. Daha önce ekleyenlerin cihazında paket durmaya devam eder." });
+      }
     } catch (e) {
-      setShareMsg(e instanceof Error ? e.message : "Paylaşılamadı.");
+      setShareMsg({ ok: false, text: e instanceof Error ? e.message : "Kaydedilemedi." });
+    } finally {
+      setSharing(false);
     }
   }
 
@@ -92,21 +110,50 @@ export default function PackPage({ params }: { params: { id: string } }) {
         <button type="button" className="btn btn-ghost" onClick={download}>
           <Icon name="download" size={18} /> .mimo dosyası indir
         </button>
-        {pack.mine && user && (
-          <button type="button" className="btn btn-ghost" onClick={() => void share()}>
-            <Icon name="link" size={18} /> Bağlantıyla paylaş
-          </button>
-        )}
         {pack.mine && (
           <button type="button" className="btn btn-ghost" onClick={() => setEditing(true)}>
             Düzenle
           </button>
         )}
       </div>
-      {shareMsg && (
-        <p className="rounded-xl bg-soft px-4 py-3 text-[15px] [overflow-wrap:anywhere]">
-          {shareMsg.startsWith("http") ? <>Bağlantı kopyalandı: <b>{shareMsg}</b>. Açan herkes giriş yapmadan paketi ekleyebilir.</> : shareMsg}
-        </p>
+      {pack.mine && user && (
+        <section className="card p-5">
+          <h2 className="font-semibold">Kimler görebilir</h2>
+          <div role="radiogroup" aria-label="Paylaşım" className="mt-3 flex flex-col gap-2">
+            {SHARE_OPTIONS.map((o) => (
+              <button
+                key={o.value}
+                type="button"
+                role="radio"
+                aria-checked={visibility === o.value}
+                disabled={sharing}
+                onClick={() => void setVisibility(o.value)}
+                className={`tap flex items-start gap-3 rounded-xl border px-4 py-3 text-left transition-colors ${
+                  visibility === o.value ? "border-co bg-co/5" : "border-line hover:bg-soft"
+                }`}
+              >
+                <span className={`mt-1 grid h-4 w-4 shrink-0 place-items-center rounded-full border-2 ${visibility === o.value ? "border-co" : "border-line"}`}>
+                  {visibility === o.value && <span className="h-2 w-2 rounded-full bg-co" />}
+                </span>
+                <span>
+                  <span className="block font-medium">{o.label}</span>
+                  <span className="block text-[14px] text-mute">{o.hint}</span>
+                </span>
+              </button>
+            ))}
+          </div>
+          {link && visibility !== "private" && (
+            <div className="mt-3 flex items-center gap-2 rounded-xl bg-soft px-3 py-2">
+              <span className="min-w-0 flex-1 truncate text-[15px]">{link}</span>
+              <button type="button" className="tap shrink-0 text-[15px] font-medium text-co" onClick={() => void navigator.clipboard?.writeText(link)}>
+                Kopyala
+              </button>
+            </div>
+          )}
+          {shareMsg && (
+            <p className={`mt-3 text-[15px] ${shareMsg.ok ? "text-ok" : "text-bad"}`} role="status">{shareMsg.text}</p>
+          )}
+        </section>
       )}
 
       <section>
