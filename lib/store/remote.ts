@@ -27,35 +27,43 @@ export async function currentUser(): Promise<User | null> {
 
 // --- official packs ------------------------------------------------------------
 
+function sampleMeta(): PackMeta {
+  const meta: PackMeta = { ...SAMPLE_PACK };
+  delete (meta as Partial<Pack>).entries;
+  delete (meta as Partial<Pack>).senseIds;
+  return meta;
+}
+
+/** Official packs that have at least one live word, in natural order (list 2 before list 10). */
 export async function officialPacks(): Promise<PackMeta[]> {
   const sb = supabase();
-  if (!sb) {
-    const meta: PackMeta = { ...SAMPLE_PACK };
-    delete (meta as Partial<Pack>).entries;
-    delete (meta as Partial<Pack>).senseIds;
-    return [meta];
-  }
+  if (!sb) return [sampleMeta()];
   const { data, error } = await sb
     .from("packs")
     .select("id, name, description, color, version, updated_at, pack_items(count)")
-    .eq("kind", "official")
-    .order("name");
+    .eq("kind", "official");
   if (error) throw error;
-  return (data ?? []).map((p) => ({
-    id: p.id,
-    name: p.name,
-    description: p.description,
-    color: p.color,
-    kind: "official" as const,
-    version: p.version,
-    updatedAt: p.updated_at,
-    count: (p.pack_items as unknown as { count: number }[])?.[0]?.count ?? 0,
-  }));
+  const list = (data ?? [])
+    .map((p) => ({
+      id: p.id,
+      name: p.name,
+      description: p.description,
+      color: p.color,
+      kind: "official" as const,
+      version: p.version,
+      updatedAt: p.updated_at,
+      count: (p.pack_items as unknown as { count: number }[])?.[0]?.count ?? 0,
+    }))
+    .filter((p) => p.count > 0)
+    .sort((a, b) => a.name.localeCompare(b.name, "tr", { numeric: true }));
+  // Until the first real words are ready, offer the built-in sample so a new
+  // learner is never stuck.
+  return list.length ? list : [sampleMeta()];
 }
 
 export async function downloadPack(meta: PackMeta): Promise<Pack> {
   const sb = supabase();
-  if (!sb) return SAMPLE_PACK;
+  if (!sb || meta.id === SAMPLE_PACK.id) return SAMPLE_PACK;
   const { data, error } = await sb.rpc("pack_entries", { p_pack: meta.id });
   if (error) throw error;
   const body = data as { senseIds: string[]; entries: Entry[] };

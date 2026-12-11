@@ -107,6 +107,25 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
     }
   }, [scheduler]);
 
+  // Official packs grow as new words go live. Download a newer version once
+  // per visit; the device copy keeps working offline in between.
+  const refreshOfficial = useCallback(async () => {
+    try {
+      const installed = (await local.localPacks()).filter((p) => p.kind === "official");
+      if (!installed.length || !remote.hasBackend) return;
+      const latest = await remote.officialPacks();
+      for (const old of installed) {
+        const meta = latest.find((m) => m.id === old.id);
+        if (!meta || meta.version <= old.version) continue;
+        const fresh = await remote.downloadPack(meta);
+        await local.savePack(fresh);
+        setPacks((prev) => prev.map((p) => (p.id === fresh.id ? fresh : p)));
+      }
+    } catch {
+      // Offline: try again next visit.
+    }
+  }, []);
+
   useEffect(() => {
     let alive = true;
     (async () => {
@@ -125,6 +144,7 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
         if (alive) setReady(true);
       }
       void sync();
+      void refreshOfficial();
     })();
     const onOnline = () => void sync();
     window.addEventListener("online", onOnline);
@@ -132,7 +152,7 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
       alive = false;
       window.removeEventListener("online", onOnline);
     };
-  }, [scheduler, sync]);
+  }, [scheduler, sync, refreshOfficial]);
 
   const senses = useMemo(() => senseIndex(packs.flatMap((p) => p.entries)), [packs]);
 

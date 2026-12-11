@@ -420,6 +420,12 @@ returns setof public.gen_jobs language sql security definer set search_path = pu
 $$;
 
 revoke all on function public.claim_gen_jobs(integer) from public, anon, authenticated;
+do $$
+begin
+  if exists (select 1 from pg_roles where rolname = 'service_role') then
+    grant execute on function public.claim_gen_jobs(integer) to service_role;
+  end if;
+end $$;
 grant execute on function public.pack_entries(text) to anon, authenticated;
 grant execute on function public.entry_by_id(text) to anon, authenticated;
 grant execute on function public.shared_pack(text) to anon, authenticated;

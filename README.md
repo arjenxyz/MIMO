@@ -54,28 +54,21 @@ npm run build
 - Yayındaki ya da elle yazılmış bir kelime asla yeniden üretilmez (öğrencilerin tekrar geçmişi anlam kimliklerine bağlı).
 - Üç kullanıcı bildirimi alan girdi otomatik gizlenir.
 
-### Resmî liste eklemek
+### Resmî listeler
 
-Kelimeleri kuyruğa koy, üretildikten sonra pakete bağla:
+`supabase/migrations/20261211010000_awl.sql` Academic Word List'i (Coxhead, 570 kelime) 10 resmî paket olarak ekler (`awl-1` … `awl-10`) ve her kelimeyi üretim kuyruğuna koyar; önce 1. alt liste üretilir. Paketler boş başlar ve kelimeler yayına girdikçe kendiliğinden dolar. Cihazlar resmî paketin yeni sürümünü açılışta indirir. İlk kelimeler hazır olana kadar yeni kullanıcılara gömülü örnek paket gösterilir.
+
+Hız: her kelime 2 model çağrısı. `GEN_DAILY_CALLS=150` ile günde yaklaşık 75 kelime, yani bütün liste 8 gün civarında biter. Kotayı yükseltirsen daha hızlı biter.
+
+İnsan onayına kalan kelimeler (`status = 'draft'`) pakete girmez. Kontrol edip yayına almak için:
 
 ```sql
-insert into gen_jobs (kind, key, payload, requests)
-select 'word', w, jsonb_build_object('lemma', w), 10
-from unnest(array['analyse','approach','assess']) as w
-on conflict (kind, key) do nothing;
-
--- Taslakları gözden geçir: select * from lexemes where status = 'draft';
-
-insert into packs (id, kind, name, description, visibility)
-values ('awl-1', 'official', 'Academic Word List 1', 'AWL alt liste 1', 'public');
-
-insert into pack_items (pack_id, position, sense_id, lemma)
-select 'awl-1', row_number() over (order by l.lemma, s.position), s.id, l.lemma
-from lexemes l join senses s on s.lexeme_id = l.id
-where l.status = 'live' and l.lemma = any(array['analyse','approach','assess']);
+select l.lemma, s.position, s.tr, s.en from lexemes l join senses s on s.lexeme_id = l.id where l.status = 'draft';
+update lexemes set status = 'live' where lemma = 'analyse';
+select refresh_packs_for('analyse');
 ```
 
-Yayıncı listelerini (ör. sınav kitaplarındaki listeler) kopyalama. AWL, NGSL/NAWL gibi açık listeler ve kendi derlediğiniz listeler sorunsuz.
+Başka bir liste eklemek için `packs` tablosuna `kind = 'official'` bir satır, `official_list_items` tablosuna kelimeleri ve `gen_jobs` tablosuna `word` işlerini ekle. Yayıncı listelerini (ör. sınav kitaplarındaki listeler) kopyalama; AWL, NGSL/NAWL gibi açık listeler ve kendi derlediğiniz listeler sorunsuz.
 
 ## Paket dosyası (.mimo)
 

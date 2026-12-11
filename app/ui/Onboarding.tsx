@@ -7,7 +7,7 @@ import type { Goal } from "@/lib/store/local";
 import * as remote from "@/lib/store/remote";
 
 const GOALS: { id: Goal; title: string; text: string; match: RegExp }[] = [
-  { id: "academic", title: "Akademik okuma ve yazma", text: "Makale, ödev ve derslerde en sık geçen kelimeler.", match: /academic|akademik/i },
+  { id: "academic", title: "Akademik okuma ve yazma", text: "Makale, ödev ve derslerde en sık geçen kelimeler.", match: /academic|akademik|awl/i },
   { id: "exam", title: "YDS'ye hazırlık", text: "Sınav metinlerinde sık çıkan genel ve akademik kelimeler.", match: /yds|sınav|exam/i },
   { id: "faculty", title: "Bölüm terimleri", text: "Sağlık, mühendislik, sosyal bilimler terimleri.", match: /sağlık|mühendis|bölüm|faculty|terim/i },
 ];

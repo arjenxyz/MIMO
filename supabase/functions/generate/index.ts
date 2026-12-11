@@ -73,7 +73,10 @@ async function doWord(db: SupabaseClient, job: Job): Promise<"done" | "review"> 
   // Never overwrite a word that is already live or was written by a person:
   // learners' review history points at its sense ids.
   const { data: existing } = await db.from("lexemes").select("id").eq("lemma", lemma).or("status.eq.live,quality.eq.human").limit(1);
-  if (existing?.length) return "done";
+  if (existing?.length) {
+    await db.rpc("refresh_packs_for", { p_lemma: lemma });
+    return "done";
+  }
   const ground = await groundSenses(lemma);
   if (!ground.length) return "review";
   const draft = checkDraft(await gemini(entryPrompt(lemma, ground)), lemma);
@@ -121,6 +124,7 @@ async function doWord(db: SupabaseClient, job: Job): Promise<"done" | "review"> 
     if (e2) throw e2;
     await db.from("examples").insert(s.examples.map((x) => ({ sense_id: sense.id, en: x.en, tr: x.tr, form: x.form, source: MODEL })));
   }
+  if (!needsReview) await db.rpc("refresh_packs_for", { p_lemma: lemma });
   return needsReview ? "review" : "done";
 }
 
