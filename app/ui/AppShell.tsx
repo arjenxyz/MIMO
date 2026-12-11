@@ -1,0 +1,93 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Icon } from "./Icon";
+
+const tabs = [
+  { href: "/", label: "Bugün", icon: "today" },
+  { href: "/packs", label: "Paketler", icon: "packs" },
+  { href: "/practice", label: "Pratik", icon: "practice" },
+  { href: "/progress", label: "İlerleme", icon: "progress" },
+] as const;
+
+/** Focus screens (a study session, a practice run) hide the navigation. */
+const FOCUS = [/^\/study/, /^\/practice\/.+/];
+
+export function AppShell({ children }: { children: React.ReactNode }) {
+  const path = usePathname() || "/";
+  const focus = FOCUS.some((re) => re.test(path));
+  const active = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
+
+  if (focus) return <div className="min-h-[100dvh]">{children}</div>;
+
+  return (
+    <div className="min-h-[100dvh] md:flex">
+      <aside className="sticky top-0 hidden h-[100dvh] w-[232px] shrink-0 flex-col border-r border-line px-4 py-6 md:flex">
+        <Link href="/" className="tap mb-8 px-3 font-serif text-[28px] font-bold tracking-tight">
+          mimo
+        </Link>
+        <nav className="flex flex-col gap-1" aria-label="Ana menü">
+          {tabs.map((t) => (
+            <Link
+              key={t.href}
+              href={t.href}
+              className={`tap flex min-h-[44px] items-center gap-3 rounded-xl px-3 text-[15px] font-medium ${
+                active(t.href) ? "bg-soft text-co" : "text-ink hover:bg-soft"
+              }`}
+              aria-current={active(t.href) ? "page" : undefined}
+            >
+              <Icon name={t.icon} />
+              {t.label}
+            </Link>
+          ))}
+        </nav>
+        <div className="mt-auto flex flex-col gap-1">
+          <Link href="/search" className={`tap flex min-h-[44px] items-center gap-3 rounded-xl px-3 text-[15px] ${active("/search") ? "bg-soft text-co" : "hover:bg-soft"}`}>
+            <Icon name="search" /> Sözlükte ara
+          </Link>
+          <Link href="/settings" className={`tap flex min-h-[44px] items-center gap-3 rounded-xl px-3 text-[15px] ${active("/settings") ? "bg-soft text-co" : "hover:bg-soft"}`}>
+            <Icon name="settings" /> Ayarlar
+          </Link>
+        </div>
+      </aside>
+
+      <div className="min-w-0 flex-1">
+        <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-line bg-paper/95 px-4 backdrop-blur md:hidden">
+          <Link href="/" className="tap font-serif text-[24px] font-bold tracking-tight">
+            mimo
+          </Link>
+          <div className="flex items-center gap-1">
+            <Link href="/search" aria-label="Sözlükte ara" className="tap grid h-11 w-11 place-items-center rounded-full hover:bg-soft">
+              <Icon name="search" />
+            </Link>
+            <Link href="/settings" aria-label="Ayarlar" className="tap grid h-11 w-11 place-items-center rounded-full hover:bg-soft">
+              <Icon name="settings" />
+            </Link>
+          </div>
+        </header>
+
+        <main className="mx-auto w-full max-w-[760px] px-4 pb-28 pt-5 md:px-8 md:pb-16 md:pt-10">{children}</main>
+
+        <nav
+          className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-line bg-paper/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+          aria-label="Ana menü"
+        >
+          {tabs.map((t) => (
+            <Link
+              key={t.href}
+              href={t.href}
+              className={`tap flex min-h-[58px] flex-col items-center justify-center gap-0.5 text-[12px] ${
+                active(t.href) ? "font-semibold text-co" : "text-mute"
+              }`}
+              aria-current={active(t.href) ? "page" : undefined}
+            >
+              <Icon name={t.icon} size={22} />
+              {t.label}
+            </Link>
+          ))}
+        </nav>
+      </div>
+    </div>
+  );
+}

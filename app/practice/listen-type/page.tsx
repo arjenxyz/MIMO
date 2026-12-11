@@ -1,0 +1,82 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import type { DetItem } from "@/lib/content/sample";
+import { normalize } from "@/lib/engine/grade";
+import { addDetAnswer } from "@/lib/store/local";
+import * as remote from "@/lib/store/remote";
+import { speak } from "@/lib/speak";
+import { Loading } from "../../ui/Loading";
+import { RunHeader } from "../../ui/RunHeader";
+import { SpeakButton } from "../../ui/SpeakButton";
+
+function compare(input: string, target: string) {
+  const want = normalize(target).split(" ");
+  const got = normalize(input).split(" ");
+  return want.map((w, i) => ({ word: target.split(/\s+/)[i] ?? w, ok: got[i] === w }));
+}
+
+export default function ListenTypePage() {
+  const [items, setItems] = useState<DetItem[] | null>(null);
+  const [i, setI] = useState(0);
+  const [input, setInput] = useState("");
+  const [result, setResult] = useState<{ word: string; ok: boolean }[] | null>(null);
+  const [score, setScore] = useState({ correct: 0, total: 0 });
+
+  useEffect(() => {
+    remote.detItems("listen_type").then((r) => setItems(r.slice(0, 10))).catch(() => setItems([]));
+  }, []);
+
+  if (!items) return <Loading />;
+  const item = items[i];
+
+  if (!item)
+    return (
+      <div className="mx-auto flex min-h-[100dvh] max-w-[560px] flex-col justify-center gap-4 px-5">
+        <h1 className="headword text-[34px]">{score.total ? "Bitti." : "Şu an cümle yok."}</h1>
+        {score.total > 0 && <p className="text-[18px]">{score.total} kelimenin {score.correct} tanesini doğru yazdın.</p>}
+        <Link href="/practice" className="btn btn-primary">Pratiğe dön</Link>
+      </div>
+    );
+
+  async function check() {
+    const r = compare(input, item.body);
+    setResult(r);
+    const ok = r.filter((x) => x.ok).length;
+    setScore((s) => ({ correct: s.correct + ok, total: s.total + r.length }));
+    await addDetAnswer({ id: crypto.randomUUID(), itemId: item.id, kind: "listen_type", correct: ok, total: r.length, at: new Date().toISOString() });
+  }
+
+  return (
+    <div className="mx-auto flex min-h-[100dvh] max-w-[640px] flex-col px-4 pb-6 pt-3 md:pt-8">
+      <RunHeader index={i} total={items.length} title="Listen and Type" />
+      <form
+        key={item.id}
+        className="mt-8 flex flex-1 flex-col"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (result) { setI(i + 1); setInput(""); setResult(null); }
+          else if (input.trim()) void check();
+        }}
+      >
+        <div className="flex flex-col items-center gap-3">
+          <SpeakButton text={item.body} big label="Cümleyi dinle" />
+          <button type="button" className="tap text-[14px] text-mute underline" onClick={() => void speak(item.body, 0.7)}>Yavaş dinle</button>
+        </div>
+        <label htmlFor="lt" className="label mt-8">Duyduğun cümle</label>
+        <textarea id="lt" rows={3} className="input mt-2 py-3 text-[18px]" value={input} onChange={(e) => setInput(e.target.value)} readOnly={!!result} autoCapitalize="sentences" autoCorrect="off" spellCheck={false} />
+        {result && (
+          <p className="mt-4 rounded-2xl bg-soft px-4 py-3 text-[18px] leading-relaxed pop">
+            {result.map((w, k) => (
+              <span key={k} className={w.ok ? "" : "mark"}>{w.word} </span>
+            ))}
+          </p>
+        )}
+        <div className="mt-auto pt-6">
+          <button type="submit" className="btn btn-primary w-full" disabled={!result && !input.trim()}>{result ? "Devam" : "Kontrol et"}</button>
+        </div>
+      </form>
+    </div>
+  );
+}

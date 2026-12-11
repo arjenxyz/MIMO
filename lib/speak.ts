@@ -1,6 +1,5 @@
 import {
   englishTtsProxyUrl,
-  isTrustedEnglishAudioUrl,
   pickTrustedEnglishVoice,
 } from "@/lib/englishTts";
 
@@ -22,9 +21,6 @@ function stopActiveAudio() {
 /** Primed elements keyed by stable word key (`local:word`) or remote URL. */
 const primedAudio = new Map<string, HTMLAudioElement>();
 
-function wordPrimeKey(word: string) {
-  return `local:${word.trim().toLowerCase()}`;
-}
 
 function takePrimed(key: string) {
   const existing = primedAudio.get(key);
@@ -225,94 +221,4 @@ export async function speak(text: string, rate = 0.92) {
 
   await loadVoices();
   await speakViaTrustedEnglishSynthesis(trimmed, rate);
-}
-
-/** Start decoding cached / remote English audio before playback. */
-export function primeWordAudio(word: string, audioUrl?: string | null) {
-  if (typeof window === "undefined") return;
-  const key = wordPrimeKey(word);
-  const trustedDict =
-    audioUrl?.trim() && isTrustedEnglishAudioUrl(audioUrl) ? audioUrl.trim() : null;
-
-  void import("@/lib/offlineAudio")
-    .then(async ({ getCachedAudioObjectUrl, getMemoryAudioObjectUrl }) => {
-      const hot = getMemoryAudioObjectUrl(word);
-      const localUrl = hot || (await getCachedAudioObjectUrl(word));
-      if (!localUrl) return;
-      let audio = primedAudio.get(key);
-      if (!audio) {
-        audio = new Audio();
-        primedAudio.set(key, audio);
-      }
-      audio.preload = "auto";
-      if (audio.src !== localUrl) audio.src = localUrl;
-      try {
-        audio.load();
-      } catch {
-        // ignore
-      }
-    })
-    .catch(() => {
-      // ignore
-    });
-
-  const remote = englishTtsProxyUrl(word, trustedDict);
-  if (!primedAudio.has(remote)) {
-    const audio = new Audio();
-    audio.preload = "auto";
-    audio.src = remote;
-    primedAudio.set(remote, audio);
-    if (primedAudio.size > 24) {
-      const oldest = primedAudio.keys().next().value;
-      if (oldest && oldest !== key) primedAudio.delete(oldest);
-    }
-  }
-}
-
-export function playWordAudio(word: string, audioUrl?: string | null) {
-  if (typeof window === "undefined") return;
-
-  const run = async () => {
-    const key = wordPrimeKey(word);
-    const trustedDict =
-      audioUrl?.trim() && isTrustedEnglishAudioUrl(audioUrl) ? audioUrl.trim() : null;
-
-    // 1) Offline / memory English cache
-    try {
-      const { getMemoryAudioObjectUrl, getCachedAudioObjectUrl } = await import(
-        "@/lib/offlineAudio"
-      );
-      const localUrl =
-        getMemoryAudioObjectUrl(word) || (await getCachedAudioObjectUrl(word));
-      if (localUrl) {
-        try {
-          await playUrlNow(localUrl, key);
-          return;
-        } catch {
-          // fall through
-        }
-      }
-    } catch {
-      // IndexedDB unavailable
-    }
-
-    // 2) Trusted dictionary clip only (never Youdao / unknown hosts)
-    if (trustedDict) {
-      try {
-        await playUrlNow(trustedDict, trustedDict);
-        return;
-      } catch {
-        // fall through
-      }
-    }
-
-    // 3) Trusted English proxy → optional trusted system voice
-    const ok = await speakViaEnglishRemote(word, trustedDict);
-    if (ok) return;
-
-    await loadVoices();
-    await speakViaTrustedEnglishSynthesis(word, 0.92);
-  };
-
-  void run();
 }
