@@ -31,6 +31,7 @@ const MAX_ATTEMPTS = 3;
 
 type Job = { id: number; kind: string; key: string; payload: Record<string, unknown>; attempts: number };
 
+/** The model refused for a reason no retry fixes now (rate limit, bad or missing key). */
 class QuotaError extends Error {}
 
 let calls = 0;
@@ -46,6 +47,10 @@ async function gemini(prompt: string, temperature = 0.4): Promise<unknown> {
     }),
   });
   if (res.status === 429) throw new QuotaError("rate limited");
+  if (res.status === 401 || res.status === 403) {
+    const detail = await res.text().catch(() => "");
+    throw new QuotaError(`model ${res.status}: check GEMINI_API_KEY. ${detail.slice(0, 200)}`);
+  }
   if (!res.ok) throw new Error(`model ${res.status}`);
   const data = await res.json();
   const text = data?.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
@@ -192,12 +197,18 @@ Deno.serve(async (req) => {
   let failed = 0;
   const queue = [...((jobs ?? []) as Job[])];
 
+  // Jobs this run claimed but never started: back to the queue, attempt not counted.
+  async function release(rest: Job[]) {
+    await Promise.all(
+      rest.map((j) => db.from("gen_jobs").update({ status: "queued", attempts: Math.max(0, j.attempts - 1) }).eq("id", j.id))
+    );
+  }
+
   async function worker() {
     while (queue.length) {
       if (Date.now() - started > DEADLINE_MS || used + calls >= DAILY_CALLS) {
         // Out of time or quota: hand the rest back untouched.
-        const rest = queue.splice(0);
-        if (rest.length) await db.from("gen_jobs").update({ status: "queued" }).in("id", rest.map((j) => j.id));
+        await release(queue.splice(0));
         return;
       }
       const job = queue.shift()!;
@@ -212,11 +223,12 @@ Deno.serve(async (req) => {
         failed++;
         const quota = e instanceof QuotaError;
         const status = quota ? "queued" : job.attempts >= MAX_ATTEMPTS ? "failed" : "queued";
-        await db.from("gen_jobs").update({ status, error: String(e).slice(0, 300), updated_at: new Date().toISOString() }).eq("id", job.id);
+        // A quota or key problem is not the job's fault: give the attempt back.
+        const attempts = quota ? Math.max(0, job.attempts - 1) : job.attempts;
+        await db.from("gen_jobs").update({ status, attempts, error: String(e).slice(0, 300), updated_at: new Date().toISOString() }).eq("id", job.id);
         if (quota) {
           // The model said stop: return the rest of this run's jobs to the queue.
-          const rest = queue.splice(0);
-          if (rest.length) await db.from("gen_jobs").update({ status: "queued" }).in("id", rest.map((j) => j.id));
+          await release(queue.splice(0));
         }
       }
     }
