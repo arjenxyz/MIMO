@@ -156,6 +156,7 @@ Deno.serve(async (req) => {
   if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) return new Response("unauthorized", { status: 401 });
 
   const started = Date.now();
+  calls = 0;
   const db = createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"), { auth: { persistSession: false } });
 
   // Today's quota, counted in model calls.
@@ -215,10 +216,21 @@ Deno.serve(async (req) => {
     }
   }
 
-  await Promise.all([worker(), worker()]);
-  await db
-    .from("gen_runs")
-    .update({ finished_at: new Date().toISOString(), model_calls: calls, jobs_done: done, jobs_failed: failed })
-    .eq("id", run!.id);
+  const work = (async () => {
+    await Promise.all([worker(), worker()]);
+    await db
+      .from("gen_runs")
+      .update({ finished_at: new Date().toISOString(), model_calls: calls, jobs_done: done, jobs_failed: failed })
+      .eq("id", run!.id);
+  })();
+
+  // cron-job.org stops waiting after 30 s. Answer at once and keep working in
+  // the background; the 150 s limit still applies, which the deadline respects.
+  const runtime = (globalThis as { EdgeRuntime?: { waitUntil(p: Promise<unknown>): void } }).EdgeRuntime;
+  if (runtime) {
+    runtime.waitUntil(work);
+    return Response.json({ ok: true, claimed: jobs?.length ?? 0 }, { status: 202 });
+  }
+  await work;
   return Response.json({ ok: true, done, failed, calls, ms: Date.now() - started });
 });
