@@ -312,13 +312,6 @@ export default function PacksPage() {
         </p>
       </section>
 
-      {!user && remote.hasBackend && (
-        <section className="rounded-2xl bg-soft p-5">
-          <h2 className="font-semibold">Kendi paketini oluştur</h2>
-          <p className="mt-1 text-[15px] text-mute">Ders notlarındaki kelimelerle paket yapmak ve paylaşmak için giriş yap.</p>
-          <Link href="/login?next=/packs/new" className="btn btn-primary mt-4">Giriş yap</Link>
-        </section>
-      )}
     </div>
   );
 }

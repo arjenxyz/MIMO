@@ -70,7 +70,7 @@ export default function SharedPackPage({ params }: { params: { code: string } })
       </ul>
 
       <p className="rounded-xl bg-soft px-4 py-3 text-[15px]">
-        Giriş yapmadan ekleyebilirsin. Paket ve ilerlemen bu cihazda saklanır, istediğin zaman Paketler’den silebilirsin.
+        Hesap gerekmez. Paket ve ilerlemen bu cihazda saklanır, istediğin zaman Paketler’den silebilirsin.
       </p>
 
       {already ? (

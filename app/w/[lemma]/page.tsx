@@ -54,9 +54,7 @@ export default function WordPage({ params }: { params: { lemma: string } }) {
               Sözlüğe eklenmesini iste
             </button>
           )
-        ) : (
-          <Link href="/login" className="font-semibold text-co">Eklenmesini istemek için giriş yap</Link>
-        )}
+        ) : null}
       </div>
     );
 
