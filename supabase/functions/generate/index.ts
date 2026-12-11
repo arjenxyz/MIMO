@@ -152,8 +152,14 @@ async function doSentences(db: SupabaseClient, job: Job) {
 }
 
 Deno.serve(async (req) => {
-  const secret = env("CRON_SECRET");
-  if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) return new Response("unauthorized", { status: 401 });
+  // GET or POST both work. The secret goes in "Authorization: Bearer <CRON_SECRET>"
+  // (or "x-cron-secret: <CRON_SECRET>"). The reply says which part is wrong.
+  const secret = env("CRON_SECRET").trim();
+  if (!secret) return Response.json({ ok: false, error: "CRON_SECRET is not set in the function secrets" }, { status: 500 });
+  const header = (req.headers.get("authorization") ?? req.headers.get("x-cron-secret") ?? "").trim();
+  if (!header) return Response.json({ ok: false, error: "no Authorization header" }, { status: 401 });
+  const given = header.replace(/^bearer\s+/i, "").trim();
+  if (given !== secret) return Response.json({ ok: false, error: "secret does not match CRON_SECRET" }, { status: 401 });
 
   const started = Date.now();
   calls = 0;

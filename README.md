@@ -43,7 +43,7 @@ npm run build
    supabase secrets set CRON_SECRET=<uzun-rastgele> GEMINI_API_KEY=<anahtar>
    ```
    İsteğe bağlı: `GEMINI_MODEL`, `GEN_BATCH`, `GEN_DAILY_CALLS`, `GEN_DAILY_DET_PASSAGES`, `GEN_DAILY_DET_SENTENCES`.
-4. **cron-job.org:** 10 dakikada bir `POST https://<proje>.supabase.co/functions/v1/generate`, başlık `Authorization: Bearer <CRON_SECRET>`. Fonksiyon hemen 202 döner ve işi arka planda sürdürür, bu yüzden cron-job.org'un 30 saniyelik zaman aşımı sorun olmaz.
+4. **cron-job.org:** 10 dakikada bir `GET` ya da `POST https://<proje>.supabase.co/functions/v1/generate`, başlık `Authorization: Bearer <CRON_SECRET>`. Fonksiyon hemen 202 döner ve işi arka planda sürdürür, bu yüzden cron-job.org'un 30 saniyelik zaman aşımı sorun olmaz.
 
 ### Üretim nasıl çalışır
 
