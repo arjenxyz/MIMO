@@ -1,16 +1,26 @@
-import { type NextRequest } from "next/server";
-import { updateSession } from "@/lib/supabase/middleware";
+import { createServerClient } from "@supabase/ssr";
+import { NextResponse, type NextRequest } from "next/server";
 
+/** Only refreshes the Supabase session cookie. No page needs a login. */
 export async function middleware(request: NextRequest) {
-  return await updateSession(request);
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  let response = NextResponse.next({ request });
+  if (!url || !key) return response;
+  const supabase = createServerClient(url, key, {
+    cookies: {
+      getAll: () => request.cookies.getAll(),
+      setAll(cookiesToSet) {
+        cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
+        response = NextResponse.next({ request });
+        cookiesToSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
+      },
+    },
+  });
+  await supabase.auth.getUser();
+  return response;
 }
 
 export const config = {
-  matcher: [
-    /*
-     * Skip Next internals, images, and PWA install assets (SW + manifest).
-     * Auth-gating those breaks Chrome "This app can't be installed".
-     */
-    "/((?!_next/static|_next/image|favicon.ico|sw\\.js|workbox-.*|worker-.*|manifest\\.webmanifest|icons/|~offline|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|webmanifest)$).*)",
-  ],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|icons/|manifest.webmanifest|.*\\.(?:png|svg|ico|woff)$).*)"],
 };

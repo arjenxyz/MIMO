@@ -1,0 +1,390 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { POS_TR } from "@/lib/content/types";
+import { diffLetters, gradeChoice, gradeTyped, type GradeResult } from "@/lib/engine/grade";
+import { buildQuestion, type Question } from "@/lib/engine/questions";
+import { requeueAfterMiss, type SessionItem } from "@/lib/engine/session";
+import type { Grade } from "@/lib/engine/types";
+import { useLearner } from "@/lib/store/LearnerProvider";
+import { speak } from "@/lib/speak";
+import { EntryView } from "../ui/EntryView";
+import { Icon } from "../ui/Icon";
+import { Loading } from "../ui/Loading";
+import { ReportButton } from "../ui/ReportButton";
+import { SpeakButton } from "../ui/SpeakButton";
+
+const FACET_LABEL = {
+  recognize: "Tanı",
+  recall: "Hatırla",
+  context: "Bağlamda kullan",
+  listen: "Duy ve yaz",
+} as const;
+
+type Outcome = GradeResult & { input: string; picked?: string };
+
+export default function StudyPage() {
+  return (
+    <Suspense fallback={<Loading />}>
+      <Study />
+    </Suspense>
+  );
+}
+
+function Study() {
+  const params = useSearchParams();
+  const router = useRouter();
+  const mode = params.get("mode") === "short" ? "short" : "full";
+  const { ready, settings, plan, senses, record, sync } = useLearner();
+  const [items, setItems] = useState<SessionItem[] | null>(null);
+  const [index, setIndex] = useState(0);
+  const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const [retryNote, setRetryNote] = useState<string | null>(null);
+  const [usedRetry, setUsedRetry] = useState(false);
+  const [input, setInput] = useState("");
+  const [stats, setStats] = useState({ answered: 0, correct: 0, fresh: 0 });
+  const started = useRef(Date.now());
+  const attempts = useRef(new Map<string, number>());
+
+  useEffect(() => {
+    if (ready && items === null) {
+      if (!settings.onboarded) router.replace("/");
+      else setItems(plan(mode).items);
+    }
+  }, [ready, items, plan, mode, settings.onboarded, router]);
+
+  const pool = useMemo(() => [...senses.values()], [senses]);
+  const knownWords = useMemo(() => {
+    const set = new Set<string>();
+    for (const { entry, sense } of senses.values()) {
+      set.add(entry.lemma.toLowerCase());
+      entry.family.forEach((w) => set.add(w.toLowerCase()));
+      sense.forms.forEach((w) => set.add(w.toLowerCase()));
+      sense.synonyms.forEach((w) => set.add(w.toLowerCase()));
+      entry.confusables.forEach((c) => set.add(c.lemma.toLowerCase()));
+    }
+    return set;
+  }, [senses]);
+
+  const item = items?.[index];
+  const info = item ? senses.get(item.senseId) : undefined;
+
+  const question: Question | null = useMemo(() => {
+    if (!item || item.kind !== "question" || !info) return null;
+    const key = `${item.senseId}::${item.facet}`;
+    return buildQuestion(item.facet, info.entry, info.sense, pool, attempts.current.get(key) ?? 0);
+  }, [item, info, pool]);
+
+  useEffect(() => {
+    started.current = Date.now();
+    setInput("");
+    setRetryNote(null);
+    setUsedRetry(false);
+    if (question?.facet === "listen") void speak(question.say);
+  }, [index, question]);
+
+  if (!ready || !items) return <Loading />;
+
+  const total = items.length;
+  const done = index >= total;
+
+  function next() {
+    setOutcome(null);
+    setIndex((i) => i + 1);
+  }
+
+  async function finish(result: GradeResult, typed: string, picked?: string) {
+    if (!item || item.kind !== "question" || result.grade === null) return;
+    const ms = Date.now() - started.current;
+    await record({ senseId: item.senseId, facet: item.facet, grade: result.grade as Grade, correct: result.correct, answer: typed || picked, ms });
+    const key = `${item.senseId}::${item.facet}`;
+    attempts.current.set(key, (attempts.current.get(key) ?? 0) + 1);
+    setStats((s) => ({
+      answered: s.answered + 1,
+      correct: s.correct + (result.correct ? 1 : 0),
+      fresh: s.fresh + (item.isNew ? 1 : 0),
+    }));
+    if (result.grade === 1) setItems((list) => (list ? requeueAfterMiss(list, index) : list));
+    setOutcome({ ...result, input: typed, picked });
+  }
+
+  function submitTyped(dontKnow = false) {
+    if (!question || !info || question.facet === "recognize") return;
+    const ms = Date.now() - started.current;
+    const result = dontKnow
+      ? ({ verdict: "wrong", grade: 1, correct: false, expected: question.expected } as GradeResult)
+      : gradeTyped(
+          {
+            facet: question.facet,
+            expected: question.expected,
+            accepted: question.facet === "context" ? [] : info.sense.accepted,
+            synonyms: info.sense.synonyms,
+            forms: [info.entry.lemma, ...info.sense.forms],
+            isKnownWord: (w) => knownWords.has(w),
+            synonymFits: false,
+          },
+          input,
+          ms
+        );
+    if (result.verdict === "synonym") {
+      if (!usedRetry) {
+        setUsedRetry(true);
+        setRetryNote(`“${input.trim()}” de doğru bir karşılık, ama burada başka bir kelimeyi arıyoruz. Bir hakkın daha var.`);
+        setInput("");
+        return;
+      }
+      void finish({ ...result, verdict: "wrong", grade: 1, correct: false }, input);
+      return;
+    }
+    void finish(result, input);
+  }
+
+  if (done) {
+    const pct = stats.answered ? Math.round((stats.correct / stats.answered) * 100) : 0;
+    return (
+      <div className="mx-auto flex min-h-[100dvh] max-w-[560px] flex-col justify-center px-5 py-10 pop">
+        <p className="label">Oturum bitti</p>
+        <h1 className="headword mt-2 text-[40px] leading-tight">{stats.answered ? "İyi iş çıkardın." : "Şu an çalışılacak bir şey yok."}</h1>
+        {stats.answered > 0 && (
+          <dl className="mt-8 grid grid-cols-3 gap-3">
+            <div className="card p-4"><dt className="label">Soru</dt><dd className="headword text-[30px]">{stats.answered}</dd></div>
+            <div className="card p-4"><dt className="label">Doğru</dt><dd className="headword text-[30px]">%{pct}</dd></div>
+            <div className="card p-4"><dt className="label">Yeni kelime</dt><dd className="headword text-[30px]">{stats.fresh}</dd></div>
+          </dl>
+        )}
+        <p className="mt-6 text-mute">Yanlış yaptığın kelimeler yarın yeniden gelecek. Bildiklerin daha uzun aralıklarla.</p>
+        <Link href="/" className="btn btn-primary mt-8" onClick={() => void sync()}>
+          Ana sayfaya dön
+        </Link>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mx-auto flex min-h-[100dvh] max-w-[640px] flex-col px-4 pb-6 pt-3 md:pt-8">
+      <header className="flex items-center gap-3">
+        <Link href="/" aria-label="Oturumu bitir" className="tap grid h-11 w-11 place-items-center rounded-full hover:bg-soft" onClick={() => void sync()}>
+          <Icon name="close" />
+        </Link>
+        <div className="h-2 flex-1 overflow-hidden rounded-full bg-soft" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={index}>
+          <div className="h-full rounded-full bg-co transition-[width]" style={{ width: `${(index / total) * 100}%` }} />
+        </div>
+        <span className="w-14 text-right text-[14px] tabular-nums text-mute">
+          {index + 1}/{total}
+        </span>
+      </header>
+
+      <div className="flex flex-1 flex-col pt-6" key={index}>
+        {item?.kind === "intro" && info && (
+          <div className="flex flex-1 flex-col pop">
+            <p className="label">Yeni kelime</p>
+            <div className="mt-3 flex-1">
+              <EntryView entry={info.entry} focus={info.sense} />
+              <div className="mt-4"><ReportButton senseId={info.sense.id} /></div>
+            </div>
+            <button type="button" autoFocus className="btn btn-primary mt-6 w-full" onClick={next}>
+              Anladım, devam
+            </button>
+          </div>
+        )}
+
+        {item?.kind === "question" && question && info && (
+          <div className="flex flex-1 flex-col pop">
+            <p className="label">{FACET_LABEL[question.facet]}</p>
+
+            {question.facet === "recognize" && (
+              <Recognize q={question} outcome={outcome} onPick={(opt, ms) => !outcome && void finish(gradeChoice(opt === question.answer, ms, question.answer), "", opt)} started={started.current} />
+            )}
+
+            {question.facet !== "recognize" && (
+              <form
+                className="flex flex-1 flex-col"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (outcome) next();
+                  else if (input.trim()) submitTyped();
+                }}
+              >
+                {question.facet === "recall" && (
+                  <div className="mt-3">
+                    <p className="headword text-[32px] leading-tight">{question.tr}</p>
+                    <p className="mt-1 text-[15px] text-mute">
+                      {POS_TR[question.pos] ?? question.pos}
+                      {question.en ? ` · ${question.en}` : ""}
+                    </p>
+                  </div>
+                )}
+                {question.facet === "context" && (
+                  <div className="mt-3">
+                    <p className="font-serif text-[22px] leading-relaxed">
+                      {question.before}
+                      <span className="mx-1 inline-block min-w-[88px] border-b-[3px] border-co align-baseline" aria-label="boşluk">&nbsp;</span>
+                      {question.after}
+                    </p>
+                    {question.tr && <p className="mt-2 text-[15px] text-mute">{question.tr}</p>}
+                  </div>
+                )}
+                {question.facet === "listen" && (
+                  <div className="mt-6 flex flex-col items-center gap-3">
+                    <SpeakButton text={question.say} big label="Tekrar dinle" />
+                    <p className="text-[15px] text-mute">Duyduğun kelimeyi yaz · {question.letters} harf</p>
+                  </div>
+                )}
+                {question.facet !== "listen" && (
+                  <p className="mt-5 font-mono text-[20px] tracking-[0.2em] text-co" aria-label="ipucu">{question.hint}</p>
+                )}
+
+                <label htmlFor="answer" className="sr-only">Cevabın</label>
+                <input
+                  id="answer"
+                  className={`input mt-5 text-[20px] ${outcome ? (outcome.correct ? "border-ok" : "border-bad") : ""}`}
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  autoFocus
+                  autoComplete="off"
+                  autoCapitalize="off"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  enterKeyHint="done"
+                  readOnly={!!outcome}
+                  placeholder="Cevabını yaz"
+                />
+                {retryNote && !outcome && <p className="mt-3 rounded-xl bg-soft px-4 py-3 text-[15px]">{retryNote}</p>}
+
+                {outcome && <Feedback outcome={outcome} info={info} facet={question.facet} />}
+
+                <div className="mt-auto flex flex-col gap-2 pt-6">
+                  {outcome ? (
+                    <button type="submit" autoFocus className="btn btn-primary w-full">Devam</button>
+                  ) : (
+                    <>
+                      <button type="submit" className="btn btn-primary w-full" disabled={!input.trim()}>Kontrol et</button>
+                      <button type="button" className="btn btn-ghost w-full" onClick={() => submitTyped(true)}>Bilmiyorum</button>
+                    </>
+                  )}
+                </div>
+              </form>
+            )}
+
+            {question.facet === "recognize" && (
+              <div className="mt-auto pt-6">
+                {outcome ? (
+                  <>
+                    <Feedback outcome={outcome} info={info} facet="recognize" />
+                    <button type="button" autoFocus className="btn btn-primary mt-4 w-full" onClick={next}>Devam</button>
+                  </>
+                ) : (
+                  <button type="button" className="btn btn-ghost w-full" onClick={() => void finish(gradeChoice(false, 0, question.answer), "", "")}>
+                    Bilmiyorum
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
+        {item && !info && (
+          <div className="flex flex-1 flex-col items-center justify-center text-center">
+            <p className="text-mute">Bu kelimenin paketi artık cihazında yok.</p>
+            <button type="button" className="btn btn-ghost mt-4" onClick={next}>Atla</button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Recognize({
+  q,
+  outcome,
+  onPick,
+  started,
+}: {
+  q: Extract<Question, { facet: "recognize" }>;
+  outcome: Outcome | null;
+  onPick: (opt: string, ms: number) => void;
+  started: number;
+}) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const n = Number(e.key);
+      if (!outcome && n >= 1 && n <= q.options.length) onPick(q.options[n - 1], Date.now() - started);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [q, outcome, onPick, started]);
+
+  return (
+    <div className="mt-3">
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <p className="headword break-words text-[42px] leading-tight">{q.lemma}</p>
+          {q.ipa && <p className="text-mute">{q.ipa}</p>}
+        </div>
+        <SpeakButton text={q.lemma} />
+      </div>
+      <p className="mt-5 text-[15px] text-mute">Türkçe anlamı hangisi?</p>
+      <div className="mt-3 flex flex-col gap-2.5">
+        {q.options.map((opt, i) => {
+          const isAnswer = opt === q.answer;
+          const isPicked = outcome?.picked === opt;
+          const tone = outcome
+            ? isAnswer
+              ? "border-ok bg-okbg"
+              : isPicked
+                ? "border-bad bg-badbg"
+                : "opacity-60"
+            : "hover:border-co";
+          return (
+            <button
+              key={opt}
+              type="button"
+              disabled={!!outcome}
+              onClick={() => onPick(opt, Date.now() - started)}
+              className={`tap card flex min-h-[56px] items-center gap-3 px-4 text-left text-[17px] font-medium ${tone}`}
+            >
+              <span className="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-soft text-[13px] text-mute">{i + 1}</span>
+              {opt}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function Feedback({ outcome, info, facet }: { outcome: Outcome; info: { entry: import("@/lib/content/types").Entry; sense: import("@/lib/content/types").Sense }; facet: string }) {
+  const ex = info.sense.examples[0];
+  const tone =
+    outcome.verdict === "correct" ? "bg-okbg text-ok" : outcome.verdict === "typo" || outcome.verdict === "wrong_form" ? "bg-warnbg text-warn" : "bg-badbg text-bad";
+  const title =
+    outcome.verdict === "correct"
+      ? "Doğru"
+      : outcome.verdict === "typo"
+        ? "Neredeyse, küçük bir yazım hatası"
+        : outcome.verdict === "wrong_form"
+          ? "Kelime doğru, biçimi farklı olmalı"
+          : "Doğru cevap";
+  return (
+    <div className={`mt-4 rounded-2xl px-4 py-3 pop ${tone}`} role="status">
+      <p className="font-semibold">{title}</p>
+      {facet !== "recognize" && outcome.verdict !== "correct" && (
+        <p className="mt-1 font-mono text-[19px] tracking-wide text-ink">
+          {outcome.input && outcome.verdict !== "wrong"
+            ? diffLetters(outcome.input, outcome.expected).map((d, i) => (
+                <span key={i} className={d.ok ? "" : "mark"}>{d.ch}</span>
+              ))
+            : outcome.expected}
+        </p>
+      )}
+      <p className="mt-1 text-ink">
+        <b>{info.entry.lemma}</b>: {info.sense.tr}
+      </p>
+      {ex && <p className="mt-1 text-[15px] italic text-ink/80">{ex.en}</p>}
+      {info.sense.hintTr && outcome.verdict !== "correct" && <p className="mt-1 text-[14px] text-ink/80">{info.sense.hintTr}</p>}
+      <div className="mt-1"><ReportButton senseId={info.sense.id} /></div>
+    </div>
+  );
+}

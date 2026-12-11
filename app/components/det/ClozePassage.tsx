@@ -126,7 +126,7 @@ export function ClozePassage({
 
   return (
     <div className="min-w-0 overflow-x-hidden">
-      <div className="break-words text-[16px] font-semibold leading-[1.95] text-[#334155] sm:text-[18px] sm:leading-[2.05] lg:text-[20px] lg:leading-[2.1]">
+      <div className="break-words text-[16px] font-semibold leading-[1.95] text-ink sm:text-[18px] sm:leading-[2.05] lg:text-[20px] lg:leading-[2.1]">
         {parts.map((part, index) => {
           if (part.kind === "text") {
             return (
@@ -148,8 +148,8 @@ export function ClozePassage({
             status === "ok"
               ? "border-[#58cc02] bg-[#ecfce5]"
               : status === "bad"
-                ? "border-[#1cb0f6] bg-[#e8f6fe]"
-                : "border-[#94a3b8] bg-mimo-card";
+                ? "border-co bg-soft"
+                : "border-mute bg-paper";
 
           return (
             <span
@@ -157,7 +157,7 @@ export function ClozePassage({
               className="inline-flex max-w-full flex-wrap items-baseline gap-x-0.5 gap-y-1 align-baseline"
             >
               {prefix ? (
-                <span className="shrink-0 text-[1em] font-semibold leading-[inherit] text-mimo-fg">
+                <span className="shrink-0 text-[1em] font-semibold leading-[inherit] text-ink">
                   {prefix}
                 </span>
               ) : null}
@@ -165,7 +165,7 @@ export function ClozePassage({
                 const filled = Boolean(display);
                 const revealed = showResults && status === "bad";
                 const sizeClass = filled
-                  ? "h-[1em] w-[0.72em] border-0 border-b border-[#64748b] bg-transparent p-0 text-[1em] leading-[1em]"
+                  ? "h-[1em] w-[0.72em] border-0 border-b border-mute bg-transparent p-0 text-[1em] leading-[1em]"
                   : `h-[1.15em] w-[1.05em] rounded-md border text-[0.85em] leading-none ${ring}`;
                 return (
                   <input
@@ -184,13 +184,13 @@ export function ClozePassage({
                     aria-label={`${gap.answer} letter ${letterIndex + 1}`}
                     onChange={(e) => setLetter(gap, letterIndex, e.target.value)}
                     onKeyDown={(e) => onKeyDown(gap, letterIndex, e)}
-                    className={`inline-block shrink-0 appearance-none border-solid text-center font-semibold lowercase text-mimo-fg outline-none transition-colors duration-150 align-baseline focus:border-[#1cb0f6] focus:ring-1 focus:ring-[#1cb0f6]/25 disabled:opacity-90 ${sizeClass} ${
+                    className={`inline-block shrink-0 appearance-none border-solid text-center font-semibold lowercase text-ink outline-none transition-colors duration-150 align-baseline focus:border-co focus:ring-1 focus:ring-co/25 disabled:opacity-90 ${sizeClass} ${
                       filled && status === "ok"
-                        ? "border-b-[#58cc02] text-[#15803d]"
+                        ? "border-b-ok text-ok"
                         : revealed
-                          ? "border-b-[#1cb0f6] text-[#0369a1]"
+                          ? "border-b-[rgb(var(--co))] text-bad"
                           : filled && status === "bad"
-                            ? "border-b-[#ff4b4b] text-[#b91c1c]"
+                            ? "border-b-bad text-bad"
                             : ""
                     }`}
                   />
@@ -202,8 +202,8 @@ export function ClozePassage({
       </div>
 
       {showResults && reviewGaps.length > 0 && (
-        <div className="mt-6 rounded-xl border border-mimo-soft bg-mimo-surface px-4 py-3 text-left">
-          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-mimo-muted">
+        <div className="mt-6 rounded-xl border border-line bg-soft px-4 py-3 text-left">
+          <p className="text-[13px] font-medium text-mute">
             Doğru kelimeler
           </p>
           <ul className="mt-2 space-y-1.5">
@@ -211,17 +211,17 @@ export function ClozePassage({
               const userWord = `${gap.answer.slice(0, gap.shown)}${userMissing}`;
               return (
                 <li key={`review-${gap.id}`} className="text-sm font-semibold">
-                  <span className={ok ? "text-[#15803d]" : "text-[#0369a1]"}>
+                  <span className={ok ? "text-ok" : "text-bad"}>
                     {gap.answer}
                   </span>
                   {!ok && userMissing ? (
-                    <span className="ml-2 text-xs font-bold text-mimo-muted line-through">
+                    <span className="ml-2 text-xs font-bold text-mute line-through">
                       senin: {userWord}
                     </span>
                   ) : !ok ? (
-                    <span className="ml-2 text-xs font-bold text-mimo-muted">boş bıraktın</span>
+                    <span className="ml-2 text-xs font-bold text-mute">boş bıraktın</span>
                   ) : (
-                    <span className="ml-2 text-xs font-bold text-[#86efac]">doğru</span>
+                    <span className="ml-2 text-xs font-bold text-ok">doğru</span>
                   )}
                 </li>
               );

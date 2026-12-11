@@ -1,0 +1,32 @@
+{
+  "_note": "Puanlama kuralları. Kural değişirse önce bu dosya değişir, sonra kod.",
+  "words": ["evidence", "evident", "proof", "derive", "derived", "deprive", "receive", "analyse", "analyze", "data", "date", "significant", "sufficient", "concept", "conceive", "research"],
+  "cases": [
+    { "facet": "recall", "expected": "evidence", "synonyms": ["proof"], "input": "evidence", "verdict": "correct" },
+    { "facet": "recall", "expected": "evidence", "synonyms": ["proof"], "input": "  Evidence. ", "verdict": "correct" },
+    { "facet": "recall", "expected": "evidence", "synonyms": ["proof"], "input": "proof", "verdict": "synonym", "grade": null },
+    { "facet": "recall", "expected": "evidence", "input": "evidance", "verdict": "typo", "grade": 2 },
+    { "facet": "recall", "expected": "evidence", "input": "evident", "verdict": "wrong", "grade": 1 },
+    { "facet": "recall", "expected": "evidence", "input": "evdnc", "verdict": "wrong", "grade": 1 },
+    { "facet": "recall", "expected": "receive", "input": "recieve", "verdict": "typo", "grade": 2 },
+    { "facet": "recall", "expected": "analyse", "accepted": ["analyze"], "input": "analyze", "verdict": "correct" },
+    { "facet": "recall", "expected": "derive", "forms": ["derive", "derived", "derives", "deriving"], "input": "derived", "verdict": "correct", "grade": 3 },
+    { "facet": "recall", "expected": "derive", "input": "deprive", "verdict": "wrong", "grade": 1 },
+    { "facet": "recall", "expected": "data", "input": "date", "verdict": "wrong", "grade": 1 },
+    { "facet": "recall", "expected": "data", "input": "dta", "verdict": "wrong", "grade": 1 },
+    { "facet": "context", "expected": "derived", "forms": ["derive", "derived", "derives", "deriving"], "input": "derived", "verdict": "correct" },
+    { "facet": "context", "expected": "derived", "forms": ["derive", "derived", "derives", "deriving"], "input": "derive", "verdict": "wrong_form", "grade": 2 },
+    { "facet": "context", "expected": "derived", "input": "dervied", "verdict": "typo", "grade": 2 },
+    { "facet": "context", "expected": "significant", "synonyms": ["important"], "synonymFits": false, "input": "important", "verdict": "wrong", "grade": 1 },
+    { "facet": "context", "expected": "significant", "synonyms": ["substantial"], "synonymFits": true, "input": "substantial", "verdict": "synonym", "grade": null },
+    { "facet": "context", "expected": "significant", "input": "sufficient", "verdict": "wrong", "grade": 1 },
+    { "facet": "listen", "expected": "research", "input": "research", "verdict": "correct" },
+    { "facet": "listen", "expected": "research", "input": "reserch", "verdict": "wrong", "grade": 1 },
+    { "facet": "listen", "expected": "concept", "forms": ["concept", "concepts"], "input": "concepts", "verdict": "wrong", "grade": 1 }
+  ],
+  "speed": [
+    { "facet": "recall", "expected": "evidence", "input": "evidence", "ms": 3000, "grade": 4 },
+    { "facet": "recall", "expected": "evidence", "input": "evidence", "ms": 12000, "grade": 3 },
+    { "facet": "recall", "expected": "evidence", "input": "evidence", "ms": 40000, "grade": 2 }
+  ]
+}

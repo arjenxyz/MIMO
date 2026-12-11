@@ -1,0 +1,63 @@
+import { describe, expect, it } from "vitest";
+import { replay } from "../replay";
+import { BACKLOG_PAUSE, planSession, requeueAfterMiss } from "../session";
+import type { ReviewEntry } from "../types";
+
+const now = new Date("2026-12-11T09:00:00Z");
+const queue = Array.from({ length: 300 }, (_, i) => ({ senseId: `s${i}`, hasRecall: true }));
+const settings = { dailyNew: 10, reviewCap: 120, catchUpActive: false };
+
+function seenLongAgo(n: number): ReviewEntry[] {
+  return Array.from({ length: n }, (_, i) => ({
+    id: `r${i}`,
+    senseId: `s${i}`,
+    facet: "recognize" as const,
+    grade: 3 as const,
+    correct: true,
+    ms: 5000,
+    reviewedAt: new Date(now.getTime() - (20 + (i % 10)) * 86400000).toISOString(),
+    deviceId: "d",
+  }));
+}
+
+describe("planSession", () => {
+  it("starts a fresh learner with new words, each introduced first", () => {
+    const plan = planSession({ cards: new Map(), queue, now, settings, today: { newDone: 0, reviewsDone: 0 } });
+    expect(plan.newToday).toBe(10);
+    expect(plan.items[0]).toEqual({ kind: "intro", senseId: "s0" });
+    expect(plan.items[1]).toMatchObject({ kind: "question", facet: "recognize", isNew: true });
+  });
+
+  it("pauses new words and plans a catch-up when the backlog is large", () => {
+    const cards = replay(seenLongAgo(BACKLOG_PAUSE + 50));
+    const plan = planSession({ cards, queue, now, settings, today: { newDone: 0, reviewsDone: 0 } });
+    expect(plan.catchUpActive).toBe(true);
+    expect(plan.newToday).toBe(0);
+    expect(plan.items.every((i) => i.kind === "question" && !i.isNew)).toBe(true);
+    expect(plan.daysToClear).toBeGreaterThan(1);
+  });
+
+  it("respects the daily review cap", () => {
+    const cards = replay(seenLongAgo(60));
+    const plan = planSession({ cards, queue, now, settings, today: { newDone: 0, reviewsDone: 110 } });
+    expect(plan.items.filter((i) => i.kind === "question" && !i.isNew).length).toBeLessThanOrEqual(10);
+  });
+
+  it("puts a missed question back a few places later", () => {
+    const items = [0, 1, 2, 3, 4, 5].map((i) => ({ kind: "question" as const, senseId: `s${i}`, facet: "recognize" as const, isNew: false }));
+    const next = requeueAfterMiss(items, 0);
+    expect(next.length).toBe(7);
+    expect(next[5]).toMatchObject({ senseId: "s0" });
+  });
+});
+
+describe("facet unlock", () => {
+  it("does not ask a harder facet on the same day the easier one was answered", () => {
+    const at = new Date(now.getTime() - 60_000).toISOString();
+    const cards = replay([{ id: "k", senseId: "s0", facet: "recognize", grade: 4, correct: true, ms: 0, reviewedAt: at, deviceId: "d" }]);
+    const plan = planSession({ cards, queue: queue.slice(0, 1), now, settings, today: { newDone: 0, reviewsDone: 0 } });
+    expect(plan.items.some((i) => i.kind === "question" && i.facet === "recall")).toBe(false);
+    const later = planSession({ cards, queue: queue.slice(0, 1), now: new Date(now.getTime() + 3 * 86400000), settings, today: { newDone: 0, reviewsDone: 0 } });
+    expect(later.items.some((i) => i.kind === "question" && i.facet === "recall")).toBe(true);
+  });
+});

@@ -1,170 +1,139 @@
-import { headers } from "next/headers";
-import { HomeChallengeInviteListener } from "@/app/components/HomeChallengeInviteListener";
-import { LearningPath, type PathNode } from "@/app/components/LearningPath";
-import { PublicLandingPage } from "@/app/components/PublicLandingPage";
-import { DEMO_DUE, DEMO_DUE_WORDS, DEMO_PROFILE, isDemoMode } from "@/lib/demo";
-import {
-  getDueWords,
-  getProfile,
-  getPublicGlobalWords,
-  syncDailyStreak,
-} from "@/lib/db";
-import { createClient } from "@/lib/supabase/server";
-import type { Profile } from "@/types";
+"use client";
 
-export const dynamic = "force-dynamic";
+import Link from "next/link";
+import { useMemo } from "react";
+import { ladderStep, senseLevel } from "@/lib/engine/facets";
+import { LEVEL_CHECK, useLearner } from "@/lib/store/LearnerProvider";
+import { Icon } from "./ui/Icon";
+import { Onboarding } from "./ui/Onboarding";
+import { Loading } from "./ui/Loading";
 
-function greetingFor(hour: number, name: string | null) {
-  const who = name ? `, ${name}` : "";
-  if (hour < 12) return `Günaydın${who}! Bugün de bir adım atalım.`;
-  if (hour < 18) return `Merhaba${who}! Serini bozma, kısa bir pratik yeter.`;
-  return `İyi akşamlar${who}! Uyumadan önce hızlı bir tur atalım.`;
+const DAYS = ["Pt", "Sa", "Ça", "Pe", "Cu", "Ct", "Pz"];
+
+function dayKey(d: Date) {
+  return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
 }
 
-async function renderPublicLanding() {
-  let wordCount = DEMO_DUE_WORDS.length;
+export default function TodayPage() {
+  const { ready, settings, plan, reviews, packs, cards, today, error } = useLearner();
+  const full = useMemo(() => (ready && settings.onboarded ? plan("full") : null), [ready, settings.onboarded, plan]);
 
-  if (process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
-    try {
-      const supabase = await createClient();
-      const words = await getPublicGlobalWords(supabase, 500);
-      if (words.length > 0) wordCount = words.length;
-    } catch {
-      // keep fallback counts
-    }
-  }
+  const week = useMemo(() => {
+    const studied = new Set(reviews.filter((r) => r.answer !== LEVEL_CHECK).map((r) => dayKey(new Date(r.reviewedAt))));
+    const now = new Date();
+    const monday = new Date(now);
+    monday.setDate(now.getDate() - ((now.getDay() + 6) % 7));
+    return DAYS.map((label, i) => {
+      const d = new Date(monday);
+      d.setDate(monday.getDate() + i);
+      return { label, done: studied.has(dayKey(d)), isToday: dayKey(d) === dayKey(now), future: d > now };
+    });
+  }, [reviews]);
 
-  return <PublicLandingPage initialWordCount={wordCount} />;
-}
+  if (!ready) return <Loading />;
+  if (error) return <p className="text-bad">{error}</p>;
+  if (!settings.onboarded) return <Onboarding />;
+  if (!full) return null;
 
-export default async function DashboardPage() {
-  const headerList = await headers();
-  const host = headerList.get("host")?.split(":")[0] ?? null;
-  const demo = isDemoMode(host);
-
-  let profile: Profile = DEMO_PROFILE;
-  let dueWordCount = DEMO_DUE.words;
-
-  if (!demo) {
-    if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
-      return renderPublicLanding();
-    }
-
-    const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    if (!user) {
-      return renderPublicLanding();
-    }
-
-    let liveProfile = await getProfile(supabase, user.id);
-    if (!liveProfile) {
-      return renderPublicLanding();
-    }
-
-    liveProfile = await syncDailyStreak(supabase, liveProfile);
-    const dueWords = await getDueWords(supabase, user.id);
-
-    profile = liveProfile;
-    dueWordCount = dueWords.length;
-  }
-
-  const hour = new Date().getHours();
-  const greeting = greetingFor(hour, profile.display_name || profile.username);
-
-  let primaryHref = "/det/read-complete";
-  let primaryLabel = "Başlat";
-  let unitTitle = "Read & Complete";
-  let unitHint = "Boşlukları doldur, okuma hızını ve kelime bilgini güçlendir.";
-  let activeId = "det";
-
-  if (dueWordCount > 0) {
-    primaryHref = "/quiz";
-    primaryLabel = "Kelimeye başla";
-    unitTitle = "Kelime tekrarı";
-    unitHint = `${dueWordCount} kelime seni bekliyor. Kısa tekrar, uzun hafıza.`;
-    activeId = "words";
-  }
-
-  const nodes: PathNode[] = [
-    {
-      id: "words",
-      title: "Kelimeler",
-      href: "/quiz",
-      tone: "blue",
-      icon: "books",
-      state: activeId === "words" ? "active" : dueWordCount === 0 ? "done" : "upcoming",
-    },
-    {
-      id: "det",
-      title: "Read & Complete",
-      href: "/det/read-complete",
-      tone: "blue",
-      icon: "write",
-      state: "upcoming",
-    },
-    {
-      id: "listen-type",
-      title: "Listen & Type",
-      href: "/det/listen-type",
-      tone: "cyan",
-      icon: "listen",
-      state: "upcoming",
-    },
-    {
-      id: "photo",
-      title: "Görsel Betimleme",
-      href: "/photo-practice",
-      tone: "orange",
-      icon: "photo",
-      state: "upcoming",
-    },
-    {
-      id: "match",
-      title: "Hızlı Eşleştir",
-      href: "/quiz/match",
-      tone: "green",
-      icon: "match",
-      state: "upcoming",
-    },
-    {
-      id: "word-check",
-      title: "Yazım doğru mu?",
-      href: "/quiz/word-check",
-      tone: "rose",
-      icon: "verify",
-      state: "upcoming",
-    },
-  ];
-
-  const activeIndex = nodes.findIndex((n) => n.id === activeId);
-  const pathNodes = nodes.map((node, i) => {
-    if (i < activeIndex) return { ...node, state: "done" as const };
-    if (i === activeIndex) return { ...node, state: "active" as const };
-    return { ...node, state: node.state === "done" ? ("done" as const) : ("upcoming" as const) };
-  });
+  const total = full.items.filter((i) => i.kind === "question").length;
+  const doneToday = today.reviewsDone + today.newDone;
+  const activePacks = packs.filter((p) => settings.activePackIds.includes(p.id));
+  const weekDone = week.filter((d) => d.done).length;
 
   return (
-    <main className="relative mx-auto min-h-screen max-w-2xl overflow-x-clip bg-mimo-bg px-4 pb-10 pt-5 text-mimo-fg lg:pt-8">
-      <div data-online-only>
-        <HomeChallengeInviteListener demo={demo} />
-      </div>
-      {demo && (
-        <div className="mb-4 rounded-2xl border border-[#fde68a] bg-[#fffbeb] px-4 py-2 text-center text-xs font-extrabold text-[#a16207]" data-online-only>
-          Demo modu — giriş yok, örnek verilerle tasarım yapıyorsun
+    <div className="flex flex-col gap-4 pop">
+      <h1 className="sr-only">Bugün</h1>
+
+      {full.catchUpActive && (
+        <div className="rounded-2xl bg-warnbg px-5 py-4 text-warn">
+          <p className="font-semibold">Biraz ara vermişsin, sorun değil.</p>
+          <p className="mt-1 text-[15px]">
+            {full.dueTotal} tekrar birikmiş. Günde {settings.reviewCap} tekrarla yaklaşık {full.daysToClear} günde biter. Bu sürede yeni kelime eklemiyoruz; önce hâlâ hatırlayabileceğin kelimeler geliyor.
+          </p>
         </div>
       )}
 
-      <LearningPath
-        nodes={pathNodes}
-        unitTitle={unitTitle}
-        unitHint={unitHint}
-        primaryHref={primaryHref}
-        primaryLabel={primaryLabel}
-        greeting={greeting}
-      />
-    </main>
+      <section className="rounded-2xl bg-co p-5 text-white dark:text-paper md:p-7">
+        {total > 0 ? (
+          <>
+            <p className="text-[15px] opacity-90">Bugünkü oturum</p>
+            <div className="mt-2 flex items-end justify-between gap-4">
+              <span className="font-serif text-[64px] font-bold leading-none">{total}</span>
+              <span className="pb-1 text-right text-[15px] leading-snug">
+                {full.items.filter((i) => i.kind === "question" && !i.isNew).length} tekrar
+                <br />
+                {full.items.filter((i) => i.kind === "intro").length} yeni kelime
+              </span>
+            </div>
+            <p className="mt-2 text-[15px] opacity-90">yaklaşık {Math.max(2, Math.round(total * 0.3))} dakika</p>
+            <Link href="/study" className="btn btn-hl mt-5 w-full text-[17px]">
+              Başla
+            </Link>
+          </>
+        ) : (
+          <>
+            <p className="text-[15px] opacity-90">Bugünkü oturum</p>
+            <p className="mt-2 font-serif text-[32px] font-bold leading-tight">Bugünlük hepsi bu.</p>
+            <p className="mt-2 text-[15px] opacity-90">
+              {doneToday > 0 ? `Bugün ${doneToday} soru çözdün. ` : ""}Bir sonraki tekrar zamanı gelince burada görünecek.
+            </p>
+            <Link href="/practice" className="btn btn-hl mt-5 w-full">
+              Pratik yap
+            </Link>
+          </>
+        )}
+      </section>
+
+      {total > 0 && (
+        <Link href="/study?mode=short" className="tap card flex min-h-[56px] items-center justify-between px-5">
+          <span>Sadece 5 dakikam var</span>
+          <span className="flex items-center gap-1 font-semibold text-co">
+            12 soru <Icon name="arrow" size={18} />
+          </span>
+        </Link>
+      )}
+
+      <section className="card px-5 py-4">
+        <div className="flex items-baseline justify-between">
+          <h2 className="font-semibold">Bu hafta</h2>
+          <span className="text-[14px] text-mute">{weekDone} / 7 gün</span>
+        </div>
+        <div className="mt-3 grid grid-cols-7 gap-1.5">
+          {week.map((d) => (
+            <div key={d.label} className="flex flex-col items-center gap-1">
+              <span
+                className={`h-8 w-full rounded-md ${d.done ? "bg-co" : d.isToday ? "border-2 border-co" : "bg-soft"}`}
+                aria-label={`${d.label}: ${d.done ? "çalışıldı" : "çalışılmadı"}`}
+              />
+              <span className={`text-[12px] ${d.isToday ? "font-semibold text-ink" : "text-mute"}`}>{d.label}</span>
+            </div>
+          ))}
+        </div>
+        <p className="mt-3 text-[14px] text-mute">Seri tutmak zorunda değilsin. Haftada 4–5 gün düzenli çalışmak yeterli.</p>
+      </section>
+
+      {activePacks.map((p) => {
+        const ids = p.senseIds;
+        const hasRecall = (id: string) => p.entries.find((e) => e.senses.some((s) => s.id === id))?.senses.find((s) => s.id === id)?.hasRecall ?? true;
+        const started = ids.filter((id) => senseLevel(cards, id, hasRecall(id)) !== "new").length;
+        const mastered = ids.filter((id) => senseLevel(cards, id, hasRecall(id)) === "mastered").length;
+        const steps = ids.reduce((n, id) => n + ladderStep(cards, id, hasRecall(id)), 0);
+        const pct = ids.length ? Math.round((steps / (ids.length * 4)) * 100) : 0;
+        return (
+          <Link key={p.id} href={`/packs/${encodeURIComponent(p.id)}`} className="tap card block px-5 py-4 hover:border-co">
+            <div className="flex items-baseline justify-between gap-3">
+              <h2 className="truncate font-semibold">{p.name}</h2>
+              <span className="text-[14px] tabular-nums text-mute">%{pct}</span>
+            </div>
+            <div className="mt-2 h-2 overflow-hidden rounded-full bg-soft">
+              <div className="h-full rounded-full bg-co" style={{ width: `${pct}%` }} />
+            </div>
+            <p className="mt-2 text-[14px] text-mute">
+              {started} / {ids.length} kelime başladı · {mastered} kalıcı
+            </p>
+          </Link>
+        );
+      })}
+    </div>
   );
 }

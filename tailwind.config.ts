@@ -1,48 +1,33 @@
 import type { Config } from "tailwindcss";
 
+const v = (name: string) => `rgb(var(--${name}) / <alpha-value>)`;
+
 const config: Config = {
-  darkMode: "class",
-  content: [
-    "./pages/**/*.{js,ts,jsx,tsx,mdx}",
-    "./components/**/*.{js,ts,jsx,tsx,mdx}",
-    "./app/**/*.{js,ts,jsx,tsx,mdx}",
-  ],
+  content: ["./app/**/*.{ts,tsx}", "./lib/**/*.{ts,tsx}"],
   theme: {
     extend: {
       colors: {
-        mimo: {
-          bg: "var(--mimo-bg)",
-          fg: "var(--mimo-fg)",
-          card: "var(--mimo-card)",
-          muted: "var(--mimo-muted)",
-          border: "var(--mimo-border)",
-          soft: "var(--mimo-border-soft)",
-          surface: "var(--mimo-surface)",
-          title: "var(--mimo-title)",
-          nav: "var(--mimo-nav)",
-        },
-        duo: {
-          bg: "#131f24",
-          surface: "#1e2a32",
-          card: "#202f36",
-          border: "#37464f",
-          green: "#58cc02",
-          greenDark: "#46a302",
-          greenText: "#215c00",
-          purple: "#ce82ff",
-          orange: "#ff9600",
-          blue: "#1cb0f6",
-          gold: "#ffc800",
-          muted: "#afafaf",
-        },
+        paper: v("paper"),
+        ink: v("ink"),
+        mute: v("mute"),
+        line: v("line"),
+        soft: v("soft"),
+        co: v("co"),
+        coink: v("coink"),
+        hl: v("hl"),
+        ok: v("ok"),
+        okbg: v("okbg"),
+        bad: v("bad"),
+        badbg: v("badbg"),
+        warn: v("warn"),
+        warnbg: v("warnbg"),
       },
-      boxShadow: {
-        "duo-green": "0 4px 0 #46a302",
-        "duo-blue": "0 4px 0 #1899d6",
-        "duo-orange": "0 4px 0 #e08600",
-        "duo-purple": "0 4px 0 #a568cc",
-        "duo-gray": "0 4px 0 #2d3d45",
+      fontFamily: {
+        sans: ["var(--font-sans)", "system-ui", "Segoe UI", "Arial", "sans-serif"],
+        serif: ["Iowan Old Style", "Charter", "Georgia", "Cambria", "serif"],
+        mono: ["ui-monospace", "SFMono-Regular", "Menlo", "monospace"],
       },
+      borderRadius: { xl: "14px", "2xl": "18px" },
     },
   },
   plugins: [],
