@@ -5,8 +5,8 @@
 //   Authorization: Bearer <CRON_SECRET>
 //
 // Free-plan limits: 150 s wall clock, 2 s CPU (waiting on the network does not count).
-// Each run takes at most GEN_BATCH jobs, runs two at a time, and stops taking new
-// work at 100 s so it always returns in time. Unfinished jobs go back to the queue.
+// Each run takes at most GEN_BATCH jobs, runs two at a time, stops taking new work
+// at 60 s and cuts model calls off at 135 s. Unfinished jobs go back to the queue.
 
 import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { entryPrompt, judgePrompt, passagePrompt, sentencesPrompt } from "../_shared/prompts.ts";
@@ -26,7 +26,12 @@ const DAILY_CALLS = Number(env("GEN_DAILY_CALLS", "150"));
 const DET_PASSAGES = Number(env("GEN_DAILY_DET_PASSAGES", "4"));
 const DET_SENTENCES = Number(env("GEN_DAILY_DET_SENTENCES", "10"));
 const MODEL = env("GEMINI_MODEL", "gemini-3.8-flash");
-const DEADLINE_MS = 100_000;
+// The platform kills the run at 150 s. Stop starting jobs at 60 s, cut every
+// model call off by 135 s, and give unfinished jobs back.
+const START_BY_MS = 60_000;
+const HARD_STOP_MS = 135_000;
+const CALL_TIMEOUT_MS = 55_000;
+const THINKING = env("GEMINI_THINKING", "low");
 const MAX_ATTEMPTS = 3;
 
 type Job = { id: number; kind: string; key: string; payload: Record<string, unknown>; attempts: number };
@@ -35,19 +40,27 @@ type Job = { id: number; kind: string; key: string; payload: Record<string, unkn
 class QuotaError extends Error {}
 
 let calls = 0;
+let runStarted = 0;
 
 async function gemini(prompt: string, temperature = 0.4): Promise<unknown> {
+  const left = HARD_STOP_MS - (Date.now() - runStarted);
+  if (left < 15_000) throw new QuotaError("out of time");
   calls++;
-  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
-    method: "POST",
-    headers: { "content-type": "application/json", "x-goog-api-key": env("GEMINI_API_KEY") },
-    body: JSON.stringify({
-      contents: [{ role: "user", parts: [{ text: prompt }] }],
-      generationConfig: { responseMimeType: "application/json", temperature },
-    }),
-  });
-  if (res.status === 429) throw new QuotaError("rate limited");
-  if (res.status === 401 || res.status === 403 || res.status === 404) {
+  const generationConfig: Record<string, unknown> = { responseMimeType: "application/json", temperature };
+  if (THINKING) generationConfig.thinkingConfig = { thinkingLevel: THINKING };
+  let res: Response;
+  try {
+    res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-goog-api-key": env("GEMINI_API_KEY") },
+      body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig }),
+      signal: AbortSignal.timeout(Math.min(CALL_TIMEOUT_MS, left)),
+    });
+  } catch (e) {
+    throw new QuotaError(`model call cut off: ${String(e).slice(0, 80)}`);
+  }
+  if (res.status === 429 || res.status === 503) throw new QuotaError(`model busy (${res.status})`);
+  if (res.status === 400 || res.status === 401 || res.status === 403 || res.status === 404) {
     const detail = await res.text().catch(() => "");
     throw new QuotaError(`model ${res.status}: check GEMINI_API_KEY and GEMINI_MODEL. ${detail.slice(0, 200)}`);
   }
@@ -167,6 +180,7 @@ Deno.serve(async (req) => {
   if (given !== secret) return Response.json({ ok: false, error: "secret does not match CRON_SECRET" }, { status: 401 });
 
   const started = Date.now();
+  runStarted = started;
   calls = 0;
   const db = createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"), { auth: { persistSession: false } });
 
@@ -206,7 +220,7 @@ Deno.serve(async (req) => {
 
   async function worker() {
     while (queue.length) {
-      if (Date.now() - started > DEADLINE_MS || used + calls >= DAILY_CALLS) {
+      if (Date.now() - started > START_BY_MS || used + calls >= DAILY_CALLS) {
         // Out of time or quota: hand the rest back untouched.
         await release(queue.splice(0));
         return;
