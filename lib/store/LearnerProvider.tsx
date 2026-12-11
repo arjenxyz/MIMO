@@ -1,0 +1,261 @@
+"use client";
+
+import type { User } from "@supabase/supabase-js";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { senseIndex, type Entry, type Pack, type Sense } from "@/lib/content/types";
+import { facetsFor } from "@/lib/engine/facets";
+import { applyReview, mergeReviews, replay } from "@/lib/engine/replay";
+import { createScheduler } from "@/lib/engine/scheduler";
+import { planSession, type Plan, type SenseRef, type TodayCounts } from "@/lib/engine/session";
+import { cardKey, type CardKey, type CardState, type Facet, type Grade, type ReviewEntry } from "@/lib/engine/types";
+import * as local from "./local";
+import * as remote from "./remote";
+
+export const LEVEL_CHECK = "seviye taraması";
+
+export type SenseInfo = { entry: Entry; sense: Sense };
+
+type Ctx = {
+  ready: boolean;
+  error: string | null;
+  user: User | null;
+  settings: local.LocalSettings;
+  packs: Pack[];
+  reviews: ReviewEntry[];
+  cards: Map<CardKey, CardState>;
+  senses: Map<string, SenseInfo>;
+  queue: SenseRef[];
+  today: TodayCounts;
+  plan: (mode?: "full" | "short") => Plan;
+  record: (r: { senseId: string; facet: Facet; grade: Grade; correct: boolean; answer?: string; ms: number }) => Promise<void>;
+  updateSettings: (patch: Partial<local.LocalSettings>) => Promise<void>;
+  recordMany: (entries: ReviewEntry[]) => Promise<void>;
+  addPack: (pack: Pack, activate?: boolean) => Promise<void>;
+  removePack: (id: string) => Promise<void>;
+  sync: () => Promise<void>;
+  deviceId: string;
+};
+
+const LearnerContext = createContext<Ctx | null>(null);
+
+export function useLearner(): Ctx {
+  const ctx = useContext(LearnerContext);
+  if (!ctx) throw new Error("useLearner must be used inside LearnerProvider");
+  return ctx;
+}
+
+function localDay(d: Date) {
+  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+}
+
+export function countToday(reviews: ReviewEntry[], now = new Date()): TodayCounts {
+  const today = localDay(now);
+  const firstSeen = new Map<string, string>();
+  let reviewsDone = 0;
+  const newToday = new Set<string>();
+  for (const r of reviews) {
+    if (r.answer === LEVEL_CHECK) continue;
+    const key = `${r.senseId}::${r.facet}`;
+    const day = localDay(new Date(r.reviewedAt));
+    if (!firstSeen.has(key)) {
+      firstSeen.set(key, day);
+      if (day === today && r.facet === "recognize") newToday.add(r.senseId);
+    } else if (day === today) {
+      reviewsDone++;
+    }
+  }
+  return { newDone: newToday.size, reviewsDone };
+}
+
+export function LearnerProvider({ children }: { children: React.ReactNode }) {
+  const [ready, setReady] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [user, setUser] = useState<User | null>(null);
+  const [settings, setSettings] = useState<local.LocalSettings>(local.DEFAULT_SETTINGS);
+  const [packs, setPacks] = useState<Pack[]>([]);
+  const [reviews, setReviews] = useState<ReviewEntry[]>([]);
+  const [cards, setCards] = useState<Map<CardKey, CardState>>(new Map());
+  const [device, setDevice] = useState("");
+  const scheduler = useMemo(() => createScheduler(), []);
+  const syncing = useRef(false);
+
+  const sync = useCallback(async () => {
+    if (syncing.current || !remote.hasBackend) return;
+    syncing.current = true;
+    try {
+      const u = await remote.currentUser();
+      setUser(u);
+      if (!u) return;
+      const outgoing = await local.unsyncedReviews();
+      const pushed = await remote.pushReviews(u.id, outgoing);
+      await local.markSynced(pushed);
+      const since = await local.lastPulledAt();
+      const pulled = await remote.pullReviews(since);
+      if (pulled.length) {
+        await local.addRemoteReviews(pulled);
+        await local.setLastPulledAt(new Date().toISOString());
+        const merged = mergeReviews(await local.allReviews(), []);
+        setReviews(merged);
+        setCards(replay(merged, scheduler));
+      } else if (!since) {
+        await local.setLastPulledAt(new Date().toISOString());
+      }
+    } catch {
+      // Offline or signed out: local data is still complete; try again later.
+    } finally {
+      syncing.current = false;
+    }
+  }, [scheduler]);
+
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const [s, p, r, d] = await Promise.all([local.getSettings(), local.localPacks(), local.allReviews(), local.deviceId()]);
+        if (!alive) return;
+        const sorted = mergeReviews(r, []);
+        setSettings(s);
+        setPacks(p);
+        setReviews(sorted);
+        setCards(replay(sorted, scheduler));
+        setDevice(d);
+      } catch (e) {
+        setError(e instanceof Error ? e.message : "Yerel veriler okunamadı.");
+      } finally {
+        if (alive) setReady(true);
+      }
+      void sync();
+    })();
+    const onOnline = () => void sync();
+    window.addEventListener("online", onOnline);
+    return () => {
+      alive = false;
+      window.removeEventListener("online", onOnline);
+    };
+  }, [scheduler, sync]);
+
+  const senses = useMemo(() => senseIndex(packs.flatMap((p) => p.entries)), [packs]);
+
+  const queue = useMemo<SenseRef[]>(() => {
+    const seen = new Set<string>();
+    const out: SenseRef[] = [];
+    const active = settings.activePackIds
+      .map((id) => packs.find((p) => p.id === id))
+      .filter((p): p is Pack => !!p);
+    for (const p of active) {
+      for (const id of p.senseIds) {
+        if (seen.has(id) || !senses.has(id)) continue;
+        seen.add(id);
+        out.push({ senseId: id, hasRecall: senses.get(id)!.sense.hasRecall });
+      }
+    }
+    return out;
+  }, [packs, senses, settings.activePackIds]);
+
+  const today = useMemo(() => countToday(reviews), [reviews]);
+
+  const plan = useCallback(
+    (mode: "full" | "short" = "full") =>
+      planSession({ cards, queue, now: new Date(), settings, today, mode, scheduler }),
+    [cards, queue, settings, today, scheduler]
+  );
+
+  const updateSettings = useCallback(async (patch: Partial<local.LocalSettings>) => {
+    const next = { ...(await local.getSettings()), ...patch };
+    await local.saveSettings(next);
+    setSettings(next);
+  }, []);
+
+  const record = useCallback<Ctx["record"]>(
+    async (r) => {
+      const entry: ReviewEntry = {
+        id: crypto.randomUUID(),
+        senseId: r.senseId,
+        facet: r.facet,
+        grade: r.grade,
+        correct: r.correct,
+        answer: r.answer,
+        ms: Math.round(r.ms),
+        reviewedAt: new Date().toISOString(),
+        deviceId: device,
+      };
+      await local.addReview(entry);
+      setReviews((prev) => [...prev, entry]);
+      setCards((prev) => {
+        const next = new Map(prev);
+        applyReview(next, entry, scheduler);
+        return next;
+      });
+    },
+    [device, scheduler]
+  );
+
+  const recordMany = useCallback(
+    async (entries: ReviewEntry[]) => {
+      for (const e of entries) await local.addReview(e);
+      const merged = mergeReviews(await local.allReviews(), []);
+      setReviews(merged);
+      setCards(replay(merged, scheduler));
+    },
+    [scheduler]
+  );
+
+  const addPack = useCallback(
+    async (pack: Pack, activate = true) => {
+      await local.savePack(pack);
+      setPacks((prev) => [...prev.filter((p) => p.id !== pack.id), pack]);
+      if (activate) {
+        const s = await local.getSettings();
+        if (!s.activePackIds.includes(pack.id)) await updateSettings({ activePackIds: [...s.activePackIds, pack.id] });
+      }
+    },
+    [updateSettings]
+  );
+
+  const removePack = useCallback(async (id: string) => {
+    await local.deletePack(id);
+    setPacks((prev) => prev.filter((p) => p.id !== id));
+    setSettings(await local.getSettings());
+  }, []);
+
+  const value: Ctx = {
+    ready,
+    error,
+    user,
+    settings,
+    packs,
+    reviews,
+    cards,
+    senses,
+    queue,
+    today,
+    plan,
+    record,
+    recordMany,
+    updateSettings,
+    addPack,
+    removePack,
+    sync,
+    deviceId: device,
+  };
+
+  return <LearnerContext.Provider value={value}>{children}</LearnerContext.Provider>;
+}
+
+/** Marks senses as known after the level check, as an honest first review. */
+export function knownReviews(senseIds: string[], device: string, hasRecall: (id: string) => boolean): ReviewEntry[] {
+  const at = new Date().toISOString();
+  return senseIds.map((senseId) => ({
+    id: crypto.randomUUID(),
+    senseId,
+    facet: facetsFor(hasRecall(senseId))[0],
+    grade: 4 as Grade,
+    correct: true,
+    answer: LEVEL_CHECK,
+    ms: 0,
+    reviewedAt: at,
+    deviceId: device,
+  }));
+}
+
+export { cardKey };

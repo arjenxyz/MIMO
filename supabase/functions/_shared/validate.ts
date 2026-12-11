@@ -1,0 +1,152 @@
+// Pure checks for generated content. No Deno or Node APIs, so Vitest can run them.
+
+export type GroundSense = { pos: string; definition: string };
+
+export type DraftSense = {
+  tr: string;
+  en: string;
+  collocations: string[];
+  synonyms: string[];
+  examples: { en: string; tr: string; form: string }[];
+};
+
+export type DraftEntry = {
+  lemma: string;
+  pos: string;
+  ipa?: string;
+  cefr?: string;
+  family: string[];
+  forms: string[];
+  senses: DraftSense[];
+};
+
+export type Verdict = "ok" | "doubtful" | "wrong";
+
+export type JudgeReport = {
+  senses: {
+    meaning: Verdict;
+    examples: Verdict[];
+    collocations: Verdict[];
+    synonyms: Verdict[];
+  }[];
+  family: Verdict[];
+};
+
+const WORD = /^[a-z][a-z' -]{0,40}$/;
+const CEFR = new Set(["A1", "A2", "B1", "B2", "C1", "C2"]);
+
+export function wordForm(sentence: string, form: string): boolean {
+  const esc = form.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`(^|[^A-Za-z])${esc}(?=[^A-Za-z]|$)`, "i").test(sentence);
+}
+
+/** Structural checks. Returns the cleaned entry or a reason it was refused. */
+export function checkDraft(raw: unknown, lemma: string): { ok: true; entry: DraftEntry } | { ok: false; reason: string } {
+  if (!raw || typeof raw !== "object") return { ok: false, reason: "not an object" };
+  const o = raw as Record<string, unknown>;
+  if (String(o.lemma ?? "").toLowerCase() !== lemma) return { ok: false, reason: "lemma mismatch" };
+  const forms = Array.isArray(o.forms) ? o.forms.map(String).map((f) => f.toLowerCase().trim()).filter((f) => WORD.test(f)) : [];
+  if (!forms.includes(lemma)) forms.unshift(lemma);
+  const rawSenses = Array.isArray(o.senses) ? o.senses.slice(0, 3) : [];
+  const senses: DraftSense[] = [];
+  for (const s of rawSenses) {
+    if (!s || typeof s !== "object") continue;
+    const r = s as Record<string, unknown>;
+    const tr = String(r.tr ?? "").trim();
+    const en = String(r.en ?? "").trim();
+    if (!tr || tr.length > 120 || !en || en.length > 300) continue;
+    const examples = (Array.isArray(r.examples) ? r.examples : [])
+      .map((e) => e as Record<string, unknown>)
+      .map((e) => ({ en: String(e.en ?? "").trim(), tr: String(e.tr ?? "").trim(), form: String(e.form ?? "").trim() }))
+      .filter((e) => e.en.length >= 12 && e.en.length <= 220 && e.form && forms.includes(e.form.toLowerCase()) && wordForm(e.en, e.form))
+      .slice(0, 3);
+    if (examples.length < 1) continue;
+    senses.push({
+      tr,
+      en,
+      examples,
+      collocations: (Array.isArray(r.collocations) ? r.collocations.map(String) : [])
+        .filter((c) => c.toLowerCase().includes(lemma.slice(0, Math.max(3, lemma.length - 3))) && c.length <= 60)
+        .slice(0, 3),
+      synonyms: (Array.isArray(r.synonyms) ? r.synonyms.map(String) : [])
+        .map((x) => x.toLowerCase().trim())
+        .filter((x) => WORD.test(x) && x !== lemma)
+        .slice(0, 4),
+    });
+  }
+  if (!senses.length) return { ok: false, reason: "no usable sense" };
+  return {
+    ok: true,
+    entry: {
+      lemma,
+      pos: String(o.pos ?? "").toLowerCase(),
+      ipa: typeof o.ipa === "string" && o.ipa.length <= 60 ? o.ipa : undefined,
+      cefr: CEFR.has(String(o.cefr)) ? String(o.cefr) : undefined,
+      family: (Array.isArray(o.family) ? o.family.map(String) : []).map((x) => x.toLowerCase()).filter((x) => WORD.test(x) && x !== lemma).slice(0, 6),
+      forms,
+      senses,
+    },
+  };
+}
+
+/**
+ * Keeps only what the judge called "ok". A sense whose meaning is not ok is dropped;
+ * if no sense is left the entry goes to human review.
+ */
+export function applyJudge(entry: DraftEntry, report: JudgeReport): { entry: DraftEntry; needsReview: boolean } {
+  const senses: DraftSense[] = [];
+  entry.senses.forEach((s, i) => {
+    const j = report.senses?.[i];
+    if (!j || j.meaning !== "ok") return;
+    const examples = s.examples.filter((_, k) => j.examples?.[k] === "ok");
+    if (!examples.length) return;
+    senses.push({
+      ...s,
+      examples,
+      collocations: s.collocations.filter((_, k) => j.collocations?.[k] === "ok"),
+      synonyms: s.synonyms.filter((_, k) => j.synonyms?.[k] === "ok"),
+    });
+  });
+  const family = entry.family.filter((_, k) => report.family?.[k] === "ok");
+  return { entry: { ...entry, family, senses }, needsReview: senses.length === 0 || senses.length < entry.senses.length };
+}
+
+const tokens = (tr: string) =>
+  tr
+    .toLocaleLowerCase("tr")
+    .split(/[,;/()]+/)
+    .map((t) => t.trim())
+    .filter(Boolean);
+
+/** A sense gets a recall card only if its Turkish does not overlap an earlier sense. */
+export function recallFlags(senses: { tr: string }[]): boolean[] {
+  const seen = new Set<string>();
+  return senses.map((s) => {
+    const t = tokens(s.tr);
+    const clash = t.some((x) => seen.has(x));
+    t.forEach((x) => seen.add(x));
+    return !clash;
+  });
+}
+
+/** DET read-and-complete passage: "[[word:shown]]" markers, 5 to 12 gaps. */
+export function checkPassage(body: string): { ok: boolean; answers: string[] } {
+  const re = /\[\[([^:\]]+):(\d+)\]\]/g;
+  const answers: string[] = [];
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(body))) {
+    const word = m[1].trim();
+    const shown = Number(m[2]);
+    if (!/^[a-z'-]{2,}$/i.test(word)) return { ok: false, answers: [] };
+    if (shown < 1 || shown >= word.length) return { ok: false, answers: [] };
+    answers.push(word.toLowerCase());
+  }
+  const plain = body.replace(re, "$1");
+  const ok = answers.length >= 5 && answers.length <= 12 && plain.length >= 160 && plain.length <= 900 && !/[<>{}]/.test(plain);
+  return { ok, answers };
+}
+
+export function checkSentence(s: string): boolean {
+  const words = s.trim().split(/\s+/);
+  return words.length >= 6 && words.length <= 18 && /^[A-Z][A-Za-z ,.'’?-]+[.?]$/.test(s.trim());
+}

@@ -1,0 +1,97 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
+import type { Entry } from "@/lib/content/types";
+import { facetsFor } from "@/lib/engine/facets";
+import { cardKey } from "@/lib/engine/types";
+import { useLearner } from "@/lib/store/LearnerProvider";
+import * as remote from "@/lib/store/remote";
+import { EntryView } from "../../ui/EntryView";
+import { Icon } from "../../ui/Icon";
+import { Loading } from "../../ui/Loading";
+import { ReportButton } from "../../ui/ReportButton";
+
+const FACET_TR = { recognize: "Tanı", recall: "Hatırla", context: "Bağlam", listen: "Duy-yaz" } as const;
+
+function days(n: number) {
+  if (n < 1) return "1 günden az";
+  return `${Math.round(n)} gün`;
+}
+
+export default function WordPage({ params }: { params: { lemma: string } }) {
+  const lemma = decodeURIComponent(params.lemma).toLowerCase();
+  const { ready, senses, cards, user } = useLearner();
+  const local = useMemo(() => [...senses.values()].find((x) => x.entry.lemma === lemma)?.entry, [senses, lemma]);
+  const [remoteEntry, setRemoteEntry] = useState<Entry | null | undefined>(undefined);
+  const [requested, setRequested] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!ready || local) return;
+    remote.lookupWord(lemma).then(setRemoteEntry).catch(() => setRemoteEntry(null));
+  }, [ready, local, lemma]);
+
+  if (!ready || (!local && remoteEntry === undefined)) return <Loading />;
+  const entry = local ?? remoteEntry;
+
+  if (!entry)
+    return (
+      <div className="flex flex-col gap-4 pop">
+        <h1 className="headword text-[36px]">{lemma}</h1>
+        <p className="text-mute">Bu kelime henüz sözlükte yok.</p>
+        {user ? (
+          requested ? (
+            <p className="rounded-xl bg-soft px-4 py-3">{requested}</p>
+          ) : (
+            <button
+              type="button"
+              className="btn btn-primary self-start"
+              onClick={async () => {
+                const r = await remote.requestWord(lemma).catch(() => "offline");
+                setRequested(r === "queued" ? "Sıraya alındı. Madde hazırlanıp kontrol edildikten sonra burada görünecek." : "Şu an istek gönderilemedi.");
+              }}
+            >
+              Sözlüğe eklenmesini iste
+            </button>
+          )
+        ) : (
+          <Link href="/login" className="font-semibold text-co">Eklenmesini istemek için giriş yap</Link>
+        )}
+      </div>
+    );
+
+  return (
+    <div className="flex flex-col gap-6 pop">
+      <Link href="/search" className="tap inline-flex items-center gap-1 self-start text-[15px] text-mute hover:text-ink">
+        <Icon name="back" size={18} /> Sözlük
+      </Link>
+      <EntryView entry={entry} />
+
+      {entry.senses.some((s) => cards.has(cardKey(s.id, "recognize"))) && (
+        <section className="card p-4">
+          <h2 className="font-semibold">Bu kelimede durumun</h2>
+          {entry.senses.map((s) => (
+            <div key={s.id} className="mt-3">
+              {entry.senses.length > 1 && <p className="text-[14px] text-mute">{s.tr}</p>}
+              <div className="mt-1 grid grid-cols-4 gap-2">
+                {facetsFor(s.hasRecall).map((f) => {
+                  const c = cards.get(cardKey(s.id, f));
+                  const st = c?.card.stability ?? 0;
+                  return (
+                    <div key={f} className="rounded-xl bg-soft px-2 py-2 text-center">
+                      <p className="text-[12px] text-mute">{FACET_TR[f]}</p>
+                      <p className="text-[14px] font-semibold">{c ? days(st) : "kapalı"}</p>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+          <p className="mt-3 text-[13px] text-mute">Gün sayısı, o yönde kelimeyi ne kadar süre hatırlayacağının tahmini.</p>
+        </section>
+      )}
+
+      <ReportButton senseId={entry.senses[0].id} />
+    </div>
+  );
+}

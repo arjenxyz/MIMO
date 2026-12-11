@@ -1,0 +1,220 @@
+// Content generation worker. The only place that calls an AI model.
+//
+// cron-job.org calls this every 10 minutes:
+//   POST https://<project>.supabase.co/functions/v1/generate
+//   Authorization: Bearer <CRON_SECRET>
+//
+// Free-plan limits: 150 s wall clock, 2 s CPU (waiting on the network does not count).
+// Each run takes at most GEN_BATCH jobs, runs two at a time, and stops taking new
+// work at 100 s so it always returns in time. Unfinished jobs go back to the queue.
+
+import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { entryPrompt, judgePrompt, passagePrompt, sentencesPrompt } from "../_shared/prompts.ts";
+import {
+  applyJudge,
+  checkDraft,
+  checkPassage,
+  checkSentence,
+  recallFlags,
+  type GroundSense,
+  type JudgeReport,
+} from "../_shared/validate.ts";
+
+const env = (k: string, d = "") => Deno.env.get(k) ?? d;
+const BATCH = Number(env("GEN_BATCH", "4"));
+const DAILY_CALLS = Number(env("GEN_DAILY_CALLS", "150"));
+const DET_PASSAGES = Number(env("GEN_DAILY_DET_PASSAGES", "4"));
+const DET_SENTENCES = Number(env("GEN_DAILY_DET_SENTENCES", "10"));
+const MODEL = env("GEMINI_MODEL", "gemini-2.5-flash");
+const DEADLINE_MS = 100_000;
+const MAX_ATTEMPTS = 3;
+
+type Job = { id: number; kind: string; key: string; payload: Record<string, unknown>; attempts: number };
+
+class QuotaError extends Error {}
+
+let calls = 0;
+
+async function gemini(prompt: string, temperature = 0.4): Promise<unknown> {
+  calls++;
+  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-goog-api-key": env("GEMINI_API_KEY") },
+    body: JSON.stringify({
+      contents: [{ role: "user", parts: [{ text: prompt }] }],
+      generationConfig: { responseMimeType: "application/json", temperature },
+    }),
+  });
+  if (res.status === 429) throw new QuotaError("rate limited");
+  if (!res.ok) throw new Error(`model ${res.status}`);
+  const data = await res.json();
+  const text = data?.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
+  return JSON.parse(text);
+}
+
+/** Open dictionary senses for grounding. No senses, no entry. */
+async function groundSenses(lemma: string): Promise<GroundSense[]> {
+  const res = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(lemma)}`);
+  if (!res.ok) return [];
+  const rows = (await res.json()) as { meanings?: { partOfSpeech: string; definitions: { definition: string }[] }[] }[];
+  const out: GroundSense[] = [];
+  for (const r of rows ?? [])
+    for (const m of r.meanings ?? [])
+      for (const d of m.definitions.slice(0, 4)) out.push({ pos: m.partOfSpeech, definition: d.definition });
+  return out.slice(0, 12);
+}
+
+function istanbulDate(d = new Date()) {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul" }).format(d);
+}
+
+async function doWord(db: SupabaseClient, job: Job): Promise<"done" | "review"> {
+  const lemma = String(job.payload.lemma ?? job.key).toLowerCase();
+  // Never overwrite a word that is already live or was written by a person:
+  // learners' review history points at its sense ids.
+  const { data: existing } = await db.from("lexemes").select("id").eq("lemma", lemma).or("status.eq.live,quality.eq.human").limit(1);
+  if (existing?.length) return "done";
+  const ground = await groundSenses(lemma);
+  if (!ground.length) return "review";
+  const draft = checkDraft(await gemini(entryPrompt(lemma, ground)), lemma);
+  if (!draft.ok) throw new Error(`draft refused: ${draft.reason}`);
+  const report = (await gemini(judgePrompt(draft.entry), 0)) as JudgeReport;
+  const { entry, needsReview } = applyJudge(draft.entry, report);
+  if (!entry.senses.length) return "review";
+
+  const { data: lex, error } = await db
+    .from("lexemes")
+    .upsert(
+      {
+        lemma,
+        pos: entry.pos || "word",
+        ipa: entry.ipa,
+        cefr: entry.cefr,
+        family: entry.family,
+        quality: "ai_verified",
+        status: needsReview ? "draft" : "live",
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "lemma,pos" }
+    )
+    .select("id")
+    .single();
+  if (error) throw error;
+  await db.from("senses").delete().eq("lexeme_id", lex.id);
+  const flags = recallFlags(entry.senses);
+  for (let i = 0; i < entry.senses.length; i++) {
+    const s = entry.senses[i];
+    const { data: sense, error: e2 } = await db
+      .from("senses")
+      .insert({
+        lexeme_id: lex.id,
+        position: i + 1,
+        tr: s.tr,
+        en: s.en,
+        collocations: s.collocations,
+        synonyms: s.synonyms,
+        forms: entry.forms,
+        has_recall: flags[i],
+      })
+      .select("id")
+      .single();
+    if (e2) throw e2;
+    await db.from("examples").insert(s.examples.map((x) => ({ sense_id: sense.id, en: x.en, tr: x.tr, form: x.form, source: MODEL })));
+  }
+  return needsReview ? "review" : "done";
+}
+
+async function doPassages(db: SupabaseClient, job: Job) {
+  const { data: recent } = await db.from("det_items").select("topic").eq("kind", "read_complete").order("id", { ascending: false }).limit(20);
+  const avoid = [...new Set((recent ?? []).map((r) => r.topic).filter(Boolean))] as string[];
+  const rows = (await gemini(passagePrompt(DET_PASSAGES + 2, avoid), 0.8)) as { title: string; body: string; topic: string }[];
+  const good = rows
+    .map((r) => ({ ...r, check: checkPassage(String(r.body ?? "")) }))
+    .filter((r) => r.check.ok)
+    .slice(0, DET_PASSAGES);
+  if (!good.length) throw new Error("no valid passage");
+  const { error } = await db.from("det_items").insert(
+    good.map((r) => ({ kind: "read_complete", title: String(r.title).slice(0, 80), body: r.body, answers: r.check.answers, topic: String(r.topic).slice(0, 60), set_date: job.key }))
+  );
+  if (error) throw error;
+}
+
+async function doSentences(db: SupabaseClient, job: Job) {
+  const rows = (await gemini(sentencesPrompt(DET_SENTENCES + 4), 0.8)) as string[];
+  const good = [...new Set(rows.map((s) => String(s).trim()))].filter(checkSentence).slice(0, DET_SENTENCES);
+  if (!good.length) throw new Error("no valid sentence");
+  const { error } = await db.from("det_items").insert(good.map((body) => ({ kind: "listen_type", body, answers: [body], set_date: job.key })));
+  if (error) throw error;
+}
+
+Deno.serve(async (req) => {
+  const secret = env("CRON_SECRET");
+  if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) return new Response("unauthorized", { status: 401 });
+
+  const started = Date.now();
+  const db = createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"), { auth: { persistSession: false } });
+
+  // Today's quota, counted in model calls.
+  const dayStart = new Date(`${istanbulDate()}T00:00:00+03:00`).toISOString();
+  const { data: runs } = await db.from("gen_runs").select("model_calls").gte("started_at", dayStart);
+  const used = (runs ?? []).reduce((n, r) => n + (r.model_calls ?? 0), 0);
+  const { data: run } = await db.from("gen_runs").insert({}).select("id").single();
+  if (used >= DAILY_CALLS) {
+    await db.from("gen_runs").update({ finished_at: new Date().toISOString(), note: "daily quota reached" }).eq("id", run!.id);
+    return Response.json({ ok: true, skipped: "quota" });
+  }
+
+  // The day's DET set is queued once; the unique key makes repeats a no-op.
+  const today = istanbulDate();
+  await db.from("gen_jobs").upsert(
+    [
+      { kind: "det_read", key: today, requests: 1000 },
+      { kind: "det_listen", key: today, requests: 1000 },
+    ],
+    { onConflict: "kind,key", ignoreDuplicates: true }
+  );
+
+  const { data: jobs, error } = await db.rpc("claim_gen_jobs", { p_limit: BATCH });
+  if (error) return Response.json({ ok: false, error: error.message }, { status: 500 });
+
+  let done = 0;
+  let failed = 0;
+  const queue = [...((jobs ?? []) as Job[])];
+
+  async function worker() {
+    while (queue.length) {
+      if (Date.now() - started > DEADLINE_MS || used + calls >= DAILY_CALLS) {
+        // Out of time or quota: hand the rest back untouched.
+        const rest = queue.splice(0);
+        if (rest.length) await db.from("gen_jobs").update({ status: "queued" }).in("id", rest.map((j) => j.id));
+        return;
+      }
+      const job = queue.shift()!;
+      try {
+        let status: "done" | "review" = "done";
+        if (job.kind === "word") status = await doWord(db, job);
+        else if (job.kind === "det_read") await doPassages(db, job);
+        else if (job.kind === "det_listen") await doSentences(db, job);
+        await db.from("gen_jobs").update({ status, error: null, updated_at: new Date().toISOString() }).eq("id", job.id);
+        done++;
+      } catch (e) {
+        failed++;
+        const quota = e instanceof QuotaError;
+        const status = quota ? "queued" : job.attempts >= MAX_ATTEMPTS ? "failed" : "queued";
+        await db.from("gen_jobs").update({ status, error: String(e).slice(0, 300), updated_at: new Date().toISOString() }).eq("id", job.id);
+        if (quota) {
+          // The model said stop: return the rest of this run's jobs to the queue.
+          const rest = queue.splice(0);
+          if (rest.length) await db.from("gen_jobs").update({ status: "queued" }).in("id", rest.map((j) => j.id));
+        }
+      }
+    }
+  }
+
+  await Promise.all([worker(), worker()]);
+  await db
+    .from("gen_runs")
+    .update({ finished_at: new Date().toISOString(), model_calls: calls, jobs_done: done, jobs_failed: failed })
+    .eq("id", run!.id);
+  return Response.json({ ok: true, done, failed, calls, ms: Date.now() - started });
+});
