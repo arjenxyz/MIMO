@@ -1,0 +1,34 @@
+{
+  "version": "5",
+  "specifiers": {
+    "jsr:@supabase/supabase-js@2": "2.120.0"
+  },
+  "jsr": {
+    "@supabase/supabase-js@2.120.0": {
+      "integrity": "1da3485958948434b3a8c2df417ce6ee5dbc0a79fd31bc78b5595a739dc48979"
+    }
+  },
+  "workspace": {
+    "packageJson": {
+      "dependencies": [
+        "npm:@supabase/ssr@~0.12.4",
+        "npm:@supabase/supabase-js@^2.112.3",
+        "npm:@types/node@20",
+        "npm:@types/react-dom@18",
+        "npm:@types/react@18",
+        "npm:eslint-config-next@14.2.35",
+        "npm:eslint@8",
+        "npm:fake-indexeddb@6",
+        "npm:fflate@~0.8.2",
+        "npm:next@14.2.35",
+        "npm:postcss@8",
+        "npm:react-dom@18",
+        "npm:react@18",
+        "npm:tailwindcss@^3.4.1",
+        "npm:ts-fsrs@^5.4.2",
+        "npm:typescript@5",
+        "npm:vitest@^3.2.4"
+      ]
+    }
+  }
+}
