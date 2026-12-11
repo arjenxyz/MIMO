@@ -25,7 +25,7 @@ const BATCH = Number(env("GEN_BATCH", "4"));
 const DAILY_CALLS = Number(env("GEN_DAILY_CALLS", "150"));
 const DET_PASSAGES = Number(env("GEN_DAILY_DET_PASSAGES", "4"));
 const DET_SENTENCES = Number(env("GEN_DAILY_DET_SENTENCES", "10"));
-const MODEL = env("GEMINI_MODEL", "gemini-2.5-flash");
+const MODEL = env("GEMINI_MODEL", "gemini-3.8-flash");
 const DEADLINE_MS = 100_000;
 const MAX_ATTEMPTS = 3;
 
@@ -47,9 +47,9 @@ async function gemini(prompt: string, temperature = 0.4): Promise<unknown> {
     }),
   });
   if (res.status === 429) throw new QuotaError("rate limited");
-  if (res.status === 401 || res.status === 403) {
+  if (res.status === 401 || res.status === 403 || res.status === 404) {
     const detail = await res.text().catch(() => "");
-    throw new QuotaError(`model ${res.status}: check GEMINI_API_KEY. ${detail.slice(0, 200)}`);
+    throw new QuotaError(`model ${res.status}: check GEMINI_API_KEY and GEMINI_MODEL. ${detail.slice(0, 200)}`);
   }
   if (!res.ok) throw new Error(`model ${res.status}`);
   const data = await res.json();
