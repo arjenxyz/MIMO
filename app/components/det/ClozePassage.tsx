@@ -39,10 +39,15 @@ export function ClozePassage({
   const inputRefs = useRef<Record<string, Array<HTMLInputElement | null>>>({});
 
   function focusCell(gapId: string, letterIndex: number) {
-    requestAnimationFrame(() => {
-      inputRefs.current[gapId]?.[letterIndex]?.focus();
-      inputRefs.current[gapId]?.[letterIndex]?.select();
-    });
+    // Move focus at once so fast typing doesn't drop letters; retry next frame in case the box isn't mounted yet.
+    const go = () => {
+      const el = inputRefs.current[gapId]?.[letterIndex];
+      if (!el) return false;
+      el.focus();
+      el.select();
+      return true;
+    };
+    if (!go()) requestAnimationFrame(go);
   }
 
   useEffect(() => {
@@ -126,7 +131,7 @@ export function ClozePassage({
 
   return (
     <div className="min-w-0 overflow-x-hidden">
-      <div className="break-words text-[16px] font-semibold leading-[1.95] text-ink sm:text-[18px] sm:leading-[2.05] lg:text-[20px] lg:leading-[2.1]">
+      <div className="break-words text-[17px] font-semibold leading-[2.15] text-ink sm:text-[18px] sm:leading-[2.05] lg:text-[20px] lg:leading-[2.1]">
         {parts.map((part, index) => {
           if (part.kind === "text") {
             return (
@@ -166,7 +171,7 @@ export function ClozePassage({
                 const revealed = showResults && status === "bad";
                 const sizeClass = filled
                   ? "h-[1em] w-[0.72em] border-0 border-b border-mute bg-transparent p-0 text-[1em] leading-[1em]"
-                  : `h-[1.15em] w-[1.05em] rounded-md border text-[0.85em] leading-none ${ring}`;
+                  : `h-[1.4em] w-[1.15em] rounded-lg border text-[0.9em] leading-none ${ring}`;
                 return (
                   <input
                     key={`${gap.id}-${letterIndex}`}

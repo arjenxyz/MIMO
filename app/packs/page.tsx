@@ -47,7 +47,7 @@ function Switch({ on, label, onClick }: { on: boolean; label: string; onClick: (
       aria-checked={on}
       aria-label={label}
       onClick={onClick}
-      className={`tap relative h-7 w-12 shrink-0 rounded-full transition-colors ${on ? "bg-co" : "bg-line"}`}
+      className={`tap relative h-7 w-12 shrink-0 rounded-full transition-colors before:absolute before:-inset-2 before:content-[""] ${on ? "bg-co" : "bg-line"}`}
     >
       <span className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow-sm transition-all ${on ? "left-6" : "left-1"}`} />
     </button>
