@@ -188,7 +188,7 @@ export function Onboarding() {
           </div>
           {knownIds.length > 0 && (
             <p className="mt-5 rounded-xl bg-soft px-4 py-3 text-[15px]">
-              <b>{knownIds.length}</b> kelimeyi biliyorsun; onları baştan öğretmeyeceğiz.
+              <b>{knownIds.length}</b> kelimeyi biliyorsun; {knownIds.length === 1 ? "onu" : "onları"} baştan öğretmeyeceğiz.
             </p>
           )}
           <button type="button" className="btn btn-primary mt-6 w-full" onClick={finish} disabled={loading}>
