@@ -17,7 +17,7 @@ import { useLearner } from "@/lib/store/LearnerProvider";
 import { Icon } from "../../ui/Icon";
 import { Loading } from "../../ui/Loading";
 import { SpeakButton } from "../../ui/SpeakButton";
-import { seenSenses, sourceLabel, sourcePacks, sourceSenses } from "../source";
+import { seenSenses, sourceLabel, sourcePacks, sourceSenses, weakestFirst } from "../source";
 
 const NEXT_AFTER_RIGHT_MS = 550;
 
@@ -52,7 +52,8 @@ function Run() {
     const ids = src.startsWith("ids:")
       ? src.slice(4).split(",").filter((id) => senses.has(id))
       : sourceSenses(sourcePacks(src, packs, settings.activePackIds), onlySeen ? seenSenses(cards) : null).filter((id) => senses.has(id));
-    const deck = buildDrill(ids, dir, size > 0 ? size : ids.length);
+    const n = size > 0 ? size : ids.length;
+    const deck = buildDrill(onlySeen ? weakestFirst(ids, cards, n) : ids, dir, n);
     setState(startDrill(deck));
     setTotal(deck.length);
     setPicked(null);
@@ -121,12 +122,17 @@ function Run() {
   if (!ready || !state) return <Loading />;
 
   const title = src.startsWith("ids:") ? "Yanlışların" : sourceLabel(src, packs);
+  const exitHref = src.startsWith("pack:") ? `/packs/${encodeURIComponent(src.slice(5))}` : "/";
 
   if (total === 0)
     return (
       <div className="mx-auto flex min-h-[100dvh] max-w-[560px] flex-col justify-center gap-4 px-5 py-10">
-        <h1 className="headword text-[32px] leading-tight">Bu seçimde tekrar edilecek kelime yok.</h1>
-        <Link href="/drill" className="btn btn-primary self-start">Seçime dön</Link>
+        <h1 className="headword text-[32px] leading-tight">Henüz tekrar edecek kelimen yok.</h1>
+        <p className="text-mute">{src.startsWith("pack:") ? "Bu paketten" : "Paketlerinden"} birkaç kelime öğrendiğinde burada hızlıca tekrar edebilirsin.</p>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/study" className="btn btn-primary">Kelime öğren</Link>
+          <Link href={exitHref} className="btn btn-ghost">Geri dön</Link>
+        </div>
       </div>
     );
 
@@ -179,7 +185,7 @@ function Run() {
           <button type="button" className={`btn w-full ${missed.length ? "btn-ghost" : "btn-primary"}`} onClick={() => again({})}>
             Yeni tur
           </button>
-          <Link href="/drill" className="btn btn-ghost w-full">Bitir</Link>
+          <Link href={exitHref} className="btn btn-ghost w-full">Bitir</Link>
         </div>
         <p className="mt-6 text-[14px] text-mute">Hızlı tekrar günlük tekrar planını değiştirmez; kelimeler yine zamanı gelince sorulur.</p>
       </div>
@@ -191,7 +197,7 @@ function Run() {
   return (
     <div className="mx-auto flex min-h-[100dvh] max-w-[640px] flex-col px-4 pb-6 pt-3 md:pt-8">
       <header className="flex items-center gap-3">
-        <Link href="/drill" aria-label="Turu bitir" className="tap grid h-11 w-11 place-items-center rounded-full hover:bg-soft">
+        <Link href={exitHref} aria-label="Turu bitir" className="tap grid h-11 w-11 place-items-center rounded-full hover:bg-soft">
           <Icon name="close" />
         </Link>
         <div className="min-w-0 flex-1">

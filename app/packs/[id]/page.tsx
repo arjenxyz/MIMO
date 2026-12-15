@@ -7,6 +7,7 @@ import { senseLevel } from "@/lib/engine/facets";
 import { useLearner } from "@/lib/store/LearnerProvider";
 import { Icon } from "../../ui/Icon";
 import { Loading } from "../../ui/Loading";
+import { quickReviewHref } from "../../drill/source";
 
 const LEVEL = {
   new: { label: "yeni", cls: "bg-line" },
@@ -63,7 +64,7 @@ export default function PackPage({ params }: { params: { id: string } }) {
       </header>
 
       {rows.length > 0 && (
-        <Link href={`/drill?pack=${encodeURIComponent(pack.id)}`} className="btn btn-primary w-full">
+        <Link href={quickReviewHref(pack.id)} className="btn btn-primary w-full">
           <Icon name="bolt" size={20} /> Bu paketi hızlı tekrar et
         </Link>
       )}

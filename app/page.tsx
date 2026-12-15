@@ -75,7 +75,6 @@ export default function TodayPage() {
                 {full.items.filter((i) => i.kind === "intro").length} yeni kelime
               </span>
             </div>
-            <p className="mt-2 text-[15px] opacity-90">yaklaşık {Math.max(2, Math.round(total * 0.3))} dakika</p>
             <Link href="/study" className="btn btn-hl mt-5 w-full text-[17px]">
               Başla
             </Link>
@@ -92,19 +91,10 @@ export default function TodayPage() {
         )}
       </section>
 
-      {(total > 0 || packs.length > 0) && (
-        <div className={`grid gap-3 ${total > 0 && packs.length > 0 ? "grid-cols-2" : "grid-cols-1"}`}>
-          {total > 0 && (
-            <Link href="/study?mode=short" className="tap card flex min-h-[56px] items-center justify-center gap-2 px-3 font-semibold">
-              5 dakika · 12 soru
-            </Link>
-          )}
-          {packs.length > 0 && (
-            <Link href="/drill" className="tap card flex min-h-[56px] items-center justify-center gap-2 px-3 font-semibold">
-              <Icon name="bolt" size={18} className="text-co" /> Hızlı tekrar
-            </Link>
-          )}
-        </div>
+      {packs.length > 0 && (
+        <Link href="/drill" className="tap card flex min-h-[56px] items-center justify-center gap-2 px-3 font-semibold">
+          <Icon name="bolt" size={18} className="text-co" /> Hızlı tekrar
+        </Link>
       )}
 
       <section className="card px-5 py-4">

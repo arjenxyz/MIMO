@@ -54,3 +54,36 @@ export function sourceLabel(src: Source, packs: Pack[]): string {
   }
   return "Çalıştığım paketler";
 }
+
+/**
+ * The weakest seen words first: most lapses, then lowest stability, then the
+ * longest since last review. Returns up to twice `count`, so the shuffle in
+ * buildDrill still mixes the round a little.
+ */
+export function weakestFirst(ids: string[], cards: Map<CardKey, CardState>, count: number): string[] {
+  const score = new Map<string, { lapses: number; stability: number; last: number }>();
+  for (const c of cards.values()) {
+    const s = score.get(c.senseId) ?? { lapses: 0, stability: Infinity, last: Infinity };
+    s.lapses = Math.max(s.lapses, c.lapses + (c.leech ? 5 : 0));
+    s.stability = Math.min(s.stability, c.card.stability ?? 0);
+    const t = c.card.last_review ? new Date(c.card.last_review).getTime() : 0;
+    s.last = Math.min(s.last, t);
+    score.set(c.senseId, s);
+  }
+  const none = { lapses: 0, stability: Infinity, last: Infinity };
+  const ranked = [...ids].sort((a, b) => {
+    const x = score.get(a) ?? none;
+    const y = score.get(b) ?? none;
+    return y.lapses - x.lapses || x.stability - y.stability || x.last - y.last;
+  });
+  return count > 0 ? ranked.slice(0, count * 2) : ranked;
+}
+
+/** Words per fast-review round. */
+export const ROUND = 15;
+
+/** One tap: seen words from the packs being studied (or one pack), weakest first, mixed direction. */
+export function quickReviewHref(packId?: string) {
+  const q = new URLSearchParams({ src: packId ? `pack:${packId}` : "active", dir: "mix", n: String(ROUND), seen: "1" });
+  return `/drill/run?${q.toString()}`;
+}
