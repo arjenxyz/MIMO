@@ -18,6 +18,7 @@ import {
   recallFlags,
   type GroundSense,
   type JudgeReport,
+  type PassageWords,
 } from "../_shared/validate.ts";
 
 const env = (k: string, d = "") => Deno.env.get(k) ?? d;
@@ -146,14 +147,78 @@ async function doWord(db: SupabaseClient, job: Job): Promise<"done" | "review"> 
   return needsReview ? "review" : "done";
 }
 
+const PASSAGE_WORDS = 24;
+
+/** Every Oxford 3000 headword, and the B1-B2 ones, from the official pack lists. */
+async function oxfordLists(db: SupabaseClient): Promise<{ all: Set<string>; b: string[] }> {
+  const all = new Set<string>();
+  const b = new Set<string>();
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await db.from("official_list_items").select("pack_id, lemma").like("pack_id", "ox3000-%").range(from, from + 999);
+    if (error) throw error;
+    for (const r of data ?? []) {
+      const lemma = String(r.lemma).toLowerCase();
+      all.add(lemma);
+      if (/^ox3000-b[12]-/.test(String(r.pack_id))) b.add(lemma);
+    }
+    if (!data || data.length < 1000) break;
+  }
+  return { all, b: [...b] };
+}
+
+/** B1-B2 Oxford words that learners reviewed in the last two weeks, most reviewed first. */
+async function studiedWords(db: SupabaseClient, b: Set<string>): Promise<string[]> {
+  const since = new Date(Date.now() - 14 * 86_400_000).toISOString();
+  const { data: logs } = await db.from("review_log").select("sense_id").gte("reviewed_at", since).order("reviewed_at", { ascending: false }).limit(1000);
+  const count = new Map<string, number>();
+  for (const r of logs ?? []) count.set(r.sense_id, (count.get(r.sense_id) ?? 0) + 1);
+  const ids = [...count.keys()].slice(0, 150);
+  if (!ids.length) return [];
+  const { data: senses } = await db.from("senses").select("id, lexemes(lemma)").in("id", ids);
+  const byLemma = new Map<string, number>();
+  for (const s of senses ?? []) {
+    const lex = (s as { lexemes?: { lemma?: string } | { lemma?: string }[] }).lexemes;
+    const lemma = String((Array.isArray(lex) ? lex[0]?.lemma : lex?.lemma) ?? "").toLowerCase();
+    if (b.has(lemma)) byLemma.set(lemma, (byLemma.get(lemma) ?? 0) + (count.get(s.id) ?? 0));
+  }
+  return [...byLemma.entries()].sort((x, y) => y[1] - x[1]).map(([l]) => l);
+}
+
+function shuffle<T>(xs: T[]): T[] {
+  const a = [...xs];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
 async function doPassages(db: SupabaseClient, job: Job) {
   const { data: recent } = await db.from("det_items").select("topic").eq("kind", "read_complete").order("id", { ascending: false }).limit(20);
   const avoid = [...new Set((recent ?? []).map((r) => r.topic).filter(Boolean))] as string[];
-  const rows = (await gemini(passagePrompt(DET_PASSAGES + 2, avoid), 0.8)) as { title: string; body: string; topic: string }[];
-  const good = rows
-    .map((r) => ({ ...r, check: checkPassage(String(r.body ?? "")) }))
-    .filter((r) => r.check.ok)
-    .slice(0, DET_PASSAGES);
+  // Gaps come from the Oxford 3000: half the word list is what learners are
+  // studying now, the rest is drawn from the B1-B2 packs. Without the lists
+  // (migration not run yet) passages are written as before.
+  let words: PassageWords | undefined;
+  let pick: string[] = [];
+  try {
+    const { all, b } = await oxfordLists(db);
+    if (b.length >= PASSAGE_WORDS) {
+      const studied = shuffle((await studiedWords(db, new Set(b))).slice(0, 40)).slice(0, PASSAGE_WORDS / 2);
+      const rest = shuffle(b.filter((w) => !studied.includes(w))).slice(0, PASSAGE_WORDS - studied.length);
+      pick = shuffle([...studied, ...rest]);
+      words = { oxford: all, targets: new Set(pick) };
+    }
+  } catch (e) {
+    console.warn("oxford lists unavailable", e);
+  }
+  const rows = (await gemini(passagePrompt(DET_PASSAGES + 2, avoid, pick), 0.8)) as { title: string; body: string; topic: string }[];
+  const pass = (w?: PassageWords) =>
+    rows.map((r) => ({ ...r, check: checkPassage(String(r.body ?? ""), w) })).filter((r) => r.check.ok).slice(0, DET_PASSAGES);
+  // If no passage meets the word rule, take the ones that come closest rather
+  // than spend another model call on a retry.
+  let good = pass(words);
+  if (!good.length && words) good = pass({ ...words, minTargets: 1, oxfordShare: 0.5 });
   if (!good.length) throw new Error("no valid passage");
   const { error } = await db.from("det_items").insert(
     good.map((r) => ({ kind: "read_complete", title: String(r.title).slice(0, 80), body: r.body, answers: r.check.answers, topic: String(r.topic).slice(0, 60), set_date: job.key }))
