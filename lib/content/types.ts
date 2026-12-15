@@ -78,6 +78,12 @@ export const POS_TR: Record<string, string> = {
   preposition: "edat",
   conjunction: "bağlaç",
   phrase: "kalıp",
+  pronoun: "zamir",
+  number: "sayı",
+  determiner: "belirleyici",
+  exclamation: "ünlem",
+  "modal verb": "yardımcı fiil",
+  article: "tanımlık",
 };
 
 export function senseIndex(entries: Entry[]) {

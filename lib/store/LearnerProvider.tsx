@@ -202,7 +202,17 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
 
   const plan = useCallback(
     (mode: "full" | "short" = "full") =>
-      planSession({ cards, queue, now: new Date(), settings, today, mode, scheduler, available: (id) => senses.has(id) }),
+      planSession({
+        cards,
+        queue,
+        now: new Date(),
+        settings,
+        today,
+        mode,
+        scheduler,
+        available: (id) => senses.has(id),
+        wordOf: (id) => senses.get(id)?.entry.id,
+      }),
     [cards, queue, settings, today, scheduler, senses]
   );
 

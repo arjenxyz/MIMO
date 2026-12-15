@@ -2,9 +2,14 @@ import Link from "next/link";
 import { POS_TR, type Entry, type Sense } from "@/lib/content/types";
 import { SpeakButton } from "./SpeakButton";
 
-/** A dictionary entry as the learner first meets it. Shows one sense large, others small. */
-export function EntryView({ entry, focus, compact = false }: { entry: Entry; focus?: Sense; compact?: boolean }) {
-  const senses = focus ? [focus, ...entry.senses.filter((s) => s.id !== focus.id)] : entry.senses;
+/**
+ * A dictionary entry. With `focus`, that sense comes first and large; with
+ * `only` too, the other senses are left out, so a word with several meanings
+ * is taught one meaning at a time.
+ */
+export function EntryView({ entry, focus, only = false, compact = false }: { entry: Entry; focus?: Sense; only?: boolean; compact?: boolean }) {
+  const senses = focus ? (only ? [focus] : [focus, ...entry.senses.filter((s) => s.id !== focus.id)]) : entry.senses;
+  const nth = focus && entry.senses.length > 1 ? entry.senses.findIndex((s) => s.id === focus.id) + 1 : 0;
   return (
     <article>
       <div className="flex items-start justify-between gap-4">
@@ -21,7 +26,13 @@ export function EntryView({ entry, focus, compact = false }: { entry: Entry; foc
         <SpeakButton text={entry.lemma} />
       </div>
 
-      <ol className="mt-5 flex flex-col gap-5">
+      {only && nth > 0 && (
+        <p className="label mt-4">
+          {entry.senses.length} anlamdan {nth}.
+        </p>
+      )}
+
+      <ol className={`${only && nth > 0 ? "mt-2" : "mt-5"} flex flex-col gap-5`}>
         {senses.map((s, i) => (
           <li key={s.id} className={i === 0 ? "border-l-[3px] border-co pl-4" : "border-l-[3px] border-line pl-4"}>
             <p className={i === 0 ? "text-[19px] font-semibold" : "text-[16px] font-semibold"}>{s.tr}</p>

@@ -52,6 +52,8 @@ export function planSession(opts: {
    * removed wait quietly (their progress is kept) and come back with the pack.
    */
   available?: (senseId: string) => boolean;
+  /** The word a sense belongs to. Used to teach one new meaning of a word per session. */
+  wordOf?: (senseId: string) => string | undefined;
 }): Plan {
   const { cards, queue, now, settings, today } = opts;
   const scheduler = opts.scheduler ?? createScheduler();
@@ -110,9 +112,21 @@ export function planSession(opts: {
 
   // 2. New senses, unless catching up.
   const newRoom = catchUpActive ? 0 : Math.max(0, settings.dailyNew - today.newDone);
-  const fresh = queue
-    .filter((s) => !cards.has(cardKey(s.senseId, facetsFor(s.hasRecall)[0])))
-    .slice(0, newRoom);
+  // A word with several meanings is taught one meaning per session, in order:
+  // the next meaning waits for a later session.
+  const started = (s: SenseRef) => cards.has(cardKey(s.senseId, facetsFor(s.hasRecall)[0]));
+  const wordTaken = new Set<string>();
+  const fresh: SenseRef[] = [];
+  for (const s of queue) {
+    if (fresh.length >= newRoom) break;
+    const word = opts.wordOf?.(s.senseId);
+    if (started(s)) continue;
+    if (word !== undefined) {
+      if (wordTaken.has(word)) continue;
+      wordTaken.add(word);
+    }
+    fresh.push(s);
+  }
   const newSlots = Math.max(0, Math.min(fresh.length, Math.floor((limit - reviews.length) / 2)));
   const picked = fresh.slice(0, newSlots);
 

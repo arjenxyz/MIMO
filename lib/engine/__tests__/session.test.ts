@@ -54,6 +54,26 @@ describe("planSession", () => {
     expect(cards.size).toBe(20);
   });
 
+  it("teaches one new meaning of a word per session, in order", () => {
+    const q = [
+      { senseId: "about-1", hasRecall: true },
+      { senseId: "about-2", hasRecall: true },
+      { senseId: "bank-1", hasRecall: true },
+      { senseId: "about-3", hasRecall: true },
+    ];
+    const wordOf = (id: string) => id.split("-")[0];
+    const first = planSession({ cards: new Map(), queue: q, now, settings, today: { newDone: 0, reviewsDone: 0 }, wordOf });
+    const intros = (p: typeof first) => p.items.filter((i) => i.kind === "intro").map((i) => i.senseId);
+    expect(intros(first)).toEqual(["about-1", "bank-1"]);
+    const at = new Date(now.getTime() - 3 * 86400000).toISOString();
+    const cards = replay([
+      { id: "a", senseId: "about-1", facet: "recognize", grade: 3, correct: true, ms: 0, reviewedAt: at, deviceId: "d" },
+      { id: "b", senseId: "bank-1", facet: "recognize", grade: 3, correct: true, ms: 0, reviewedAt: at, deviceId: "d" },
+    ]);
+    const later = planSession({ cards, queue: q, now, settings, today: { newDone: 0, reviewsDone: 0 }, wordOf });
+    expect(intros(later)).toEqual(["about-2"]);
+  });
+
   it("puts a missed question back a few places later", () => {
     const items = [0, 1, 2, 3, 4, 5].map((i) => ({ kind: "question" as const, senseId: `s${i}`, facet: "recognize" as const, isNew: false }));
     const next = requeueAfterMiss(items, 0);
