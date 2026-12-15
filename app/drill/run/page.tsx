@@ -245,7 +245,7 @@ function Run() {
           <p className="label">{question.dir === "en-tr" ? "İngilizce → Türkçe" : "Türkçe → İngilizce"}</p>
           <div className="mt-2 flex items-center justify-between gap-3">
             <div className="min-w-0">
-              <p className={`headword break-words leading-tight ${question.dir === "en-tr" ? "text-[42px]" : "text-[32px]"}`}>{question.prompt}</p>
+              <h1 className={`headword break-words leading-tight ${question.dir === "en-tr" ? "text-[42px]" : "text-[32px]"}`}>{question.prompt}</h1>
               {question.ipa && <p className="text-mute">{question.ipa}</p>}
             </div>
             {question.dir === "en-tr" && <SpeakButton text={question.prompt} />}
