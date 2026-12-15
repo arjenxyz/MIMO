@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useLearner } from "@/lib/store/LearnerProvider";
 import { Icon } from "./Icon";
+import { Mark } from "./Mark";
 import { applyTheme, readTheme, THEME_KEY } from "@/lib/theme";
 
 const tabs = [
@@ -24,6 +25,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const { authKnown, user, settings } = useLearner();
   // Sign-in sits in the top bar once the app is set up, and only for someone signed out.
   const signIn = authKnown && !user && settings.onboarded && path !== "/login";
+  // On phones the account sits as an icon between search and settings.
+  const showAccount = authKnown && settings.onboarded && path !== "/login";
   const loginHref = `/login?next=${encodeURIComponent(path)}`;
 
   // Keep the saved theme (and the status-bar colour) applied, also when another tab changes it.
@@ -41,7 +44,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-[100dvh] md:flex">
       <aside className="sticky top-0 hidden h-[100dvh] w-[232px] shrink-0 flex-col border-r border-line px-4 py-6 md:flex">
-        <Link href="/" className="tap mb-8 px-3 font-serif text-[28px] font-bold tracking-tight">
+        <Link href="/" className="tap mb-8 flex items-center gap-2.5 px-3 font-serif text-[28px] font-bold tracking-tight">
+          <Mark size={30} className="rounded-[8px]" />
           mimo
         </Link>
         <nav className="flex flex-col gap-1" aria-label="Ana menü">
@@ -76,18 +80,26 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       <div className="min-w-0 flex-1">
         <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-line bg-paper/95 px-4 backdrop-blur md:hidden">
-          <Link href="/" className="tap font-serif text-[24px] font-bold tracking-tight">
+          <Link href="/" className="tap flex items-center gap-2 font-serif text-[24px] font-bold tracking-tight">
+            <Mark size={26} className={`rounded-[7px] ${path === "/" ? "hop" : ""}`} />
             mimo
           </Link>
           <div className="flex items-center gap-1">
-            {signIn && (
-              <Link href={loginHref} className="tap mr-1 inline-flex h-9 items-center rounded-full border border-line px-3.5 text-[14px] font-semibold text-co hover:bg-soft">
-                Giriş yap
-              </Link>
-            )}
             <Link href="/search" aria-label="Sözlükte ara" className="tap grid h-11 w-11 place-items-center rounded-full hover:bg-soft">
               <Icon name="search" />
             </Link>
+            {showAccount &&
+              (user ? (
+                <Link href="/settings#hesap" aria-label="Hesabın" className="tap grid h-11 w-11 place-items-center rounded-full hover:bg-soft">
+                  <span className="grid h-7 w-7 place-items-center rounded-full bg-co text-[13px] font-bold uppercase text-white dark:text-paper">
+                    {(user.email ?? "?").charAt(0)}
+                  </span>
+                </Link>
+              ) : (
+                <Link href={loginHref} aria-label="Giriş yap" className="tap grid h-11 w-11 place-items-center rounded-full text-co hover:bg-soft">
+                  <Icon name="user" />
+                </Link>
+              ))}
             <Link href="/settings" aria-label="Ayarlar" className="tap grid h-11 w-11 place-items-center rounded-full hover:bg-soft">
               <Icon name="settings" />
             </Link>
