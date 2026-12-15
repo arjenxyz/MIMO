@@ -89,7 +89,73 @@ export async function lookupWord(lemma: string): Promise<Entry | null> {
   const { data } = await sb.from("lexemes").select("id").eq("lemma", key).limit(1).maybeSingle();
   if (!data) return null;
   const { data: res } = await sb.rpc("entry_by_id", { p_id: data.id });
-  return (res as Entry) ?? null;
+  const entry = res as Entry | null;
+  return entry && Array.isArray(entry.senses) && entry.senses.length > 0 ? entry : null;
+}
+
+export type WordHit = { lemma: string; tr: string; cefr: string | null };
+
+/**
+ * Searches the whole live dictionary, not just the packs on this device.
+ * English matches the start of the word; Turkish matches anywhere in the first meaning list.
+ * Never throws: an empty list means "nothing found or offline".
+ */
+export async function searchWords(raw: string): Promise<WordHit[]> {
+  const sb = supabase();
+  const trTerm = raw.trim().toLocaleLowerCase("tr").replace(/[^a-zçğıöşüâîû' -]/g, "");
+  // Turkish letters mean a Turkish search; otherwise the word is tried as English too.
+  const term = /[çğıöşüâîû]/i.test(raw) ? "" : raw.trim().toLowerCase().replace(/[^a-z' -]/g, "");
+  if (!sb || !trTerm) return [];
+  // A Turkish match counts only at the start of a word, so "run" doesn't find "sorun".
+  const wordStart = new RegExp(`(^|[\\s(,;/-])${trTerm.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`);
+  try {
+    const [en, tr] = await Promise.all([
+      term.length >= 1
+        ? sb.from("lexemes").select("id,lemma,cefr").eq("status", "live").ilike("lemma", `${term}%`).order("lemma").limit(12)
+        : Promise.resolve({ data: [] }),
+      trTerm.length >= 2
+        ? sb.from("senses").select("lexeme_id,tr,position").ilike("tr", `%${trTerm}%`).limit(60)
+        : Promise.resolve({ data: [] }),
+    ]);
+    const lex = new Map<string, { lemma: string; cefr: string | null }>();
+    for (const r of (en.data ?? []) as { id: string; lemma: string; cefr: string | null }[]) lex.set(r.id, r);
+    const trHit = new Map<string, string>();
+    for (const r of (tr.data ?? []) as { lexeme_id: string; tr: string }[]) {
+      if (!trHit.has(r.lexeme_id) && wordStart.test(r.tr.toLocaleLowerCase("tr"))) trHit.set(r.lexeme_id, r.tr);
+    }
+    const missing = [...trHit.keys()].filter((id) => !lex.has(id));
+    if (missing.length) {
+      const { data } = await sb.from("lexemes").select("id,lemma,cefr").eq("status", "live").in("id", missing);
+      for (const r of (data ?? []) as { id: string; lemma: string; cefr: string | null }[]) lex.set(r.id, r);
+    }
+    const needTr = [...lex.keys()].filter((id) => !trHit.has(id));
+    if (needTr.length) {
+      const { data } = await sb.from("senses").select("lexeme_id,tr,position").in("lexeme_id", needTr).eq("position", 1);
+      for (const r of (data ?? []) as { lexeme_id: string; tr: string }[]) trHit.set(r.lexeme_id, r.tr);
+    }
+    const out: WordHit[] = [];
+    const seen = new Set<string>();
+    for (const [id, l] of lex) {
+      if (seen.has(l.lemma) || !trHit.has(id)) continue;
+      seen.add(l.lemma);
+      out.push({ lemma: l.lemma, tr: trHit.get(id)!, cefr: l.cefr });
+    }
+    // Exact words first (English or Turkish), then English words that start with the term, then the rest.
+    const rank = (h: WordHit) => {
+      if (term && h.lemma === term) return 0;
+      const items = h.tr.toLocaleLowerCase("tr").split(/[,;()]/).map((w) => w.trim());
+      if (items[0] === trTerm) return 1;
+      if (items.some((w) => w === trTerm)) return 2;
+      if (term && h.lemma.startsWith(term)) return 3;
+      if (items.some((w) => w.startsWith(trTerm))) return 4;
+      return 5;
+    };
+    // Ties: easier words first, then alphabetical.
+    const lvl = (h: WordHit) => (h.cefr ? "A1A2B1B2C1C2".indexOf(h.cefr) : 99);
+    return out.sort((a, b) => rank(a) - rank(b) || lvl(a) - lvl(b) || a.lemma.localeCompare(b.lemma));
+  } catch {
+    return [];
+  }
 }
 
 /** Puts a missing word in the generation queue. Signed-in only. */
