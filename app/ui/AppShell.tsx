@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useLearner } from "@/lib/store/LearnerProvider";
 import { Icon } from "./Icon";
 
 const tabs = [
@@ -18,6 +19,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const path = usePathname() || "/";
   const focus = FOCUS.some((re) => re.test(path));
   const active = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
+  const { authKnown, user, settings } = useLearner();
+  // Sign-in sits in the top bar once the app is set up, and only for someone signed out.
+  const signIn = authKnown && !user && settings.onboarded && path !== "/login";
+  const loginHref = `/login?next=${encodeURIComponent(path)}`;
 
   if (focus) return <div className="min-h-[100dvh]">{children}</div>;
 
@@ -43,6 +48,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           ))}
         </nav>
         <div className="mt-auto flex flex-col gap-1">
+          {signIn && (
+            <Link href={loginHref} className="tap flex min-h-[44px] items-center gap-3 rounded-xl px-3 text-[15px] font-semibold text-co hover:bg-soft">
+              <Icon name="user" /> Giriş yap
+            </Link>
+          )}
           <Link href="/search" className={`tap flex min-h-[44px] items-center gap-3 rounded-xl px-3 text-[15px] ${active("/search") ? "bg-soft text-co" : "hover:bg-soft"}`}>
             <Icon name="search" /> Sözlükte ara
           </Link>
@@ -58,6 +68,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             mimo
           </Link>
           <div className="flex items-center gap-1">
+            {signIn && (
+              <Link href={loginHref} className="tap mr-1 inline-flex h-9 items-center rounded-full border border-line px-3.5 text-[14px] font-semibold text-co hover:bg-soft">
+                Giriş yap
+              </Link>
+            )}
             <Link href="/search" aria-label="Sözlükte ara" className="tap grid h-11 w-11 place-items-center rounded-full hover:bg-soft">
               <Icon name="search" />
             </Link>

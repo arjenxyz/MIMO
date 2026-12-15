@@ -34,10 +34,7 @@ function Login() {
   return (
     <div className="mx-auto flex max-w-[420px] flex-col gap-5 pt-6 pop">
       <h1 className="headword text-[34px] leading-tight">Giriş yap</h1>
-      <ul className="flex flex-col gap-2 text-[15px]">
-        <li>İlerlemen telefonun ve bilgisayarın arasında eşitlenir.</li>
-        <li>Sözlükte olmayan kelimelerin eklenmesini isteyebilirsin.</li>
-      </ul>
+      <p className="text-[15px] text-mute">İlerlemen telefonun ve bilgisayarın arasında eşitlenir.</p>
       <button type="button" className="btn btn-ghost w-full" onClick={() => void google()}>
         <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true">
           <path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.5l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.6 5.4 2.6 13.3l7.8 6C12.3 13.6 17.7 9.5 24 9.5z" />
@@ -48,7 +45,7 @@ function Login() {
         Google ile devam et
       </button>
       {err && <p className="text-bad">{err}</p>}
-      <Link href="/" className="text-center text-[15px] text-mute underline">Giriş yapmadan devam et</Link>
+      <Link href={next} className="text-center text-[15px] text-mute underline">Vazgeç</Link>
     </div>
   );
 }

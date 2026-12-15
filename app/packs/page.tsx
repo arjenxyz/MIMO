@@ -6,7 +6,6 @@ import type { Pack, PackMeta } from "@/lib/content/types";
 import { senseLevel } from "@/lib/engine/facets";
 import { useLearner } from "@/lib/store/LearnerProvider";
 import * as remote from "@/lib/store/remote";
-import { Icon } from "../ui/Icon";
 import { Loading } from "../ui/Loading";
 
 const LEVELS = [
@@ -134,36 +133,15 @@ export default function PacksPage() {
 
   return (
     <div className="flex flex-col gap-6 pop">
-      <header className="flex flex-col gap-1">
-        <h1 className="headword text-[34px]">Paketler</h1>
-        <p className="text-mute">Oxford 3000: İngilizcenin en önemli 3000 kelimesi, A1&apos;den B2&apos;ye.</p>
-      </header>
-
-      {packs.length > 0 && (
-        <Link href="/drill" className="tap card flex min-h-[64px] items-center gap-3 px-4 hover:border-co">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-co text-white dark:text-paper">
-            <Icon name="bolt" size={20} />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block font-semibold">Hızlı tekrar</span>
-            <span className="block text-[14px] text-mute">Öğretmeden art arda soru · ödev için</span>
-          </span>
-          <Icon name="arrow" className="shrink-0 text-co" />
-        </Link>
-      )}
+      <h1 className="headword text-[34px]">Paketler</h1>
 
       {all.some((i) => i.pack) && (
         <section className="card flex flex-col gap-3 p-5">
           <div className="flex items-baseline justify-between gap-3">
-            <p className="font-semibold">Toplam ilerleme</p>
-            <p className="text-[15px] text-mute">{activeCount} paket çalışmada</p>
+            <p className="font-semibold">{activeCount} paket çalışmada</p>
+            <p className="text-[15px] tabular-nums text-mute">{total.mastered} kalıcı · {total.learning} öğreniliyor</p>
           </div>
           <Bar p={total} label={`${total.mastered} kalıcı, ${total.learning} öğreniliyor, toplam ${total.total}`} />
-          <div className="flex flex-wrap gap-x-4 gap-y-1 text-[14px] text-mute">
-            <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-co" aria-hidden />{total.mastered} kalıcı</span>
-            <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-co/40" aria-hidden />{total.learning} öğreniliyor</span>
-            <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-line" aria-hidden />{Math.max(0, total.total - total.mastered - total.learning)} yeni anlam</span>
-          </div>
         </section>
       )}
 
@@ -258,7 +236,7 @@ export default function PacksPage() {
               );
             })}
           </ul>
-          <p className="text-[13px] text-mute">Anahtarı kapalı paketlerden yeni kelime gelmez, tekrarları devam eder.</p>
+          <p className="text-[13px] text-mute">Kapalı paketten yeni kelime gelmez, tekrarları sürer.</p>
         </section>
       )}
 

@@ -73,7 +73,7 @@ export default function ProgressPage() {
         </div>
       </div>
       <p className="-mt-2 text-[14px] text-mute">
-        {data.learning} kelime öğreniliyor. Bir kelime dört yönde de en az 21 gün hatırlanınca kalıcı sayılır.
+        {data.learning} kelime öğreniliyor.
       </p>
 
       <section className="card p-5">
@@ -113,7 +113,7 @@ export default function ProgressPage() {
       {data.leeches.length > 0 && (
         <section className="card p-5">
           <h2 className="font-semibold">İnatçı kelimeler</h2>
-          <p className="mt-1 text-[14px] text-mute">Bunları birçok kez unuttun. Kelime sayfasına bakıp örnek cümleleri yüksek sesle okumak işe yarar.</p>
+          <p className="mt-1 text-[14px] text-mute">Bunları birçok kez unuttun.</p>
           <div className="mt-3 flex flex-wrap gap-2">
             {data.leeches.map((x) => (
               <Link key={x!.sense.id} href={`/w/${encodeURIComponent(x!.entry.lemma)}`} className="chip tap min-h-[36px] px-3">{x!.entry.lemma}</Link>

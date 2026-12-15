@@ -47,9 +47,7 @@ export default function SearchPage() {
             <Link href={`/w/${encodeURIComponent(term)}`} className="mt-2 inline-block font-semibold text-co">“{term}” için sözlüğe bak</Link>
           )}
         </div>
-      ) : (
-        <p className="text-mute">Cihazındaki paketlerdeki tüm kelimeler burada aranır.</p>
-      )}
+      ) : null}
     </div>
   );
 }
