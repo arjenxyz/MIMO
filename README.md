@@ -56,9 +56,31 @@ npm run build
 
 ### Resmî listeler
 
-Resmî liste **Oxford 3000** (Oxford University Press, A1–B2). `supabase/migrations/20261215000000_oxford3000.sql` eski Academic Word List paketlerini (`awl-1` … `awl-10`) siler ve yerine 2977 kelimeyi 30 resmî paket olarak ekler: her düzey alfabetik sırayla yaklaşık 100 kelimelik bölümlere ayrılır (`ox3000-a1-1` … `ox3000-b2-6`, A1'de 9, A2'de 8, B1'de 7, B2'de 6 paket). Birden fazla düzeyde geçen kelime (farklı anlam ya da sözcük türü) en düşük düzeyinde durur. Her kelime üretim kuyruğuna girer; önce A1, sonra A2, B1, B2 üretilir. Paketler boş başlar ve kelimeler yayına girdikçe kendiliğinden dolar. Cihazlar resmî paketin yeni sürümünü açılışta indirir, sunucuda artık olmayan resmî paketleri de cihazdan kaldırır. Öğrencilerin tekrar geçmişi anlamlara bağlı olduğu için silinmez. İlk kelimeler hazır olana kadar yeni kullanıcılara gömülü örnek paket gösterilir.
+Resmî liste **Oxford 3000** (Oxford University Press, A1–B2). `supabase/migrations/20261215000000_oxford3000.sql` eski Academic Word List paketlerini (`awl-1` … `awl-10`) siler ve yerine 2977 kelimeyi 30 resmî paket olarak ekler: her düzey alfabetik sırayla yaklaşık 100 kelimelik bölümlere ayrılır (`ox3000-a1-1` … `ox3000-b2-6`, A1'de 9, A2'de 8, B1'de 7, B2'de 6 paket). Birden fazla düzeyde geçen kelime (farklı anlam ya da sözcük türü) en düşük düzeyinde durur. Her kelime üretim kuyruğuna da girer; önce A1, sonra A2, B1, B2. Paketler yalnızca sözlükte yayında olan kelimeleri gösterir: migration'dan sonra boş başlar, aşağıdaki hazır kayıtlar yüklenince dolar. Cihazlar resmî paketin yeni sürümünü açılışta indirir, sunucuda artık olmayan resmî paketleri de cihazdan kaldırır. Öğrencilerin tekrar geçmişi anlamlara bağlı olduğu için silinmez. İlk kelimeler hazır olana kadar yeni kullanıcılara gömülü örnek paket gösterilir.
 
-Hız: her kelime 2 model çağrısı. `GEN_DAILY_CALLS=150` ile günde yaklaşık 75 kelime, yani bütün liste 40 gün civarında biter (sözlükte zaten olan kelimeler atlanır). Kotayı yükseltirsen daha hızlı biter. Resmî liste kuyrukta kullanıcı isteklerinin önünde durur.
+Hız: her kelime 2 model çağrısı. `GEN_DAILY_CALLS=150` ile günde yaklaşık 75 kelime üretilir. Resmî liste kuyrukta kullanıcı isteklerinin önünde durur.
+
+#### Hazır sözlük kayıtları
+
+Oxford 3000'in 2977 kelimesinin Türkçe anlamları, İngilizce tanımları, örnek cümleleri ve çekimleri hazır yazıldı: `supabase/seed/oxford3000/entries/<paket>.jsonl`. Bunları yüklemek için migration'dan sonra `supabase/seed/oxford3000/sql/` içindeki dosyaları sırayla SQL Editor'da çalıştır (`oxford3000_a1_1.sql` … `oxford3000_b2_2.sql`). Her dosya tek bir `do` bloğu, birkaç paketin kelimelerini sözlüğe ekler, kelimenin kuyruk işini kapatır ve Oxford paketlerini yeniden kurar. Sözlükte zaten yayında, gizli ya da elle yazılmış kelimeler atlanır; bir dosyayı iki kez çalıştırmak zarar vermez. Kuyruk yalnızca eksik kalanları yazar.
+
+Kayıtları değiştirdikten sonra kontrol et ve SQL dosyalarını yeniden üret:
+
+```bash
+node --experimental-strip-types scripts/oxford3000/check.mts supabase/seed/oxford3000/entries/*.jsonl
+node --experimental-strip-types scripts/oxford3000/build-sql.mts
+```
+
+Dosya adı paketin kimliğiyle başlar (`ox3000-a1-1.jsonl`), her satır bir kelimedir ve kelime o paketin listesinde olmalıdır (`supabase/seed/oxford3000/lists.json`). Eksik kelimeler hata sayılmaz. Bir satırın biçimi:
+
+```json
+{"lemma":"bank","pos":"noun","ipa":"/bæŋk/","family":["banker","banking"],"forms":["bank","banks"],
+ "senses":[{"tr":"banka","en":"an organization that keeps and lends money","collocations":["bank account"],"synonyms":[],
+   "examples":[{"en":"I opened a bank account with my first salary.","tr":"İlk maaşımla bir banka hesabı açtım.","form":"bank"},
+               {"en":"Most banks in the city close at five on weekdays.","tr":"Şehirdeki bankaların çoğu hafta içi beşte kapanır.","form":"banks"}]}]}
+```
+
+Kurallar: 1–3 anlam; her anlamda tam 2 örnek cümle (6–24 kelime), cümlede geçen biçim `forms` listesinde olmalı; `tr` en fazla 8, `en` en fazla 20 kelime; `pos` İngilizce sözcük türü (`noun`, `verb`, `adjective` …); `ipa` iki eğik çizgi arasında; `forms`, `family` ve `synonyms` küçük harfli tek kelime ya da ifade.
 
 İnsan onayına kalan kelimeler (`status = 'draft'`) pakete girmez. Kontrol edip yayına almak için:
 
@@ -68,7 +90,7 @@ update lexemes set status = 'live' where lemma = 'analyse';
 select refresh_packs_for('analyse');
 ```
 
-Başka bir liste eklemek için `packs` tablosuna `kind = 'official'` bir satır, `official_list_items` tablosuna kelimeleri ve `gen_jobs` tablosuna `word` işlerini ekle. Yayıncı listelerinden yalnızca kelimelerin kendisini al; tanım, örnek cümle ya da başka içerik kopyalama. Anlamlar ve örnekler her zaman üretim kuyruğunda yazılır.
+Başka bir liste eklemek için `packs` tablosuna `kind = 'official'` bir satır, `official_list_items` tablosuna kelimeleri ve `gen_jobs` tablosuna `word` işlerini ekle. Yayıncı listelerinden yalnızca kelimelerin kendisini al; tanım, örnek cümle ya da başka içerik kopyalama. Anlamlar ve örnekler MIMO'da yazılır, yayıncının sözlüğünden alınmaz.
 
 ## Paket dosyası (.mimo)
 
