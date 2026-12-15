@@ -4,125 +4,277 @@ import Link from "next/link";
 import { useMemo } from "react";
 import { senseLevel } from "@/lib/engine/facets";
 import { FACETS } from "@/lib/engine/types";
-import { useLearner } from "@/lib/store/LearnerProvider";
+import { LEVEL_CHECK, useLearner } from "@/lib/store/LearnerProvider";
+import { oxford, packTitle } from "../drill/source";
+import { Icon } from "../ui/Icon";
 import { Loading } from "../ui/Loading";
 
-const FACET_TR = { recognize: "Tanı", recall: "Hatırla", context: "Bağlamda kullan", listen: "Duy ve yaz" } as const;
-const WD = ["Paz", "Pzt", "Sal", "Çar", "Per", "Cum", "Cmt"];
+const FACET_TR = {
+  recognize: "İngilizceyi görünce anlamak",
+  recall: "Türkçeden İngilizceyi bulmak",
+  context: "Cümlede doğru kelimeyi seçmek",
+  listen: "Duyduğunu yazmak",
+} as const;
+const WD = ["Pz", "Pt", "Sa", "Ça", "Pe", "Cu", "Ct"];
+const DAY = 86400000;
+
+function dayKey(d: Date) {
+  return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+}
 
 export default function ProgressPage() {
-  const { ready, reviews, cards, queue, senses } = useLearner();
+  const { ready, reviews, cards, queue, senses, packs, settings } = useLearner();
 
   const data = useMemo(() => {
-    const now = Date.now();
-    const month = reviews.filter((r) => now - Date.parse(r.reviewedAt) < 30 * 86400000);
-    const seen = new Set<string>();
-    const repeat = month.filter((r) => {
-      const k = `${r.senseId}::${r.facet}`;
-      const first = !seen.has(k);
-      seen.add(k);
-      return !first;
-    });
-    const retention = repeat.length ? Math.round((repeat.filter((r) => r.correct).length / repeat.length) * 100) : null;
-    const byFacet = FACETS.map((f) => {
-      const rows = month.filter((r) => r.facet === f);
-      return { f, n: rows.length, pct: rows.length ? Math.round((rows.filter((r) => r.correct).length / rows.length) * 100) : null };
-    });
-    let mastered = 0;
-    let learning = 0;
+    const answers = reviews.filter((r) => r.answer !== LEVEL_CHECK);
+    const now = new Date();
+
+    // A word counts as learned once any of its meanings has been studied.
+    const lemmaOf = (id: string) => senses.get(id)?.entry.lemma;
     const all = new Set([...queue.map((q) => q.senseId), ...[...cards.values()].map((c) => c.senseId)]);
+    const learnedWords = new Set<string>();
+    const lastingWords = new Set<string>();
+    const startedSenses = new Set<string>();
     for (const id of all) {
       const lv = senseLevel(cards, id, senses.get(id)?.sense.hasRecall ?? true);
-      if (lv === "mastered") mastered++;
-      else if (lv === "learning") learning++;
+      const lemma = lemmaOf(id);
+      if (lv === "new" || !lemma) continue;
+      startedSenses.add(id);
+      learnedWords.add(lemma);
+      if (lv === "mastered") lastingWords.add(lemma);
     }
-    const days = Array.from({ length: 7 }, (_, i) => {
-      const d = new Date();
-      d.setHours(23, 59, 59, 999);
-      d.setDate(d.getDate() + i);
-      return d;
-    });
-    const forecast = days.map((end, i) => {
-      const start = i === 0 ? 0 : days[i - 1].getTime();
-      let n = 0;
+
+    // Streak: days in a row with at least one answer, counting today or ending yesterday.
+    const studied = new Set(answers.map((r) => dayKey(new Date(r.reviewedAt))));
+    let streak = 0;
+    const d = new Date(now);
+    if (!studied.has(dayKey(d))) d.setDate(d.getDate() - 1);
+    while (studied.has(dayKey(d))) {
+      streak++;
+      d.setDate(d.getDate() - 1);
+    }
+
+    // Words waiting for review by the end of today, and tomorrow.
+    const endToday = new Date(now);
+    endToday.setHours(23, 59, 59, 999);
+    const dueWords = (until: number, from = -Infinity) => {
+      const s = new Set<string>();
       for (const c of cards.values()) {
         const t = c.card.due.getTime();
-        if (t <= end.getTime() && t > start) n++;
+        if (t <= until && t > from) s.add(c.senseId);
       }
-      return { label: i === 0 ? "Bugün" : WD[end.getDay()], n };
+      return s.size;
+    };
+    const dueToday = dueWords(endToday.getTime());
+    const dueTomorrow = dueWords(endToday.getTime() + DAY, endToday.getTime());
+
+    // Right answers in the last 30 days.
+    const month = answers.filter((r) => now.getTime() - Date.parse(r.reviewedAt) < 30 * DAY);
+    const right = month.length ? Math.round((month.filter((r) => r.correct).length / month.length) * 100) : null;
+
+    // Last 14 days: answers per day.
+    const days = Array.from({ length: 14 }, (_, i) => {
+      const day = new Date(now);
+      day.setDate(now.getDate() - (13 - i));
+      return { key: dayKey(day), label: WD[day.getDay()], isToday: i === 13, n: 0 };
     });
-    const leeches = [...cards.values()].filter((c) => c.leech).map((c) => senses.get(c.senseId)).filter(Boolean);
-    return { retention, byFacet, mastered, learning, forecast, leeches, monthCount: month.length };
-  }, [reviews, cards, queue, senses]);
+    const byKey = new Map(days.map((x) => [x.key, x]));
+    for (const r of answers) {
+      const x = byKey.get(dayKey(new Date(r.reviewedAt)));
+      if (x) x.n++;
+    }
+
+    // Packs being studied: words started out of all words in the pack.
+    const active = packs
+      .filter((p) => settings.activePackIds.includes(p.id))
+      .map((p) => {
+        const words = new Set(p.entries.map((e) => e.lemma));
+        const started = new Set(p.entries.filter((e) => e.senses.some((s) => startedSenses.has(s.id))).map((e) => e.lemma));
+        const ox = oxford(p.id);
+        return { id: p.id, title: packTitle(p), level: ox?.level ?? "z", part: ox?.part ?? 0, total: words.size, started: started.size };
+      })
+      .sort((a, b) => a.level.localeCompare(b.level) || a.part - b.part || a.title.localeCompare(b.title, "tr"));
+    const packWords = new Set(
+      packs.filter((p) => settings.activePackIds.includes(p.id)).flatMap((p) => p.entries.map((e) => e.lemma))
+    ).size;
+
+    const byFacet = FACETS.map((f) => {
+      const rows = month.filter((r) => r.facet === f);
+      return { f, n: rows.length, pct: rows.length ? Math.round((rows.filter((r) => r.correct).length / rows.length) * 100) : 0 };
+    }).filter((r) => r.n > 0);
+
+    const hard = [...cards.values()]
+      .filter((c) => c.leech || c.lapses >= 3)
+      .sort((a, b) => b.lapses - a.lapses)
+      .map((c) => lemmaOf(c.senseId))
+      .filter((l, i, arr): l is string => !!l && arr.indexOf(l) === i)
+      .slice(0, 10);
+
+    return {
+      learned: learnedWords.size,
+      lasting: lastingWords.size,
+      streak,
+      dueToday,
+      dueTomorrow,
+      right,
+      days,
+      active,
+      packWords,
+      byFacet,
+      hard,
+      answered: answers.length,
+    };
+  }, [reviews, cards, queue, senses, packs, settings.activePackIds]);
 
   if (!ready) return <Loading />;
-  const max = Math.max(1, ...data.forecast.map((f) => f.n));
+
+  if (data.answered === 0 && data.learned === 0)
+    return (
+      <div className="flex flex-col gap-5 pop">
+        <h1 className="headword text-[34px]">İlerleme</h1>
+        <section className="card flex flex-col gap-3 p-5">
+          <p className="font-semibold">Henüz burada bir şey yok.</p>
+          <p className="text-[15px] text-mute">
+            İlk kelimelerini öğrendiğinde kaç kelime bildiğini, kaç gün üst üste çalıştığını ve paketlerindeki ilerlemeni burada göreceksin.
+          </p>
+          <Link href="/study" className="btn btn-primary self-start">Öğrenmeye başla</Link>
+        </section>
+      </div>
+    );
+
+  const learning = data.learned - data.lasting;
+  const notYet = Math.max(0, data.packWords - data.learned);
+  const barTotal = Math.max(1, data.lasting + learning + notYet);
+  const maxDay = Math.max(1, ...data.days.map((d) => d.n));
 
   return (
-    <div className="flex flex-col gap-5 pop">
+    <div className="flex flex-col gap-4 pop">
       <h1 className="headword text-[34px]">İlerleme</h1>
 
-      <div className="grid grid-cols-2 gap-3">
+      <section className="rounded-2xl bg-co p-5 text-white dark:text-paper">
+        <p className="text-[15px] opacity-90">Öğrendiğin kelimeler</p>
+        <p className="mt-1 font-serif text-[64px] font-bold leading-none tabular-nums">{data.learned}</p>
+        <p className="mt-2 text-[15px] opacity-90">
+          {data.lasting > 0 ? `${data.lasting} tanesi artık kalıcı.` : "Tekrar ettikçe kalıcı hale gelecekler."}
+        </p>
+        {data.packWords > 0 && (
+          <>
+            <div
+              className="mt-4 flex h-3 overflow-hidden rounded-full bg-white/20 dark:bg-paper/20"
+              role="img"
+              aria-label={`${data.lasting} kalıcı, ${learning} öğreniyorsun, ${notYet} sırada`}
+            >
+              <div className="h-full bg-hl" style={{ width: `${(data.lasting / barTotal) * 100}%` }} />
+              <div className="h-full bg-white/70 dark:bg-paper/70" style={{ width: `${(learning / barTotal) * 100}%` }} />
+            </div>
+            <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[13px] opacity-90">
+              <li className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-hl" /> Kalıcı {data.lasting}</li>
+              <li className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-white/70 dark:bg-paper/70" /> Öğreniyorsun {learning}</li>
+              <li className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-white/25 dark:bg-paper/25" /> Sırada {notYet}</li>
+            </ul>
+          </>
+        )}
+      </section>
+
+      <div className="grid grid-cols-3 gap-3">
         <div className="card p-4">
-          <p className="headword text-[40px] leading-none">{data.mastered}</p>
-          <p className="mt-1 text-[14px] text-mute">kalıcı kelime</p>
+          <p className="headword text-[30px] leading-none tabular-nums">{data.streak}</p>
+          <p className="mt-1 text-[13px] leading-snug text-mute">gün üst üste</p>
         </div>
         <div className="card p-4">
-          <p className="headword text-[40px] leading-none">{data.retention === null ? "–" : `%${data.retention}`}</p>
-          <p className="mt-1 text-[14px] text-mute">hatırlama, son 30 gün</p>
+          <p className="headword text-[30px] leading-none tabular-nums">{data.dueToday}</p>
+          <p className="mt-1 text-[13px] leading-snug text-mute">bugün tekrar</p>
+        </div>
+        <div className="card p-4">
+          <p className="headword text-[30px] leading-none tabular-nums">{data.right === null ? "–" : `%${data.right}`}</p>
+          <p className="mt-1 text-[13px] leading-snug text-mute">doğru, son 30 gün</p>
         </div>
       </div>
-      <p className="-mt-2 text-[14px] text-mute">
-        {data.learning} kelime öğreniliyor.
-      </p>
+      {data.dueToday === 0 && data.dueTomorrow > 0 && (
+        <p className="-mt-1 px-1 text-[14px] text-mute">Yarın {data.dueTomorrow} kelime tekrar edilecek.</p>
+      )}
 
       <section className="card p-5">
-        <h2 className="font-semibold">Hangi yönde güçlüsün</h2>
-        <div className="mt-3 flex flex-col gap-3">
-          {data.byFacet.map((r) => (
-            <div key={r.f}>
-              <div className="flex justify-between text-[15px]">
-                <span>{FACET_TR[r.f]}</span>
-                <span className="tabular-nums text-mute">{r.pct === null ? "henüz yok" : `%${r.pct}`}</span>
-              </div>
-              <div className="mt-1 h-2 overflow-hidden rounded-full bg-soft">
-                <div className={`h-full rounded-full ${r.pct !== null && r.pct < 75 ? "bg-hl" : "bg-co"}`} style={{ width: `${r.pct ?? 0}%` }} />
-              </div>
+        <div className="flex items-baseline justify-between gap-3">
+          <h2 className="font-semibold">Son 14 gün</h2>
+          <span className="text-[13px] text-mute">her gün çözdüğün soru</span>
+        </div>
+        <div className="mt-4 flex h-28 items-end gap-1" role="img" aria-label={data.days.map((d) => `${d.label} ${d.n}`).join(", ")}>
+          {data.days.map((d) => (
+            <div key={d.key} className="flex h-full flex-1 flex-col items-center justify-end">
+              <div
+                className={`w-full rounded-t ${d.n ? (d.isToday ? "bg-hl" : "bg-co") : "bg-soft"}`}
+                style={{ height: d.n ? `${Math.max(6, (d.n / maxDay) * 100)}%` : 4 }}
+              />
             </div>
+          ))}
+        </div>
+        <div className="mt-1 flex gap-1">
+          {data.days.map((d) => (
+            <span key={d.key} className={`flex-1 text-center text-[11px] ${d.isToday ? "font-semibold text-ink" : "text-mute"}`}>
+              {d.label}
+            </span>
           ))}
         </div>
       </section>
 
-      <section className="card p-5">
-        <h2 className="font-semibold">Önümüzdeki 7 gün</h2>
-        <div className="mt-4 flex h-32 items-end gap-2" role="img" aria-label={data.forecast.map((f) => `${f.label} ${f.n}`).join(", ")}>
-          {data.forecast.map((f) => (
-            <div key={f.label} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
-              <span className="text-[12px] tabular-nums text-mute">{f.n || ""}</span>
-              <div className={`w-full rounded-t-md ${f.label === "Bugün" ? "bg-hl" : "bg-co"}`} style={{ height: `${(f.n / max) * 100}%`, minHeight: f.n ? 4 : 0 }} />
-            </div>
-          ))}
-        </div>
-        <div className="mt-1 flex gap-2">
-          {data.forecast.map((f) => (
-            <span key={f.label} className="flex-1 text-center text-[12px] text-mute">{f.label}</span>
-          ))}
-        </div>
-      </section>
-
-      {data.leeches.length > 0 && (
+      {data.active.length > 0 && (
         <section className="card p-5">
-          <h2 className="font-semibold">İnatçı kelimeler</h2>
-          <p className="mt-1 text-[14px] text-mute">Bunları birçok kez unuttun.</p>
+          <h2 className="font-semibold">Paketlerin</h2>
+          <ul className="mt-3 flex flex-col gap-3">
+            {data.active.map((p) => {
+              const pct = p.total ? Math.round((p.started / p.total) * 100) : 0;
+              return (
+                <li key={p.id}>
+                  <Link href={`/packs/${encodeURIComponent(p.id)}`} className="tap block rounded-lg">
+                    <div className="flex items-baseline justify-between gap-3 text-[15px]">
+                      <span className="font-medium">{p.title}</span>
+                      <span className="shrink-0 tabular-nums text-mute">{p.started} / {p.total} kelime</span>
+                    </div>
+                    <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-soft">
+                      <div className="h-full rounded-full bg-co" style={{ width: `${pct}%` }} />
+                    </div>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+
+      {data.hard.length > 0 && (
+        <section className="card p-5">
+          <h2 className="font-semibold">Zorlandığın kelimeler</h2>
+          <p className="mt-1 text-[14px] text-mute">Bunları birkaç kez unuttun. Hızlı tekrar önce bunları sorar.</p>
           <div className="mt-3 flex flex-wrap gap-2">
-            {data.leeches.map((x) => (
-              <Link key={x!.sense.id} href={`/w/${encodeURIComponent(x!.entry.lemma)}`} className="chip tap min-h-[36px] px-3">{x!.entry.lemma}</Link>
+            {data.hard.map((l) => (
+              <Link key={l} href={`/w/${encodeURIComponent(l)}`} className="chip tap min-h-[36px] px-3">{l}</Link>
+            ))}
+          </div>
+          <Link href="/drill" className="btn btn-ghost mt-4 w-full">
+            <Icon name="bolt" size={18} className="text-co" /> Hızlı tekrar
+          </Link>
+        </section>
+      )}
+
+      {data.byFacet.length > 0 && (
+        <section className="card p-5">
+          <h2 className="font-semibold">Soru türlerinde doğru cevap</h2>
+          <div className="mt-3 flex flex-col gap-3">
+            {data.byFacet.map((r) => (
+              <div key={r.f}>
+                <div className="flex justify-between gap-3 text-[15px]">
+                  <span>{FACET_TR[r.f]}</span>
+                  <span className="shrink-0 tabular-nums text-mute">%{r.pct}</span>
+                </div>
+                <div className="mt-1 h-2 overflow-hidden rounded-full bg-soft">
+                  <div className={`h-full rounded-full ${r.pct < 75 ? "bg-warn" : "bg-co"}`} style={{ width: `${r.pct}%` }} />
+                </div>
+              </div>
             ))}
           </div>
         </section>
       )}
-
-      {data.monthCount === 0 && <p className="text-mute">İlk oturumundan sonra burada ilerlemeni göreceksin.</p>}
     </div>
   );
 }
