@@ -1,6 +1,6 @@
 type Name =
   | "today" | "packs" | "practice" | "progress" | "search" | "sound" | "close" | "plus"
-  | "check" | "arrow" | "back" | "download" | "upload" | "link" | "trash" | "flag" | "settings" | "user";
+  | "check" | "arrow" | "back" | "download" | "upload" | "link" | "trash" | "flag" | "settings" | "user" | "bolt";
 
 const paths: Record<Name, string> = {
   today: "M12 3v2M12 19v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M3 12h2M19 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z",
@@ -21,6 +21,7 @@ const paths: Record<Name, string> = {
   flag: "M6 21V4M6 4h11l-2 4 2 4H6",
   settings: "M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6ZM19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2Z",
   user: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 21a8 8 0 0 1 16 0",
+  bolt: "M13 3 5 14h6l-1 7 8-11h-6l1-7Z",
 };
 
 export function Icon({ name, size = 22, className = "" }: { name: Name; size?: number; className?: string }) {

@@ -93,6 +93,15 @@ export default function TodayPage() {
         </Link>
       )}
 
+      {packs.length > 0 && (
+        <Link href="/drill" className="tap card flex min-h-[56px] items-center justify-between px-5">
+          <span className="flex items-center gap-2"><Icon name="bolt" size={18} className="text-co" /> Hızlı tekrar</span>
+          <span className="flex items-center gap-1 font-semibold text-co">
+            Öğretmeden <Icon name="arrow" size={18} />
+          </span>
+        </Link>
+      )}
+
       <section className="card px-5 py-4">
         <div className="flex items-baseline justify-between">
           <h2 className="font-semibold">Bu hafta</h2>

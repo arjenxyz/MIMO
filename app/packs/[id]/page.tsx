@@ -62,6 +62,12 @@ export default function PackPage({ params }: { params: { id: string } }) {
         </div>
       </header>
 
+      {rows.length > 0 && (
+        <Link href={`/drill?pack=${encodeURIComponent(pack.id)}`} className="btn btn-primary w-full">
+          <Icon name="bolt" size={20} /> Bu paketi hızlı tekrar et
+        </Link>
+      )}
+
       <section>
         <h2 className="label mb-2">
           {words} kelime · {rows.length} anlam

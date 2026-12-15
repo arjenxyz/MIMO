@@ -12,7 +12,7 @@ const tabs = [
 ] as const;
 
 /** Focus screens (a study session, a practice run) hide the navigation. */
-const FOCUS = [/^\/study/, /^\/practice\/.+/];
+const FOCUS = [/^\/study/, /^\/practice\/.+/, /^\/drill\/run/];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const path = usePathname() || "/";
