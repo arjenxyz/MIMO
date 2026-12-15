@@ -43,6 +43,17 @@ describe("planSession", () => {
     expect(plan.items.filter((i) => i.kind === "question" && !i.isNew).length).toBeLessThanOrEqual(10);
   });
 
+  it("leaves out cards whose pack is no longer on the device, keeping them", () => {
+    const cards = replay(seenLongAgo(20));
+    const plan = planSession({ cards, queue, now, settings, today: { newDone: 0, reviewsDone: 0 }, available: (id) => Number(id.slice(1)) >= 10 });
+    const asked = plan.items.filter((i) => i.kind === "question" && !i.isNew).map((i) => i.senseId);
+    expect(asked.length).toBe(10);
+    expect(asked.every((id) => Number(id.slice(1)) >= 10)).toBe(true);
+    // Two facets (recognize and the unlocked recall) for each of the 10 senses still on the device.
+    expect(plan.dueTotal).toBe(20);
+    expect(cards.size).toBe(20);
+  });
+
   it("puts a missed question back a few places later", () => {
     const items = [0, 1, 2, 3, 4, 5].map((i) => ({ kind: "question" as const, senseId: `s${i}`, facet: "recognize" as const, isNew: false }));
     const next = requeueAfterMiss(items, 0);
