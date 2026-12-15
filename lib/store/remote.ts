@@ -243,3 +243,35 @@ export async function setPracticeOpen(open: boolean): Promise<boolean> {
   if (error) throw error;
   return data === true;
 }
+
+export type DevReport = {
+  id: number;
+  sense_id: string;
+  lemma: string;
+  cefr: string | null;
+  lexeme_status: string;
+  tr: string;
+  en: string | null;
+  field: string;
+  reason: string | null;
+  created_at: string;
+  resolved_at: string | null;
+  same_sense: number;
+};
+
+/** Reports for the developer; null when the database doesn't have the inbox yet. */
+export async function devReports(open: boolean): Promise<DevReport[] | null> {
+  const sb = supabase();
+  if (!sb) return null;
+  const { data, error } = await sb.rpc("dev_reports", { p_open: open, p_limit: 50 });
+  if (error) return null;
+  return (data ?? []) as DevReport[];
+}
+
+export async function resolveReport(id: number, resolved: boolean): Promise<boolean> {
+  const sb = supabase();
+  if (!sb) throw new Error("Bu kurulumda sunucu yok.");
+  const { data, error } = await sb.rpc("dev_resolve_report", { p_id: id, p_resolved: resolved });
+  if (error) throw error;
+  return data === true;
+}

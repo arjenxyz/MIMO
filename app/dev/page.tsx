@@ -6,6 +6,7 @@ import { useLearner } from "@/lib/store/LearnerProvider";
 import * as remote from "@/lib/store/remote";
 import { Icon } from "../ui/Icon";
 import { Loading } from "../ui/Loading";
+import { ReportsPanel } from "./ReportsPanel";
 
 const KIND_TR: Record<string, string> = {
   word: "Kelime",
@@ -213,6 +214,8 @@ export default function DevPage() {
           ))}
         </ul>
       </Panel>
+
+      <ReportsPanel delay={280} />
 
       <Panel title="Üretim kuyruğu" delay={300}>
         <div className="flex flex-col gap-3">
