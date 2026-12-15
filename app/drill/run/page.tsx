@@ -1,0 +1,256 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  answerDrill,
+  buildDrill,
+  drillKey,
+  drillQuestion,
+  nextDrill,
+  startDrill,
+  type DrillDirMode,
+  type DrillState,
+} from "@/lib/engine/drill";
+import { useLearner } from "@/lib/store/LearnerProvider";
+import { Icon } from "../../ui/Icon";
+import { Loading } from "../../ui/Loading";
+import { SpeakButton } from "../../ui/SpeakButton";
+import { seenSenses, sourceLabel, sourcePacks, sourceSenses } from "../source";
+
+const NEXT_AFTER_RIGHT_MS = 550;
+
+export default function DrillRunPage() {
+  return (
+    <Suspense fallback={<Loading />}>
+      <Run />
+    </Suspense>
+  );
+}
+
+function Run() {
+  const params = useSearchParams();
+  const router = useRouter();
+  const { ready, packs, cards, senses, settings } = useLearner();
+  const src = params.get("src") ?? "active";
+  const dir = (["mix", "en-tr", "tr-en"].includes(params.get("dir") ?? "") ? params.get("dir") : "mix") as DrillDirMode;
+  const size = Number(params.get("n") ?? 20);
+  const onlySeen = params.get("seen") === "1";
+  const round = params.get("r") ?? "0";
+
+  const [state, setState] = useState<DrillState | null>(null);
+  const [total, setTotal] = useState(0);
+  const [picked, setPicked] = useState<{ option: string; correct: boolean } | null>(null);
+  const startedAt = useRef(Date.now());
+  const [elapsed, setElapsed] = useState(0);
+
+  const pool = useMemo(() => [...senses.values()], [senses]);
+
+  useEffect(() => {
+    if (!ready) return;
+    const ids = src.startsWith("ids:")
+      ? src.slice(4).split(",").filter((id) => senses.has(id))
+      : sourceSenses(sourcePacks(src, packs, settings.activePackIds), onlySeen ? seenSenses(cards) : null).filter((id) => senses.has(id));
+    const deck = buildDrill(ids, dir, size > 0 ? size : ids.length);
+    setState(startDrill(deck));
+    setTotal(deck.length);
+    setPicked(null);
+    startedAt.current = Date.now();
+    // Built once per round; later progress changes must not reshuffle it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, round]);
+
+  const card = state?.queue[state.index];
+  const info = card ? senses.get(card.senseId) : undefined;
+  const cardKey = card ? `${state!.index}:${drillKey(card)}` : "";
+  const question = useMemo(
+    () => (card && info ? drillQuestion(card, info, pool) : null),
+    // A new question only when the position or the card changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [cardKey]
+  );
+  const done = !!state && state.index >= state.queue.length;
+
+  useEffect(() => {
+    if (done) setElapsed(Date.now() - startedAt.current);
+  }, [done]);
+
+  const advance = useCallback(() => {
+    setPicked(null);
+    setState((s) => (s ? nextDrill(s) : s));
+  }, []);
+
+  const pick = useCallback(
+    (option: string) => {
+      if (!question || picked) return;
+      const correct = option === question.answer;
+      setPicked({ option, correct });
+      setState((s) => (s ? answerDrill(s, correct) : s));
+    },
+    [question, picked]
+  );
+
+  useEffect(() => {
+    if (picked?.correct) {
+      const t = setTimeout(advance, NEXT_AFTER_RIGHT_MS);
+      return () => clearTimeout(t);
+    }
+  }, [picked, advance]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!question) return;
+      if (picked && !picked.correct && (e.key === "Enter" || e.key === " ")) {
+        e.preventDefault();
+        advance();
+        return;
+      }
+      const n = Number(e.key);
+      if (!picked && n >= 1 && n <= question.options.length) pick(question.options[n - 1]);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [question, picked, pick, advance]);
+
+  // A card whose word left the device is passed over.
+  useEffect(() => {
+    if (state && card && !info) setState(nextDrill(state));
+  }, [state, card, info]);
+
+  if (!ready || !state) return <Loading />;
+
+  const title = src.startsWith("ids:") ? "Yanlışların" : sourceLabel(src, packs);
+
+  if (total === 0)
+    return (
+      <div className="mx-auto flex min-h-[100dvh] max-w-[560px] flex-col justify-center gap-4 px-5 py-10">
+        <h1 className="headword text-[32px] leading-tight">Bu seçimde tekrar edilecek kelime yok.</h1>
+        <Link href="/drill" className="btn btn-primary self-start">Seçime dön</Link>
+      </div>
+    );
+
+  if (done) {
+    const pct = Math.round((state.firstTry / total) * 100);
+    const missed = state.missed
+      .map((k) => {
+        const [senseId, d] = k.split("::");
+        const i = senses.get(senseId);
+        return i ? { key: k, senseId, dir: d, lemma: i.entry.lemma, tr: i.sense.tr } : null;
+      })
+      .filter(Boolean) as { key: string; senseId: string; dir: string; lemma: string; tr: string }[];
+    const secs = Math.round(elapsed / 1000);
+    const again = (next: Record<string, string>) => {
+      const q = new URLSearchParams({ src, dir, n: String(size), seen: onlySeen ? "1" : "0", ...next, r: String(Number(round) + 1) });
+      router.replace(`/drill/run?${q.toString()}`);
+    };
+    return (
+      <div className="mx-auto flex min-h-[100dvh] max-w-[560px] flex-col px-5 py-10 pop">
+        <p className="label">Tur bitti · {title}</p>
+        <h1 className="headword mt-2 text-[40px] leading-tight">
+          {pct === 100 ? "Hepsi ilk seferde doğru." : pct >= 80 ? "Çok iyi gidiyorsun." : "Tekrar ettikçe oturacak."}
+        </h1>
+        <dl className="mt-8 grid grid-cols-3 gap-3">
+          <div className="card p-4"><dt className="label">İlk seferde</dt><dd className="headword text-[30px]">%{pct}</dd></div>
+          <div className="card p-4"><dt className="label">Kelime</dt><dd className="headword text-[30px]">{total}</dd></div>
+          <div className="card p-4"><dt className="label">Süre</dt><dd className="headword text-[30px]">{secs >= 60 ? `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}` : `${secs} sn`}</dd></div>
+        </dl>
+
+        {missed.length > 0 && (
+          <section className="mt-8">
+            <h2 className="label mb-2">Zorlandıkların · {missed.length}</h2>
+            <ul className="divide-y divide-line rounded-2xl border border-line">
+              {missed.map((m) => (
+                <li key={m.key} className="flex items-center gap-3 px-4 py-3">
+                  <span className="min-w-0 flex-1 truncate"><b>{m.lemma}</b> <span className="text-mute">· {m.tr}</span></span>
+                  <span className="chip shrink-0">{m.dir === "en-tr" ? "EN → TR" : "TR → EN"}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        <div className="mt-8 flex flex-col gap-2">
+          {missed.length > 0 && (
+            <button type="button" className="btn btn-primary w-full" onClick={() => again({ src: `ids:${[...new Set(missed.map((m) => m.senseId))].join(",")}`, n: "0", seen: "0" })}>
+              Yanlışları tekrar et
+            </button>
+          )}
+          <button type="button" className={`btn w-full ${missed.length ? "btn-ghost" : "btn-primary"}`} onClick={() => again({})}>
+            Yeni tur
+          </button>
+          <Link href="/drill" className="btn btn-ghost w-full">Bitir</Link>
+        </div>
+        <p className="mt-6 text-[14px] text-mute">Hızlı tekrar günlük tekrar planını değiştirmez; kelimeler yine zamanı gelince sorulur.</p>
+      </div>
+    );
+  }
+
+  const progress = Math.min(state.index, state.queue.length) / state.queue.length;
+
+  return (
+    <div className="mx-auto flex min-h-[100dvh] max-w-[640px] flex-col px-4 pb-6 pt-3 md:pt-8">
+      <header className="flex items-center gap-3">
+        <Link href="/drill" aria-label="Turu bitir" className="tap grid h-11 w-11 place-items-center rounded-full hover:bg-soft">
+          <Icon name="close" />
+        </Link>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-[13px] text-mute">Hızlı tekrar · {title}</p>
+          <div className="mt-1 h-2 overflow-hidden rounded-full bg-soft" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}>
+            <div className="h-full rounded-full bg-co transition-[width]" style={{ width: `${progress * 100}%` }} />
+          </div>
+        </div>
+        <span className="w-16 text-right text-[14px] tabular-nums text-mute">
+          {state.firstTry}/{total}
+        </span>
+      </header>
+
+      {question && (
+        <div className="flex flex-1 flex-col pt-8 pop" key={cardKey}>
+          <p className="label">{question.dir === "en-tr" ? "İngilizce → Türkçe" : "Türkçe → İngilizce"}</p>
+          <div className="mt-2 flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className={`headword break-words leading-tight ${question.dir === "en-tr" ? "text-[42px]" : "text-[32px]"}`}>{question.prompt}</p>
+              {question.ipa && <p className="text-mute">{question.ipa}</p>}
+            </div>
+            {question.dir === "en-tr" && <SpeakButton text={question.prompt} />}
+          </div>
+          <p className="mt-5 text-[15px] text-mute">{question.ask}</p>
+          <div className="mt-3 flex flex-col gap-2.5">
+            {question.options.map((opt, i) => {
+              const isAnswer = opt === question.answer;
+              const isPicked = picked?.option === opt;
+              const tone = picked ? (isAnswer ? "border-ok bg-okbg" : isPicked ? "border-bad bg-badbg" : "opacity-50") : "hover:border-co";
+              return (
+                <button
+                  key={opt}
+                  type="button"
+                  disabled={!!picked}
+                  onClick={() => pick(opt)}
+                  className={`tap card flex min-h-[56px] items-center gap-3 px-4 text-left text-[17px] font-medium ${tone}`}
+                >
+                  <span className="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-soft text-[13px] text-mute">{i + 1}</span>
+                  {opt}
+                </button>
+              );
+            })}
+          </div>
+
+          {picked && !picked.correct && info && (
+            <div className="mt-auto pt-6">
+              <div className="rounded-2xl bg-badbg px-4 py-3 text-bad pop" role="status">
+                <p className="font-semibold">Doğrusu</p>
+                <p className="mt-0.5 text-ink"><b>{info.entry.lemma}</b> · {info.sense.tr}</p>
+                <p className="mt-1 text-[14px]">Birkaç soru sonra yeniden gelecek.</p>
+              </div>
+              <button type="button" autoFocus className="btn btn-primary mt-4 w-full" onClick={advance}>Devam</button>
+            </div>
+          )}
+          {picked?.correct && (
+            <p className="mt-4 font-semibold text-ok pop" role="status">Doğru</p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
