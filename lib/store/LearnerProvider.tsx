@@ -8,6 +8,7 @@ import { applyReview, mergeReviews, replay } from "@/lib/engine/replay";
 import { createScheduler } from "@/lib/engine/scheduler";
 import { planSession, type Plan, type SenseRef, type TodayCounts } from "@/lib/engine/session";
 import { cardKey, type CardKey, type CardState, type Facet, type Grade, type ReviewEntry } from "@/lib/engine/types";
+import { RETIRED_SAMPLES, SAMPLE_PACK } from "@/lib/content/sample";
 import * as local from "./local";
 import * as remote from "./remote";
 
@@ -108,11 +109,36 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
   }, [scheduler]);
 
   // Official packs grow as new words go live. Download a newer version once
-  // per visit; the device copy keeps working offline in between.
+  // per visit; the device copy keeps working offline in between. Packs of a
+  // retired list are removed; review history stays, as with any removed pack.
   const refreshOfficial = useCallback(async () => {
     try {
-      const installed = (await local.localPacks()).filter((p) => p.kind === "official");
+      let installed = (await local.localPacks()).filter((p) => p.kind === "official");
+      if (installed.some((p) => RETIRED_SAMPLES.includes(p.id))) {
+        for (const p of installed) {
+          if (!RETIRED_SAMPLES.includes(p.id)) continue;
+          const s = await local.getSettings();
+          await local.savePack(SAMPLE_PACK);
+          if (s.activePackIds.includes(p.id) && !s.activePackIds.includes(SAMPLE_PACK.id)) {
+            await local.saveSettings({ ...s, activePackIds: [...s.activePackIds, SAMPLE_PACK.id] });
+          }
+          await local.deletePack(p.id);
+        }
+        installed = (await local.localPacks()).filter((p) => p.kind === "official");
+        setPacks(await local.localPacks());
+        setSettings(await local.getSettings());
+      }
       if (!installed.length || !remote.hasBackend) return;
+      const served = installed.filter((p) => p.id !== SAMPLE_PACK.id);
+      const existing = await remote.existingOfficialIds(served.map((p) => p.id));
+      const retired = served.filter((p) => !existing.has(p.id));
+      if (retired.length) {
+        for (const p of retired) await local.deletePack(p.id);
+        installed = installed.filter((p) => !retired.includes(p));
+        setPacks((prev) => prev.filter((p) => !retired.some((r) => r.id === p.id)));
+        setSettings(await local.getSettings());
+      }
+      if (!installed.length) return;
       const latest = await remote.officialPacks();
       for (const old of installed) {
         const meta = latest.find((m) => m.id === old.id);

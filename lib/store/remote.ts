@@ -61,6 +61,16 @@ export async function officialPacks(): Promise<PackMeta[]> {
   return list.length ? list : [sampleMeta()];
 }
 
+/** Which of these official pack ids the server still has. A list that was
+ *  retired (its packs deleted) is missing here, so devices can drop it. */
+export async function existingOfficialIds(ids: string[]): Promise<Set<string>> {
+  const sb = supabase();
+  if (!sb || !ids.length) return new Set(ids);
+  const { data, error } = await sb.from("packs").select("id").eq("kind", "official").in("id", ids);
+  if (error) throw error;
+  return new Set((data ?? []).map((p) => p.id as string));
+}
+
 export async function downloadPack(meta: PackMeta): Promise<Pack> {
   const sb = supabase();
   if (!sb || meta.id === SAMPLE_PACK.id) return SAMPLE_PACK;
