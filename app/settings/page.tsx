@@ -64,7 +64,7 @@ export default function SettingsPage() {
       </section>
 
       <section className="text-[14px] text-mute">
-        <p>Kelime listeleri: Academic Word List (Coxhead, 2000) ve açık lisanslı listeler. Sınav biçimli alıştırmalar herhangi bir sınav kurumuyla bağlantılı değildir.</p>
+        <p>Kelime listesi: The Oxford 3000™ (Oxford University Press). Anlamlar ve örnek cümleler MIMO tarafından yazılır, Oxford sözlüklerinden alınmaz. Sınav biçimli alıştırmalar herhangi bir sınav kurumuyla bağlantılı değildir.</p>
       </section>
     </div>
   );

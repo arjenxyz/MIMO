@@ -25,7 +25,7 @@ type Row = {
 
 const rows: Row[] = [
   {
-    lemma: "analyse", pos: "verb", ipa: "/ˈænəlaɪz/", cefr: "B2",
+    lemma: "analyse", pos: "verb", ipa: "/ˈænəlaɪz/", cefr: "B1",
     family: ["analysis", "analyst", "analytical"],
     tr: "analiz etmek, çözümlemek", en: "to examine something in detail in order to understand it",
     collocations: ["analyse data", "analyse the results"], synonyms: ["examine", "study"],
@@ -69,7 +69,7 @@ const rows: Row[] = [
     ],
   },
   {
-    lemma: "data", pos: "noun", ipa: "/ˈdeɪtə/", cefr: "B1",
+    lemma: "data", pos: "noun", ipa: "/ˈdeɪtə/", cefr: "A2",
     family: ["database", "dataset"],
     tr: "veri", en: "facts or information, especially when examined and used to find out things",
     collocations: ["collect data", "data analysis"], synonyms: ["information"],
@@ -80,7 +80,7 @@ const rows: Row[] = [
     ],
   },
   {
-    lemma: "define", pos: "verb", ipa: "/dɪˈfaɪn/", cefr: "B2",
+    lemma: "define", pos: "verb", ipa: "/dɪˈfaɪn/", cefr: "B1",
     family: ["definition", "definite", "definitely"],
     tr: "tanımlamak", en: "to say or explain what the meaning of a word or idea is",
     collocations: ["clearly define", "define a term"], synonyms: ["describe", "explain"],
@@ -91,16 +91,16 @@ const rows: Row[] = [
     ],
   },
   {
-    lemma: "derive", pos: "verb", ipa: "/dɪˈraɪv/", cefr: "B2",
-    family: ["derivation", "derivative", "derived"],
-    confusables: [{ lemma: "deprive", tr: "mahrum bırakmak" }],
-    tr: "-den gelmek, türemek", en: "to come or develop from something",
-    hintTr: "çoğunlukla be derived from kalıbıyla",
-    collocations: ["be derived from", "derive benefit from"], synonyms: ["originate", "obtain"],
-    forms: ["derive", "derives", "derived", "deriving"],
+    lemma: "contribute", pos: "verb", ipa: "/kənˈtrɪbjuːt/", cefr: "B2",
+    family: ["contribution", "contributor"],
+    confusables: [{ lemma: "distribute", tr: "dağıtmak" }],
+    tr: "katkıda bulunmak, katkı sağlamak", en: "to help something happen or be successful",
+    hintTr: "çoğunlukla contribute to kalıbıyla",
+    collocations: ["contribute to", "contribute significantly"], synonyms: ["add to", "help"],
+    forms: ["contribute", "contributes", "contributed", "contributing"],
     examples: [
-      { en: "Many English words are derived from Latin.", tr: "Birçok İngilizce kelime Latinceden türemiştir.", form: "derived" },
-      { en: "Students derive great benefit from regular feedback.", tr: "Öğrenciler düzenli geri bildirimden büyük fayda sağlar.", form: "derive" },
+      { en: "Several factors contributed to the fall in sales.", tr: "Satışlardaki düşüşe birkaç etken katkıda bulundu.", form: "contributed" },
+      { en: "Every member of the group should contribute to the project.", tr: "Grubun her üyesi projeye katkı sağlamalı.", form: "contribute" },
     ],
   },
   {
@@ -115,7 +115,7 @@ const rows: Row[] = [
     ],
   },
   {
-    lemma: "evidence", pos: "noun", ipa: "/ˈevɪdəns/", cefr: "B2",
+    lemma: "evidence", pos: "noun", ipa: "/ˈevɪdəns/", cefr: "A2",
     family: ["evident", "evidently"],
     confusables: [{ lemma: "evident", tr: "açık, belli" }],
     tr: "kanıt, delil", en: "facts or signs that show something is true",
@@ -128,7 +128,7 @@ const rows: Row[] = [
     ],
   },
   {
-    lemma: "identify", pos: "verb", ipa: "/aɪˈdentɪfaɪ/", cefr: "B2",
+    lemma: "identify", pos: "verb", ipa: "/aɪˈdentɪfaɪ/", cefr: "A2",
     family: ["identification", "identity", "identifiable"],
     tr: "belirlemek, tespit etmek", en: "to recognize or find something and say what it is",
     collocations: ["identify the cause", "identify problems"], synonyms: ["recognize", "find"],
@@ -139,7 +139,7 @@ const rows: Row[] = [
     ],
   },
   {
-    lemma: "indicate", pos: "verb", ipa: "/ˈɪndɪkeɪt/", cefr: "B2",
+    lemma: "indicate", pos: "verb", ipa: "/ˈɪndɪkeɪt/", cefr: "B1",
     family: ["indication", "indicator", "indicative"],
     tr: "göstermek, işaret etmek", en: "to show that something is true or exists",
     collocations: ["results indicate that", "clearly indicate"], synonyms: ["show", "suggest"],
@@ -161,7 +161,7 @@ const rows: Row[] = [
     ],
   },
   {
-    lemma: "method", pos: "noun", ipa: "/ˈmeθəd/", cefr: "B1",
+    lemma: "method", pos: "noun", ipa: "/ˈmeθəd/", cefr: "A2",
     family: ["methodology", "methodical"],
     tr: "yöntem", en: "a particular way of doing something",
     collocations: ["research method", "teaching methods"], synonyms: ["approach", "technique"],
@@ -172,7 +172,7 @@ const rows: Row[] = [
     ],
   },
   {
-    lemma: "occur", pos: "verb", ipa: "/əˈkɜː/", cefr: "B2",
+    lemma: "occur", pos: "verb", ipa: "/əˈkɜː/", cefr: "B1",
     family: ["occurrence"],
     tr: "meydana gelmek, olmak", en: "to happen, especially without being planned",
     collocations: ["occur naturally", "errors occur"], synonyms: ["happen"],
@@ -234,17 +234,20 @@ export const SAMPLE_ENTRIES: Entry[] = rows.map((r) => ({
 }));
 
 export const SAMPLE_PACK: Pack = {
-  id: "sample-awl",
-  name: "Academic Word List · örnek",
-  description: "Akademik metinlerde en sık geçen kelimelerden 16'sı. Örnek içerik.",
+  id: "sample-oxford3000",
+  name: "Oxford 3000 · örnek",
+  description: "Oxford 3000 listesinden 16 kelime. Örnek içerik.",
   color: "#2b44d6",
   kind: "official",
   version: 1,
   count: SAMPLE_ENTRIES.length,
-  updatedAt: "2026-12-11T00:00:00Z",
+  updatedAt: "2026-12-15T00:00:00Z",
   senseIds: SAMPLE_ENTRIES.map((e) => e.senses[0].id),
   entries: SAMPLE_ENTRIES,
 };
+
+/** Earlier sample packs. Devices that still hold one get the current sample instead. */
+export const RETIRED_SAMPLES = ["sample-awl"];
 
 export type DetItem = {
   id: number;

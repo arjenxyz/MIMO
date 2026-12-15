@@ -13,7 +13,7 @@ npm install
 npm run dev
 ```
 
-`.env.local` boşsa site gömülü örnek içerikle (16 AWL kelimesi, birkaç DET sorusu) çalışır, giriş ve paylaşım kapalı olur. Supabase'e bağlamak için `.env.example` dosyasındaki iki `NEXT_PUBLIC_` değişkenini doldur.
+`.env.local` boşsa site gömülü örnek içerikle (Oxford 3000'den 16 kelime, birkaç DET sorusu) çalışır, giriş ve paylaşım kapalı olur. Supabase'e bağlamak için `.env.example` dosyasındaki iki `NEXT_PUBLIC_` değişkenini doldur.
 
 ```bash
 npm test          # motor, puanlama, paket dosyası ve içerik kontrolü testleri
@@ -56,9 +56,9 @@ npm run build
 
 ### Resmî listeler
 
-`supabase/migrations/20261211010000_awl.sql` Academic Word List'i (Coxhead, 570 kelime) 10 resmî paket olarak ekler (`awl-1` … `awl-10`) ve her kelimeyi üretim kuyruğuna koyar; önce 1. alt liste üretilir. Paketler boş başlar ve kelimeler yayına girdikçe kendiliğinden dolar. Cihazlar resmî paketin yeni sürümünü açılışta indirir. İlk kelimeler hazır olana kadar yeni kullanıcılara gömülü örnek paket gösterilir.
+Resmî liste **Oxford 3000** (Oxford University Press, A1–B2). `supabase/migrations/20261215000000_oxford3000.sql` eski Academic Word List paketlerini (`awl-1` … `awl-10`) siler ve yerine 2977 kelimeyi 30 resmî paket olarak ekler: her düzey alfabetik sırayla yaklaşık 100 kelimelik bölümlere ayrılır (`ox3000-a1-1` … `ox3000-b2-6`, A1'de 9, A2'de 8, B1'de 7, B2'de 6 paket). Birden fazla düzeyde geçen kelime (farklı anlam ya da sözcük türü) en düşük düzeyinde durur. Her kelime üretim kuyruğuna girer; önce A1, sonra A2, B1, B2 üretilir. Paketler boş başlar ve kelimeler yayına girdikçe kendiliğinden dolar. Cihazlar resmî paketin yeni sürümünü açılışta indirir, sunucuda artık olmayan resmî paketleri de cihazdan kaldırır. Öğrencilerin tekrar geçmişi anlamlara bağlı olduğu için silinmez. İlk kelimeler hazır olana kadar yeni kullanıcılara gömülü örnek paket gösterilir.
 
-Hız: her kelime 2 model çağrısı. `GEN_DAILY_CALLS=150` ile günde yaklaşık 75 kelime, yani bütün liste 8 gün civarında biter. Kotayı yükseltirsen daha hızlı biter.
+Hız: her kelime 2 model çağrısı. `GEN_DAILY_CALLS=150` ile günde yaklaşık 75 kelime, yani bütün liste 40 gün civarında biter (sözlükte zaten olan kelimeler atlanır). Kotayı yükseltirsen daha hızlı biter. Resmî liste kuyrukta kullanıcı isteklerinin önünde durur.
 
 İnsan onayına kalan kelimeler (`status = 'draft'`) pakete girmez. Kontrol edip yayına almak için:
 
@@ -68,7 +68,7 @@ update lexemes set status = 'live' where lemma = 'analyse';
 select refresh_packs_for('analyse');
 ```
 
-Başka bir liste eklemek için `packs` tablosuna `kind = 'official'` bir satır, `official_list_items` tablosuna kelimeleri ve `gen_jobs` tablosuna `word` işlerini ekle. Yayıncı listelerini (ör. sınav kitaplarındaki listeler) kopyalama; AWL, NGSL/NAWL gibi açık listeler ve kendi derlediğiniz listeler sorunsuz.
+Başka bir liste eklemek için `packs` tablosuna `kind = 'official'` bir satır, `official_list_items` tablosuna kelimeleri ve `gen_jobs` tablosuna `word` işlerini ekle. Yayıncı listelerinden yalnızca kelimelerin kendisini al; tanım, örnek cümle ya da başka içerik kopyalama. Anlamlar ve örnekler her zaman üretim kuyruğunda yazılır.
 
 ## Paket dosyası (.mimo)
 
