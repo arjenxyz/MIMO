@@ -85,6 +85,12 @@ function Study() {
     if (question?.facet === "listen") void speak(question.say);
   }, [index, question]);
 
+  // A word whose pack has left the device is skipped without a message.
+  const missing = !!item && !info;
+  useEffect(() => {
+    if (missing) setIndex((i) => i + 1);
+  }, [missing, index]);
+
   if (!ready || !items) return <Loading />;
 
   const total = items.length;
@@ -285,12 +291,6 @@ function Study() {
           </div>
         )}
 
-        {item && !info && (
-          <div className="flex flex-1 flex-col items-center justify-center text-center">
-            <p className="text-mute">Bu kelimenin paketi artık cihazında yok.</p>
-            <button type="button" className="btn btn-ghost mt-4" onClick={next}>Atla</button>
-          </div>
-        )}
       </div>
     </div>
   );

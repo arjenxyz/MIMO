@@ -202,8 +202,8 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
 
   const plan = useCallback(
     (mode: "full" | "short" = "full") =>
-      planSession({ cards, queue, now: new Date(), settings, today, mode, scheduler }),
-    [cards, queue, settings, today, scheduler]
+      planSession({ cards, queue, now: new Date(), settings, today, mode, scheduler, available: (id) => senses.has(id) }),
+    [cards, queue, settings, today, scheduler, senses]
   );
 
   const updateSettings = useCallback(async (patch: Partial<local.LocalSettings>) => {

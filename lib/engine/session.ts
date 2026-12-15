@@ -47,6 +47,11 @@ export function planSession(opts: {
   today: TodayCounts;
   mode?: "full" | "short";
   scheduler?: FSRS;
+  /**
+   * Whether a sense's entry is on the device. Cards of senses whose pack was
+   * removed wait quietly (their progress is kept) and come back with the pack.
+   */
+  available?: (senseId: string) => boolean;
 }): Plan {
   const { cards, queue, now, settings, today } = opts;
   const scheduler = opts.scheduler ?? createScheduler();
@@ -57,6 +62,7 @@ export function planSession(opts: {
   const due: { state: CardState; r: number }[] = [];
   for (const state of cards.values()) {
     if (state.card.due.getTime() > now.getTime()) continue;
+    if (opts.available && !opts.available(state.senseId)) continue;
     const open = openFacets(cards, state.senseId, hasRecall.get(state.senseId) ?? true);
     if (!open.includes(state.facet)) continue;
     due.push({ state, r: scheduler.get_retrievability(state.card, now, false) });
@@ -65,6 +71,7 @@ export function planSession(opts: {
   // Unopened facets of seen senses that just became available are due now too.
   // They wait at least a day after the facet below was last answered.
   for (const s of queue) {
+    if (opts.available && !opts.available(s.senseId)) continue;
     if (!cards.has(cardKey(s.senseId, facetsFor(s.hasRecall)[0]))) continue;
     const order = openFacets(cards, s.senseId, s.hasRecall);
     for (let k = 1; k < order.length; k++) {
