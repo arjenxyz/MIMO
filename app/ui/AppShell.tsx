@@ -1,9 +1,11 @@
 "use client";
 
+import { useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useLearner } from "@/lib/store/LearnerProvider";
 import { Icon } from "./Icon";
+import { applyTheme, readTheme, THEME_KEY } from "@/lib/theme";
 
 const tabs = [
   { href: "/", label: "Bugün", icon: "today" },
@@ -23,6 +25,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   // Sign-in sits in the top bar once the app is set up, and only for someone signed out.
   const signIn = authKnown && !user && settings.onboarded && path !== "/login";
   const loginHref = `/login?next=${encodeURIComponent(path)}`;
+
+  // Keep the saved theme (and the status-bar colour) applied, also when another tab changes it.
+  useEffect(() => {
+    applyTheme(readTheme());
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === THEME_KEY || e.key === null) applyTheme(readTheme());
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
 
   if (focus) return <div className="min-h-[100dvh]">{children}</div>;
 

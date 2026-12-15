@@ -3,6 +3,7 @@ import "./globals.css";
 import { appFont } from "./fonts";
 import { AppShell } from "./ui/AppShell";
 import { LearnerProvider } from "@/lib/store/LearnerProvider";
+import { themeScript } from "@/lib/theme";
 
 export const metadata: Metadata = {
   applicationName: "MIMO",
@@ -11,6 +12,7 @@ export const metadata: Metadata = {
   manifest: "/manifest.webmanifest",
   icons: {
     icon: [
+      { url: "/icons/icon.svg", type: "image/svg+xml" },
       { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
       { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
     ],
@@ -30,7 +32,10 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="tr">
+    <html lang="tr" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
       <body className={`${appFont.variable} font-sans antialiased`}>
         <LearnerProvider>
           <AppShell>{children}</AppShell>
