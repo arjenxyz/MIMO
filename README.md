@@ -1,6 +1,6 @@
 # MIMO
 
-Üniversite öğrencileri için kelime öğrenme sitesi. Her kelimenin her anlamı dört adımda öğretilir: tanı, hatırla, cümlede kullan, duyup yaz. Tekrarlar FSRS ile planlanır, cevaplar otomatik puanlanır. Giriş yapmadan çalışır; giriş yapınca ilerleme cihazlar arasında eşitlenir ve paket oluşturup paylaşılabilir.
+Üniversite öğrencileri için kelime öğrenme sitesi. Her kelimenin her anlamı dört adımda öğretilir: tanı, hatırla, cümlede kullan, duyup yaz. Tekrarlar FSRS ile planlanır, cevaplar otomatik puanlanır. Kelimeler Oxford 3000 paketlerinden gelir (A1–B2). Giriş yapmadan çalışır; giriş yapınca ilerleme cihazlar arasında eşitlenir.
 
 Eski sürüm (sosyal, gramer, fotoğraf, mobil uygulama) `legacy` dalında duruyor.
 
@@ -13,7 +13,7 @@ npm install
 npm run dev
 ```
 
-`.env.local` boşsa site gömülü örnek içerikle (Oxford 3000'den 16 kelime, birkaç DET sorusu) çalışır, giriş ve paylaşım kapalı olur. Supabase'e bağlamak için `.env.example` dosyasındaki iki `NEXT_PUBLIC_` değişkenini doldur.
+`.env.local` boşsa site gömülü örnek içerikle (Oxford 3000'den 16 kelime, birkaç DET sorusu) çalışır, giriş kapalı olur. Supabase'e bağlamak için `.env.example` dosyasındaki iki `NEXT_PUBLIC_` değişkenini doldur.
 
 ```bash
 npm test          # motor, puanlama, paket dosyası ve içerik kontrolü testleri
@@ -27,7 +27,7 @@ npm run build
 | --- | --- |
 | `lib/engine` | FSRS planlama, günlükten yeniden oynatma, puanlama kuralları, oturum planı, soru üretimi |
 | `lib/engine/grade.fixtures.json` | Puanlama kuralları için örnek cevaplar. Kural değişirse önce buraya ekle |
-| `lib/store` | IndexedDB (misafir), Supabase çağrıları, `.mimo` paket dosyası |
+| `lib/store` | IndexedDB (misafir), Supabase çağrıları |
 | `lib/content` | Veri tipleri ve Supabase yokken kullanılan örnek içerik |
 | `app` | Sayfalar: Bugün, Çalış, Paketler, Pratik (DET), İlerleme, Ayarlar |
 | `supabase/migrations` | Şema, RLS ve RPC'ler |
@@ -92,6 +92,6 @@ select refresh_packs_for('analyse');
 
 Başka bir liste eklemek için `packs` tablosuna `kind = 'official'` bir satır, `official_list_items` tablosuna kelimeleri ve `gen_jobs` tablosuna `word` işlerini ekle. Yayıncı listelerinden yalnızca kelimelerin kendisini al; tanım, örnek cümle ya da başka içerik kopyalama. Anlamlar ve örnekler MIMO'da yazılır, yayıncının sözlüğünden alınmaz.
 
-## Paket dosyası (.mimo)
+## Paketler
 
-Zip içinde `manifest.json` ve `entries.json`. En fazla 2 MB, 2000 girdi, girdi başına 3 anlam. İçe aktarma tarayıcıda yapılır, yapay zekâ kullanmaz.
+Sitede yalnızca Oxford 3000 paketleri var. Paketler ekranı düzeye göre (A1, A2, B1, B2) gruplanır; her paketin ilerlemesi cihazdaki tekrarlardan hesaplanır. Kullanıcı paketi oluşturma, kodla paket açma ve `.mimo` dosyası içe aktarma kaldırıldı; eski `/p/<kod>` bağlantıları paketler ekranına yönlenir. Daha önce cihaza eklenmiş başka paketler silinmez, ekranın altında "Cihazındaki diğer paketler" başlığıyla durur. Veritabanındaki kullanıcı paketlerine dokunulmadı.
