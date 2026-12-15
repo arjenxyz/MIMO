@@ -4,6 +4,45 @@ import Link from "next/link";
 import { useLearner } from "@/lib/store/LearnerProvider";
 import * as remote from "@/lib/store/remote";
 import { Loading } from "../ui/Loading";
+import { useEffect, useState } from "react";
+import { readTheme, saveTheme, type ThemePref } from "@/lib/theme";
+
+const THEMES: { value: ThemePref; label: string }[] = [
+  { value: "system", label: "Sistem" },
+  { value: "light", label: "Açık" },
+  { value: "dark", label: "Koyu" },
+];
+
+function ThemePicker() {
+  const [pref, setPref] = useState<ThemePref>("system");
+  useEffect(() => setPref(readTheme()), []);
+  const pick = (p: ThemePref) => {
+    setPref(p);
+    saveTheme(p);
+  };
+  return (
+    <section className="card px-5 py-4">
+      <h2 id="theme-label" className="font-semibold">Görünüm</h2>
+      <div role="radiogroup" aria-labelledby="theme-label" className="mt-3 grid grid-cols-3 gap-1 rounded-xl bg-soft p-1">
+        {THEMES.map((t) => {
+          const on = pref === t.value;
+          return (
+            <button
+              key={t.value}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              onClick={() => pick(t.value)}
+              className={`tap min-h-[44px] rounded-lg text-[15px] font-semibold transition-colors ${on ? "bg-paper text-co shadow-sm" : "text-mute hover:text-ink"}`}
+            >
+              {t.label}
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
 
 export default function SettingsPage() {
   const { ready, settings, updateSettings, user, sync, developer } = useLearner();
@@ -12,6 +51,8 @@ export default function SettingsPage() {
   return (
     <div className="flex flex-col gap-6 pop">
       <h1 className="headword text-[34px]">Ayarlar</h1>
+
+      <ThemePicker />
 
       <section className="card divide-y divide-line">
         <div className="flex items-center justify-between gap-4 px-5 py-4">

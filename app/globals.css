@@ -21,8 +21,27 @@
   --warnbg: 255 246 214;
 }
 
+/* Dark: chosen in Settings, or following the system when nothing is chosen. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: 15 18 32;
+  --ink: 236 238 247;
+  --mute: 163 169 189;
+  --line: 38 43 69;
+  --soft: 24 28 48;
+  --co: 125 144 255;
+  --coink: 185 196 255;
+  --hl: 233 255 94;
+  --ok: 95 212 154;
+  --okbg: 18 48 31;
+  --bad: 255 122 136;
+  --badbg: 58 23 32;
+  --warn: 245 196 81;
+  --warnbg: 51 41 13;
+}
+
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     color-scheme: dark;
     --paper: 15 18 32;
     --ink: 236 238 247;
