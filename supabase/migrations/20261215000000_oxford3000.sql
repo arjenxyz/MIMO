@@ -9,7 +9,10 @@
 -- AWL words already in the dictionary stay there (search still finds them).
 -- Devices drop the removed packs the next time they open the site.
 
-create temporary table ox3000 (pack_id text, position integer, lemma text, priority integer);
+begin;
+
+drop table if exists public.ox3000;
+create table public.ox3000 (pack_id text, position integer, lemma text, priority integer);
 
 insert into ox3000 (pack_id, position, lemma, priority) values
   ('ox3000-a1-1', 1, 'a', 399),
@@ -3051,4 +3054,6 @@ on conflict (kind, key) do update set requests = greatest(public.gen_jobs.reques
 -- 5. Fill packs from anything already live.
 select public.refresh_official_pack(id) from public.packs where id like 'ox3000-%';
 
-drop table ox3000;
+drop table public.ox3000;
+
+commit;
