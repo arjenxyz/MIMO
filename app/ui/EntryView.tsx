@@ -7,14 +7,15 @@ import { SpeakButton } from "./SpeakButton";
  * `only` too, the other senses are left out, so a word with several meanings
  * is taught one meaning at a time.
  */
-export function EntryView({ entry, focus, only = false, compact = false }: { entry: Entry; focus?: Sense; only?: boolean; compact?: boolean }) {
+export function EntryView({ entry, focus, only = false, compact = false, page = false }: { entry: Entry; focus?: Sense; only?: boolean; compact?: boolean; page?: boolean }) {
+  const Heading = page ? "h1" : "h2";
   const senses = focus ? (only ? [focus] : [focus, ...entry.senses.filter((s) => s.id !== focus.id)]) : entry.senses;
   const nth = focus && entry.senses.length > 1 ? entry.senses.findIndex((s) => s.id === focus.id) + 1 : 0;
   return (
     <article>
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
-          <h2 className={`headword break-words ${compact ? "text-[34px]" : "text-[44px]"} leading-[1.05]`}>{entry.lemma}</h2>
+          <Heading className={`headword break-words ${compact ? "text-[34px]" : "text-[44px]"} leading-[1.05]`}>{entry.lemma}</Heading>
           <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[15px] text-mute">
             {entry.ipa && <span>{entry.ipa}</span>}
             {entry.pos && <span>{POS_TR[entry.pos] ?? entry.pos}</span>}

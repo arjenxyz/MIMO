@@ -45,7 +45,7 @@ export default function PackPage({ params }: { params: { id: string } }) {
 
   return (
     <div className="flex flex-col gap-6 pop">
-      <Link href="/packs" className="tap inline-flex items-center gap-1 self-start text-[15px] text-mute hover:text-ink">
+      <Link href="/packs" className="tap inline-flex min-h-[40px] items-center gap-1 self-start text-[15px] text-mute hover:text-ink">
         <Icon name="back" size={18} /> Paketler
       </Link>
 

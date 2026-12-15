@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import type { Entry } from "@/lib/content/types";
-import { facetsFor } from "@/lib/engine/facets";
+import { facetsFor, ladderStep, senseLevel } from "@/lib/engine/facets";
 import { cardKey } from "@/lib/engine/types";
 import { useLearner } from "@/lib/store/LearnerProvider";
 import * as remote from "@/lib/store/remote";
@@ -12,11 +12,17 @@ import { Icon } from "../../ui/Icon";
 import { Loading } from "../../ui/Loading";
 import { ReportButton } from "../../ui/ReportButton";
 
-const FACET_TR = { recognize: "Tanı", recall: "Hatırla", context: "Bağlam", listen: "Duy-yaz" } as const;
+const FACET_TR = {
+  recognize: "İngilizceyi görünce anlamak",
+  recall: "Türkçeden İngilizceyi bulmak",
+  context: "Cümlede doğru kelimeyi seçmek",
+  listen: "Duyduğunu yazmak",
+} as const;
+const LEVEL_TR = { new: "Henüz öğrenmedin", learning: "Öğreniyorsun", mastered: "Kalıcı" } as const;
 
 function days(n: number) {
-  if (n < 1) return "1 günden az";
-  return `${Math.round(n)} gün`;
+  if (n < 1) return "Bugün tekrar";
+  return `${Math.round(n)} gün aklında`;
 }
 
 export default function WordPage({ params }: { params: { lemma: string } }) {
@@ -64,29 +70,40 @@ export default function WordPage({ params }: { params: { lemma: string } }) {
       <button type="button" onClick={() => (window.history.length > 1 ? router.back() : router.push("/search"))} className="tap inline-flex min-h-[40px] items-center gap-1 self-start text-[15px] text-mute hover:text-ink">
         <Icon name="back" size={18} /> Geri
       </button>
-      <EntryView entry={entry} />
+      <EntryView entry={entry} page />
 
       {entry.senses.some((s) => cards.has(cardKey(s.id, "recognize"))) && (
-        <section className="card p-4">
+        <section className="card p-5">
           <h2 className="font-semibold">Bu kelimede durumun</h2>
-          {entry.senses.map((s) => (
-            <div key={s.id} className="mt-3">
-              {entry.senses.length > 1 && <p className="text-[14px] text-mute">{s.tr}</p>}
-              <div className="mt-1 grid grid-cols-4 gap-2">
-                {facetsFor(s.hasRecall).map((f) => {
-                  const c = cards.get(cardKey(s.id, f));
-                  const st = c?.card.stability ?? 0;
-                  return (
-                    <div key={f} className="rounded-xl bg-soft px-2 py-2 text-center">
-                      <p className="text-[12px] text-mute">{FACET_TR[f]}</p>
-                      <p className="text-[14px] font-semibold">{c ? days(st) : "kapalı"}</p>
-                    </div>
-                  );
-                })}
+          {entry.senses.map((s) => {
+            const lv = senseLevel(cards, s.id, s.hasRecall);
+            const facets = facetsFor(s.hasRecall);
+            const step = ladderStep(cards, s.id, s.hasRecall);
+            return (
+              <div key={s.id} className="mt-4">
+                <div className="flex items-baseline justify-between gap-3">
+                  <p className="min-w-0 truncate text-[15px]">{entry.senses.length > 1 ? s.tr : LEVEL_TR[lv]}</p>
+                  {entry.senses.length > 1 && <span className="shrink-0 text-[13px] text-mute">{LEVEL_TR[lv]}</span>}
+                </div>
+                <div className="mt-2 flex gap-1" aria-label={`${facets.length} adımdan ${step} adım açıldı`}>
+                  {facets.map((f, i) => (
+                    <span key={f} className={`h-1.5 flex-1 rounded-full ${i < step ? "bg-co" : "bg-soft"}`} />
+                  ))}
+                </div>
+                <ul className="mt-3 flex flex-col gap-1.5 text-[14px]">
+                  {facets.map((f) => {
+                    const c = cards.get(cardKey(s.id, f));
+                    return (
+                      <li key={f} className="flex items-baseline justify-between gap-3">
+                        <span className="min-w-0 text-mute">{FACET_TR[f]}</span>
+                        <span className="shrink-0 font-semibold">{c ? days(c.card.stability ?? 0) : "Sırada"}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
               </div>
-            </div>
-          ))}
-          <p className="mt-3 text-[13px] text-mute">Gün: tahmini hatırlama süresi.</p>
+            );
+          })}
         </section>
       )}
 

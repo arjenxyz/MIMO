@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Mark } from "../ui/Mark";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import * as remote from "@/lib/store/remote";
@@ -33,6 +34,7 @@ function Login() {
 
   return (
     <div className="mx-auto flex max-w-[420px] flex-col gap-5 pt-6 pop">
+      <Mark size={52} className="hop rounded-[14px]" />
       <h1 className="headword text-[34px] leading-tight">Giriş yap</h1>
       <p className="text-[15px] text-mute">İlerlemen telefonun ve bilgisayarın arasında eşitlenir.</p>
       <button type="button" className="btn btn-ghost w-full" onClick={() => void google()}>
@@ -45,7 +47,7 @@ function Login() {
         Google ile devam et
       </button>
       {err && <p className="text-bad">{err}</p>}
-      <Link href={next} className="text-center text-[15px] text-mute underline">Vazgeç</Link>
+      <Link href={next} className="tap inline-flex min-h-[44px] items-center justify-center text-[15px] text-mute underline">Vazgeç</Link>
     </div>
   );
 }
