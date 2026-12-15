@@ -5,7 +5,7 @@ import { useMemo } from "react";
 import { senseLevel } from "@/lib/engine/facets";
 import { FACETS } from "@/lib/engine/types";
 import { LEVEL_CHECK, useLearner } from "@/lib/store/LearnerProvider";
-import { oxford, packTitle } from "../drill/source";
+import { oxford, packTitle, quickReviewHref } from "../drill/source";
 import { Icon } from "../ui/Icon";
 import { Loading } from "../ui/Loading";
 
@@ -251,7 +251,7 @@ export default function ProgressPage() {
               <Link key={l} href={`/w/${encodeURIComponent(l)}`} className="chip tap min-h-[36px] px-3">{l}</Link>
             ))}
           </div>
-          <Link href="/drill" className="btn btn-ghost mt-4 w-full">
+          <Link href={quickReviewHref()} className="btn btn-ghost mt-4 w-full">
             <Icon name="bolt" size={18} className="text-co" /> Hızlı tekrar
           </Link>
         </section>
