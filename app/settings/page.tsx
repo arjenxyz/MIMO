@@ -57,7 +57,7 @@ export default function SettingsPage() {
           </>
         ) : (
           <>
-            <p className="mt-1 text-[15px] text-mute">Giriş yapmadan her şeyi kullanabilirsin. Giriş yaparsan ilerlemen diğer cihazlarına taşınır ve kendi paketlerini oluşturabilirsin.</p>
+            <p className="mt-1 text-[15px] text-mute">Giriş yapmadan her şeyi kullanabilirsin. Giriş yaparsan ilerlemen diğer cihazlarına taşınır.</p>
             <Link href="/login" className="btn btn-primary mt-3">Giriş yap</Link>
           </>
         )}

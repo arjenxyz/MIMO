@@ -36,7 +36,6 @@ function Login() {
       <h1 className="headword text-[34px] leading-tight">Giriş yap</h1>
       <ul className="flex flex-col gap-2 text-[15px]">
         <li>İlerlemen telefonun ve bilgisayarın arasında eşitlenir.</li>
-        <li>Kendi kelime paketlerini oluşturup bağlantıyla paylaşabilirsin.</li>
         <li>Sözlükte olmayan kelimelerin eklenmesini isteyebilirsin.</li>
       </ul>
       <button type="button" className="btn btn-ghost w-full" onClick={() => void google()}>

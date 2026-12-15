@@ -1,4 +1,4 @@
-/** Shape of a dictionary entry, shared by the database, packs and .mimo files. */
+/** Shape of a dictionary entry, shared by the database and packs. */
 
 export type Quality = "human" | "ai_verified" | "user" | "sample";
 
@@ -50,7 +50,10 @@ export type PackMeta = {
   kind: PackKind;
   author?: string;
   version: number;
+  /** Senses in the pack. */
   count: number;
+  /** Words on an official list, live or not yet written. */
+  words?: number;
   shareCode?: string | null;
   /** private: only the owner; link: anyone with the code; public: listed in the library. */
   visibility?: PackVisibility;
