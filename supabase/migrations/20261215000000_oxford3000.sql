@@ -9,10 +9,14 @@
 -- AWL words already in the dictionary stay there (search still finds them).
 -- Devices drop the removed packs the next time they open the site.
 
-begin;
+-- Everything runs as one statement (a DO block), so the Supabase SQL Editor
+-- keeps it on one connection and in one transaction.
 
-drop table if exists public.ox3000;
-create table public.ox3000 (pack_id text, position integer, lemma text, priority integer);
+do $migration$
+begin
+
+drop table if exists ox3000;
+create temporary table ox3000 (pack_id text, position integer, lemma text, priority integer);
 
 insert into ox3000 (pack_id, position, lemma, priority) values
   ('ox3000-a1-1', 1, 'a', 399),
@@ -3052,8 +3056,8 @@ group by lemma
 on conflict (kind, key) do update set requests = greatest(public.gen_jobs.requests, excluded.requests), updated_at = now();
 
 -- 5. Fill packs from anything already live.
-select public.refresh_official_pack(id) from public.packs where id like 'ox3000-%';
+perform public.refresh_official_pack(id) from public.packs where id like 'ox3000-%';
 
-drop table public.ox3000;
-
-commit;
+drop table ox3000;
+end
+$migration$;
