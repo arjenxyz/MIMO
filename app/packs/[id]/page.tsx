@@ -92,7 +92,7 @@ export default function PackPage({ params }: { params: { id: string } }) {
       <section className="border-t border-line pt-5">
         {confirm ? (
           <div className="flex flex-col gap-3 rounded-2xl bg-badbg p-4 text-bad">
-            <p>Paket bu cihazdan silinsin mi? Kelimelerdeki ilerlemen kaybolmaz; paketi tekrar eklersen kaldığın yerden devam edersin.</p>
+            <p>Paket bu cihazdan silinsin mi? İlerlemen kaybolmaz.</p>
             <div className="flex gap-2">
               <button
                 type="button"

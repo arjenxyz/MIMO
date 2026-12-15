@@ -20,6 +20,8 @@ type Ctx = {
   ready: boolean;
   error: string | null;
   user: User | null;
+  /** True once we know whether someone is signed in (false offline or with no backend). */
+  authKnown: boolean;
   settings: local.LocalSettings;
   packs: Pack[];
   reviews: ReviewEntry[];
@@ -72,6 +74,7 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [user, setUser] = useState<User | null>(null);
+  const [authKnown, setAuthKnown] = useState(false);
   const [settings, setSettings] = useState<local.LocalSettings>(local.DEFAULT_SETTINGS);
   const [packs, setPacks] = useState<Pack[]>([]);
   const [reviews, setReviews] = useState<ReviewEntry[]>([]);
@@ -86,6 +89,7 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
     try {
       const u = await remote.currentUser();
       setUser(u);
+      setAuthKnown(true);
       if (!u) return;
       const outgoing = await local.unsyncedReviews();
       const pushed = await remote.pushReviews(u.id, outgoing);
@@ -278,6 +282,7 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
     ready,
     error,
     user,
+    authKnown,
     settings,
     packs,
     reviews,

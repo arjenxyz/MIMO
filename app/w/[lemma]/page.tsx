@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import type { Entry } from "@/lib/content/types";
 import { facetsFor } from "@/lib/engine/facets";
@@ -21,6 +21,7 @@ function days(n: number) {
 
 export default function WordPage({ params }: { params: { lemma: string } }) {
   const lemma = decodeURIComponent(params.lemma).toLowerCase();
+  const router = useRouter();
   const { ready, senses, cards, user } = useLearner();
   const local = useMemo(() => [...senses.values()].find((x) => x.entry.lemma === lemma)?.entry, [senses, lemma]);
   const [remoteEntry, setRemoteEntry] = useState<Entry | null | undefined>(undefined);
@@ -60,9 +61,9 @@ export default function WordPage({ params }: { params: { lemma: string } }) {
 
   return (
     <div className="flex flex-col gap-6 pop">
-      <Link href="/search" className="tap inline-flex items-center gap-1 self-start text-[15px] text-mute hover:text-ink">
-        <Icon name="back" size={18} /> Sözlük
-      </Link>
+      <button type="button" onClick={() => (window.history.length > 1 ? router.back() : router.push("/search"))} className="tap inline-flex min-h-[40px] items-center gap-1 self-start text-[15px] text-mute hover:text-ink">
+        <Icon name="back" size={18} /> Geri
+      </button>
       <EntryView entry={entry} />
 
       {entry.senses.some((s) => cards.has(cardKey(s.id, "recognize"))) && (
@@ -85,7 +86,7 @@ export default function WordPage({ params }: { params: { lemma: string } }) {
               </div>
             </div>
           ))}
-          <p className="mt-3 text-[13px] text-mute">Gün sayısı, o yönde kelimeyi ne kadar süre hatırlayacağının tahmini.</p>
+          <p className="mt-3 text-[13px] text-mute">Gün: tahmini hatırlama süresi.</p>
         </section>
       )}
 

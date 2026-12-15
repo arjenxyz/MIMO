@@ -97,17 +97,11 @@ function Setup() {
 
   return (
     <div className="flex flex-col gap-6 pop">
-      <div>
-        <Link href="/packs" className="tap inline-flex items-center gap-1 text-[15px] text-mute hover:text-ink">
-          <Icon name="back" size={18} /> Paketler
-        </Link>
-        <h1 className="headword mt-3 text-[34px]">Hızlı tekrar</h1>
-        <p className="mt-1 text-mute">Kelime öğretmeden, art arda soru. Ödev ve sınav öncesi tekrar için.</p>
-      </div>
+      <h1 className="headword text-[34px]">Hızlı tekrar</h1>
 
       {packs.length === 0 ? (
         <section className="card flex flex-col gap-3 p-5">
-          <p>Tekrar için önce bir paket eklemelisin.</p>
+          <p>Önce bir paket ekle.</p>
           <Link href="/packs" className="btn btn-primary self-start">Paketlere git</Link>
         </section>
       ) : (
@@ -191,11 +185,7 @@ function Setup() {
             <button type="button" className="btn btn-primary w-full text-[17px]" disabled={questions === 0} onClick={start}>
               <Icon name="bolt" size={20} /> {questions === 0 ? "Bu seçimde kelime yok" : `Başla · ${questions} soru`}
             </button>
-            <p className="text-[14px] text-mute">
-              {onlySeen && available === 0
-                ? "Bu pakette henüz gördüğün bir kelime yok. “Hepsi”ni seçebilirsin."
-                : "Bu tekrar, günlük tekrar planını değiştirmez. Yanlışların aynı turda yeniden sorulur."}
-            </p>
+            {onlySeen && available === 0 && <p className="text-[14px] text-mute">Burada henüz gördüğün kelime yok.</p>}
           </div>
         </>
       )}

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo } from "react";
-import { ladderStep, senseLevel } from "@/lib/engine/facets";
+import { ladderStep } from "@/lib/engine/facets";
 import { LEVEL_CHECK, useLearner } from "@/lib/store/LearnerProvider";
 import { Icon } from "./ui/Icon";
 import { Onboarding } from "./ui/Onboarding";
@@ -39,6 +39,16 @@ export default function TodayPage() {
   const doneToday = today.reviewsDone + today.newDone;
   const activePacks = packs.filter((p) => settings.activePackIds.includes(p.id));
   const weekDone = week.filter((d) => d.done).length;
+  let steps = 0;
+  let senseCount = 0;
+  for (const p of activePacks) {
+    const recall = new Map(p.entries.flatMap((e) => e.senses.map((s) => [s.id, s.hasRecall] as const)));
+    for (const id of p.senseIds) {
+      steps += ladderStep(cards, id, recall.get(id) ?? true);
+      senseCount++;
+    }
+  }
+  const packPct = senseCount ? Math.round((steps / (senseCount * 4)) * 100) : 0;
 
   return (
     <div className="flex flex-col gap-4 pop">
@@ -48,7 +58,7 @@ export default function TodayPage() {
         <div className="rounded-2xl bg-warnbg px-5 py-4 text-warn">
           <p className="font-semibold">Biraz ara vermişsin, sorun değil.</p>
           <p className="mt-1 text-[15px]">
-            {full.dueTotal} tekrar birikmiş. Günde {settings.reviewCap} tekrarla yaklaşık {full.daysToClear} günde biter. Bu sürede yeni kelime eklemiyoruz; önce hâlâ hatırlayabileceğin kelimeler geliyor.
+            {full.dueTotal} tekrar birikmiş, yaklaşık {full.daysToClear} günde biter. O zamana kadar yeni kelime gelmez.
           </p>
         </div>
       )}
@@ -74,9 +84,7 @@ export default function TodayPage() {
           <>
             <p className="text-[15px] opacity-90">Bugünkü oturum</p>
             <p className="mt-2 font-serif text-[32px] font-bold leading-tight">Bugünlük hepsi bu.</p>
-            <p className="mt-2 text-[15px] opacity-90">
-              {doneToday > 0 ? `Bugün ${doneToday} soru çözdün. ` : ""}Bir sonraki tekrar zamanı gelince burada görünecek.
-            </p>
+            {doneToday > 0 && <p className="mt-2 text-[15px] opacity-90">Bugün {doneToday} soru çözdün.</p>}
             <Link href="/practice" className="btn btn-hl mt-5 w-full">
               Pratik yap
             </Link>
@@ -84,22 +92,19 @@ export default function TodayPage() {
         )}
       </section>
 
-      {total > 0 && (
-        <Link href="/study?mode=short" className="tap card flex min-h-[56px] items-center justify-between px-5">
-          <span>Sadece 5 dakikam var</span>
-          <span className="flex items-center gap-1 font-semibold text-co">
-            12 soru <Icon name="arrow" size={18} />
-          </span>
-        </Link>
-      )}
-
-      {packs.length > 0 && (
-        <Link href="/drill" className="tap card flex min-h-[56px] items-center justify-between px-5">
-          <span className="flex items-center gap-2"><Icon name="bolt" size={18} className="text-co" /> Hızlı tekrar</span>
-          <span className="flex items-center gap-1 font-semibold text-co">
-            Öğretmeden <Icon name="arrow" size={18} />
-          </span>
-        </Link>
+      {(total > 0 || packs.length > 0) && (
+        <div className={`grid gap-3 ${total > 0 && packs.length > 0 ? "grid-cols-2" : "grid-cols-1"}`}>
+          {total > 0 && (
+            <Link href="/study?mode=short" className="tap card flex min-h-[56px] items-center justify-center gap-2 px-3 font-semibold">
+              5 dakika · 12 soru
+            </Link>
+          )}
+          {packs.length > 0 && (
+            <Link href="/drill" className="tap card flex min-h-[56px] items-center justify-center gap-2 px-3 font-semibold">
+              <Icon name="bolt" size={18} className="text-co" /> Hızlı tekrar
+            </Link>
+          )}
+        </div>
       )}
 
       <section className="card px-5 py-4">
@@ -118,31 +123,19 @@ export default function TodayPage() {
             </div>
           ))}
         </div>
-        <p className="mt-3 text-[14px] text-mute">Seri tutmak zorunda değilsin. Haftada 4–5 gün düzenli çalışmak yeterli.</p>
       </section>
 
-      {activePacks.map((p) => {
-        const ids = p.senseIds;
-        const hasRecall = (id: string) => p.entries.find((e) => e.senses.some((s) => s.id === id))?.senses.find((s) => s.id === id)?.hasRecall ?? true;
-        const started = ids.filter((id) => senseLevel(cards, id, hasRecall(id)) !== "new").length;
-        const mastered = ids.filter((id) => senseLevel(cards, id, hasRecall(id)) === "mastered").length;
-        const steps = ids.reduce((n, id) => n + ladderStep(cards, id, hasRecall(id)), 0);
-        const pct = ids.length ? Math.round((steps / (ids.length * 4)) * 100) : 0;
-        return (
-          <Link key={p.id} href={`/packs/${encodeURIComponent(p.id)}`} className="tap card block px-5 py-4 hover:border-co">
-            <div className="flex items-baseline justify-between gap-3">
-              <h2 className="truncate font-semibold">{p.name}</h2>
-              <span className="text-[14px] tabular-nums text-mute">%{pct}</span>
-            </div>
-            <div className="mt-2 h-2 overflow-hidden rounded-full bg-soft">
-              <div className="h-full rounded-full bg-co" style={{ width: `${pct}%` }} />
-            </div>
-            <p className="mt-2 text-[14px] text-mute">
-              {started} / {ids.length} kelime başladı · {mastered} kalıcı
-            </p>
-          </Link>
-        );
-      })}
+      {activePacks.length > 0 && (
+        <Link href="/packs" className="tap card block px-5 py-4 hover:border-co">
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 className="font-semibold">{activePacks.length === 1 ? activePacks[0].name : `${activePacks.length} paket çalışmada`}</h2>
+            <span className="text-[14px] tabular-nums text-mute">%{packPct}</span>
+          </div>
+          <div className="mt-2 h-2 overflow-hidden rounded-full bg-soft">
+            <div className="h-full rounded-full bg-co" style={{ width: `${packPct}%` }} />
+          </div>
+        </Link>
+      )}
     </div>
   );
 }

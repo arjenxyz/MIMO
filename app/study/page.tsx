@@ -160,7 +160,6 @@ function Study() {
             <div className="card p-4"><dt className="label">Yeni kelime</dt><dd className="headword text-[30px]">{stats.fresh}</dd></div>
           </dl>
         )}
-        <p className="mt-6 text-mute">Yanlış yaptığın kelimeler yarın yeniden gelecek. Bildiklerin daha uzun aralıklarla.</p>
         <Link href="/" className="btn btn-primary mt-8" onClick={() => void sync()}>
           Ana sayfaya dön
         </Link>
