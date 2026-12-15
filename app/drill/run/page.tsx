@@ -17,7 +17,7 @@ import { useLearner } from "@/lib/store/LearnerProvider";
 import { Icon } from "../../ui/Icon";
 import { Loading } from "../../ui/Loading";
 import { SpeakButton } from "../../ui/SpeakButton";
-import { seenSenses, sourceLabel, sourcePacks, sourceSenses, weakestFirst } from "../source";
+import { oxford, packTitle, seenSenses, sourceLabel, sourcePacks, sourceSenses, weakestFirst } from "../source";
 
 const NEXT_AFTER_RIGHT_MS = 550;
 
@@ -46,6 +46,20 @@ function Run() {
   const [elapsed, setElapsed] = useState(0);
 
   const pool = useMemo(() => [...senses.values()], [senses]);
+
+  // The pack filter lives on the end screen, so the first tap starts questions straight away.
+  const [nextPack, setNextPack] = useState(src.startsWith("pack:") ? src.slice(5) : "");
+  const packChoices = useMemo(() => {
+    if (!ready || !onlySeen || src.startsWith("ids:")) return [];
+    const seen = seenSenses(cards);
+    return sourcePacks("active", packs, settings.activePackIds)
+      .map((p) => ({ id: p.id, title: packTitle(p), n: sourceSenses([p], seen).length }))
+      .filter((p) => p.n > 0)
+      .sort((a, b) => {
+        const x = oxford(a.id), y = oxford(b.id);
+        return x && y ? x.level.localeCompare(y.level) || x.part - y.part : a.title.localeCompare(b.title, "tr");
+      });
+  }, [ready, onlySeen, src, cards, packs, settings.activePackIds]);
 
   useEffect(() => {
     if (!ready) return;
@@ -182,7 +196,22 @@ function Run() {
               Yanlışları tekrar et
             </button>
           )}
-          <button type="button" className={`btn w-full ${missed.length ? "btn-ghost" : "btn-primary"}`} onClick={() => again({})}>
+          {packChoices.length > 1 || src.startsWith("pack:") ? (
+            <label className="flex items-center justify-between gap-3 px-1 pt-2">
+              <span className="text-[15px] text-mute">Sonraki tur</span>
+              <select className="input w-auto max-w-[65%] min-h-[44px]" value={nextPack} onChange={(e) => setNextPack(e.target.value)}>
+                <option value="">Tüm paketler</option>
+                {packChoices.map((c) => (
+                  <option key={c.id} value={c.id}>{c.title} · {c.n}</option>
+                ))}
+              </select>
+            </label>
+          ) : null}
+          <button
+            type="button"
+            className={`btn w-full ${missed.length ? "btn-ghost" : "btn-primary"}`}
+            onClick={() => again(src.startsWith("ids:") ? {} : { src: nextPack ? `pack:${nextPack}` : "active" })}
+          >
             Yeni tur
           </button>
           <Link href={exitHref} className="btn btn-ghost w-full">Bitir</Link>

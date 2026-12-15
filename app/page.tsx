@@ -7,6 +7,7 @@ import { LEVEL_CHECK, useLearner } from "@/lib/store/LearnerProvider";
 import { Icon } from "./ui/Icon";
 import { Onboarding } from "./ui/Onboarding";
 import { Loading } from "./ui/Loading";
+import { quickReviewHref } from "./drill/source";
 
 const DAYS = ["Pt", "Sa", "Ça", "Pe", "Cu", "Ct", "Pz"];
 
@@ -92,7 +93,7 @@ export default function TodayPage() {
       </section>
 
       {packs.length > 0 && (
-        <Link href="/drill" className="tap card flex min-h-[56px] items-center justify-center gap-2 px-3 font-semibold">
+        <Link href={quickReviewHref()} className="tap card flex min-h-[56px] items-center justify-center gap-2 px-3 font-semibold">
           <Icon name="bolt" size={18} className="text-co" /> Hızlı tekrar
         </Link>
       )}
