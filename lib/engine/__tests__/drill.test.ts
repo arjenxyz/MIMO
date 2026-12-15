@@ -63,3 +63,18 @@ describe("drill round", () => {
     expect(st.answered).toBe(7);
   });
 });
+
+import { weakestFirst } from "@/app/drill/source";
+import type { CardKey, CardState } from "@/lib/engine/types";
+
+describe("weakestFirst", () => {
+  const card = (senseId: string, lapses: number, stability: number, last: string): [CardKey, CardState] => [
+    `${senseId}::recognize` as CardKey,
+    { senseId, facet: "recognize" as CardState["facet"], lapses, leech: false, card: { stability, last_review: new Date(last) } as CardState["card"] },
+  ];
+  it("puts the most missed and least stable words first", () => {
+    const cards = new Map([card("a", 0, 10, "2026-12-10"), card("b", 3, 5, "2026-12-14"), card("c", 0, 1, "2026-12-01"), card("d", 0, 1, "2026-12-12")]);
+    expect(weakestFirst(["a", "b", "c", "d"], cards, 0)).toEqual(["b", "c", "d", "a"]);
+    expect(weakestFirst(["a", "b", "c", "d"], cards, 1)).toEqual(["b", "c"]);
+  });
+});
