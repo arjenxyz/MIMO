@@ -140,9 +140,9 @@ export default function DevPage() {
         {!data.practice_open && <span className="drift pointer-events-none absolute -right-8 -top-10 h-36 w-36 rounded-full bg-hl/30 blur-2xl" aria-hidden />}
         <div className="relative flex items-center justify-between gap-4">
           <div className="min-w-0">
-            <p className="text-[14px] opacity-90">Pratik bölümü</p>
+            <p className="text-[14px]">Pratik bölümü</p>
             <p className="font-serif text-[26px] font-bold leading-tight">{data.practice_open ? "Herkese açık" : "Kapalı"}</p>
-            <p className="mt-1 text-[14px] opacity-90">{data.practice_open ? "Herkes pasajları görüyor." : "Yalnızca sen görüyorsun; diğerleri örnekleri deneyebilir."}</p>
+            <p className="mt-1 text-[14px]">{data.practice_open ? "Herkes pasajları görüyor." : "Yalnızca sen görüyorsun; diğerleri örnekleri deneyebilir."}</p>
           </div>
           <button
             type="button"
@@ -157,7 +157,7 @@ export default function DevPage() {
           </button>
         </div>
         <Link href="/practice" className="relative mt-4 inline-flex items-center gap-1 text-[14px] font-semibold underline-offset-2 hover:underline">
-          Pratiği aç <Icon name="arrow" size={16} />
+          Pratiğe git <Icon name="arrow" size={16} />
         </Link>
       </section>
 
@@ -246,7 +246,7 @@ export default function DevPage() {
                 <p className="font-semibold">
                   {KIND_TR[f.kind] ?? f.kind} · {f.key} · {f.attempts}. deneme · {ago(f.updated_at)}
                 </p>
-                <p className="mt-0.5 break-words opacity-90">{f.error}</p>
+                <p className="mt-0.5 break-words">{f.error}</p>
               </li>
             ))}
           </ul>

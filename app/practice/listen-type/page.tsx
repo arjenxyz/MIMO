@@ -61,6 +61,7 @@ export default function ListenTypePage() {
   return (
     <div className="mx-auto flex min-h-[100dvh] max-w-[640px] flex-col px-4 pb-6 pt-3 md:pt-8">
       <RunHeader index={i} total={items.length} title="Listen and Type" />
+      <h1 className="sr-only">Duyduğun cümleyi yaz</h1>
       <form
         key={item.id}
         className="mt-8 flex flex-1 flex-col"
