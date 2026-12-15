@@ -187,7 +187,7 @@ function Study() {
           <div className="flex flex-1 flex-col pop">
             <p className="label">Yeni kelime</p>
             <div className="mt-3 flex-1">
-              <EntryView entry={info.entry} focus={info.sense} />
+              <EntryView entry={info.entry} focus={info.sense} only />
               <div className="mt-4"><ReportButton senseId={info.sense.id} /></div>
             </div>
             <button type="button" autoFocus className="btn btn-primary mt-6 w-full" onClick={next}>
