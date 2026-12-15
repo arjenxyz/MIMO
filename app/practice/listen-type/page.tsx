@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { DetItem } from "@/lib/content/sample";
 import { normalize } from "@/lib/engine/grade";
@@ -10,6 +11,7 @@ import { speak } from "@/lib/speak";
 import { Loading } from "../../ui/Loading";
 import { RunHeader } from "../../ui/RunHeader";
 import { SpeakButton } from "../../ui/SpeakButton";
+import { usePracticeAccess } from "../access";
 
 function compare(input: string, target: string) {
   const want = normalize(target).split(" ");
@@ -18,6 +20,9 @@ function compare(input: string, target: string) {
 }
 
 export default function ListenTypePage() {
+  const router = useRouter();
+  const { access } = usePracticeAccess();
+  const allowed = access === "open" || access === "developer";
   const [items, setItems] = useState<DetItem[] | null>(null);
   const [i, setI] = useState(0);
   const [input, setInput] = useState("");
@@ -25,10 +30,15 @@ export default function ListenTypePage() {
   const [score, setScore] = useState({ correct: 0, total: 0 });
 
   useEffect(() => {
-    remote.detItems("listen_type").then((r) => setItems(r.slice(0, 10))).catch(() => setItems([]));
-  }, []);
+    if (access === "locked") router.replace("/practice");
+  }, [access, router]);
 
-  if (!items) return <Loading />;
+  useEffect(() => {
+    if (!allowed) return;
+    remote.detItems("listen_type").then((r) => setItems(r.slice(0, 10))).catch(() => setItems([]));
+  }, [allowed]);
+
+  if (!allowed || !items) return <Loading />;
   const item = items[i];
 
   if (!item)
