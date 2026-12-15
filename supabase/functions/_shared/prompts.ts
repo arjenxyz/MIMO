@@ -43,11 +43,17 @@ Return JSON only:
 with one item per sense, example, collocation, synonym and family word, in the same order.`;
 }
 
-export function passagePrompt(count: number, avoid: string[]): string {
+export function passagePrompt(count: number, avoid: string[], words: string[] = []): string {
+  const list = words.length
+    ? `Build each passage around words from this Oxford 3000 list (B1-B2): ${words.join(", ")}.
+Use at least 5 of these words in each passage, and make at least 4 of the gaps from them (a plural or past form is fine).
+Every other gap must also be a common word from the Oxford 3000.
+`
+    : "";
   return `Write ${count} short reading passages for an English test task called "read and complete", for Turkish university students at B1-B2 level.
 Each passage: 3 to 5 sentences, 60 to 110 words, factual and neutral, on a different everyday academic topic (science, society, health, technology, history, education).
 Avoid these topics: ${avoid.join(", ") || "none"}.
-Mark 6 to 9 words for the learner to complete as [[word:n]] where n is how many first letters are shown (about half the word, at least 1, less than the word length).
+${list}Mark 6 to 9 words for the learner to complete as [[word:n]] where n is how many first letters are shown (about half the word, at least 1, less than the word length).
 Choose content words and function words that can be guessed from context. Never mark names or numbers.
 Return JSON only: [{"title":"","body":"","topic":""}]`;
 }

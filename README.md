@@ -51,6 +51,7 @@ npm run build
 - Her cron çağrısı en fazla `GEN_BATCH` iş alır, ikişer ikişer işler ve 100. saniyede yeni iş almayı bırakır. Günlük model çağrısı `GEN_DAILY_CALLS` ile sınırlı; 429 gelirse işler kuyruğa geri döner.
 - Kelime girdisi açık sözlük anlamlarına (dictionaryapi.dev) dayanarak yazılır, ikinci bir çağrı her parçayı denetler. Yalnızca "ok" denen anlamlar, örnekler ve eşdizimler kalır. Bir anlam düşerse kelime `draft` olarak insan onayına kalır.
 - Her gün bir okuma-tamamlama ve bir dinle-yaz seti üretilip `det_items` tablosuna yazılır. Pratik sayfası bu havuzdan okur.
+- Okuma-tamamlama parçaları Oxford 3000'e bağlıdır: her gün 24 B1-B2 kelime seçilir, yarısı öğrencilerin son iki haftada çalıştığı kelimelerden. Her parçada en az 3 boşluk bu kelimelerden, boşlukların en az %70'i Oxford 3000'den olmalı. Hiçbir parça buna uymazsa yeni çağrı yapılmaz, en yakın olanlar alınır. Oxford listesi yoksa parçalar eskisi gibi yazılır.
 - Yayındaki ya da elle yazılmış bir kelime asla yeniden üretilmez (öğrencilerin tekrar geçmişi anlam kimliklerine bağlı).
 - Üç kullanıcı bildirimi alan girdi otomatik gizlenir.
 

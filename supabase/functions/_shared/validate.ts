@@ -129,21 +129,74 @@ export function recallFlags(senses: { tr: string }[]): boolean[] {
   });
 }
 
+const IRREGULAR: Record<string, string> = {
+  am: "be", is: "be", are: "be", was: "be", were: "be", been: "be", being: "be",
+  has: "have", had: "have", does: "do", did: "do", done: "do",
+  went: "go", gone: "go", made: "make", took: "take", taken: "take", gave: "give", given: "give",
+  came: "come", saw: "see", seen: "see", knew: "know", known: "know", got: "get", found: "find",
+  thought: "think", told: "tell", said: "say", left: "leave", felt: "feel", kept: "keep",
+  brought: "bring", bought: "buy", built: "build", taught: "teach", caught: "catch",
+  began: "begin", begun: "begin", wrote: "write", written: "write", grew: "grow", grown: "grow",
+  became: "become", ran: "run", spent: "spend", meant: "mean", held: "hold", led: "lead",
+  children: "child", people: "person", men: "man", women: "woman", feet: "foot", teeth: "tooth",
+  lives: "life", better: "good", best: "good", worse: "bad", worst: "bad", less: "little", least: "little",
+  further: "far", farther: "far", its: "it", their: "they", them: "they", his: "he", him: "he", her: "she",
+};
+
+/** Dictionary forms an English word may come from: plays → play, studied → study, bigger → big. */
+export function baseForms(word: string): string[] {
+  const w = word.toLowerCase().replace(/['’]s$/, "");
+  const out = new Set([w]);
+  if (IRREGULAR[w]) out.add(IRREGULAR[w]);
+  const cut = (end: string) => (w.endsWith(end) ? w.slice(0, -end.length) : "");
+  const add = (x: string) => x.length >= 2 && out.add(x);
+  const undouble = (x: string) => (/([bdgklmnprt])\1$/.test(x) ? x.slice(0, -1) : x);
+  for (const end of ["ies", "ied", "ier", "iest"]) if (cut(end)) add(cut(end) + "y");
+  for (const end of ["es", "s"]) if (cut(end)) add(cut(end));
+  for (const end of ["ed", "ing", "er", "est"]) {
+    const stem = cut(end);
+    if (!stem) continue;
+    add(stem);
+    add(stem + "e");
+    add(undouble(stem));
+  }
+  if (cut("ly")) add(cut("ly"));
+  if (cut("ily")) add(cut("ily") + "y");
+  return [...out];
+}
+
+/** True when the word, or a dictionary form of it, is on the list. */
+export function onList(word: string, list: Set<string>): boolean {
+  return baseForms(word).some((b) => list.has(b));
+}
+
+/**
+ * Word lists a passage's gaps are checked against: most gaps must be
+ * words from `oxford` and at least `minTargets` must come from `targets`.
+ */
+export type PassageWords = { oxford: Set<string>; targets: Set<string>; minTargets?: number; oxfordShare?: number };
+
 /** DET read-and-complete passage: "[[word:shown]]" markers, 5 to 12 gaps. */
-export function checkPassage(body: string): { ok: boolean; answers: string[] } {
+export function checkPassage(body: string, words?: PassageWords): { ok: boolean; answers: string[]; targets: string[] } {
   const re = /\[\[([^:\]]+):(\d+)\]\]/g;
   const answers: string[] = [];
+  const bad = { ok: false, answers: [] as string[], targets: [] as string[] };
   let m: RegExpExecArray | null;
   while ((m = re.exec(body))) {
     const word = m[1].trim();
     const shown = Number(m[2]);
-    if (!/^[a-z'-]{2,}$/i.test(word)) return { ok: false, answers: [] };
-    if (shown < 1 || shown >= word.length) return { ok: false, answers: [] };
+    if (!/^[a-z'-]{2,}$/i.test(word)) return bad;
+    if (shown < 1 || shown >= word.length) return bad;
     answers.push(word.toLowerCase());
   }
   const plain = body.replace(re, "$1");
-  const ok = answers.length >= 5 && answers.length <= 12 && plain.length >= 160 && plain.length <= 900 && !/[<>{}]/.test(plain);
-  return { ok, answers };
+  let ok = answers.length >= 5 && answers.length <= 12 && plain.length >= 160 && plain.length <= 900 && !/[<>{}]/.test(plain);
+  const targets = words ? [...new Set(answers.filter((a) => onList(a, words.targets)))] : [];
+  if (ok && words) {
+    const inOxford = answers.filter((a) => onList(a, words.oxford) || onList(a, words.targets)).length;
+    ok = targets.length >= (words.minTargets ?? 3) && inOxford >= Math.ceil(answers.length * (words.oxfordShare ?? 0.7));
+  }
+  return { ok, answers, targets };
 }
 
 export function checkSentence(s: string): boolean {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyJudge, checkDraft, checkPassage, checkSentence, recallFlags, wordForm } from "./validate";
+import { applyJudge, baseForms, checkDraft, checkPassage, checkSentence, onList, recallFlags, wordForm } from "./validate";
 
 const draft = {
   lemma: "derive",
@@ -118,5 +118,32 @@ describe("checkSentence", () => {
     expect(checkSentence("The library stays open late during the exam period.")).toBe(true);
     expect(checkSentence("Room 204 is closed today for cleaning work.")).toBe(false);
     expect(checkSentence("Too short.")).toBe(false);
+  });
+});
+
+describe("Oxford word checks", () => {
+  it("finds dictionary forms", () => {
+    expect(baseForms("studied")).toContain("study");
+    expect(baseForms("plays")).toContain("play");
+    expect(baseForms("bigger")).toContain("big");
+    expect(baseForms("making")).toContain("make");
+    expect(baseForms("children")).toContain("child");
+    expect(onList("Researchers", new Set(["researcher"]))).toBe(true);
+    expect(onList("quantum", new Set(["research"]))).toBe(false);
+  });
+  const body =
+    "Sleep [[plays:3]] an important role in learning. During [[deep:2]] sleep, the brain [[replays:2]] what it learned during the day. " +
+    "Students who [[sleep:2]] well usually remember more [[information:4]] than those who stay up late before an exam.";
+  const oxford = new Set(["play", "deep", "sleep", "information", "role", "learn"]);
+  it("needs gaps from the target words", () => {
+    const r = checkPassage(body, { oxford, targets: new Set(["play", "deep", "information"]) });
+    expect(r.ok).toBe(true);
+    expect(r.targets).toEqual(["plays", "deep", "information"]);
+    expect(checkPassage(body, { oxford, targets: new Set(["play"]) }).ok).toBe(false);
+  });
+  it("needs most gaps to be Oxford words", () => {
+    const few = new Set(["play", "deep", "information"]);
+    expect(checkPassage(body, { oxford: few, targets: few }).ok).toBe(false);
+    expect(checkPassage(body, { oxford: few, targets: few, oxfordShare: 0.6 }).ok).toBe(true);
   });
 });
