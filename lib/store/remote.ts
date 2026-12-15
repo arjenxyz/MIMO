@@ -181,3 +181,65 @@ export async function detItems(kind: DetItem["kind"], limit = 30): Promise<DetIt
   const rows = (data ?? []).map((d) => ({ ...d, setDate: d.set_date }) as DetItem);
   return rows.length ? rows : SAMPLE_DET.filter((d) => d.kind === kind);
 }
+
+// --- practice lock and developer panel ------------------------------------------
+
+export type PracticeProgress = { open: boolean; passages: number; sentences: number; lastAdded: string | null };
+
+/** Whether practice is open to everyone, plus counts the closed page may show. */
+export async function practiceProgress(): Promise<PracticeProgress> {
+  const sb = supabase();
+  if (!sb) return { open: true, passages: 0, sentences: 0, lastAdded: null };
+  const { data, error } = await sb.rpc("practice_progress");
+  if (error) throw error;
+  const d = (data ?? {}) as { open?: boolean; passages?: number; sentences?: number; last_added?: string | null };
+  return { open: Boolean(d.open), passages: d.passages ?? 0, sentences: d.sentences ?? 0, lastAdded: d.last_added ?? null };
+}
+
+/** The server decides who is a developer; this only asks it. */
+export async function isDeveloper(): Promise<boolean> {
+  const sb = supabase();
+  if (!sb) return false;
+  const { data, error } = await sb.rpc("is_developer");
+  if (error) return false;
+  return data === true;
+}
+
+export type DevStatus = {
+  now: string;
+  practice_open: boolean;
+  det: {
+    passages: number;
+    sentences: number;
+    hidden: number;
+    today: number;
+    last_added: string | null;
+    by_day: { day: string; read: number; listen: number }[];
+    recent: { id: number; kind: string; title: string | null; body: string; topic: string | null; set_date: string | null; created_at: string }[];
+  };
+  jobs: { kind: string; status: string; n: number }[];
+  failures: { kind: string; key: string; attempts: number; error: string; updated_at: string }[];
+  runs: { id: number; started_at: string; finished_at: string | null; model_calls: number; jobs_done: number; jobs_failed: number; note: string | null }[];
+  calls_today: number;
+  runs_today: number;
+  last_work: string | null;
+  words: { live: number; listed: number; requests: number; reports: number };
+  packs: { id: string; senses: number; listed: number }[];
+  learners: { accounts: number; active_7d: number; reviews_7d: number };
+};
+
+export async function devStatus(): Promise<DevStatus> {
+  const sb = supabase();
+  if (!sb) throw new Error("Bu kurulumda sunucu yok.");
+  const { data, error } = await sb.rpc("dev_status");
+  if (error) throw error;
+  return data as DevStatus;
+}
+
+export async function setPracticeOpen(open: boolean): Promise<boolean> {
+  const sb = supabase();
+  if (!sb) throw new Error("Bu kurulumda sunucu yok.");
+  const { data, error } = await sb.rpc("dev_set_practice_open", { p_open: open });
+  if (error) throw error;
+  return data === true;
+}

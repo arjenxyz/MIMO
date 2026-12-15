@@ -6,7 +6,10 @@ import type { DetItem } from "@/lib/content/sample";
 import { useLearner } from "@/lib/store/LearnerProvider";
 import { detAnswers, type DetAnswer } from "@/lib/store/local";
 import * as remote from "@/lib/store/remote";
+import { EXAMPLE_PASSAGES } from "@/lib/content/examples";
 import { Icon } from "../ui/Icon";
+import { Loading } from "../ui/Loading";
+import { usePracticeAccess } from "./access";
 
 function fmtDate(d: string | null) {
   if (!d) return "Hazır set";
@@ -14,7 +17,93 @@ function fmtDate(d: string | null) {
 }
 
 export default function PracticePage() {
-  const { ready } = useLearner();
+  const { access, progress, loaded } = usePracticeAccess();
+  if (!loaded && access === "checking") return <Loading />;
+  if (access === "open" || access === "developer") return <PracticeHome closed={!progress?.open} />;
+  return <PracticeLocked progress={progress} />;
+}
+
+/** Counts up from 0 to n once, so the numbers feel alive. */
+function useCountUp(n: number) {
+  const [v, setV] = useState(0);
+  useEffect(() => {
+    if (!n) return setV(0);
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return setV(n);
+    let raf = 0;
+    const start = performance.now();
+    const tick = (t: number) => {
+      const k = Math.min(1, (t - start) / 1100);
+      setV(Math.round(n * (1 - Math.pow(1 - k, 3))));
+      if (k < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [n]);
+  return v;
+}
+
+function PracticeLocked({ progress }: { progress: remote.PracticeProgress | null }) {
+  const passages = useCountUp(progress?.passages ?? 0);
+  const sentences = useCountUp(progress?.sentences ?? 0);
+  return (
+    <div className="flex flex-col gap-6">
+      <section className="rise relative overflow-hidden rounded-3xl bg-co p-6 text-white dark:text-paper md:p-8">
+        <span className="drift pointer-events-none absolute -right-10 -top-12 h-44 w-44 rounded-full bg-hl/40 blur-2xl" aria-hidden />
+        <span className="drift-slow pointer-events-none absolute -bottom-16 -left-10 h-48 w-48 rounded-full bg-white/20 blur-2xl" aria-hidden />
+        <div className="relative">
+          <span className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-[13px] font-semibold">
+            <span className="writing flex gap-1" aria-hidden>
+              <span className="h-1.5 w-1.5 rounded-full bg-hl" />
+              <span className="h-1.5 w-1.5 rounded-full bg-hl" />
+              <span className="h-1.5 w-1.5 rounded-full bg-hl" />
+            </span>
+            Yapay zekâ yazıyor
+          </span>
+          <h1 className="mt-4 font-serif text-[34px] font-bold leading-tight md:text-[40px]">Pratik çok yakında</h1>
+          <p className="mt-3 text-[16px] leading-relaxed opacity-95">
+            Okuma ve dinleme alıştırmalarının pasajlarını yapay zekâ her gün biraz daha yazıyor. Hepsi hazır olduğunda bu bölüm herkese açılacak.
+          </p>
+          {progress && (progress.passages > 0 || progress.sentences > 0) && (
+            <div className="mt-5 grid grid-cols-2 gap-2">
+              <div className="rounded-2xl bg-white/15 px-4 py-3">
+                <p className="font-serif text-[30px] font-bold leading-none tabular-nums">{passages}</p>
+                <p className="mt-1 text-[13px] opacity-90">okuma pasajı hazır</p>
+              </div>
+              <div className="rounded-2xl bg-white/15 px-4 py-3">
+                <p className="font-serif text-[30px] font-bold leading-none tabular-nums">{sentences}</p>
+                <p className="mt-1 text-[13px] opacity-90">dinleme cümlesi hazır</p>
+              </div>
+            </div>
+          )}
+        </div>
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <div className="rise" style={{ animationDelay: "120ms" }}>
+          <h2 className="text-[22px] font-bold">Beklerken dene</h2>
+          <p className="text-[15px] text-mute">A1–A2 düzeyinde {EXAMPLE_PASSAGES.length} örnek pasaj. Eksik harfleri tamamla.</p>
+        </div>
+        <Link href="/practice/example" className="rise sheen btn btn-primary w-full text-[17px]" style={{ animationDelay: "180ms" }}>
+          Örneklere başla
+        </Link>
+        <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          {EXAMPLE_PASSAGES.map((p, i) => (
+            <li key={p.id} className="rise" style={{ animationDelay: `${240 + i * 60}ms` }}>
+              <Link href={`/practice/example?id=${p.id}`} className="tap card flex min-h-[60px] items-center gap-3 px-4 hover:border-co">
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-soft text-[13px] font-bold text-co">{p.cefr}</span>
+                <span className="min-w-0 flex-1 truncate font-semibold">{p.title}</span>
+                <Icon name="arrow" size={18} className="shrink-0 text-co" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
+  );
+}
+
+function PracticeHome({ closed }: { closed: boolean }) {
+  const { ready, developer } = useLearner();
   const [read, setRead] = useState<DetItem[] | null>(null);
   const [listen, setListen] = useState<DetItem[] | null>(null);
   const [done, setDone] = useState<DetAnswer[]>([]);
@@ -38,6 +127,13 @@ export default function PracticePage() {
     <div className="flex flex-col gap-5 pop">
       <h1 className="headword text-[34px]">Pratik</h1>
 
+      {developer && closed && (
+        <Link href="/dev" className="tap flex items-center justify-between gap-3 rounded-2xl bg-warnbg px-5 py-4 text-warn">
+          <span className="text-[15px]">Pratik herkese kapalı. Geliştirici olarak görüyorsun.</span>
+          <span className="flex shrink-0 items-center gap-1 font-semibold">Panel <Icon name="arrow" size={18} /></span>
+        </Link>
+      )}
+
       <section className="rounded-2xl bg-co p-5 text-white dark:text-paper">
         <p className="text-[15px] opacity-90">Günün seti · {fmtDate(latest)}</p>
         <p className="mt-1 font-serif text-[26px] font-bold leading-tight">
@@ -57,6 +153,13 @@ export default function PracticePage() {
         <div>
           <h2 className="font-semibold">Listen and Type</h2>
           <p className="text-[14px] text-mute">Dinle ve yaz{avg("listen_type") !== null ? ` · ortalaman %${avg("listen_type")}` : ""}</p>
+        </div>
+        <Icon name="arrow" className="shrink-0 text-co" />
+      </Link>
+      <Link href="/practice/example" className="tap card flex items-center justify-between gap-3 px-5 py-4 hover:border-co">
+        <div>
+          <h2 className="font-semibold">Örnek pasajlar</h2>
+          <p className="text-[14px] text-mute">A1–A2 · {EXAMPLE_PASSAGES.length} pasaj</p>
         </div>
         <Icon name="arrow" className="shrink-0 text-co" />
       </Link>

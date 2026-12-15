@@ -6,7 +6,7 @@ import * as remote from "@/lib/store/remote";
 import { Loading } from "../ui/Loading";
 
 export default function SettingsPage() {
-  const { ready, settings, updateSettings, user, sync } = useLearner();
+  const { ready, settings, updateSettings, user, sync, developer } = useLearner();
   if (!ready) return <Loading />;
 
   return (
@@ -40,6 +40,7 @@ export default function SettingsPage() {
           <>
             <p className="mt-1 text-[15px]">{user.email}</p>
             <div className="mt-3 flex flex-wrap gap-2">
+              {developer && <Link href="/dev" className="btn btn-primary">Geliştirici paneli</Link>}
               <button type="button" className="btn btn-ghost" onClick={() => void sync()}>Şimdi eşitle</button>
               <button
                 type="button"

@@ -22,6 +22,8 @@ type Ctx = {
   user: User | null;
   /** True once we know whether someone is signed in (false offline or with no backend). */
   authKnown: boolean;
+  /** The server says the signed-in account is a developer. */
+  developer: boolean;
   settings: local.LocalSettings;
   packs: Pack[];
   reviews: ReviewEntry[];
@@ -75,6 +77,7 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
   const [error, setError] = useState<string | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [authKnown, setAuthKnown] = useState(false);
+  const [developer, setDeveloper] = useState(false);
   const [settings, setSettings] = useState<local.LocalSettings>(local.DEFAULT_SETTINGS);
   const [packs, setPacks] = useState<Pack[]>([]);
   const [reviews, setReviews] = useState<ReviewEntry[]>([]);
@@ -88,6 +91,8 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
     syncing.current = true;
     try {
       const u = await remote.currentUser();
+      // Know the developer flag before saying auth is known, so gated pages don't bounce.
+      setDeveloper(u ? await remote.isDeveloper() : false);
       setUser(u);
       setAuthKnown(true);
       if (!u) return;
@@ -283,6 +288,7 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
     error,
     user,
     authKnown,
+    developer,
     settings,
     packs,
     reviews,
