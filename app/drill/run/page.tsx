@@ -231,7 +231,7 @@ function Run() {
         </Link>
         <div className="min-w-0 flex-1">
           <p className="truncate text-[13px] text-mute">Hızlı tekrar · {title}</p>
-          <div className="mt-1 h-2 overflow-hidden rounded-full bg-soft" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}>
+          <div className="mt-1 h-2 overflow-hidden rounded-full bg-soft" role="progressbar" aria-label="İlerleme" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}>
             <div className="h-full rounded-full bg-co transition-[width]" style={{ width: `${progress * 100}%` }} />
           </div>
         </div>

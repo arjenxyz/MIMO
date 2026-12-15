@@ -75,7 +75,7 @@ export default function TodayPage() {
           <p className="text-[14px] text-mute">{new Date().toLocaleDateString("tr-TR", { weekday: "long", day: "numeric", month: "long" })}</p>
         </div>
         {week.streak > 0 && (
-          <span className="chip shrink-0 gap-1 font-semibold" aria-label={`${week.streak} gün üst üste`}>
+          <span className="chip shrink-0 gap-1 font-semibold" role="img" aria-label={`${week.streak} gün üst üste`}>
             <Icon name="bolt" size={15} className="text-co" />
             {week.streak} gün
           </span>
@@ -147,6 +147,7 @@ export default function TodayPage() {
               <span
                 className={`h-9 w-full rounded-lg ${d.done ? "fill-y bg-co" : d.isToday ? "border-2 border-co" : "bg-soft"}`}
                 style={d.done ? { animationDelay: `${200 + i * 50}ms` } : undefined}
+                role="img"
                 aria-label={`${d.label}: ${d.done ? "çalışıldı" : "çalışılmadı"}`}
               />
               <span className={`text-[12px] ${d.isToday ? "font-semibold text-ink" : "text-mute"}`}>{d.label}</span>

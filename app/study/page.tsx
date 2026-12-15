@@ -173,7 +173,7 @@ function Study() {
         <Link href="/" aria-label="Oturumu bitir" className="tap grid h-11 w-11 place-items-center rounded-full hover:bg-soft" onClick={() => void sync()}>
           <Icon name="close" />
         </Link>
-        <div className="h-2 flex-1 overflow-hidden rounded-full bg-soft" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={index}>
+        <div className="h-2 flex-1 overflow-hidden rounded-full bg-soft" role="progressbar" aria-label="İlerleme" aria-valuemin={0} aria-valuemax={total} aria-valuenow={index}>
           <div className="h-full rounded-full bg-co transition-[width]" style={{ width: `${(index / total) * 100}%` }} />
         </div>
         <span className="w-14 text-right text-[14px] tabular-nums text-mute">
@@ -186,7 +186,7 @@ function Study() {
           <div className="flex flex-1 flex-col pop">
             <p className="label">Yeni kelime</p>
             <div className="mt-3 flex-1">
-              <EntryView entry={info.entry} focus={info.sense} only />
+              <EntryView entry={info.entry} focus={info.sense} only page />
               <div className="mt-4"><ReportButton senseId={info.sense.id} /></div>
             </div>
             <button type="button" autoFocus className="btn btn-primary mt-6 w-full" onClick={next}>
@@ -214,7 +214,7 @@ function Study() {
               >
                 {question.facet === "recall" && (
                   <div className="mt-3">
-                    <p className="headword text-[32px] leading-tight">{question.tr}</p>
+                    <h1 className="headword text-[32px] leading-tight">{question.tr}</h1>
                     <p className="mt-1 text-[15px] text-mute">
                       {POS_TR[question.pos] ?? question.pos}
                       {question.en ? ` · ${question.en}` : ""}
@@ -319,7 +319,7 @@ function Recognize({
     <div className="mt-3">
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <p className="headword break-words text-[42px] leading-tight">{q.lemma}</p>
+          <h1 className="headword break-words text-[42px] leading-tight">{q.lemma}</h1>
           {q.ipa && <p className="text-mute">{q.ipa}</p>}
         </div>
         <SpeakButton text={q.lemma} />

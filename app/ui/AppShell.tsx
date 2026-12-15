@@ -39,7 +39,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener("storage", onStorage);
   }, []);
 
-  if (focus) return <div className="min-h-[100dvh]">{children}</div>;
+  if (focus) return <main className="min-h-[100dvh]">{children}</main>;
 
   return (
     <div className="min-h-[100dvh] md:flex">
