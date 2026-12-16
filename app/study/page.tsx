@@ -218,9 +218,18 @@ function Study() {
 
         {(item?.kind === "question" || item?.kind === "verification") && question && info && (
           <div className="flex flex-1 flex-col pop">
-            <p className="label">
-              {item.kind === "verification" ? `Doğrulama · ${item.confirmation} / 4` : FACET_LABEL[question.facet]}
-            </p>
+            {item.kind === "verification" ? (
+              <p className="label flex items-center gap-2">
+                <span>Bildiğin kelime · kontrol</span>
+                <span className="flex gap-1" role="img" aria-label={`4 kontrolden ${item.confirmation}.`}>
+                  {[1, 2, 3, 4].map((n) => (
+                    <span key={n} className={`h-1.5 w-4 rounded-full ${n <= item.confirmation ? "bg-co" : "bg-line"}`} />
+                  ))}
+                </span>
+              </p>
+            ) : (
+              <p className="label">{FACET_LABEL[question.facet]}</p>
+            )}
 
             {question.facet === "recognize" && (
               <Recognize
@@ -313,7 +322,15 @@ function Study() {
                     <button type="button" autoFocus className="btn btn-primary mt-4 w-full" onClick={next}>Devam</button>
                   </>
                 ) : (
-                  <button type="button" className="btn btn-ghost w-full" onClick={() => void finish(gradeChoice(false, 0, question.answer), "", "")}>
+                  <button
+                    type="button"
+                    className="btn btn-ghost w-full"
+                    onClick={() =>
+                      item.kind === "verification"
+                        ? void finishVerification("")
+                        : void finish(gradeChoice(false, 0, question.answer), "", "")
+                    }
+                  >
                     Bilmiyorum
                   </button>
                 )}

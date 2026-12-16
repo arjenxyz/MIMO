@@ -37,3 +37,13 @@ describe("Turkish cloze casing", () => {
     expect(gap.missing).toBe(lower.slice(1));
   });
 });
+
+describe("English answers keep English casing", () => {
+  it("does not turn a capital I into a dotless ı", () => {
+    const [gap] = extractGaps(parseClozePassage("We flew to [[India:2]] last year."));
+    expect(gap.answer).toBe("india");
+    expect(gap.missing).toBe("dia");
+    expect(isClozeAnswerCorrect("dia", gap.missing)).toBe(true);
+    expect(isClozeAnswerCorrect("DİA", gap.missing)).toBe(true);
+  });
+});

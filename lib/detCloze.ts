@@ -17,12 +17,15 @@ export function normalizeClozeLetter(raw: string): string {
   return allowed.length ? allowed[allowed.length - 1] : "";
 }
 
+const TURKISH_ONLY_RE = /[ÇĞİÖŞÜçğıöşü]/;
+
+/** English words lower-case the English way ("India" → "india"); words with Turkish letters the Turkish way. */
 export function normalizeClozeAnswer(answer: string): string {
-  return answer.toLocaleLowerCase("tr");
+  return TURKISH_ONLY_RE.test(answer) ? answer.toLocaleLowerCase("tr") : answer.toLowerCase();
 }
 
 export function isClozeAnswerCorrect(filled: string, answer: string): boolean {
-  if (normalizeClozeAnswer(filled) === normalizeClozeAnswer(answer)) return true;
+  if (filled.toLocaleLowerCase("tr") === answer.toLocaleLowerCase("tr")) return true;
   const defaultCase = (value: string) => value.toLowerCase().replace(/i\u0307/g, "i");
   return defaultCase(filled) === defaultCase(answer);
 }

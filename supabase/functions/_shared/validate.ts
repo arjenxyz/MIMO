@@ -187,7 +187,7 @@ export function checkPassage(body: string, words?: PassageWords): { ok: boolean;
     const shown = Number(m[2]);
     if (!/^[A-Za-zÇĞİÖŞÜçğıöşü'-]{2,}$/.test(word)) return bad;
     if (shown < 1 || shown >= word.length) return bad;
-    answers.push(word.toLocaleLowerCase("tr"));
+    answers.push(/[ÇĞİÖŞÜçğıöşü]/.test(word) ? word.toLocaleLowerCase("tr") : word.toLowerCase());
   }
   const plain = body.replace(re, "$1");
   let ok = answers.length >= 5 && answers.length <= 12 && plain.length >= 160 && plain.length <= 900 && !/[<>{}]/.test(plain);

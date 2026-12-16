@@ -23,6 +23,13 @@ function dayKey(d: Date) {
   return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
 }
 
+const STATES: { id: AssessmentStatus; hint: string; dot: string; bar: string }[] = [
+  { id: "known", hint: "Farklı günlerde doğru bildiklerin", dot: "bg-hl", bar: "bg-hl" },
+  { id: "review", hint: "\u201cBiliyorum\u201d dediklerin, kısa sorularla kontrol ediliyor", dot: "bg-co/60", bar: "bg-white/80 dark:bg-paper/80" },
+  { id: "learning", hint: "Öğrenmeye başladıkların", dot: "bg-co", bar: "bg-white/45 dark:bg-paper/45" },
+  { id: "new", hint: "Paketlerinde sırası gelecek olanlar", dot: "bg-line", bar: "" },
+];
+
 export default function ProgressPage() {
   const { ready, reviews, cards, assessment, queue, senses, packs, settings } = useLearner();
 
@@ -99,20 +106,27 @@ export default function ProgressPage() {
       packs.filter((p) => settings.activePackIds.includes(p.id)).flatMap((p) => p.entries.map((e) => e.lemma))
     ).size;
 
-    const statusCounts: Record<AssessmentStatus, number> = { new: 0, learning: 0, review: 0, known: 0 };
+    // One state per word in the packs being studied: the furthest any of its meanings has got.
+    const RANK: Record<AssessmentStatus, number> = { new: 0, learning: 1, review: 2, known: 3 };
+    const wordState = new Map<string, AssessmentStatus>();
     for (const q of queue) {
+      const lemma = lemmaOf(q.senseId);
+      if (!lemma) continue;
       const state = assessment.get(q.senseId);
       const level = senseLevel(cards, q.senseId, senses.get(q.senseId)?.sense.hasRecall ?? true);
-      const status =
-        state?.status === "review" || state?.status === "known"
-          ? state.status
-          : level === "new"
-            ? state?.status ?? "new"
-            : level === "mastered"
-              ? "known"
-              : "learning";
-      statusCounts[status]++;
+      const status: AssessmentStatus =
+        state?.status === "known" || level === "mastered"
+          ? "known"
+          : state?.status === "review"
+            ? "review"
+            : level !== "new" || state?.status === "learning"
+              ? "learning"
+              : "new";
+      const prev = wordState.get(lemma);
+      if (!prev || RANK[status] > RANK[prev]) wordState.set(lemma, status);
     }
+    const statusCounts: Record<AssessmentStatus, number> = { new: 0, learning: 0, review: 0, known: 0 };
+    for (const st of wordState.values()) statusCounts[st]++;
 
     const byFacet = FACETS.map((f) => {
       const rows = month.filter((r) => r.facet === f);
@@ -159,51 +173,49 @@ export default function ProgressPage() {
       </div>
     );
 
-  const learning = data.learned - data.lasting;
-  const notYet = Math.max(0, data.packWords - data.learned);
-  const barTotal = Math.max(1, data.lasting + learning + notYet);
+  const c = data.statusCounts;
+  const wordTotal = c.new + c.learning + c.review + c.known;
   const maxDay = Math.max(1, ...data.days.map((d) => d.n));
 
   return (
     <div className="flex flex-col gap-4 pop">
       <h1 className="headword text-[34px]">İlerleme</h1>
 
-      <section className="card p-5">
-        <h2 className="font-semibold">Kelime durumları</h2>
-        <p className="mt-1 text-[14px] text-mute">Çalıştığın paketlerdeki anlamların güncel durumu.</p>
-        <div className="mt-4 grid grid-cols-2 gap-3">
-          {(["new", "learning", "review", "known"] as const).map((status) => (
-            <div key={status} className="rounded-xl bg-soft px-4 py-3">
-              <p className="headword text-[28px] tabular-nums">{data.statusCounts[status]}</p>
-              <p className="text-[14px] text-mute">{ASSESSMENT_STATUS_LABEL[status]}</p>
-            </div>
-          ))}
-        </div>
+      <section className="rounded-2xl bg-co p-5 text-white dark:text-paper">
+        <p className="text-[15px] opacity-90">Bildiğin kelimeler</p>
+        <p className="mt-1 font-serif text-[64px] font-bold leading-none tabular-nums">{c.known}</p>
+        <p className="mt-2 text-[15px] opacity-90">
+          {c.known > 0
+            ? "Farklı günlerde doğru bildiğin için artık kalıcı sayılıyorlar."
+            : "Bir kelime, farklı günlerde birkaç kez doğru bilince buraya geçer."}
+        </p>
+        {wordTotal > 0 && (
+          <div
+            className="mt-4 flex h-3 overflow-hidden rounded-full bg-white/20 dark:bg-paper/20"
+            role="img"
+            aria-label={STATES.map((st) => `${ASSESSMENT_STATUS_LABEL[st.id]} ${c[st.id]}`).join(", ")}
+          >
+            {STATES.filter((st) => st.id !== "new").map((st) => (
+              <div key={st.id} className={`h-full ${st.bar}`} style={{ width: `${(c[st.id] / wordTotal) * 100}%` }} />
+            ))}
+          </div>
+        )}
       </section>
 
-      <section className="rounded-2xl bg-co p-5 text-white dark:text-paper">
-        <p className="text-[15px] opacity-90">Öğrendiğin kelimeler</p>
-        <p className="mt-1 font-serif text-[64px] font-bold leading-none tabular-nums">{data.learned}</p>
-        <p className="mt-2 text-[15px] opacity-90">
-          {data.lasting > 0 ? `${data.lasting} tanesi artık kalıcı.` : "Tekrar ettikçe kalıcı hale gelecekler."}
-        </p>
-        {data.packWords > 0 && (
-          <>
-            <div
-              className="mt-4 flex h-3 overflow-hidden rounded-full bg-white/20 dark:bg-paper/20"
-              role="img"
-              aria-label={`${data.lasting} kalıcı, ${learning} öğreniyorsun, ${notYet} sırada`}
-            >
-              <div className="h-full bg-hl" style={{ width: `${(data.lasting / barTotal) * 100}%` }} />
-              <div className="h-full bg-white/70 dark:bg-paper/70" style={{ width: `${(learning / barTotal) * 100}%` }} />
-            </div>
-            <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[13px] opacity-90">
-              <li className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-hl" /> Kalıcı {data.lasting}</li>
-              <li className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-white/70 dark:bg-paper/70" /> Öğreniyorsun {learning}</li>
-              <li className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-white/25 dark:bg-paper/25" /> Sırada {notYet}</li>
-            </ul>
-          </>
-        )}
+      <section className="card p-5">
+        <h2 className="font-semibold">Kelimelerin nerede?</h2>
+        <ul className="mt-3 flex flex-col divide-y divide-line">
+          {STATES.map((st) => (
+            <li key={st.id} className="flex items-center gap-3 py-3">
+              <span className={`h-3 w-3 shrink-0 rounded-full ${st.dot}`} aria-hidden="true" />
+              <div className="min-w-0 flex-1">
+                <p className="font-medium">{ASSESSMENT_STATUS_LABEL[st.id]}</p>
+                <p className="text-[13px] leading-snug text-mute">{st.hint}</p>
+              </div>
+              <span className="headword text-[24px] tabular-nums">{c[st.id]}</span>
+            </li>
+          ))}
+        </ul>
       </section>
 
       <div className="grid grid-cols-3 gap-3">
