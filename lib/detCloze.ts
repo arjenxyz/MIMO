@@ -10,6 +10,22 @@ export type ClozePart =
   | { kind: "gap"; gap: ClozeGap };
 
 const GAP_RE = /\[\[([^:\]]+):(\d+)\]\]/g;
+const CLOZE_CHARACTER_RE = /^[A-Za-zÇĞİÖŞÜçğıöşü'-]$/;
+
+export function normalizeClozeLetter(raw: string): string {
+  const allowed = Array.from(raw).filter((character) => CLOZE_CHARACTER_RE.test(character));
+  return allowed.length ? allowed[allowed.length - 1] : "";
+}
+
+export function normalizeClozeAnswer(answer: string): string {
+  return answer.toLocaleLowerCase("tr");
+}
+
+export function isClozeAnswerCorrect(filled: string, answer: string): boolean {
+  if (normalizeClozeAnswer(filled) === normalizeClozeAnswer(answer)) return true;
+  const defaultCase = (value: string) => value.toLowerCase().replace(/i\u0307/g, "i");
+  return defaultCase(filled) === defaultCase(answer);
+}
 
 /** Parse DET-style markers: [[send:2]] → show "se" + 3 letter boxes. */
 export function parseClozePassage(questionText: string, fallbackAnswer?: string): ClozePart[] {
@@ -17,7 +33,7 @@ export function parseClozePassage(questionText: string, fallbackAnswer?: string)
   if (!text.includes("[[")) {
     // Legacy: "The ___ of …" + correct_answer
     if (text.includes("___") && fallbackAnswer) {
-      const answer = fallbackAnswer.trim().toLowerCase();
+      const answer = normalizeClozeAnswer(fallbackAnswer.trim());
       const shown = Math.min(2, Math.max(0, answer.length - 1));
       const parts: ClozePart[] = [];
       const chunks = text.split("___");
@@ -50,7 +66,7 @@ export function parseClozePassage(questionText: string, fallbackAnswer?: string)
     if (match.index > last) {
       parts.push({ kind: "text", value: text.slice(last, match.index) });
     }
-    const answer = match[1].trim().toLowerCase();
+    const answer = normalizeClozeAnswer(match[1].trim());
     const shown = Math.min(Number(match[2]) || 0, Math.max(0, answer.length - 1));
     parts.push({
       kind: "gap",

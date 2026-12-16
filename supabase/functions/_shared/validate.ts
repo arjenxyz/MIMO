@@ -185,9 +185,9 @@ export function checkPassage(body: string, words?: PassageWords): { ok: boolean;
   while ((m = re.exec(body))) {
     const word = m[1].trim();
     const shown = Number(m[2]);
-    if (!/^[a-z'-]{2,}$/i.test(word)) return bad;
+    if (!/^[A-Za-zÇĞİÖŞÜçğıöşü'-]{2,}$/.test(word)) return bad;
     if (shown < 1 || shown >= word.length) return bad;
-    answers.push(word.toLowerCase());
+    answers.push(word.toLocaleLowerCase("tr"));
   }
   const plain = body.replace(re, "$1");
   let ok = answers.length >= 5 && answers.length <= 12 && plain.length >= 160 && plain.length <= 900 && !/[<>{}]/.test(plain);

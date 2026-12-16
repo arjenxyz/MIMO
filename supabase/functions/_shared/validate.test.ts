@@ -107,6 +107,13 @@ describe("checkPassage", () => {
     expect(r.ok).toBe(true);
     expect(r.answers).toEqual(["plays", "deep", "replays", "sleep", "information"]);
   });
+  it("accepts and normalizes the full Turkish alphabet in answer markers", () => {
+    const upper = "ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ";
+    const lower = "abcçdefgğhıijklmnoöprsştuüvyz";
+    const r = checkPassage(body.replace("[[pla:3]]", `[[${upper}:1]]`));
+    expect(r.ok).toBe(true);
+    expect(r.answers[0]).toBe(lower);
+  });
   it("refuses too few gaps or a full reveal", () => {
     expect(checkPassage("Short text with one [[gap:1]] only.").ok).toBe(false);
     expect(checkPassage(body.replace("[[deep:2]]", "[[deep:4]]")).ok).toBe(false);

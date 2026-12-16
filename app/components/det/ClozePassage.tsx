@@ -1,7 +1,7 @@
 "use client";
 
 import { KeyboardEvent, useEffect, useMemo, useRef } from "react";
-import { extractGaps, parseClozePassage, type ClozeGap } from "@/lib/detCloze";
+import { extractGaps, isClozeAnswerCorrect, normalizeClozeLetter, parseClozePassage, type ClozeGap } from "@/lib/detCloze";
 
 type Props = {
   questionText: string;
@@ -78,7 +78,7 @@ export function ClozePassage({
   }
 
   function setLetter(gap: ClozeGap, letterIndex: number, raw: string) {
-    const ch = raw.replace(/[^a-zA-Z'-]/g, "").slice(-1).toLowerCase();
+    const ch = normalizeClozeLetter(raw);
     const chars = readChars(values[gap.id] || "", gap.missing.length);
     chars[letterIndex] = ch;
     onChange(gap.id, writeChars(chars));
@@ -118,13 +118,13 @@ export function ClozePassage({
   function gapStatus(gap: ClozeGap) {
     if (!showResults) return "plain" as const;
     const filled = (values[gap.id] || "").replace(/·/g, "");
-    return filled.toLowerCase() === gap.missing.toLowerCase() ? ("ok" as const) : ("bad" as const);
+    return isClozeAnswerCorrect(filled, gap.missing) ? ("ok" as const) : ("bad" as const);
   }
 
   const reviewGaps = showResults
     ? gaps.map((gap) => {
         const filled = (values[gap.id] || "").replace(/·/g, "");
-        const ok = filled.toLowerCase() === gap.missing.toLowerCase();
+        const ok = isClozeAnswerCorrect(filled, gap.missing);
         return { gap, ok, userMissing: filled };
       })
     : [];
@@ -241,8 +241,8 @@ export function ClozePassage({
 export function scoreCloze(gaps: ClozeGap[], values: Record<string, string>) {
   let correct = 0;
   for (const gap of gaps) {
-    const filled = (values[gap.id] || "").replace(/·/g, "").toLowerCase();
-    if (filled === gap.missing.toLowerCase()) correct += 1;
+    const filled = (values[gap.id] || "").replace(/·/g, "");
+    if (isClozeAnswerCorrect(filled, gap.missing)) correct += 1;
   }
   return { correct, total: gaps.length, wrong: gaps.length - correct };
 }

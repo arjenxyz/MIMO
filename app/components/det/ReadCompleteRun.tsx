@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { ClozePassage } from "@/app/components/det/ClozePassage";
 import type { DetItem } from "@/lib/content/sample";
-import { extractGaps, parseClozePassage } from "@/lib/detCloze";
+import { extractGaps, isClozeAnswerCorrect, parseClozePassage } from "@/lib/detCloze";
 import { cardKey } from "@/lib/engine/types";
 import { useLearner } from "@/lib/store/LearnerProvider";
 import { addDetAnswer } from "@/lib/store/local";
@@ -45,7 +45,7 @@ export function ReadCompleteRun({ items, practice, title = "Read and Complete" }
     let ok = 0;
     for (const g of gaps) {
       const filled = (values[g.id] || "").replace(/·/g, "");
-      const right = filled.toLowerCase() === g.missing.toLowerCase();
+      const right = isClozeAnswerCorrect(filled, g.missing);
       if (right) ok++;
       if (!practice) continue;
       // A gap that is a word the learner studies counts for its context card, if open.
