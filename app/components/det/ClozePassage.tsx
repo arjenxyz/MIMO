@@ -169,7 +169,7 @@ export function ClozePassage({
               {chars.map((display, letterIndex) => {
                 const filled = Boolean(display);
                 const revealed = showResults && status === "bad";
-                const letterWidth = display.toLowerCase() === "m" ? "w-[0.95em]" : "w-[0.72em]";
+                const letterWidth = ["m", "w"].includes(display.toLowerCase()) ? "w-[0.95em]" : "w-[0.72em]";
                 const sizeClass = filled
                   ? `h-[1em] ${letterWidth} border-0 border-b border-mute bg-transparent p-0 text-[1em] leading-[1em]`
                   : `h-[1.4em] w-[1.15em] rounded-lg border text-[0.9em] leading-none ${ring}`;
