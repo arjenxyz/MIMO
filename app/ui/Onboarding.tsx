@@ -1,12 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { POS_TR, type Pack, type PackMeta } from "@/lib/content/types";
 import { makeAssessmentReview, screeningAnswer, type ScreeningChoice } from "@/lib/engine/assessment";
 import { useLearner } from "@/lib/store/LearnerProvider";
 import * as remote from "@/lib/store/remote";
-import { oxford, packTitle } from "../drill/source";
+import { packTitle } from "../drill/source";
 
 /** Where to start: the first Oxford 3000 pack of a level. */
 const LEVELS = [
@@ -44,18 +44,41 @@ export function Onboarding() {
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [level, setLevel] = useState<LevelId | null>(null);
   const [catalog, setCatalog] = useState<PackMeta[]>([]);
+  const [catalogRetry, setCatalogRetry] = useState(0);
+  const [catalogLoading, setCatalogLoading] = useState(true);
+  const [catalogError, setCatalogError] = useState<string | null>(null);
   const [scanPacks, setScanPacks] = useState<Pack[]>([]);
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [answers, setAnswers] = useState<Record<string, ScreeningChoice>>({});
   const [index, setIndex] = useState(0);
   const [daily, setDaily] = useState(10);
+  const finishEvents = useRef<ReturnType<typeof makeAssessmentReview>[] | null>(null);
 
   useEffect(() => {
-    remote.officialPacks().then(setCatalog).catch(() => setCatalog([]));
-  }, []);
+    let active = true;
+    setCatalogLoading(true);
+    setCatalogError(null);
+    remote.officialPacks()
+      .then((packs) => {
+        if (active) setCatalog(packs);
+      })
+      .catch((e) => {
+        if (active) {
+          setCatalog([]);
+          setCatalogError(e instanceof Error ? e.message : "Paket listesi yüklenemedi.");
+        }
+      })
+      .finally(() => {
+        if (active) setCatalogLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [catalogRetry]);
 
   async function chooseLevel(l: LevelId) {
+    if (catalogLoading || catalogError) return;
     setLevel(l);
     setErr(null);
     setLoading(true);
@@ -83,6 +106,9 @@ export function Onboarding() {
         }
         if (wordCount >= SCAN_SIZE) break;
       }
+      if (wordCount === 0) throw new Error("Bu düzeyde tarama için kullanılabilir kelime bulunamadı.");
+      setAnswers({});
+      setIndex(0);
       setScanPacks(downloaded);
       setStep(2);
     } catch (e) {
@@ -114,17 +140,23 @@ export function Onboarding() {
 
   async function finish() {
     if (!scanPacks.length || !level) return;
+    setErr(null);
     setLoading(true);
-    for (const next of scanPacks) await addPack(next, true);
-    const events = scan.flatMap((item) => {
-      const choice = answers[item.senseId];
-      return choice
-        ? [makeAssessmentReview(item.senseId, "recognize", screeningAnswer(choice), deviceId)]
-        : [];
-    });
-    if (events.length) await recordMany(events);
-    await updateSettings({ onboarded: true, dailyNew: daily });
-    setLoading(false);
+    try {
+      for (const next of scanPacks) await addPack(next, true);
+      finishEvents.current ??= scan.flatMap((item) => {
+        const choice = answers[item.senseId];
+        return choice
+          ? [makeAssessmentReview(item.senseId, "recognize", screeningAnswer(choice), deviceId)]
+          : [];
+      });
+      if (finishEvents.current.length) await recordMany(finishEvents.current);
+      await updateSettings({ onboarded: true, dailyNew: daily });
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Kurulum tamamlanamadı. Lütfen yeniden dene.");
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
@@ -146,7 +178,7 @@ export function Onboarding() {
                 key={l.id}
                 type="button"
                 onClick={() => chooseLevel(l.id)}
-                disabled={loading || (catalog.length > 0 && !firstPackOf(l.id, catalog))}
+                disabled={catalogLoading || !!catalogError || loading || (catalog.length > 0 && !firstPackOf(l.id, catalog))}
                 className={`tap card flex min-h-[80px] flex-col items-center justify-center hover:border-co disabled:opacity-40 ${level === l.id ? "border-co" : ""}`}
               >
                 <span className="headword text-[28px]">{l.name}</span>
@@ -154,6 +186,15 @@ export function Onboarding() {
               </button>
             ))}
           </div>
+          {catalogLoading && <p className="mt-4 text-mute">Paketler yükleniyor…</p>}
+          {catalogError && (
+            <div className="mt-4 text-bad">
+              <p>{catalogError}</p>
+              <button type="button" className="tap mt-2 underline" onClick={() => setCatalogRetry((retry) => retry + 1)}>
+                Yeniden dene
+              </button>
+            </div>
+          )}
           {loading && <p className="mt-4 text-mute">Paket hazırlanıyor…</p>}
           {remote.hasBackend && !user && (
             <p className="mt-6 text-center text-[15px] text-mute">
@@ -224,6 +265,7 @@ export function Onboarding() {
               <b>{knownCount}</b> kelime daha sonra kısa anlam sorularıyla doğrulanacak; şimdilik biliniyor sayılmayacak.
             </p>
           )}
+          {err && <p className="mt-4 text-bad">{err}</p>}
           <button type="button" className="btn btn-primary mt-6 w-full" onClick={finish} disabled={loading}>
             Başlayalım
           </button>

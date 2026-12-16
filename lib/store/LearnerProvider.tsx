@@ -3,7 +3,6 @@
 import type { User } from "@supabase/supabase-js";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { senseIndex, type Entry, type Pack, type Sense } from "@/lib/content/types";
-import { facetsFor } from "@/lib/engine/facets";
 import { applyReview, mergeReviews, replay } from "@/lib/engine/replay";
 import { assessmentStates, isAssessmentReview, isScreeningReview, isVerificationReview, LEGACY_LEVEL_CHECK } from "@/lib/engine/assessment";
 import type { AssessmentState } from "@/lib/engine/assessment";
