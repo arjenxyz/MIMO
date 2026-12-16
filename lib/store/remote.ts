@@ -309,3 +309,26 @@ export async function setPracticeOpen(open: boolean): Promise<boolean> {
   if (error) throw error;
   return data === true;
 }
+
+// --- maintenance mode -----------------------------------------------------------
+
+export type Maintenance = { on: boolean; message: string | null; since: string | null };
+
+export async function maintenanceState(): Promise<Maintenance> {
+  const sb = supabase();
+  if (!sb) return { on: false, message: null, since: null };
+  const { data, error } = await sb.from("app_flags").select("value").eq("key", "maintenance").maybeSingle();
+  if (error) throw error;
+  const v = (data?.value ?? {}) as Partial<Maintenance>;
+  return { on: v.on === true, message: v.message ?? null, since: v.since ?? null };
+}
+
+/** Only a developer may change it; the server checks. */
+export async function setMaintenance(on: boolean, message?: string): Promise<Maintenance> {
+  const sb = supabase();
+  if (!sb) throw new Error("Bu kurulumda sunucu yok.");
+  const { data, error } = await sb.rpc("dev_set_maintenance", { p_on: on, p_message: message ?? null });
+  if (error) throw error;
+  const v = (data ?? {}) as Partial<Maintenance>;
+  return { on: v.on === true, message: v.message ?? null, since: v.since ?? null };
+}

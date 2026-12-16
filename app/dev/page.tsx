@@ -6,6 +6,7 @@ import { useLearner } from "@/lib/store/LearnerProvider";
 import * as remote from "@/lib/store/remote";
 import { Icon } from "../ui/Icon";
 import { Loading } from "../ui/Loading";
+import { useAppStatus } from "../ui/AppGate";
 
 const KIND_TR: Record<string, string> = {
   word: "Kelime",
@@ -55,6 +56,104 @@ function Tile({ value, label, tone = "", delay }: { value: React.ReactNode; labe
       <p className={`headword text-[32px] leading-none tabular-nums ${tone}`}>{value}</p>
       <p className="mt-1.5 text-[13px] text-mute">{label}</p>
     </div>
+  );
+}
+
+/** Maintenance switch: on shows everyone else the maintenance page, with an optional note. */
+function MaintenancePanel() {
+  const { maintenance, setMaintenanceLocal, check } = useAppStatus();
+  const [confirming, setConfirming] = useState(false);
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const on = maintenance.on;
+
+  // The panel reads the switch straight from the database, not only the polled copy.
+  useEffect(() => {
+    remote.maintenanceState().then(setMaintenanceLocal).catch(() => {});
+  }, [setMaintenanceLocal]);
+
+  async function set(next: boolean) {
+    setBusy(true);
+    setErr(null);
+    try {
+      setMaintenanceLocal(await remote.setMaintenance(next, next ? note : undefined));
+      setConfirming(false);
+      setNote("");
+      void check();
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Değiştirilemedi.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className={`rise relative overflow-hidden rounded-3xl border p-5 ${on ? "border-warn/40 bg-warnbg" : "border-line bg-paper"}`} style={{ animationDelay: "30ms" }}>
+      {on && <span className="drift pointer-events-none absolute -right-10 -top-12 h-36 w-36 rounded-full bg-warn/20 blur-2xl" aria-hidden />}
+      <div className="relative flex items-center justify-between gap-4">
+        <div className="min-w-0">
+          <p className={`inline-flex items-center gap-1.5 text-[14px] ${on ? "text-warn" : "text-mute"}`}>
+            {on && <span className="pulse-dot h-2 w-2 rounded-full bg-warn" aria-hidden />}
+            Bakım modu
+          </p>
+          <p className={`font-serif text-[26px] font-bold leading-tight ${on ? "text-warn" : ""}`}>{on ? "Açık" : "Kapalı"}</p>
+          <p className="mt-1 text-[14px] text-mute">
+            {on
+              ? `Diğerleri bakım sayfasını görüyor${maintenance.since ? ` · ${clock(maintenance.since)}'den beri` : ""}. Sen siteyi kullanabilirsin.`
+              : "Açınca senin dışında herkes bakım sayfasını görür; açık sayfalar en geç bir dakikada geçer."}
+          </p>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={on}
+          aria-label="Bakım modu"
+          disabled={busy}
+          onClick={() => (on ? void set(false) : setConfirming((c) => !c))}
+          className={`tap relative h-8 w-14 shrink-0 rounded-full transition-colors disabled:opacity-60 ${on ? "bg-warn" : "bg-line"}`}
+        >
+          <span className={`absolute top-1 h-6 w-6 rounded-full bg-white shadow transition-all ${on ? "left-7" : "left-1"}`} />
+        </button>
+      </div>
+      {on && maintenance.message && (
+        <p className="relative mt-3 rounded-xl bg-paper/70 px-3 py-2 text-[14px]">
+          <span className="text-mute">Not: </span>
+          {maintenance.message}
+        </p>
+      )}
+      {!on && confirming && (
+        <div className="pop relative mt-4 flex flex-col gap-3">
+          <label className="flex flex-col gap-1.5">
+            <span className="label">Kullanıcılara not (isteğe bağlı)</span>
+            <textarea
+              value={note}
+              onChange={(e) => setNote(e.target.value.slice(0, 280))}
+              rows={2}
+              placeholder="Örneğin: Yeni paketler ekleniyor, 20 dakikaya döneriz."
+              className="input min-h-[72px] resize-none py-3"
+            />
+          </label>
+          <div className="flex gap-2">
+            <button type="button" disabled={busy} onClick={() => void set(true)} className="press btn flex-1 bg-warn text-paper hover:brightness-95">
+              {busy ? "Açılıyor…" : "Bakımı başlat"}
+            </button>
+            <button type="button" disabled={busy} onClick={() => setConfirming(false)} className="btn btn-ghost">
+              Vazgeç
+            </button>
+          </div>
+        </div>
+      )}
+      {err && <p className="relative mt-3 rounded-xl bg-badbg px-3 py-2 text-[14px] text-bad">{err}</p>}
+      <div className="relative mt-4 flex flex-wrap gap-x-5 gap-y-2 text-[14px] font-semibold">
+        <Link href="/?bakim-onizleme" className="inline-flex items-center gap-1 underline-offset-2 hover:underline">
+          Bakım sayfasını önizle <Icon name="arrow" size={16} />
+        </Link>
+        <Link href="/?guncelleme-onizleme" className="inline-flex items-center gap-1 underline-offset-2 hover:underline">
+          Güncelleme penceresini önizle <Icon name="arrow" size={16} />
+        </Link>
+      </div>
+    </section>
   );
 }
 
@@ -160,6 +259,8 @@ export default function DevPage() {
           Pratiğe git <Icon name="arrow" size={16} />
         </Link>
       </section>
+
+      <MaintenancePanel />
 
       <div className="grid grid-cols-2 gap-3">
         <Tile value={data.det.passages} label="okuma pasajı" delay={60} />

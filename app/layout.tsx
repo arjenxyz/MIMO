@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { appFont } from "./fonts";
 import { AppShell } from "./ui/AppShell";
+import { AppGate } from "./ui/AppGate";
 import { LearnerProvider } from "@/lib/store/LearnerProvider";
 import { themeScript } from "@/lib/theme";
 
@@ -38,7 +39,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body className={`${appFont.variable} font-sans antialiased`}>
         <LearnerProvider>
-          <AppShell>{children}</AppShell>
+          <AppGate>
+            <AppShell>{children}</AppShell>
+          </AppGate>
         </LearnerProvider>
       </body>
     </html>
