@@ -119,3 +119,24 @@ describe("vocabulary assessment", () => {
     expect(due.items).toContainEqual({ kind: "verification", senseId: "sense", confirmation: 1 });
   });
 });
+
+describe("scan answers in the session plan", () => {
+  it("teaches unsure words first, with a teaching card, inside the daily new limit", () => {
+    const log = [event("u1", "unsure", screeningAnswer("unsure"), start)];
+    const plan = planSession({
+      cards: new Map(),
+      queue: [
+        { senseId: "plain-1", hasRecall: true },
+        { senseId: "plain-2", hasRecall: true },
+        { senseId: "unsure", hasRecall: true },
+      ],
+      now: new Date(start + 60_000),
+      settings: { dailyNew: 2, reviewCap: 120, catchUpActive: false },
+      today: { newDone: 0, reviewsDone: 0 },
+      assessment: assessmentStates(log),
+    });
+    expect(plan.items[0]).toEqual({ kind: "intro", senseId: "unsure" });
+    expect(plan.items.filter((i) => i.kind === "intro").map((i) => i.senseId)).toEqual(["unsure", "plain-1"]);
+    expect(plan.newToday).toBe(2);
+  });
+});

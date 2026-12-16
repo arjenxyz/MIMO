@@ -28,6 +28,12 @@ function firstPackOf(level: LevelId, catalog: PackMeta[]): PackMeta | undefined 
 const DAILY = [5, 10, 20];
 const SCAN_SIZE = 100;
 
+const SCAN_CHOICES: { id: ScreeningChoice; title: string; hint: string }[] = [
+  { id: "know", title: "Biliyorum", hint: "Anlamını biliyorum, gerektiğinde kullanabilirim." },
+  { id: "unsure", title: "Emin değilim", hint: "Görmüş olabilirim ama anlamından emin değilim." },
+  { id: "unknown", title: "Bilmiyorum", hint: "Bu kelimeyi öğrenmem gerekiyor." },
+];
+
 function shuffle<T>(list: T[], seed: number): T[] {
   const a = [...list];
   let s = seed || 1;
@@ -208,36 +214,61 @@ export function Onboarding() {
 
       {step === 2 && scan[index] && (
         <section className="mt-8">
-          <h1 className="headword text-[30px] leading-tight">Bu kelimeyi kullanabilir misin?</h1>
-          <p className="mt-2 text-mute">Yanıtına göre başlangıç düzeyini ayarlayacağız.</p>
-          <div className="card mt-6 grid min-h-[180px] place-items-center px-4">
-            <div className="text-center">
-              <p className="label">
-                {packTitle(scan[index].pack)}
-                {scan[index].entry.cefr && scan[index].entry.cefr !== level?.toUpperCase() ? ` · ${scan[index].entry.cefr}` : ""}
+          <div className="flex items-baseline justify-between gap-3 text-[14px] text-mute">
+            <span className="label">
+              {packTitle(scan[index].pack)}
+              {scan[index].entry.cefr && scan[index].entry.cefr !== level?.toUpperCase() ? ` · ${scan[index].entry.cefr}` : ""}
+            </span>
+            <span className="tabular-nums" aria-label={`${scan.length} kelimeden ${index + 1}.`}>
+              {index + 1} / {scan.length}
+            </span>
+          </div>
+          <div className="mt-2 h-1 overflow-hidden rounded-full bg-line" aria-hidden="true">
+            <span className="block h-full bg-co transition-[width]" style={{ width: `${((index + 1) / scan.length) * 100}%` }} />
+          </div>
+          <div className="card mt-5 grid min-h-[170px] place-items-center px-4 py-6 text-center">
+            <div>
+              <h1 className="headword text-[44px] leading-tight">
+                {scan[index].entry.lemma.charAt(0).toUpperCase() + scan[index].entry.lemma.slice(1)}
+              </h1>
+              <p className="mt-1 text-[15px] text-mute">
+                {scan[index].entry.pos.charAt(0).toUpperCase() + scan[index].entry.pos.slice(1)}
+                {POS_TR[scan[index].entry.pos] ? ` · ${POS_TR[scan[index].entry.pos]}` : ""}
               </p>
-              <span className="headword mt-2 block text-[44px]">{scan[index].entry.lemma}</span>
-              <p className="mt-2 text-[15px] text-mute">{POS_TR[scan[index].entry.pos] ?? scan[index].entry.pos}</p>
             </div>
           </div>
-          <p className="mt-3 text-center text-[14px] text-mute">
-            {index + 1} / {scan.length}
+          <p className="mt-5 text-center text-[17px] font-semibold">Bu kelimeyi biliyor musun?</p>
+          <div className="mt-3 flex flex-col gap-2">
+            {SCAN_CHOICES.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                onClick={() => answer(c.id)}
+                className={`tap press flex min-h-[64px] w-full flex-col items-start justify-center rounded-2xl border px-4 py-3 text-left ${
+                  c.id === "know" ? "border-co bg-co text-white dark:text-paper" : "border-line bg-paper hover:border-co"
+                }`}
+              >
+                <span className="font-semibold">{c.title}</span>
+                <span className={`text-[14px] ${c.id === "know" ? "opacity-90" : "text-mute"}`}>{c.hint}</span>
+              </button>
+            ))}
+          </div>
+          <p className="mt-4 text-center text-[13px] leading-relaxed text-mute">
+            &ldquo;Biliyorum&rdquo; dediklerin hemen bilinen sayılmaz; birkaç gün içinde kısa anlam sorularıyla doğrulanır.
           </p>
-          <p className="mt-2 text-center text-[15px] text-mute">Türkçe anlamını biliyor ve kullanabiliyor musun?</p>
-          <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-3">
-            <button type="button" className="btn btn-primary" onClick={() => answer("know")}>
-              <span>Biliyorum</span><span className="text-[12px] font-normal opacity-80">Kullanabilirim</span>
+          <div className="mt-3 flex justify-between text-[14px]">
+            <button
+              type="button"
+              className="tap min-h-[44px] px-2 text-mute underline disabled:opacity-40"
+              disabled={index === 0}
+              onClick={() => setIndex(index - 1)}
+            >
+              Geri
             </button>
-            <button type="button" className="btn btn-ghost" onClick={() => answer("unsure")}>
-              <span>Emin değilim</span><span className="text-[12px] font-normal opacity-80">Görmüş olabilirim</span>
-            </button>
-            <button type="button" className="btn btn-ghost" onClick={() => answer("unknown")}>
-              <span>Bilmiyorum</span><span className="text-[12px] font-normal opacity-80">Öğrenmem gerek</span>
+            <button type="button" className="tap min-h-[44px] px-2 text-mute underline" onClick={() => setStep(3)}>
+              Taramayı bitir
             </button>
           </div>
-          <button type="button" className="tap mt-4 w-full text-center text-[14px] text-mute underline" onClick={() => setStep(3)}>
-            Taramayı atla
-          </button>
         </section>
       )}
 

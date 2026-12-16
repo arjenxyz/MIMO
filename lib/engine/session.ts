@@ -132,20 +132,27 @@ export function planSession(opts: {
       .map(([senseId]) => opts.wordOf?.(senseId))
       .filter((word): word is string => word !== undefined)
   );
-  const fresh: (SenseRef & { isNew: boolean })[] = [];
+  // Words marked "Emin değilim" in the scan, or that failed a check, are taught
+  // first, with their teaching card, and count toward the daily new words.
+  const toLearn: SenseRef[] = [];
+  const untouched: SenseRef[] = [];
   for (const s of queue) {
     const word = opts.wordOf?.(s.senseId);
     if (started(s)) continue;
     if (word !== undefined && assessmentWords.has(word)) continue;
     const state = opts.assessment?.get(s.senseId);
     if (state?.status === "review" || state?.status === "known") continue;
-    const isNew = state?.status !== "learning";
-    if (isNew && fresh.filter((f) => f.isNew).length >= newRoom) continue;
+    (state?.status === "learning" ? toLearn : untouched).push(s);
+  }
+  const fresh: (SenseRef & { isNew: boolean })[] = [];
+  for (const s of [...toLearn, ...untouched]) {
+    if (fresh.length >= newRoom) break;
+    const word = opts.wordOf?.(s.senseId);
     if (word !== undefined) {
       if (wordTaken.has(word)) continue;
       wordTaken.add(word);
     }
-    fresh.push({ ...s, isNew });
+    fresh.push({ ...s, isNew: true });
   }
   const newSlots = Math.max(0, Math.min(fresh.length, Math.floor((limit - reviewItems.length) / 2)));
   const picked = fresh.slice(0, newSlots);
@@ -167,7 +174,7 @@ export function planSession(opts: {
     items,
     dueTotal,
     dueToday: Math.min(dueTotal, reviewRoom),
-    newToday: catchUpActive ? 0 : Math.min(fresh.filter((s) => s.isNew).length, newRoom),
+    newToday: catchUpActive ? 0 : fresh.length,
     catchUpActive,
     daysToClear: settings.reviewCap > 0 ? Math.ceil(dueTotal / settings.reviewCap) : 0,
   };

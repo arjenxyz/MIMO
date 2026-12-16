@@ -155,7 +155,14 @@ export default function SettingsPage() {
         </button>
       )}
 
-      <footer className="flex flex-col items-center gap-3 pb-2 pt-4 text-center">
+      <footer className="flex flex-col items-center gap-4 pb-2 pt-4 text-center">
+        <div className="flex max-w-[440px] flex-col gap-1.5 text-[13px] leading-relaxed text-mute">
+          <p>
+            Kelime listesi, Oxford University Press&apos;in yayımladığı <span className="font-medium text-ink">The Oxford 3000™</span> listesidir.
+          </p>
+          <p>Türkçe anlamlar, örnek cümleler ve alıştırmalar MIMO için hazırlandı.</p>
+          <p>MIMO, Oxford University Press ile ya da herhangi bir sınav kurumuyla bağlantılı değildir.</p>
+        </div>
         <Image
           src="/imza.png"
           alt="Arjen Esen imzası"
@@ -163,10 +170,6 @@ export default function SettingsPage() {
           height={320}
           className="h-auto w-full max-w-[360px] object-contain dark:invert"
         />
-        <p className="text-[13px] font-medium text-mute">MIMO · Arjen Esen</p>
-        <p className="max-w-[440px] text-[12px] leading-relaxed text-mute">
-          Kelime listesi: The Oxford 3000™ (Oxford University Press). Anlamlar ve örnekler MIMO&apos;ya aittir. Alıştırmalar hiçbir sınav kurumuyla bağlantılı değildir.
-        </p>
       </footer>
     </div>
   );
