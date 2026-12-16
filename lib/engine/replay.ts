@@ -1,5 +1,6 @@
 import { createEmptyCard, type Card, type FSRS } from "ts-fsrs";
 import { createScheduler } from "./scheduler";
+import { isAssessmentReview } from "./assessment";
 import { cardKey, type CardKey, type CardState, type ReviewEntry } from "./types";
 
 export const LEECH_LAPSES = 6;
@@ -31,6 +32,7 @@ export function replay(
 ): Map<CardKey, CardState> {
   const cards = new Map<CardKey, CardState>();
   for (const r of sortReviews(reviews)) {
+    if (isAssessmentReview(r)) continue;
     const key = cardKey(r.senseId, r.facet);
     const at = new Date(r.reviewedAt);
     const prev =
@@ -61,6 +63,11 @@ export function applyReview(
   r: ReviewEntry,
   scheduler: FSRS = createScheduler()
 ): CardState {
+  if (isAssessmentReview(r)) {
+    const existing = cards.get(cardKey(r.senseId, r.facet));
+    if (!existing) throw new Error("Assessment reviews do not create FSRS cards.");
+    return existing;
+  }
   const key = cardKey(r.senseId, r.facet);
   const at = new Date(r.reviewedAt);
   const prev = cards.get(key);

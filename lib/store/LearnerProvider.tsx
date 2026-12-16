@@ -5,6 +5,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { senseIndex, type Entry, type Pack, type Sense } from "@/lib/content/types";
 import { facetsFor } from "@/lib/engine/facets";
 import { applyReview, mergeReviews, replay } from "@/lib/engine/replay";
+import { assessmentStates, isAssessmentReview, isScreeningReview, isVerificationReview, LEGACY_LEVEL_CHECK } from "@/lib/engine/assessment";
+import type { AssessmentState } from "@/lib/engine/assessment";
 import { createScheduler } from "@/lib/engine/scheduler";
 import { planSession, type Plan, type SenseRef, type TodayCounts } from "@/lib/engine/session";
 import { cardKey, type CardKey, type CardState, type Facet, type Grade, type ReviewEntry } from "@/lib/engine/types";
@@ -12,7 +14,7 @@ import { RETIRED_SAMPLES, SAMPLE_PACK } from "@/lib/content/sample";
 import * as local from "./local";
 import * as remote from "./remote";
 
-export const LEVEL_CHECK = "seviye taraması";
+export const LEVEL_CHECK = LEGACY_LEVEL_CHECK;
 
 export type SenseInfo = { entry: Entry; sense: Sense };
 
@@ -28,6 +30,7 @@ type Ctx = {
   packs: Pack[];
   reviews: ReviewEntry[];
   cards: Map<CardKey, CardState>;
+  assessment: Map<string, AssessmentState>;
   senses: Map<string, SenseInfo>;
   queue: SenseRef[];
   today: TodayCounts;
@@ -59,9 +62,13 @@ export function countToday(reviews: ReviewEntry[], now = new Date()): TodayCount
   let reviewsDone = 0;
   const newToday = new Set<string>();
   for (const r of reviews) {
-    if (r.answer === LEVEL_CHECK) continue;
+    if (isScreeningReview(r)) continue;
     const key = `${r.senseId}::${r.facet}`;
     const day = localDay(new Date(r.reviewedAt));
+    if (isVerificationReview(r)) {
+      if (day === today) reviewsDone++;
+      continue;
+    }
     if (!firstSeen.has(key)) {
       firstSeen.set(key, day);
       if (day === today && r.facet === "recognize") newToday.add(r.senseId);
@@ -190,6 +197,7 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
   }, [scheduler, sync, refreshOfficial]);
 
   const senses = useMemo(() => senseIndex(packs.flatMap((p) => p.entries)), [packs]);
+  const assessment = useMemo(() => assessmentStates(reviews), [reviews]);
 
   const queue = useMemo<SenseRef[]>(() => {
     const seen = new Set<string>();
@@ -219,10 +227,11 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
         today,
         mode,
         scheduler,
+        assessment,
         available: (id) => senses.has(id),
         wordOf: (id) => senses.get(id)?.entry.id,
       }),
-    [cards, queue, settings, today, scheduler, senses]
+    [cards, queue, settings, today, scheduler, senses, assessment]
   );
 
   const updateSettings = useCallback(async (patch: Partial<local.LocalSettings>) => {
@@ -248,7 +257,7 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
       setReviews((prev) => [...prev, entry]);
       setCards((prev) => {
         const next = new Map(prev);
-        applyReview(next, entry, scheduler);
+        if (!isAssessmentReview(entry)) applyReview(next, entry, scheduler);
         return next;
       });
     },
@@ -293,6 +302,7 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
     packs,
     reviews,
     cards,
+    assessment,
     senses,
     queue,
     today,
@@ -307,22 +317,6 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
   };
 
   return <LearnerContext.Provider value={value}>{children}</LearnerContext.Provider>;
-}
-
-/** Marks senses as known after the level check, as an honest first review. */
-export function knownReviews(senseIds: string[], device: string, hasRecall: (id: string) => boolean): ReviewEntry[] {
-  const at = new Date().toISOString();
-  return senseIds.map((senseId) => ({
-    id: crypto.randomUUID(),
-    senseId,
-    facet: facetsFor(hasRecall(senseId))[0],
-    grade: 4 as Grade,
-    correct: true,
-    answer: LEVEL_CHECK,
-    ms: 0,
-    reviewedAt: at,
-    deviceId: device,
-  }));
 }
 
 export { cardKey };

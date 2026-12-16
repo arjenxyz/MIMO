@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useMemo } from "react";
 import { ladderStep } from "@/lib/engine/facets";
-import { LEVEL_CHECK, useLearner } from "@/lib/store/LearnerProvider";
+import { isScreeningReview } from "@/lib/engine/assessment";
+import { useLearner } from "@/lib/store/LearnerProvider";
 import { Icon } from "./ui/Icon";
 import { Onboarding } from "./ui/Onboarding";
 import { Loading } from "./ui/Loading";
@@ -21,7 +22,7 @@ export default function TodayPage() {
   const full = useMemo(() => (ready && settings.onboarded ? plan("full") : null), [ready, settings.onboarded, plan]);
 
   const week = useMemo(() => {
-    const studied = new Set(reviews.filter((r) => r.answer !== LEVEL_CHECK).map((r) => dayKey(new Date(r.reviewedAt))));
+    const studied = new Set(reviews.filter((r) => !isScreeningReview(r)).map((r) => dayKey(new Date(r.reviewedAt))));
     const now = new Date();
     const monday = new Date(now);
     monday.setDate(now.getDate() - ((now.getDay() + 6) % 7));
@@ -45,7 +46,7 @@ export default function TodayPage() {
   if (!settings.onboarded) return <Onboarding />;
   if (!full) return null;
 
-  const total = full.items.filter((i) => i.kind === "question").length;
+  const total = full.items.filter((i) => i.kind === "question" || i.kind === "verification").length;
   const doneToday = today.reviewsDone + today.newDone;
   const activePacks = packs.filter((p) => settings.activePackIds.includes(p.id));
   const weekDone = week.days.filter((d) => d.done).length;
@@ -62,7 +63,7 @@ export default function TodayPage() {
   }
   const packPct = senseCount ? Math.round((steps / (senseCount * 4)) * 100) : 0;
 
-  const reviewsLeft = full.items.filter((i) => i.kind === "question" && !i.isNew).length;
+  const reviewsLeft = full.items.filter((i) => i.kind === "verification" || (i.kind === "question" && !i.isNew)).length;
   const newLeft = full.items.filter((i) => i.kind === "intro").length;
 
   return (

@@ -7,6 +7,7 @@ import { POS_TR } from "@/lib/content/types";
 import { diffLetters, gradeChoice, gradeTyped, type GradeResult } from "@/lib/engine/grade";
 import { buildQuestion, type Question } from "@/lib/engine/questions";
 import { requeueAfterMiss, type SessionItem } from "@/lib/engine/session";
+import { verificationAnswer } from "@/lib/engine/assessment";
 import type { Grade } from "@/lib/engine/types";
 import { useLearner } from "@/lib/store/LearnerProvider";
 import { speak } from "@/lib/speak";
@@ -72,9 +73,10 @@ function Study() {
   const info = item ? senses.get(item.senseId) : undefined;
 
   const question: Question | null = useMemo(() => {
-    if (!item || item.kind !== "question" || !info) return null;
-    const key = `${item.senseId}::${item.facet}`;
-    return buildQuestion(item.facet, info.entry, info.sense, pool, attempts.current.get(key) ?? 0);
+    if (!item || (item.kind !== "question" && item.kind !== "verification") || !info) return null;
+    const facet = item.kind === "verification" ? "recognize" : item.facet;
+    const key = `${item.senseId}::${facet}`;
+    return buildQuestion(facet, info.entry, info.sense, pool, attempts.current.get(key) ?? 0);
   }, [item, info, pool]);
 
   useEffect(() => {
@@ -114,6 +116,25 @@ function Study() {
     }));
     if (result.grade === 1) setItems((list) => (list ? requeueAfterMiss(list, index) : list));
     setOutcome({ ...result, input: typed, picked });
+  }
+
+  async function finishVerification(picked: string) {
+    if (!item || item.kind !== "verification" || !question || question.facet !== "recognize") return;
+    const ms = Date.now() - started.current;
+    const result = gradeChoice(picked === question.answer, ms, question.answer);
+    if (result.grade === null) return;
+    await record({
+      senseId: item.senseId,
+      facet: "recognize",
+      grade: result.grade as Grade,
+      correct: result.correct,
+      answer: verificationAnswer(result.correct),
+      ms,
+    });
+    const key = `${item.senseId}::recognize`;
+    attempts.current.set(key, (attempts.current.get(key) ?? 0) + 1);
+    setStats((s) => ({ ...s, answered: s.answered + 1, correct: s.correct + (result.correct ? 1 : 0) }));
+    setOutcome({ ...result, input: "", picked });
   }
 
   function submitTyped(dontKnow = false) {
@@ -195,12 +216,23 @@ function Study() {
           </div>
         )}
 
-        {item?.kind === "question" && question && info && (
+        {(item?.kind === "question" || item?.kind === "verification") && question && info && (
           <div className="flex flex-1 flex-col pop">
-            <p className="label">{FACET_LABEL[question.facet]}</p>
+            <p className="label">
+              {item.kind === "verification" ? `Doğrulama · ${item.confirmation} / 4` : FACET_LABEL[question.facet]}
+            </p>
 
             {question.facet === "recognize" && (
-              <Recognize q={question} outcome={outcome} onPick={(opt, ms) => !outcome && void finish(gradeChoice(opt === question.answer, ms, question.answer), "", opt)} started={started.current} />
+              <Recognize
+                q={question}
+                outcome={outcome}
+                onPick={(opt, ms) => {
+                  if (outcome) return;
+                  if (item.kind === "verification") void finishVerification(opt);
+                  else void finish(gradeChoice(opt === question.answer, ms, question.answer), "", opt);
+                }}
+                started={started.current}
+              />
             )}
 
             {question.facet !== "recognize" && (

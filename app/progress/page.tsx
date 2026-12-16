@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useMemo } from "react";
 import { senseLevel } from "@/lib/engine/facets";
 import { FACETS } from "@/lib/engine/types";
-import { LEVEL_CHECK, useLearner } from "@/lib/store/LearnerProvider";
+import { ASSESSMENT_STATUS_LABEL, isScreeningReview, type AssessmentStatus } from "@/lib/engine/assessment";
+import { useLearner } from "@/lib/store/LearnerProvider";
 import { oxford, packTitle, quickReviewHref } from "../drill/source";
 import { Icon } from "../ui/Icon";
 import { Loading } from "../ui/Loading";
@@ -23,10 +24,10 @@ function dayKey(d: Date) {
 }
 
 export default function ProgressPage() {
-  const { ready, reviews, cards, queue, senses, packs, settings } = useLearner();
+  const { ready, reviews, cards, assessment, queue, senses, packs, settings } = useLearner();
 
   const data = useMemo(() => {
-    const answers = reviews.filter((r) => r.answer !== LEVEL_CHECK);
+    const answers = reviews.filter((r) => !isScreeningReview(r));
     const now = new Date();
 
     // A word counts as learned once any of its meanings has been studied.
@@ -98,6 +99,21 @@ export default function ProgressPage() {
       packs.filter((p) => settings.activePackIds.includes(p.id)).flatMap((p) => p.entries.map((e) => e.lemma))
     ).size;
 
+    const statusCounts: Record<AssessmentStatus, number> = { new: 0, learning: 0, review: 0, known: 0 };
+    for (const q of queue) {
+      const state = assessment.get(q.senseId);
+      const level = senseLevel(cards, q.senseId, senses.get(q.senseId)?.sense.hasRecall ?? true);
+      const status =
+        state?.status === "review" || state?.status === "known"
+          ? state.status
+          : level === "new"
+            ? state?.status ?? "new"
+            : level === "mastered"
+              ? "known"
+              : "learning";
+      statusCounts[status]++;
+    }
+
     const byFacet = FACETS.map((f) => {
       const rows = month.filter((r) => r.facet === f);
       return { f, n: rows.length, pct: rows.length ? Math.round((rows.filter((r) => r.correct).length / rows.length) * 100) : 0 };
@@ -123,12 +139,13 @@ export default function ProgressPage() {
       byFacet,
       hard,
       answered: answers.length,
+      statusCounts,
     };
-  }, [reviews, cards, queue, senses, packs, settings.activePackIds]);
+  }, [reviews, cards, assessment, queue, senses, packs, settings.activePackIds]);
 
   if (!ready) return <Loading />;
 
-  if (data.answered === 0 && data.learned === 0)
+  if (data.answered === 0 && data.learned === 0 && Object.values(data.statusCounts).every((n) => n === 0))
     return (
       <div className="flex flex-col gap-5 pop">
         <h1 className="headword text-[34px]">İlerleme</h1>
@@ -150,6 +167,19 @@ export default function ProgressPage() {
   return (
     <div className="flex flex-col gap-4 pop">
       <h1 className="headword text-[34px]">İlerleme</h1>
+
+      <section className="card p-5">
+        <h2 className="font-semibold">Kelime durumları</h2>
+        <p className="mt-1 text-[14px] text-mute">Çalıştığın paketlerdeki anlamların güncel durumu.</p>
+        <div className="mt-4 grid grid-cols-2 gap-3">
+          {(["new", "learning", "review", "known"] as const).map((status) => (
+            <div key={status} className="rounded-xl bg-soft px-4 py-3">
+              <p className="headword text-[28px] tabular-nums">{data.statusCounts[status]}</p>
+              <p className="text-[14px] text-mute">{ASSESSMENT_STATUS_LABEL[status]}</p>
+            </div>
+          ))}
+        </div>
+      </section>
 
       <section className="rounded-2xl bg-co p-5 text-white dark:text-paper">
         <p className="text-[15px] opacity-90">Öğrendiğin kelimeler</p>

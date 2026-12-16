@@ -20,8 +20,6 @@ export type LocalSettings = {
   reviewCap: number;
   catchUpActive: boolean;
   activePackIds: string[];
-  /** Senses the level check marked as already known. */
-  knownSenseIds: string[];
 };
 
 export const DEFAULT_SETTINGS: LocalSettings = {
@@ -31,7 +29,6 @@ export const DEFAULT_SETTINGS: LocalSettings = {
   reviewCap: 120,
   catchUpActive: false,
   activePackIds: [],
-  knownSenseIds: [],
 };
 
 export type DetAnswer = {

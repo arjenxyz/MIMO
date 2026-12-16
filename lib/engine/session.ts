@@ -1,11 +1,13 @@
 import { createEmptyCard, type FSRS } from "ts-fsrs";
 import { facetsFor, openFacets } from "./facets";
 import { createScheduler } from "./scheduler";
+import { isVerificationDue, type AssessmentState } from "./assessment";
 import { cardKey, FACETS, type CardKey, type CardState, type Facet } from "./types";
 
 export type SessionItem =
   | { kind: "intro"; senseId: string }
-  | { kind: "question"; senseId: string; facet: Facet; isNew: boolean };
+  | { kind: "question"; senseId: string; facet: Facet; isNew: boolean }
+  | { kind: "verification"; senseId: string; confirmation: number };
 
 export type SenseRef = { senseId: string; hasRecall: boolean };
 
@@ -47,6 +49,7 @@ export function planSession(opts: {
   today: TodayCounts;
   mode?: "full" | "short";
   scheduler?: FSRS;
+  assessment?: Map<string, AssessmentState>;
   /**
    * Whether a sense's entry is on the device. Cards of senses whose pack was
    * removed wait quietly (their progress is kept) and come back with the pack.
@@ -89,10 +92,16 @@ export function planSession(opts: {
     }
   }
 
-  const dueTotal = due.length;
+  const verifications = [...(opts.assessment ?? [])]
+    .filter(([senseId, state]) => (opts.available ? opts.available(senseId) : true) && isVerificationDue(state, now))
+    .sort((a, b) => Date.parse(a[1].dueAt!) - Date.parse(b[1].dueAt!));
+  const dueTotal = due.length + verifications.length;
   const catchUpActive =
     dueTotal > BACKLOG_PAUSE ? true : dueTotal < BACKLOG_RESUME ? false : settings.catchUpActive;
   const reviewRoom = Math.max(0, settings.reviewCap - today.reviewsDone);
+  const verificationItems: SessionItem[] = verifications
+    .slice(0, Math.min(reviewRoom, limit))
+    .map(([senseId, state]) => ({ kind: "verification", senseId, confirmation: state.confirmations + 1 }));
 
   // Salvageable first: the cards still most likely to be remembered.
   // For one sense, only the lowest due facet is asked today.
@@ -107,8 +116,9 @@ export function planSession(opts: {
   }
   const reviews = due
     .filter((d) => allowed.has(cardKey(d.state.senseId, d.state.facet)))
-    .slice(0, Math.min(reviewRoom, limit))
+    .slice(0, Math.min(Math.max(0, reviewRoom - verificationItems.length), limit - verificationItems.length))
     .map((d) => ({ kind: "question", senseId: d.state.senseId, facet: d.state.facet, isNew: false }) as SessionItem);
+  const reviewItems = [...verificationItems, ...reviews];
 
   // 2. New senses, unless catching up.
   const newRoom = catchUpActive ? 0 : Math.max(0, settings.dailyNew - today.newDone);
@@ -116,30 +126,40 @@ export function planSession(opts: {
   // the next meaning waits for a later session.
   const started = (s: SenseRef) => cards.has(cardKey(s.senseId, facetsFor(s.hasRecall)[0]));
   const wordTaken = new Set<string>();
-  const fresh: SenseRef[] = [];
+  const assessmentWords = new Set(
+    [...(opts.assessment ?? [])]
+      .filter(([, state]) => state.status === "review" || state.status === "known")
+      .map(([senseId]) => opts.wordOf?.(senseId))
+      .filter((word): word is string => word !== undefined)
+  );
+  const fresh: (SenseRef & { isNew: boolean })[] = [];
   for (const s of queue) {
-    if (fresh.length >= newRoom) break;
     const word = opts.wordOf?.(s.senseId);
     if (started(s)) continue;
+    if (word !== undefined && assessmentWords.has(word)) continue;
+    const state = opts.assessment?.get(s.senseId);
+    if (state?.status === "review" || state?.status === "known") continue;
+    const isNew = state?.status !== "learning";
+    if (isNew && fresh.filter((f) => f.isNew).length >= newRoom) continue;
     if (word !== undefined) {
       if (wordTaken.has(word)) continue;
       wordTaken.add(word);
     }
-    fresh.push(s);
+    fresh.push({ ...s, isNew });
   }
-  const newSlots = Math.max(0, Math.min(fresh.length, Math.floor((limit - reviews.length) / 2)));
+  const newSlots = Math.max(0, Math.min(fresh.length, Math.floor((limit - reviewItems.length) / 2)));
   const picked = fresh.slice(0, newSlots);
 
   // 3. Interleave: one new sense after every three reviews.
   const items: SessionItem[] = [];
   let ri = 0;
   let ni = 0;
-  while (ri < reviews.length || ni < picked.length) {
-    for (let k = 0; k < 3 && ri < reviews.length; k++) items.push(reviews[ri++]);
+  while (ri < reviewItems.length || ni < picked.length) {
+    for (let k = 0; k < 3 && ri < reviewItems.length; k++) items.push(reviewItems[ri++]);
     if (ni < picked.length) {
       const s = picked[ni++];
-      items.push({ kind: "intro", senseId: s.senseId });
-      items.push({ kind: "question", senseId: s.senseId, facet: facetsFor(s.hasRecall)[0], isNew: true });
+      if (s.isNew) items.push({ kind: "intro", senseId: s.senseId });
+      items.push({ kind: "question", senseId: s.senseId, facet: facetsFor(s.hasRecall)[0], isNew: s.isNew });
     }
   }
 
@@ -147,7 +167,7 @@ export function planSession(opts: {
     items,
     dueTotal,
     dueToday: Math.min(dueTotal, reviewRoom),
-    newToday: catchUpActive ? 0 : Math.min(fresh.length, newRoom),
+    newToday: catchUpActive ? 0 : Math.min(fresh.filter((s) => s.isNew).length, newRoom),
     catchUpActive,
     daysToClear: settings.reviewCap > 0 ? Math.ceil(dueTotal / settings.reviewCap) : 0,
   };

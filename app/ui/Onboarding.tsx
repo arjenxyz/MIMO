@@ -2,9 +2,11 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import type { Pack, PackMeta } from "@/lib/content/types";
-import { knownReviews, useLearner } from "@/lib/store/LearnerProvider";
+import { POS_TR, type Pack, type PackMeta } from "@/lib/content/types";
+import { makeAssessmentReview, screeningAnswer, type ScreeningChoice } from "@/lib/engine/assessment";
+import { useLearner } from "@/lib/store/LearnerProvider";
 import * as remote from "@/lib/store/remote";
+import { oxford, packTitle } from "../drill/source";
 
 /** Where to start: the first Oxford 3000 pack of a level. */
 const LEVELS = [
@@ -23,10 +25,8 @@ function firstPackOf(level: LevelId, catalog: PackMeta[]): PackMeta | undefined 
   return parts[0]?.m;
 }
 
-/** Made-up words: saying yes to them shows the learner is guessing. */
-const PSEUDO = ["blorption", "fendrical", "trosive", "malstrate", "pendify", "corbulate", "spindrel", "vastric", "nolative", "drustle"];
-
 const DAILY = [5, 10, 20];
+const SCAN_SIZE = 100;
 
 function shuffle<T>(list: T[], seed: number): T[] {
   const a = [...list];
@@ -44,10 +44,10 @@ export function Onboarding() {
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [level, setLevel] = useState<LevelId | null>(null);
   const [catalog, setCatalog] = useState<PackMeta[]>([]);
-  const [pack, setPack] = useState<Pack | null>(null);
+  const [scanPacks, setScanPacks] = useState<Pack[]>([]);
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const [answers, setAnswers] = useState<Record<string, boolean>>({});
+  const [answers, setAnswers] = useState<Record<string, ScreeningChoice>>({});
   const [index, setIndex] = useState(0);
   const [daily, setDaily] = useState(10);
 
@@ -60,9 +60,30 @@ export function Onboarding() {
     setErr(null);
     setLoading(true);
     try {
-      const meta = firstPackOf(l, catalog) ?? catalog[0];
-      if (!meta) throw new Error("Henüz yayında paket yok.");
-      setPack(await remote.downloadPack(meta));
+      const candidates = catalog
+        .map((meta) => ({ meta, part: new RegExp(`^ox3000-${l}-(\\d+)$`).exec(meta.id) }))
+        .filter((x) => x.part)
+        .sort((a, b) => Number(a.part![1]) - Number(b.part![1]))
+        .map((x) => x.meta);
+      if (!candidates.length) {
+        const fallback = firstPackOf(l, catalog) ?? catalog[0];
+        if (fallback) candidates.push(fallback);
+      }
+      if (!candidates.length) throw new Error("Henüz yayında paket yok.");
+      const downloaded: Pack[] = [];
+      const seen = new Set<string>();
+      let wordCount = 0;
+      for (const meta of candidates) {
+        const next = await remote.downloadPack(meta);
+        downloaded.push(next);
+        for (const entry of next.entries) {
+          if (seen.has(entry.lemma) || !entry.senses.length) continue;
+          seen.add(entry.lemma);
+          wordCount++;
+        }
+        if (wordCount >= SCAN_SIZE) break;
+      }
+      setScanPacks(downloaded);
       setStep(2);
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Paket indirilemedi. Bağlantını kontrol et.");
@@ -72,36 +93,37 @@ export function Onboarding() {
   }
 
   const scan = useMemo(() => {
-    if (!pack) return [];
-    const real = pack.entries.slice(0, 20).map((e) => ({ word: e.lemma, real: true, senseId: e.senses[0].id }));
-    const fake = PSEUDO.slice(0, Math.max(4, Math.round(real.length / 2))).map((w) => ({ word: w, real: false, senseId: "" }));
-    return shuffle([...real, ...fake], pack.entries.length + 7);
-  }, [pack]);
+    const words = new Map<string, { entry: Pack["entries"][number]; senseId: string; pack: Pack }>();
+    for (const pack of scanPacks) {
+      for (const entry of pack.entries) {
+        if (!entry.senses.length || words.has(entry.lemma)) continue;
+        words.set(entry.lemma, { entry, senseId: entry.senses[0].id, pack });
+      }
+    }
+    return shuffle([...words.values()].slice(0, SCAN_SIZE), scanPacks.reduce((n, p) => n + p.entries.length, 7));
+  }, [scanPacks]);
 
-  function answer(yes: boolean) {
+  function answer(choice: ScreeningChoice) {
     const item = scan[index];
-    setAnswers((a) => ({ ...a, [item.word]: yes }));
+    setAnswers((a) => ({ ...a, [item.senseId]: choice }));
     if (index + 1 >= scan.length) setStep(3);
     else setIndex(index + 1);
   }
 
-  const knownIds = useMemo(() => {
-    const fake = scan.filter((s) => !s.real);
-    const falseAlarms = fake.filter((s) => answers[s.word]).length;
-    // If the learner says yes to made-up words, we do not trust the yeses.
-    if (!fake.length || falseAlarms / fake.length > 0.2) return [];
-    return scan.filter((s) => s.real && answers[s.word]).map((s) => s.senseId);
-  }, [answers, scan]);
+  const knownCount = Object.values(answers).filter((choice) => choice === "know").length;
 
   async function finish() {
-    if (!pack || !level) return;
+    if (!scanPacks.length || !level) return;
     setLoading(true);
-    await addPack(pack, true);
-    if (knownIds.length) {
-      const hasRecall = (id: string) => pack.entries.find((e) => e.senses.some((s) => s.id === id))?.senses[0].hasRecall ?? true;
-      await recordMany(knownReviews(knownIds, deviceId, hasRecall));
-    }
-    await updateSettings({ onboarded: true, dailyNew: daily, knownSenseIds: knownIds });
+    for (const next of scanPacks) await addPack(next, true);
+    const events = scan.flatMap((item) => {
+      const choice = answers[item.senseId];
+      return choice
+        ? [makeAssessmentReview(item.senseId, "recognize", screeningAnswer(choice), deviceId)]
+        : [];
+    });
+    if (events.length) await recordMany(events);
+    await updateSettings({ onboarded: true, dailyNew: daily });
     setLoading(false);
   }
 
@@ -145,20 +167,31 @@ export function Onboarding() {
 
       {step === 2 && scan[index] && (
         <section className="mt-8">
-          <h1 className="headword text-[30px] leading-tight">Bu kelimeyi biliyor musun?</h1>
-          <p className="mt-2 text-mute">Bazıları uydurma kelime.</p>
+          <h1 className="headword text-[30px] leading-tight">Bu kelimeyi kullanabilir misin?</h1>
+          <p className="mt-2 text-mute">Yanıtına göre başlangıç düzeyini ayarlayacağız.</p>
           <div className="card mt-6 grid min-h-[180px] place-items-center px-4">
-            <span className="headword text-[44px]">{scan[index].word}</span>
+            <div className="text-center">
+              <p className="label">
+                {packTitle(scan[index].pack)}
+                {scan[index].entry.cefr && scan[index].entry.cefr !== level?.toUpperCase() ? ` · ${scan[index].entry.cefr}` : ""}
+              </p>
+              <span className="headword mt-2 block text-[44px]">{scan[index].entry.lemma}</span>
+              <p className="mt-2 text-[15px] text-mute">{POS_TR[scan[index].entry.pos] ?? scan[index].entry.pos}</p>
+            </div>
           </div>
           <p className="mt-3 text-center text-[14px] text-mute">
             {index + 1} / {scan.length}
           </p>
-          <div className="mt-4 grid grid-cols-2 gap-3">
-            <button type="button" className="btn btn-ghost" onClick={() => answer(false)}>
-              Bilmiyorum
+          <p className="mt-2 text-center text-[15px] text-mute">Türkçe anlamını biliyor ve kullanabiliyor musun?</p>
+          <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-3">
+            <button type="button" className="btn btn-primary" onClick={() => answer("know")}>
+              <span>Biliyorum</span><span className="text-[12px] font-normal opacity-80">Kullanabilirim</span>
             </button>
-            <button type="button" className="btn btn-primary" onClick={() => answer(true)}>
-              Biliyorum
+            <button type="button" className="btn btn-ghost" onClick={() => answer("unsure")}>
+              <span>Emin değilim</span><span className="text-[12px] font-normal opacity-80">Görmüş olabilirim</span>
+            </button>
+            <button type="button" className="btn btn-ghost" onClick={() => answer("unknown")}>
+              <span>Bilmiyorum</span><span className="text-[12px] font-normal opacity-80">Öğrenmem gerek</span>
             </button>
           </div>
           <button type="button" className="tap mt-4 w-full text-center text-[14px] text-mute underline" onClick={() => setStep(3)}>
@@ -186,9 +219,9 @@ export function Onboarding() {
               </button>
             ))}
           </div>
-          {knownIds.length > 0 && (
+          {knownCount > 0 && (
             <p className="mt-5 rounded-xl bg-soft px-4 py-3 text-[15px]">
-              <b>{knownIds.length}</b> kelimeyi biliyorsun; {knownIds.length === 1 ? "onu" : "onları"} baştan öğretmeyeceğiz.
+              <b>{knownCount}</b> kelime daha sonra kısa anlam sorularıyla doğrulanacak; şimdilik biliniyor sayılmayacak.
             </p>
           )}
           <button type="button" className="btn btn-primary mt-6 w-full" onClick={finish} disabled={loading}>
