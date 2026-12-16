@@ -55,10 +55,8 @@ function Switch({ on, label, onClick }: { on: boolean; label: string; onClick: (
 }
 
 export default function PacksPage() {
-  const { ready, packs, settings, cards, addPack, updateSettings } = useLearner();
+  const { ready, packs, settings, cards, updateSettings } = useLearner();
   const [catalog, setCatalog] = useState<PackMeta[] | null>(null);
-  const [busy, setBusy] = useState<string | null>(null);
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [level, setLevel] = useState<LevelId | null>(null);
 
   useEffect(() => {
@@ -112,24 +110,8 @@ export default function PacksPage() {
     void updateSettings({ activePackIds: active(id) ? settings.activePackIds.filter((x) => x !== id) : [...settings.activePackIds, id] });
   }
 
-  async function install(list: Item[]) {
-    const todo = list.filter((i) => !i.pack);
-    if (!todo.length) return;
-    setMsg(null);
-    setBusy(todo.length > 1 ? `level:${shown}` : todo[0].meta.id);
-    try {
-      for (const i of todo) await addPack({ ...(await remote.downloadPack(i.meta)), mine: false }, true);
-      setMsg({ ok: true, text: todo.length > 1 ? `${todo.length} paket eklendi ve çalışmaya dahil edildi.` : "Paket eklendi ve çalışmaya dahil edildi." });
-    } catch {
-      setMsg({ ok: false, text: "Paket indirilemedi. Bağlantını kontrol edip tekrar dene." });
-    } finally {
-      setBusy(null);
-    }
-  }
-
   const levelInfo = LEVELS.find((l) => l.id === shown)!;
   const levelProgress = items.filter((i) => i.pack).reduce((p, i) => add(p, i.progress), EMPTY);
-  const missing = items.filter((i) => !i.pack).length;
 
   return (
     <div className="flex flex-col gap-6 pop">
@@ -144,8 +126,6 @@ export default function PacksPage() {
           <Bar p={total} label={`${total.mastered} kalıcı, ${total.learning} öğreniliyor, toplam ${total.total}`} />
         </section>
       )}
-
-      {msg && <p className={`rounded-xl px-4 py-3 ${msg.ok ? "bg-okbg text-ok" : "bg-badbg text-bad"}`} role="status">{msg.text}</p>}
 
       {catalog === null && all.length === 0 ? (
         <p className="text-mute">Paketler yükleniyor…</p>
@@ -186,11 +166,6 @@ export default function PacksPage() {
                 {items.length} paket · {items.reduce((n, i) => n + words(i), 0)} kelime{levelProgress.total ? ` · %${pct(levelProgress.mastered, levelProgress.total)} kalıcı` : ""}
               </p>
             </div>
-            {missing > 0 && (
-              <button type="button" className="btn btn-ghost min-h-[44px] px-4 text-[15px]" disabled={busy !== null} onClick={() => void install(items)}>
-                {busy === `level:${shown}` ? "Ekleniyor…" : missing === items.length ? `${levelInfo.name} paketlerini ekle` : `Kalan ${missing} paketi ekle`}
-              </button>
-            )}
           </div>
 
           <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -214,19 +189,20 @@ export default function PacksPage() {
                         {body}
                       </Link>
                     ) : (
-                      <div className="min-w-0 flex-1">{body}</div>
+                      <Link href={`/packs/add?id=${encodeURIComponent(i.meta.id)}`} className="tap min-w-0 flex-1" tabIndex={-1}>
+                        {body}
+                      </Link>
                     )}
                     {i.pack ? (
                       <Switch on={on} label={`${title} çalışmaya dahil`} onClick={() => toggle(i.meta.id)} />
                     ) : (
-                      <button
-                        type="button"
+                      <Link
+                        href={`/packs/add?id=${encodeURIComponent(i.meta.id)}`}
                         className="btn btn-ghost min-h-[40px] shrink-0 px-4 text-[15px]"
-                        disabled={busy !== null}
-                        onClick={() => void install([i])}
+                        aria-label={`${title} paketine göz at ve ekle`}
                       >
-                        {busy === i.meta.id ? "Ekleniyor…" : "Ekle"}
-                      </button>
+                        Göz at
+                      </Link>
                     )}
                   </div>
                   {i.pack && (
@@ -236,7 +212,7 @@ export default function PacksPage() {
               );
             })}
           </ul>
-          <p className="text-[13px] text-mute">Kapalı paketten yeni kelime gelmez, tekrarları sürer.</p>
+          <p className="text-[13px] text-mute">Yeni bir paket eklerken önce kelimelerine bakar, hangilerini bildiğini söylersin. Kapalı paketten yeni kelime gelmez, tekrarları sürer.</p>
         </section>
       )}
 

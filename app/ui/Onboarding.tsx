@@ -1,306 +1,296 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { POS_TR, type Pack, type PackMeta } from "@/lib/content/types";
-import { makeAssessmentReview, screeningAnswer, type ScreeningChoice } from "@/lib/engine/assessment";
+import { useEffect, useMemo, useState } from "react";
+import type { Pack, PackMeta } from "@/lib/content/types";
 import { useLearner } from "@/lib/store/LearnerProvider";
 import * as remote from "@/lib/store/remote";
-import { packTitle } from "../drill/source";
+import { LEVELS, oxford, type LevelId } from "../drill/source";
+import { Mark } from "./Mark";
+import { PackAdd, type AddStage } from "./scan/PackAdd";
+import { Placement, type PlacementResult } from "./scan/Placement";
 
-/** Where to start: the first Oxford 3000 pack of a level. */
-const LEVELS = [
-  { id: "a1", name: "A1", label: "Başlangıç" },
-  { id: "a2", name: "A2", label: "Temel" },
-  { id: "b1", name: "B1", label: "Orta" },
-  { id: "b2", name: "B2", label: "Orta üstü" },
-] as const;
-type LevelId = (typeof LEVELS)[number]["id"];
+type Step = "welcome" | "placement" | "level" | "packs" | "add";
+const DAILY = [5, 10, 20];
+const STEPS = ["Seviye", "Paket", "Tarama", "Başla"];
 
-function firstPackOf(level: LevelId, catalog: PackMeta[]): PackMeta | undefined {
-  const parts = catalog
-    .map((m) => ({ m, x: new RegExp(`^ox3000-${level}-(\\d+)$`).exec(m.id) }))
-    .filter((p) => p.x)
-    .sort((a, b) => Number(a.x![1]) - Number(b.x![1]));
-  return parts[0]?.m;
+function stepIndex(step: Step, stage: AddStage) {
+  if (step === "placement" || step === "level") return 0;
+  if (step === "packs" || (step === "add" && stage === "preview")) return 1;
+  return stage === "scan" ? 2 : 3;
 }
 
-const DAILY = [5, 10, 20];
-const SCAN_SIZE = 100;
+function Stepper({ at }: { at: number }) {
+  return (
+    <ol className="grid grid-cols-4 gap-1.5" aria-label={`Adım ${at + 1} / ${STEPS.length}: ${STEPS[at]}`}>
+      {STEPS.map((s, i) => (
+        <li key={s} className="flex flex-col gap-1" aria-hidden="true">
+          <span className={`h-1.5 rounded-full transition-colors duration-300 ${i <= at ? "bg-co" : "bg-line"}`} />
+          <span className={`text-[12px] ${i === at ? "font-semibold text-ink" : i < at ? "text-ink/70" : "text-mute"}`}>{s}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
 
-const SCAN_CHOICES: { id: ScreeningChoice; title: string; hint: string }[] = [
-  { id: "know", title: "Biliyorum", hint: "Anlamını biliyorum, gerektiğinde kullanabilirim." },
-  { id: "unsure", title: "Emin değilim", hint: "Görmüş olabilirim ama anlamından emin değilim." },
-  { id: "unknown", title: "Bilmiyorum", hint: "Bu kelimeyi öğrenmem gerekiyor." },
-];
-
-function shuffle<T>(list: T[], seed: number): T[] {
-  const a = [...list];
-  let s = seed || 1;
-  for (let i = a.length - 1; i > 0; i--) {
-    s = (s * 16807) % 2147483647;
-    const j = s % (i + 1);
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
+function BackButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick} className="tap -ml-2 inline-flex min-h-[44px] items-center gap-1 px-2 text-[15px] text-mute hover:text-ink">
+      <span aria-hidden="true">←</span> Geri
+    </button>
+  );
 }
 
 export function Onboarding() {
-  const { addPack, updateSettings, recordMany, deviceId, user } = useLearner();
-  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const { updateSettings, user } = useLearner();
+  const [step, setStep] = useState<Step>("welcome");
+  const [stage, setStage] = useState<AddStage>("preview");
+  const [catalog, setCatalog] = useState<PackMeta[] | null>(null);
+  const [catalogErr, setCatalogErr] = useState(false);
+  const [retry, setRetry] = useState(0);
+  const [placement, setPlacement] = useState<PlacementResult | null>(null);
   const [level, setLevel] = useState<LevelId | null>(null);
-  const [catalog, setCatalog] = useState<PackMeta[]>([]);
-  const [catalogRetry, setCatalogRetry] = useState(0);
-  const [catalogLoading, setCatalogLoading] = useState(true);
-  const [catalogError, setCatalogError] = useState<string | null>(null);
-  const [scanPacks, setScanPacks] = useState<Pack[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [pack, setPack] = useState<Pack | null>(null);
+  const [opening, setOpening] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  const [answers, setAnswers] = useState<Record<string, ScreeningChoice>>({});
-  const [index, setIndex] = useState(0);
   const [daily, setDaily] = useState(10);
-  const finishEvents = useRef<ReturnType<typeof makeAssessmentReview>[] | null>(null);
 
   useEffect(() => {
-    let active = true;
-    setCatalogLoading(true);
-    setCatalogError(null);
-    remote.officialPacks()
-      .then((packs) => {
-        if (active) setCatalog(packs);
-      })
-      .catch((e) => {
-        if (active) {
-          setCatalog([]);
-          setCatalogError(e instanceof Error ? e.message : "Paket listesi yüklenemedi.");
-        }
-      })
-      .finally(() => {
-        if (active) setCatalogLoading(false);
-      });
+    let live = true;
+    setCatalogErr(false);
+    remote
+      .officialPacks()
+      .then((list) => live && setCatalog(list))
+      .catch(() => live && setCatalogErr(true));
     return () => {
-      active = false;
+      live = false;
     };
-  }, [catalogRetry]);
+  }, [retry]);
 
-  async function chooseLevel(l: LevelId) {
-    if (catalogLoading || catalogError) return;
-    setLevel(l);
+  const byLevel = useMemo(() => {
+    const map = new Map<LevelId, { meta: PackMeta; part: number }[]>(LEVELS.map((l) => [l.id, []]));
+    for (const meta of catalog ?? []) {
+      const ox = oxford(meta.id);
+      if (ox) map.get(ox.level)!.push({ meta, part: ox.part });
+    }
+    for (const list of map.values()) list.sort((a, b) => a.part - b.part);
+    return map;
+  }, [catalog]);
+  const hasOxford = [...byLevel.values()].some((l) => l.length);
+
+  function go(s: Step) {
     setErr(null);
-    setLoading(true);
-    try {
-      const candidates = catalog
-        .map((meta) => ({ meta, part: new RegExp(`^ox3000-${l}-(\\d+)$`).exec(meta.id) }))
-        .filter((x) => x.part)
-        .sort((a, b) => Number(a.part![1]) - Number(b.part![1]))
-        .map((x) => x.meta);
-      if (!candidates.length) {
-        const fallback = firstPackOf(l, catalog) ?? catalog[0];
-        if (fallback) candidates.push(fallback);
-      }
-      if (!candidates.length) throw new Error("Henüz yayında paket yok.");
-      const downloaded: Pack[] = [];
-      const seen = new Set<string>();
-      let wordCount = 0;
-      for (const meta of candidates) {
-        const next = await remote.downloadPack(meta);
-        downloaded.push(next);
-        for (const entry of next.entries) {
-          if (seen.has(entry.lemma) || !entry.senses.length) continue;
-          seen.add(entry.lemma);
-          wordCount++;
-        }
-        if (wordCount >= SCAN_SIZE) break;
-      }
-      if (wordCount === 0) throw new Error("Bu düzeyde tarama için kullanılabilir kelime bulunamadı.");
-      setAnswers({});
-      setIndex(0);
-      setScanPacks(downloaded);
-      setStep(2);
-    } catch (e) {
-      setErr(e instanceof Error ? e.message : "Paket indirilemedi. Bağlantını kontrol et.");
-    } finally {
-      setLoading(false);
-    }
+    setStep(s);
+    window.scrollTo({ top: 0 });
   }
 
-  const scan = useMemo(() => {
-    const words = new Map<string, { entry: Pack["entries"][number]; senseId: string; pack: Pack }>();
-    for (const pack of scanPacks) {
-      for (const entry of pack.entries) {
-        if (!entry.senses.length || words.has(entry.lemma)) continue;
-        words.set(entry.lemma, { entry, senseId: entry.senses[0].id, pack });
-      }
-    }
-    return shuffle([...words.values()].slice(0, SCAN_SIZE), scanPacks.reduce((n, p) => n + p.entries.length, 7));
-  }, [scanPacks]);
-
-  function answer(choice: ScreeningChoice) {
-    const item = scan[index];
-    setAnswers((a) => ({ ...a, [item.senseId]: choice }));
-    if (index + 1 >= scan.length) setStep(3);
-    else setIndex(index + 1);
-  }
-
-  const knownCount = Object.values(answers).filter((choice) => choice === "know").length;
-
-  async function finish() {
-    if (!scanPacks.length || !level) return;
+  async function open(meta: PackMeta) {
     setErr(null);
-    setLoading(true);
+    setOpening(meta.id);
     try {
-      for (const next of scanPacks) await addPack(next, true);
-      finishEvents.current ??= scan.flatMap((item) => {
-        const choice = answers[item.senseId];
-        return choice
-          ? [makeAssessmentReview(item.senseId, "recognize", screeningAnswer(choice), deviceId)]
-          : [];
-      });
-      if (finishEvents.current.length) await recordMany(finishEvents.current);
-      await updateSettings({ onboarded: true, dailyNew: daily });
-    } catch (e) {
-      setErr(e instanceof Error ? e.message : "Kurulum tamamlanamadı. Lütfen yeniden dene.");
+      setPack(await remote.downloadPack(meta));
+      setStage("preview");
+      go("add");
+    } catch {
+      setErr("Paket açılamadı. Bağlantını kontrol edip tekrar dene.");
     } finally {
-      setLoading(false);
+      setOpening(null);
     }
   }
+
+  // Before the Oxford packs exist the server offers one sample pack; skip the level steps then.
+  function start(test: boolean) {
+    if (catalog && !hasOxford && catalog[0]) return void open(catalog[0]);
+    go(test ? "placement" : "level");
+  }
+
+  const ready = catalog !== null;
 
   return (
-    <div className="mx-auto max-w-[560px] pop">
-      <p className="label">Adım {step} / 3</p>
-      <div className="mt-2 grid grid-cols-3 gap-1.5" aria-hidden="true">
-        {[1, 2, 3].map((n) => (
-          <span key={n} className={`h-1.5 rounded-full ${n <= step ? "bg-co" : "bg-line"}`} />
-        ))}
-      </div>
+    <div className="mx-auto max-w-[560px]">
+      {step !== "welcome" && (
+        <div className="mb-6 flex flex-col gap-2">
+          <Stepper at={stepIndex(step, stage)} />
+        </div>
+      )}
 
-      {step === 1 && (
-        <section className="mt-8">
-          <h1 className="headword text-[34px] leading-tight">Hangi düzeyden başlayalım?</h1>
-          <p className="mt-2 text-mute">Oxford 3000 kelimeleri. Diğer paketleri sonra ekleyebilirsin.</p>
-          <div className="mt-6 grid grid-cols-2 gap-3">
-            {LEVELS.map((l) => (
-              <button
-                key={l.id}
-                type="button"
-                onClick={() => chooseLevel(l.id)}
-                disabled={catalogLoading || !!catalogError || loading || (catalog.length > 0 && !firstPackOf(l.id, catalog))}
-                className={`tap card flex min-h-[80px] flex-col items-center justify-center hover:border-co disabled:opacity-40 ${level === l.id ? "border-co" : ""}`}
-              >
-                <span className="headword text-[28px]">{l.name}</span>
-                <span className="text-[14px] text-mute">{l.label}</span>
-              </button>
+      {step === "welcome" && (
+        <section className="rise flex flex-col items-center text-center">
+          <Mark size={56} className="hop" />
+          <h1 className="headword mt-4 text-[32px] leading-tight">Oxford 3000&apos;i adım adım öğren</h1>
+          <p className="mt-2 max-w-[420px] text-[16px] text-mute">
+            İngilizcede en çok kullanılan 3000 kelime, Türkçe anlamları ve örnekleriyle. Bildiklerini atlarız, bilmediklerini sırayla öğretiriz.
+          </p>
+
+          <ol className="stagger mt-6 grid w-full gap-2 text-left">
+            {[
+              ["1", "Seviyeni bul", "Kısa bir testle nereden başlayacağını görürsün."],
+              ["2", "Paketini seç", "Kelimelerine göz atıp istediğin paketi seçersin."],
+              ["3", "Bildiklerini ayır", "Bildiğin kelimeler öğretilmez, sadece kontrol edilir."],
+            ].map(([n, t, d]) => (
+              <li key={n} className="card flex items-center gap-3 px-4 py-2.5">
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-soft font-bold text-co">{n}</span>
+                <span>
+                  <span className="block font-semibold">{t}</span>
+                  <span className="block text-[14px] text-mute">{d}</span>
+                </span>
+              </li>
             ))}
-          </div>
-          {catalogLoading && <p className="mt-4 text-mute">Paketler yükleniyor…</p>}
-          {catalogError && (
-            <div className="mt-4 text-bad">
-              <p>{catalogError}</p>
-              <button type="button" className="tap mt-2 underline" onClick={() => setCatalogRetry((retry) => retry + 1)}>
+          </ol>
+
+          {catalogErr ? (
+            <div className="mt-6 w-full rounded-2xl bg-badbg px-4 py-3 text-bad" role="alert">
+              <p>Paket listesi yüklenemedi. Bağlantını kontrol et.</p>
+              <button type="button" className="tap mt-1 min-h-[44px] font-semibold underline" onClick={() => setRetry((n) => n + 1)}>
                 Yeniden dene
               </button>
             </div>
-          )}
-          {loading && <p className="mt-4 text-mute">Paket hazırlanıyor…</p>}
-          {remote.hasBackend && !user && (
-            <p className="mt-6 text-center text-[15px] text-mute">
-              Hesabın var mı?{" "}
-              <Link href="/login?next=/" className="font-semibold text-co">Giriş yap</Link>
-            </p>
-          )}
-          {err && <p className="mt-4 text-bad">{err}</p>}
-        </section>
-      )}
-
-      {step === 2 && scan[index] && (
-        <section className="mt-8">
-          <div className="flex items-baseline justify-between gap-3 text-[14px] text-mute">
-            <span className="label">
-              {packTitle(scan[index].pack)}
-              {scan[index].entry.cefr && scan[index].entry.cefr !== level?.toUpperCase() ? ` · ${scan[index].entry.cefr}` : ""}
-            </span>
-            <span className="tabular-nums" aria-label={`${scan.length} kelimeden ${index + 1}.`}>
-              {index + 1} / {scan.length}
-            </span>
-          </div>
-          <div className="mt-2 h-1 overflow-hidden rounded-full bg-line" aria-hidden="true">
-            <span className="block h-full bg-co transition-[width]" style={{ width: `${((index + 1) / scan.length) * 100}%` }} />
-          </div>
-          <div className="card mt-5 grid min-h-[170px] place-items-center px-4 py-6 text-center">
-            <div>
-              <h1 className="headword text-[44px] leading-tight">
-                {scan[index].entry.lemma.charAt(0).toUpperCase() + scan[index].entry.lemma.slice(1)}
-              </h1>
-              <p className="mt-1 text-[15px] text-mute">
-                {scan[index].entry.pos.charAt(0).toUpperCase() + scan[index].entry.pos.slice(1)}
-                {POS_TR[scan[index].entry.pos] ? ` · ${POS_TR[scan[index].entry.pos]}` : ""}
-              </p>
+          ) : (
+            <div className="mt-6 flex w-full flex-col gap-2">
+              <button type="button" className="btn btn-primary w-full" disabled={!ready || !!opening} onClick={() => start(true)}>
+                {ready ? "Seviyemi bul" : "Hazırlanıyor…"}
+              </button>
+              <button type="button" className="btn btn-ghost w-full" disabled={!ready || !!opening} onClick={() => start(false)}>
+                Seviyemi biliyorum
+              </button>
             </div>
-          </div>
-          <p className="mt-5 text-center text-[17px] font-semibold">Bu kelimeyi biliyor musun?</p>
-          <div className="mt-3 flex flex-col gap-2">
-            {SCAN_CHOICES.map((c) => (
-              <button
-                key={c.id}
-                type="button"
-                onClick={() => answer(c.id)}
-                className={`tap press flex min-h-[64px] w-full flex-col items-start justify-center rounded-2xl border px-4 py-3 text-left ${
-                  c.id === "know" ? "border-co bg-co text-white dark:text-paper" : "border-line bg-paper hover:border-co"
-                }`}
-              >
-                <span className="font-semibold">{c.title}</span>
-                <span className={`text-[14px] ${c.id === "know" ? "opacity-90" : "text-mute"}`}>{c.hint}</span>
-              </button>
-            ))}
-          </div>
-          <p className="mt-4 text-center text-[13px] leading-relaxed text-mute">
-            &ldquo;Biliyorum&rdquo; dediklerin hemen bilinen sayılmaz; birkaç gün içinde kısa anlam sorularıyla doğrulanır.
-          </p>
-          <div className="mt-3 flex justify-between text-[14px]">
-            <button
-              type="button"
-              className="tap min-h-[44px] px-2 text-mute underline disabled:opacity-40"
-              disabled={index === 0}
-              onClick={() => setIndex(index - 1)}
-            >
-              Geri
-            </button>
-            <button type="button" className="tap min-h-[44px] px-2 text-mute underline" onClick={() => setStep(3)}>
-              Taramayı bitir
-            </button>
-          </div>
+          )}
+          {err && <p className="mt-3 text-bad" role="alert">{err}</p>}
+
+          {remote.hasBackend && !user && (
+            <p className="mt-6 text-[15px] text-mute">
+              Hesabın var mı?{" "}
+              <Link href="/login?next=/" className="font-semibold text-co">
+                Giriş yap
+              </Link>
+            </p>
+          )}
+          <p className="mt-6 text-[13px] text-mute">Arjen tarafından kodlandı.</p>
         </section>
       )}
 
-      {step === 3 && (
-        <section className="mt-8">
-          <h1 className="headword text-[30px] leading-tight">Günde kaç yeni kelime?</h1>
-          <p className="mt-2 text-mute">Emin değilsen 10 iyi bir başlangıç.</p>
-          <div className="mt-6 grid grid-cols-3 gap-3" role="radiogroup" aria-label="Günlük yeni kelime">
-            {DAILY.map((n) => (
-              <button
-                key={n}
-                type="button"
-                role="radio"
-                aria-checked={daily === n}
-                onClick={() => setDaily(n)}
-                className={`tap card flex min-h-[88px] flex-col items-center justify-center ${daily === n ? "border-co bg-soft" : ""}`}
-              >
-                <span className="headword text-[30px]">{n}</span>
-                <span className="text-[13px] text-mute">≈ {Math.round(n * 1.2)} dk</span>
-              </button>
-            ))}
+      {step === "placement" && catalog && (
+        <Placement
+          catalog={catalog}
+          onCancel={() => go("level")}
+          onDone={(r) => {
+            setPlacement(r);
+            setLevel(r.suggested);
+            go("level");
+          }}
+        />
+      )}
+
+      {step === "level" && (
+        <section className="pop">
+          <BackButton onClick={() => go("welcome")} />
+          <h1 className="headword mt-2 text-[32px] leading-tight">Hangi seviyeden başlamak istersin?</h1>
+          <p className="mt-2 text-mute">
+            {placement
+              ? `Teste göre ${LEVELS.find((l) => l.id === placement.suggested)!.name} senin için iyi bir başlangıç. İstersen başka bir seviye seç.`
+              : "Sonra diğer seviyelerden de paket ekleyebilirsin."}
+          </p>
+          <div className="mt-6 grid grid-cols-2 gap-3" role="radiogroup" aria-label="Seviye">
+            {LEVELS.map((l) => {
+              const list = byLevel.get(l.id)!;
+              const score = placement?.scores[l.id];
+              const suggested = placement?.suggested === l.id;
+              return (
+                <button
+                  key={l.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={level === l.id}
+                  disabled={!list.length}
+                  onClick={() => setLevel(l.id)}
+                  className={`tap card relative flex min-h-[112px] flex-col items-start justify-between p-4 text-left transition-colors hover:border-co disabled:opacity-40 ${
+                    level === l.id ? "border-co bg-soft" : ""
+                  }`}
+                >
+                  {suggested && <span className="chip absolute right-3 top-3 bg-hl text-ink">Önerilen</span>}
+                  <span>
+                    <span className="headword block text-[30px] leading-none">{l.name}</span>
+                    <span className="mt-1 block text-[14px] text-mute">{l.label}</span>
+                  </span>
+                  <span className="text-[13px] text-mute">
+                    {list.length ? `${list.length} paket` : "yakında"}
+                    {score !== undefined ? ` · test ${score}/5` : ""}
+                  </span>
+                </button>
+              );
+            })}
           </div>
-          {knownCount > 0 && (
-            <p className="mt-5 rounded-xl bg-soft px-4 py-3 text-[15px]">
-              <b>{knownCount}</b> kelime daha sonra kısa anlam sorularıyla doğrulanacak; şimdilik biliniyor sayılmayacak.
-            </p>
-          )}
-          {err && <p className="mt-4 text-bad">{err}</p>}
-          <button type="button" className="btn btn-primary mt-6 w-full" onClick={finish} disabled={loading}>
-            Başlayalım
+          <button type="button" className="btn btn-primary mt-6 w-full" disabled={!level} onClick={() => go("packs")}>
+            {level ? `${LEVELS.find((l) => l.id === level)!.name} paketlerini göster` : "Bir seviye seç"}
           </button>
         </section>
+      )}
+
+      {step === "packs" && level && (
+        <section className="pop">
+          <BackButton onClick={() => go("level")} />
+          <h1 className="headword mt-2 text-[32px] leading-tight">
+            {LEVELS.find((l) => l.id === level)!.name} paketleri
+          </h1>
+          <p className="mt-2 text-mute">Bir pakete dokun, kelimelerine göz at. Baştan başlamak çoğu zaman en iyisidir.</p>
+          {err && <p className="mt-3 text-bad" role="alert">{err}</p>}
+          <ul className="mt-5 grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {byLevel.get(level)!.map(({ meta, part }, i) => (
+              <li key={meta.id}>
+                <button
+                  type="button"
+                  disabled={!!opening}
+                  onClick={() => void open(meta)}
+                  className="tap card press flex min-h-[72px] w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:border-co disabled:opacity-60"
+                >
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-soft font-bold text-co">{part}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-semibold">Bölüm {part}</span>
+                    <span className="block text-[14px] text-mute">
+                      {meta.words || meta.count} kelime{i === 0 ? " · buradan başla" : ""}
+                    </span>
+                  </span>
+                  <span className="text-[14px] font-semibold text-co">{opening === meta.id ? "Açılıyor…" : "Önizle"}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {step === "add" && pack && (
+        <div key={pack.id}>
+          {stage === "preview" && <BackButton onClick={() => go(hasOxford ? "packs" : "welcome")} />}
+          <PackAdd
+            pack={pack}
+            onStage={setStage}
+            commitLabel="Başlayalım"
+            extra={
+              <div className="card p-4">
+                <p className="font-semibold">Günde kaç yeni kelime?</p>
+                <p className="text-[14px] text-mute">Emin değilsen 10 iyi bir başlangıç. Sonra ayarlardan değiştirebilirsin.</p>
+                <div className="mt-3 grid grid-cols-3 gap-2" role="radiogroup" aria-label="Günlük yeni kelime">
+                  {DAILY.map((n) => (
+                    <button
+                      key={n}
+                      type="button"
+                      role="radio"
+                      aria-checked={daily === n}
+                      onClick={() => setDaily(n)}
+                      className={`tap flex min-h-[72px] flex-col items-center justify-center rounded-2xl border transition-colors ${
+                        daily === n ? "border-co bg-soft" : "border-line hover:border-co"
+                      }`}
+                    >
+                      <span className="headword text-[26px]">{n}</span>
+                      <span className="text-[12px] text-mute">≈ {Math.round(n * 1.2)} dk</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            }
+            onAdded={() => updateSettings({ onboarded: true, dailyNew: daily })}
+          />
+        </div>
       )}
     </div>
   );
