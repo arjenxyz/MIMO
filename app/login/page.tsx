@@ -191,21 +191,15 @@ function Login() {
           onClick={() => void arjenHub()}
           disabled={busy !== null}
         >
-          {ARJENHUB_SSO_URL ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={`${ARJENHUB_SSO_URL}/arjenhub-mark.png`}
-              width={20}
-              height={20}
-              alt=""
-              aria-hidden="true"
-              className="rounded-md object-cover"
-            />
-          ) : (
-            <span className="inline-flex h-5 w-5 items-center justify-center rounded-md bg-current/10 text-[12px] font-bold" aria-hidden="true">
-              A
-            </span>
-          )}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/arjenhub-mark.png"
+            width={20}
+            height={20}
+            alt=""
+            aria-hidden="true"
+            className="rounded-md object-cover"
+          />
           {busy === "arjenhub" ? "ArjenHub açılıyor…" : "ArjenHub ile devam et"}
         </button>
         {err && <p className="text-bad" role="alert">{err}</p>}
