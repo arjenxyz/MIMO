@@ -1,4 +1,6 @@
-/** Common modern English irregular verbs. Alternative forms are accepted where both are standard. */
+import { examplesFor, ipaForForm, patternOf, type VerbExample } from "./irregularTeaching";
+
+/** Modern English irregular verbs. Alternative forms are accepted where both are standard. */
 const rows = `
 abide|abode,abided|abode,abided|katlanmak; uymak
 alight|alighted,alit|alighted,alit|inmek; konmak
@@ -204,9 +206,31 @@ wring|wrung|wrung|burmak; sıkmak
 write|wrote|written|yazmak
 `.trim();
 
-export type IrregularVerb = { base: string; past: string[]; participle: string[]; meaning: string };
+export type IrregularVerb = {
+  base: string;
+  past: string[];
+  participle: string[];
+  meaning: string;
+  pattern: "AAA" | "ABB" | "ABA" | "ABC";
+  ipa: { v1: string; v2: string[]; v3: string[] };
+  examples: VerbExample[];
+};
 
 export const IRREGULAR_VERBS: IrregularVerb[] = rows.split("\n").map((row) => {
   const [base, past, participle, meaning] = row.split("|");
-  return { base, past: past.split(","), participle: participle.split(","), meaning: meaning.trim() };
+  const pastForms = past.split(",");
+  const participleForms = participle.split(",");
+  return {
+    base,
+    past: pastForms,
+    participle: participleForms,
+    meaning: meaning.trim(),
+    pattern: patternOf(base, pastForms[0], participleForms[0]),
+    ipa: {
+      v1: ipaForForm(base, "v1", base),
+      v2: pastForms.map((form) => ipaForForm(base, "v2", form)),
+      v3: participleForms.map((form) => ipaForForm(base, "v3", form)),
+    },
+    examples: examplesFor(base, pastForms[0], participleForms[0]),
+  };
 });

@@ -5,6 +5,8 @@ import { createClient } from "@/lib/supabase/client";
 import { SAMPLE_DET, SAMPLE_PACK, type DetItem } from "@/lib/content/sample";
 import type { Entry, Pack, PackMeta } from "@/lib/content/types";
 import type { ReviewEntry } from "@/lib/engine/types";
+import type { IrregularAttempt, IrregularFormProgress, IrregularSession } from "@/lib/engine/irregularLearning";
+import type { IrregularVerb } from "@/lib/content/irregularVerbs";
 
 /** False in local development without Supabase keys: the app runs on sample content. */
 export const hasBackend = Boolean(
@@ -171,6 +173,119 @@ export async function reportEntry(senseId: string, field: string, reason: string
   const sb = supabase();
   if (!sb) return;
   await sb.rpc("report_entry", { p_sense: senseId, p_field: field, p_reason: reason, p_device: device });
+}
+
+// --- irregular verb learning ---------------------------------------------------
+
+export async function irregularCatalog(): Promise<IrregularVerb[] | null> {
+  const sb = supabase();
+  if (!sb) return null;
+  try {
+    const [verbs, examples] = await Promise.all([
+      sb.from("irregular_verbs").select("base,past_forms,participle_forms,meaning_tr,group_id,ipa_v1,ipa_v2,ipa_v3").order("base"),
+      sb.from("irregular_verb_examples").select("verb_id,form,sentence,target,translation_tr").order("form"),
+    ]);
+    if (verbs.error || examples.error || !verbs.data?.length) return null;
+    const exampleMap = new Map<string, IrregularVerb["examples"]>();
+    for (const row of examples.data ?? []) {
+      const list = exampleMap.get(row.verb_id) ?? [];
+      list.push({ form: row.form, sentence: row.sentence, target: row.target, ...(row.translation_tr ? { translation: row.translation_tr } : {}) });
+      exampleMap.set(row.verb_id, list);
+    }
+    const content = verbs.data.map((row) => ({
+      base: row.base,
+      past: row.past_forms as string[],
+      participle: row.participle_forms as string[],
+      meaning: row.meaning_tr,
+      pattern: row.group_id as IrregularVerb["pattern"],
+      ipa: { v1: row.ipa_v1 ?? "", v2: (row.ipa_v2 ?? []) as string[], v3: (row.ipa_v3 ?? []) as string[] },
+      examples: exampleMap.get(row.base) ?? [],
+    }));
+    return content.every((verb) => verb.examples.length === 3) ? content : null;
+  } catch {
+    // A not-yet-applied migration or offline request falls back to bundled content.
+    return null;
+  }
+}
+
+export type RemoteIrregularLearning = {
+  progress: IrregularFormProgress[];
+  attempts: IrregularAttempt[];
+  sessions: IrregularSession[];
+};
+
+export async function pullIrregularLearning(): Promise<RemoteIrregularLearning> {
+  const sb = supabase();
+  if (!sb) return { progress: [], attempts: [], sessions: [] };
+  const progress = await sb.from("irregular_verb_progress")
+    .select("verb_id,form,stage_progress,interval_days,repetitions,lapses,due_at,last_reviewed_at,updated_at");
+  if (progress.error) throw progress.error;
+  const sessionRows: Record<string, unknown>[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await sb.from("irregular_learning_sessions")
+      .select("id,stage,verb_ids,started_at,finished_at,correct,total")
+      .order("started_at").range(from, from + 999);
+    if (error) throw error;
+    sessionRows.push(...(data ?? []));
+    if (!data || data.length < 1000) break;
+  }
+  const attemptRows: Record<string, unknown>[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await sb.from("irregular_learning_attempts")
+      .select("id,session_id,verb_id,stage,form,exercise_type,answer,expected,correct,hint_used,ms,created_at")
+      .order("created_at").range(from, from + 999);
+    if (error) throw error;
+    attemptRows.push(...(data ?? []));
+    if (!data || data.length < 1000) break;
+  }
+  return {
+    progress: (progress.data ?? []).map((row) => ({
+      id: `${row.verb_id}:${row.form}`, verb: row.verb_id, form: row.form,
+      stages: row.stage_progress, intervalDays: row.interval_days, repetitions: row.repetitions, lapses: row.lapses,
+      dueAt: row.due_at, lastReviewedAt: row.last_reviewed_at, updatedAt: row.updated_at, synced: true,
+    })) as IrregularFormProgress[],
+    sessions: sessionRows.map((row) => ({ id: row.id, stage: row.stage, verbIds: row.verb_ids, startedAt: row.started_at, finishedAt: row.finished_at, correct: row.correct, total: row.total, synced: true })) as IrregularSession[],
+    attempts: attemptRows.map((row) => ({
+      id: row.id, sessionId: row.session_id, verb: row.verb_id, stage: row.stage, form: row.form,
+      exerciseType: row.exercise_type, answer: row.answer, expected: row.expected, correct: row.correct,
+      hintUsed: row.hint_used, ms: row.ms, at: row.created_at, synced: true,
+    })) as IrregularAttempt[],
+  };
+}
+
+export async function pushIrregularLearning(userId: string, data: RemoteIrregularLearning) {
+  const sb = supabase();
+  if (!sb) return { attemptIds: [] as string[], sessionIds: [] as string[] };
+  const progressRows = data.progress.map((row) => ({
+    user_id: userId, verb_id: row.verb, form: row.form, stage_progress: row.stages,
+    interval_days: row.intervalDays, repetitions: row.repetitions, lapses: row.lapses,
+    due_at: row.dueAt, last_reviewed_at: row.lastReviewedAt, updated_at: row.updatedAt,
+  }));
+  for (let i = 0; i < progressRows.length; i += 500) {
+    const { error } = await sb.from("irregular_verb_progress").upsert(progressRows.slice(i, i + 500), { onConflict: "user_id,verb_id,form" });
+    if (error) throw error;
+  }
+  const sessions = data.sessions.filter((row) => !row.synced).map((row) => ({
+    id: row.id, user_id: userId, stage: row.stage, verb_ids: row.verbIds,
+    started_at: row.startedAt, finished_at: row.finishedAt, correct: row.correct, total: row.total,
+  }));
+  for (const row of sessions) {
+    const { error } = await sb.from("irregular_learning_sessions").upsert(row, { onConflict: "id" });
+    if (error) throw error;
+  }
+  const attempts = data.attempts.filter((row) => !row.synced).map((row) => ({
+    id: row.id, user_id: userId, session_id: row.sessionId, verb_id: row.verb, stage: row.stage, form: row.form,
+    exercise_type: row.exerciseType, answer: row.answer.slice(0, 120), expected: row.expected.slice(0, 120),
+    correct: row.correct, hint_used: row.hintUsed, ms: row.ms, created_at: row.at,
+  }));
+  const attemptIds: string[] = [];
+  for (let i = 0; i < attempts.length; i += 500) {
+    const chunk = attempts.slice(i, i + 500);
+    const { error } = await sb.from("irregular_learning_attempts").upsert(chunk, { onConflict: "id", ignoreDuplicates: true });
+    if (error) throw error;
+    attemptIds.push(...chunk.map((row) => row.id));
+  }
+  return { attemptIds, sessionIds: sessions.map((row) => row.id) };
 }
 
 // --- reviews -------------------------------------------------------------------

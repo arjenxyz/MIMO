@@ -2,6 +2,7 @@
 
 import type { Pack } from "@/lib/content/types";
 import type { ReviewEntry } from "@/lib/engine/types";
+import type { IrregularAttempt, IrregularFormProgress, IrregularSession } from "@/lib/engine/irregularLearning";
 
 /**
  * Everything a learner owns lives here first, signed in or not.
@@ -9,7 +10,7 @@ import type { ReviewEntry } from "@/lib/engine/types";
  */
 
 const DB_NAME = "mimo";
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
 export type Goal = "academic" | "exam" | "faculty";
 
@@ -48,6 +49,9 @@ type Stores = {
   packs: Pack;
   det: DetAnswer;
   kv: { key: string; value: unknown };
+  irregularProgress: IrregularFormProgress & { ownerId: string };
+  irregularAttempts: IrregularAttempt & { ownerId: string };
+  irregularSessions: IrregularSession & { ownerId: string };
 };
 
 let dbPromise: Promise<IDBDatabase> | null = null;
@@ -69,6 +73,15 @@ function openDb(): Promise<IDBDatabase> {
       if (!db.objectStoreNames.contains("packs")) db.createObjectStore("packs", { keyPath: "id" });
       if (!db.objectStoreNames.contains("det")) db.createObjectStore("det", { keyPath: "id" });
       if (!db.objectStoreNames.contains("kv")) db.createObjectStore("kv", { keyPath: "key" });
+      if (!db.objectStoreNames.contains("irregularProgress")) db.createObjectStore("irregularProgress", { keyPath: "id" });
+      if (!db.objectStoreNames.contains("irregularAttempts")) {
+        const s = db.createObjectStore("irregularAttempts", { keyPath: "id" });
+        s.createIndex("synced", "synced");
+      }
+      if (!db.objectStoreNames.contains("irregularSessions")) {
+        const s = db.createObjectStore("irregularSessions", { keyPath: "id" });
+        s.createIndex("synced", "synced");
+      }
     };
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
@@ -167,6 +180,75 @@ export async function addDetAnswer(a: DetAnswer) {
 
 export async function detAnswers(): Promise<DetAnswer[]> {
   return getAll("det");
+}
+
+// --- irregular verb learning ---------------------------------------------------
+
+export async function irregularProgress(ownerId: string | null = null): Promise<IrregularFormProgress[]> {
+  return scopedRows(await getAll("irregularProgress"), ownerScope(ownerId));
+}
+
+export async function saveIrregularProgress(rows: IrregularFormProgress[], ownerId: string | null = null) {
+  await putMany("irregularProgress", storeRows(rows, ownerScope(ownerId)));
+}
+
+export async function irregularAttempts(ownerId: string | null = null): Promise<IrregularAttempt[]> {
+  const rows = scopedRows(await getAll("irregularAttempts"), ownerScope(ownerId));
+  return rows.map((row) => { const copy = { ...row }; delete copy.synced; return copy; });
+}
+
+export async function addIrregularAttempt(row: IrregularAttempt, ownerId: string | null = null) {
+  await putMany("irregularAttempts", storeRows([{ ...row, synced: false }], ownerScope(ownerId)));
+}
+
+export async function unsyncedIrregularAttempts(ownerId: string | null = null): Promise<IrregularAttempt[]> {
+  return (await scopedRows(await getAll("irregularAttempts"), ownerScope(ownerId))).filter((row) => !row.synced);
+}
+
+export async function markIrregularAttemptsSynced(ids: string[], ownerId: string | null = null) {
+  const rows = await scopedRows(await getAll("irregularAttempts"), ownerScope(ownerId));
+  const selected = new Set(ids);
+  await putMany("irregularAttempts", storeRows(rows.filter((row) => selected.has(row.id)).map((row) => ({ ...row, synced: true })), ownerScope(ownerId)));
+}
+
+export async function addRemoteIrregularAttempts(rows: IrregularAttempt[], ownerId: string | null = null) {
+  await putMany("irregularAttempts", storeRows(rows.map((row) => ({ ...row, synced: true })), ownerScope(ownerId)));
+}
+
+export async function irregularSessions(ownerId: string | null = null): Promise<IrregularSession[]> {
+  const rows = scopedRows(await getAll("irregularSessions"), ownerScope(ownerId));
+  return rows.map((row) => { const copy = { ...row }; delete copy.synced; return copy; });
+}
+
+export async function saveIrregularSession(row: IrregularSession, ownerId: string | null = null) {
+  await putMany("irregularSessions", storeRows([{ ...row, synced: false }], ownerScope(ownerId)));
+}
+
+export async function unsyncedIrregularSessions(ownerId: string | null = null): Promise<IrregularSession[]> {
+  return (await scopedRows(await getAll("irregularSessions"), ownerScope(ownerId))).filter((row) => !row.synced);
+}
+
+export async function markIrregularSessionsSynced(ids: string[], ownerId: string | null = null) {
+  const rows = await scopedRows(await getAll("irregularSessions"), ownerScope(ownerId));
+  const selected = new Set(ids);
+  await putMany("irregularSessions", storeRows(rows.filter((row) => selected.has(row.id)).map((row) => ({ ...row, synced: true })), ownerScope(ownerId)));
+}
+
+export async function addRemoteIrregularSessions(rows: IrregularSession[], ownerId: string | null = null) {
+  await putMany("irregularSessions", storeRows(rows.map((row) => ({ ...row, synced: true })), ownerScope(ownerId)));
+}
+
+type LocalOwnerRow = { id: string; ownerId?: string };
+function ownerScope(ownerId: string | null) { return ownerId ?? "guest"; }
+function scopedId(ownerId: string, id: string) { return `${ownerId}::${id}`; }
+function scopedRows<T extends LocalOwnerRow>(rows: T[], ownerId: string): (T & { ownerId: string })[] {
+  const prefix = `${ownerId}::`;
+  return rows
+    .filter((row) => row.ownerId === ownerId || (ownerId === "guest" && !row.ownerId && !row.id.includes("::")))
+    .map((row) => ({ ...row, id: row.id.startsWith(prefix) ? row.id.slice(prefix.length) : row.id, ownerId }));
+}
+function storeRows<T extends LocalOwnerRow>(rows: T[], ownerId: string) {
+  return rows.map((row) => ({ ...row, id: scopedId(ownerId, row.id), ownerId }));
 }
 
 // --- key/value -------------------------------------------------------------------

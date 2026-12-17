@@ -1,0 +1,866 @@
+{
+    "get":  {
+                "get":  "/ˈɡɛt/",
+                "got":  "/ˈɡɑt/",
+                "gotten":  "/ˈɡɑtən/"
+            },
+    "shake":  {
+                  "shaken":  "/ˈʃeɪkən/",
+                  "shake":  "/ˈʃeɪk/",
+                  "shook":  "/ˈʃʊk/"
+              },
+    "speed":  {
+                  "sped":  "/ˈspɛd/",
+                  "speed":  "/ˈspid/",
+                  "speeded":  "/ˈspidɪd/"
+              },
+    "seek":  {
+                 "sought":  "/ˈsɔt/",
+                 "seek":  "/ˈsik/"
+             },
+    "drive":  {
+                  "drive":  "/ˈdɹaɪv/",
+                  "driven":  "/ˈdɹɪvən/",
+                  "drove":  "/ˈdɹoʊv/"
+              },
+    "wring":  {
+                  "wrung":  "/ˈɹəŋ/",
+                  "wring":  "/ˈɹɪŋ/"
+              },
+    "arise":  {
+                  "arise":  "/ɝˈaɪz/",
+                  "arisen":  "/ɝˈɪzən/",
+                  "arose":  "/ɝˈoʊz/"
+              },
+    "show":  {
+                 "shown":  "/ˈʃoʊn/",
+                 "showed":  "/ˈʃoʊd/",
+                 "show":  "/ˈʃoʊ/"
+             },
+    "understand":  {
+                       "understood":  "/ˌəndɝˈstʊd/",
+                       "understand":  "/ˌəndɝˈstænd/"
+                   },
+    "sell":  {
+                 "sell":  "/ˈsɛɫ/",
+                 "sold":  "/ˈsoʊɫd/"
+             },
+    "undo":  {
+                 "undid":  "/ˌənˈdɪd/",
+                 "undo":  "/ənˈdu/",
+                 "undone":  "/ənˈdən/"
+             },
+    "fit":  {
+                "fitted":  "/ˈfɪtəd/",
+                "fit":  "/ˈfɪt/"
+            },
+    "swing":  {
+                  "swung":  "/ˈswəŋ/",
+                  "swing":  "/ˈswɪŋ/"
+              },
+    "forget":  {
+                   "forgot":  "/fɝˈɡɑt/",
+                   "forgotten":  "/fɝˈɡɑtən/",
+                   "forget":  "/fɝˈɡɛt/"
+               },
+    "spell":  {
+                  "spelled":  "/ˈspɛɫd/",
+                  "spell":  "/ˈspɛɫ/"
+              },
+    "quit":  {
+                 "quit":  "/ˈkwɪt/"
+             },
+    "broadcast":  {
+                      "broadcast":  "/ˈbɹɔdˌkæst/"
+                  },
+    "say":  {
+                "say":  "/ˈseɪ/",
+                "said":  "/ˈsɛd/"
+            },
+    "split":  {
+                  "split":  "/ˈspɫɪt/"
+              },
+    "eat":  {
+                "ate":  "/ˈeɪt/",
+                "eat":  "/ˈit/",
+                "eaten":  "/ˈitən/"
+            },
+    "bite":  {
+                 "bitten":  "/ˈbɪtən/",
+                 "bite":  "/ˈbaɪt/",
+                 "bit":  "/ˈbɪt/"
+             },
+    "feel":  {
+                 "feel":  "/ˈfiɫ/",
+                 "felt":  "/ˈfɛɫt/"
+             },
+    "shoot":  {
+                  "shoot":  "/ˈʃut/",
+                  "shot":  "/ˈʃɑt/"
+              },
+    "leap":  {
+                 "leapt":  "/ˈɫɛpt/",
+                 "leaped":  "/ˈɫɛpt/",
+                 "leap":  "/ˈɫip/"
+             },
+    "do":  {
+               "done":  "/ˈdən/",
+               "do":  "/ˈdu/",
+               "did":  "/ˈdɪd/"
+           },
+    "take":  {
+                 "taken":  "/ˈteɪkən/",
+                 "took":  "/ˈtʊk/",
+                 "take":  "/ˈteɪk/"
+             },
+    "cut":  {
+                "cut":  "/ˈkət/"
+            },
+    "forsake":  {
+                    "forsaken":  "/fɔɹˈseɪkən/",
+                    "forsake":  "/fɔɹˈseɪk/",
+                    "forsook":  "/fɔɹˈsʊk/"
+                },
+    "bend":  {
+                 "bend":  "/ˈbɛnd/",
+                 "bent":  "/ˈbɛnt/"
+             },
+    "mistake":  {
+                    "mistook":  "/mɪˈstʊk/",
+                    "mistake":  "/mɪˈsteɪk/",
+                    "mistaken":  "/mɪˈsteɪkən/"
+                },
+    "set":  {
+                "set":  "/ˈsɛt/"
+            },
+    "throw":  {
+                  "throw":  "/ˈθɹoʊ/",
+                  "threw":  "/ˈθɹu/",
+                  "thrown":  "/ˈθɹoʊn/"
+              },
+    "forbid":  {
+                   "forbid":  "/fɝˈbɪd/",
+                   "forbade":  "/fɝˈbeɪd/",
+                   "forbidden":  "/ˈfɔɹbɪdən/"
+               },
+    "light":  {
+                  "lit":  "/ˈɫɪt/",
+                  "lighted":  "/ˈɫaɪtəd/",
+                  "light":  "/ˈɫaɪt/"
+              },
+    "prove":  {
+                  "proved":  "/ˈpɹuvd/",
+                  "prove":  "/ˈpɹuv/",
+                  "proven":  "/ˈpɹuvən/"
+              },
+    "overcome":  {
+                     "overcome":  "/ˈoʊvɝˌkəm/",
+                     "overcame":  "/ˈoʊvɝˈkeɪm/"
+                 },
+    "thrust":  {
+                   "thrust":  "/ˈθɹəst/"
+               },
+    "backslide":  {
+                      "backslide":  "/ˈbækˌsɫaɪd/"
+                  },
+    "sling":  {
+                  "sling":  "/ˈsɫɪŋ/",
+                  "slung":  "/ˈsɫəŋ/"
+              },
+    "overtake":  {
+                     "overtake":  "/ˈoʊvɝˌteɪk/",
+                     "overtaken":  "/ˈoʊvɝˌteɪkən/",
+                     "overtook":  "/ˌoʊvɝˈtʊk/"
+                 },
+    "beget":  {
+                  "begot":  "/biˈɡɔt/",
+                  "begotten":  "/biˈɡɔtɪn/",
+                  "beget":  "/bɪˈɡɛt/"
+              },
+    "stick":  {
+                  "stuck":  "/ˈstək/",
+                  "stick":  "/ˈstɪk/"
+              },
+    "forecast":  {
+                     "forecasted":  "/ˈfɔɹˌkæstɪd/",
+                     "forecast":  "/ˈfɔɹˌkæst/"
+                 },
+    "undertake":  {
+                      "undertaken":  "/ˈəndɝˌteɪkən/",
+                      "undertake":  "/ˈəndɝˌteɪk/",
+                      "undertook":  "/ˌəndɝˈtʊk/"
+                  },
+    "dig":  {
+                "dug":  "/ˈdəɡ/",
+                "dig":  "/ˈdɪɡ/"
+            },
+    "typeset":  {
+                    "typeset":  "/ˈtaɪpˌsɛt/"
+                },
+    "dive":  {
+                 "dove":  "/ˈdəv/",
+                 "dived":  "/ˈdaɪvd/",
+                 "dive":  "/ˈdaɪv/"
+             },
+    "read":  {
+                 "read":  "/ˈɹɛd/"
+             },
+    "bid":  {
+                "bade":  "/ˈbeɪd/",
+                "bidden":  "/ˈbɪdɪn/",
+                "bid":  "/ˈbɪd/"
+            },
+    "come":  {
+                 "came":  "/ˈkeɪm/",
+                 "come":  "/ˈkəm/"
+             },
+    "freeze":  {
+                   "freeze":  "/ˈfɹiz/",
+                   "frozen":  "/ˈfɹoʊzən/",
+                   "froze":  "/ˈfɹoʊz/"
+               },
+    "draw":  {
+                 "drawn":  "/ˈdɹɔn/",
+                 "draw":  "/ˈdɹɔ/",
+                 "drew":  "/ˈdɹu/"
+             },
+    "shoe":  {
+                 "shoe":  "/ˈʃu/",
+                 "shod":  "/ˈʃɑd/"
+             },
+    "gainsay":  {
+                    "gainsay":  "/ˈɡeɪnˌseɪ/"
+                },
+    "hit":  {
+                "hit":  "/ˈhɪt/"
+            },
+    "write":  {
+                  "write":  "/ˈɹaɪt/",
+                  "wrote":  "/ˈɹoʊt/",
+                  "written":  "/ˈɹɪtən/"
+              },
+    "spit":  {
+                 "spit":  "/ˈspɪt/",
+                 "spat":  "/ˈspæt/"
+             },
+    "hold":  {
+                 "hold":  "/ˈhoʊɫd/",
+                 "held":  "/ˈhɛɫd/"
+             },
+    "tear":  {
+                 "tore":  "/ˈtɔɹ/",
+                 "tear":  "/ˈtɛɹ/",
+                 "torn":  "/ˈtɔɹn/"
+             },
+    "swell":  {
+                  "swell":  "/ˈswɛɫ/",
+                  "swelled":  "/ˈswɛɫd/",
+                  "swollen":  "/ˈswoʊɫən/"
+              },
+    "shine":  {
+                  "shine":  "/ˈʃaɪn/",
+                  "shone":  "/ˈʃoʊn/",
+                  "shined":  "/ˈʃaɪnd/"
+              },
+    "lay":  {
+                "lay":  "/ˈɫeɪ/",
+                "laid":  "/ˈɫeɪd/"
+            },
+    "abide":  {
+                  "abide":  "/əˈbaɪd/",
+                  "abided":  "/əˈbaɪdɪd/",
+                  "abode":  "/əˈboʊd/"
+              },
+    "hew":  {
+                "hew":  "/ˈhju/",
+                "hewn":  "/ˈhjun/"
+            },
+    "undergo":  {
+                    "undergone":  "/ˌəndɝˈɡɔn/",
+                    "underwent":  "/ˌəndɝˈwɛnt/",
+                    "undergo":  "/ˌəndɝˈɡoʊ/"
+                },
+    "leave":  {
+                  "left":  "/ˈɫɛft/",
+                  "leave":  "/ˈɫiv/"
+              },
+    "rise":  {
+                 "rose":  "/ˈɹoʊz/",
+                 "risen":  "/ˈɹɪzən/",
+                 "rise":  "/ˈɹaɪz/"
+             },
+    "wed":  {
+                "wedded":  "/ˈwɛdɪd/",
+                "wed":  "/ˈwɛd/"
+            },
+    "strike":  {
+                   "struck":  "/ˈstɹək/",
+                   "stricken":  "/ˈstɹɪkən/",
+                   "strike":  "/ˈstɹaɪk/"
+               },
+    "deal":  {
+                 "deal":  "/ˈdiɫ/",
+                 "dealt":  "/ˈdɛɫt/"
+             },
+    "keep":  {
+                 "keep":  "/ˈkip/",
+                 "kept":  "/ˈkæpt/"
+             },
+    "lead":  {
+                 "led":  "/ˈɫɛd/",
+                 "lead":  "/ˈɫɛd/"
+             },
+    "be":  {
+               "were":  "/ˈwɝ/",
+               "been":  "/ˈbɪn/",
+               "was":  "/ˈwɑz/",
+               "be":  "/ˈbi/"
+           },
+    "burst":  {
+                  "burst":  "/ˈbɝst/"
+              },
+    "put":  {
+                "put":  "/ˈpʊt/"
+            },
+    "befall":  {
+                   "befell":  "/bɪˈfɛɫ/",
+                   "befallen":  "/bəˈfɑɫən/",
+                   "befall":  "/bɪˈfɔɫ/"
+               },
+    "bind":  {
+                 "bind":  "/ˈbaɪnd/",
+                 "bound":  "/ˈbaʊnd/"
+             },
+    "sew":  {
+                "sew":  "/ˈsoʊ/",
+                "sewn":  "/ˈsoʊn/",
+                "sewed":  "/ˈsoʊd/"
+            },
+    "wet":  {
+                "wet":  "/ˈwɛt/"
+            },
+    "let":  {
+                "let":  "/ˈɫɛt/"
+            },
+    "bet":  {
+                "bet":  "/ˈbɛt/"
+            },
+    "flee":  {
+                 "flee":  "/ˈfɫi/",
+                 "fled":  "/ˈfɫɛd/"
+             },
+    "spring":  {
+                   "sprung":  "/ˈspɹəŋ/",
+                   "sprang":  "/ˈspɹæŋ/",
+                   "spring":  "/ˈspɹɪŋ/"
+               },
+    "pay":  {
+                "pay":  "/ˈpeɪ/",
+                "paid":  "/ˈpeɪd/"
+            },
+    "sink":  {
+                 "sink":  "/ˈsɪŋk/",
+                 "sunk":  "/ˈsəŋk/",
+                 "sank":  "/ˈsæŋk/"
+             },
+    "learn":  {
+                  "learn":  "/ˈɫɝn/",
+                  "learned":  "/ˈɫɝnd/",
+                  "learnt":  "/ˈɫɝnt/"
+              },
+    "go":  {
+               "go":  "/ˈɡoʊ/",
+               "gone":  "/ˈɡɔn/",
+               "went":  "/ˈwɛnt/"
+           },
+    "steal":  {
+                  "stole":  "/ˈstoʊɫ/",
+                  "stolen":  "/ˈstoʊɫən/",
+                  "steal":  "/ˈstiɫ/"
+              },
+    "smite":  {
+                  "smitten":  "/ˈsmɪtən/"
+              },
+    "bespeak":  {
+                    "bespoke":  "/bʊˈspoʊk/",
+                    "bespeak":  "/bɪˈspik/"
+                },
+    "fly":  {
+                "flew":  "/ˈfɫu/",
+                "flown":  "/ˈfɫoʊn/",
+                "fly":  "/ˈfɫaɪ/"
+            },
+    "become":  {
+                   "became":  "/biˈkeɪm/",
+                   "become":  "/bɪˈkəm/"
+               },
+    "lend":  {
+                 "lent":  "/ˈɫɛnt/",
+                 "lend":  "/ˈɫɛnd/"
+             },
+    "drink":  {
+                  "drink":  "/ˈdɹɪŋk/",
+                  "drank":  "/ˈdɹæŋk/",
+                  "drunk":  "/ˈdɹəŋk/"
+              },
+    "spoil":  {
+                  "spoiled":  "/ˈspɔɪɫd/",
+                  "spoil":  "/ˈspɔɪɫ/"
+              },
+    "spread":  {
+                   "spread":  "/ˈspɹɛd/"
+               },
+    "swim":  {
+                 "swim":  "/ˈswɪm/",
+                 "swum":  "/ˈswəm/",
+                 "swam":  "/ˈswæm/"
+             },
+    "speak":  {
+                  "speak":  "/ˈspik/",
+                  "spoke":  "/ˈspoʊk/",
+                  "spoken":  "/ˈspoʊkən/"
+              },
+    "rend":  {
+                 "rent":  "/ˈɹɛnt/"
+             },
+    "know":  {
+                 "knew":  "/ˈnju/",
+                 "know":  "/ˈnoʊ/",
+                 "known":  "/ˈnoʊn/"
+             },
+    "rid":  {
+                "rid":  "/ˈɹɪd/"
+            },
+    "hear":  {
+                 "heard":  "/ˈhɝd/",
+                 "hear":  "/ˈhiɹ/"
+             },
+    "ring":  {
+                 "rang":  "/ˈɹæŋ/",
+                 "ring":  "/ˈɹɪŋ/",
+                 "rung":  "/ˈɹəŋ/"
+             },
+    "saw":  {
+                "sawed":  "/ˈsɔd/",
+                "saw":  "/ˈsɔ/"
+            },
+    "behold":  {
+                   "beheld":  "/biˈhɛɫd/",
+                   "behold":  "/bɪˈhoʊɫd/"
+               },
+    "catch":  {
+                  "catch":  "/ˈkætʃ/",
+                  "caught":  "/ˈkɑt/"
+              },
+    "make":  {
+                 "make":  "/ˈmeɪk/",
+                 "made":  "/ˈmeɪd/"
+             },
+    "smell":  {
+                  "smelt":  "/ˈsmɛɫt/",
+                  "smell":  "/ˈsmɛɫ/",
+                  "smelled":  "/ˈsmɛɫd/"
+              },
+    "clothe":  {
+                   "clad":  "/ˈkɫæd/",
+                   "clothe":  "/ˈkɫoʊð/",
+                   "clothed":  "/ˈkɫoʊðd/"
+               },
+    "strew":  {
+                  "strew":  "/ˈstɹu/",
+                  "strewn":  "/ˈstɹun/"
+              },
+    "give":  {
+                 "given":  "/ˈɡɪvən/",
+                 "give":  "/ˈɡɪv/",
+                 "gave":  "/ˈɡeɪv/"
+             },
+    "shed":  {
+                 "shed":  "/ˈʃɛd/"
+             },
+    "dream":  {
+                  "dream":  "/ˈdɹim/",
+                  "dreamt":  "/ˈdɹɛmt/",
+                  "dreamed":  "/ˈdɹimd/"
+              },
+    "lose":  {
+                 "lose":  "/ˈɫuz/",
+                 "lost":  "/ˈɫɔst/"
+             },
+    "shave":  {
+                  "shave":  "/ˈʃeɪv/",
+                  "shaved":  "/ˈʃeɪvd/",
+                  "shaven":  "/ˈʃeɪvən/"
+              },
+    "spill":  {
+                  "spilt":  "/ˈspɪɫt/",
+                  "spill":  "/ˈspɪɫ/",
+                  "spilled":  "/ˈspɪɫd/"
+              },
+    "wind":  {
+                 "wound":  "/ˈwaʊnd/",
+                 "wind":  "/ˈwaɪnd/"
+             },
+    "sit":  {
+                "sit":  "/ˈsɪt/",
+                "sat":  "/ˈsæt/"
+            },
+    "slide":  {
+                  "slid":  "/ˈsɫɪd/",
+                  "slide":  "/ˈsɫaɪd/"
+              },
+    "begin":  {
+                  "began":  "/biˈɡæn/",
+                  "begun":  "/ˈbeɪɡən/",
+                  "begin":  "/bɪˈɡɪn/"
+              },
+    "cost":  {
+                 "cost":  "/ˈkɑst/"
+             },
+    "gird":  {
+                 "girt":  "/ˈɡɝt/",
+                 "gird":  "/ˈɡɝd/"
+             },
+    "build":  {
+                  "build":  "/ˈbɪɫd/",
+                  "built":  "/ˈbɪɫt/"
+              },
+    "burn":  {
+                 "burned":  "/ˈbɝnd/",
+                 "burnt":  "/ˈbɝnt/",
+                 "burn":  "/ˈbɝn/"
+             },
+    "hang":  {
+                 "hung":  "/ˈhəŋ/",
+                 "hanged":  "/ˈhæŋd/",
+                 "hang":  "/ˈhæŋ/"
+             },
+    "ride":  {
+                 "ridden":  "/ˈɹɪdən/",
+                 "rode":  "/ˈɹoʊd/",
+                 "ride":  "/ˈɹaɪd/"
+             },
+    "wake":  {
+                 "woken":  "/ˈwoʊkən/",
+                 "woke":  "/ˈwoʊk/",
+                 "wake":  "/ˈweɪk/"
+             },
+    "have":  {
+                 "had":  "/ˈhæd/",
+                 "have":  "/ˈhæv/"
+             },
+    "kneel":  {
+                  "knelt":  "/ˈnɛɫt/",
+                  "kneel":  "/ˈniɫ/"
+              },
+    "creep":  {
+                  "crept":  "/ˈkɹɛpt/",
+                  "creep":  "/ˈkɹip/"
+              },
+    "string":  {
+                   "strung":  "/ˈstɹəŋ/",
+                   "string":  "/ˈstɹɪŋ/"
+               },
+    "bear":  {
+                 "bear":  "/ˈbɛɹ/",
+                 "bore":  "/ˈbɔɹ/",
+                 "born":  "/ˈbɔɹn/",
+                 "borne":  "/ˈbɔɹn/"
+             },
+    "shear":  {
+                  "shear":  "/ˈʃɪɹ/",
+                  "shorn":  "/ˈʃɔɹn/",
+                  "sheared":  "/ˈʃɪɹd/"
+              },
+    "breed":  {
+                  "bred":  "/ˈbɹɛd/",
+                  "breed":  "/ˈbɹid/"
+              },
+    "meet":  {
+                 "meet":  "/ˈmit/",
+                 "met":  "/ˈmɛt/"
+             },
+    "run":  {
+                "run":  "/ˈɹən/",
+                "ran":  "/ˈɹæn/"
+            },
+    "teach":  {
+                  "taught":  "/ˈtɔt/",
+                  "teach":  "/ˈtitʃ/"
+              },
+    "underlie":  {
+                     "underlie":  "/ˌəndɝˈɫaɪ/"
+                 },
+    "withstand":  {
+                      "withstood":  "/wɪθˈstʊd/",
+                      "withstand":  "/wɪθˈstænd/"
+                  },
+    "feed":  {
+                 "feed":  "/ˈfid/",
+                 "fed":  "/ˈfɛd/"
+             },
+    "sweep":  {
+                  "swept":  "/ˈswɛpt/",
+                  "sweep":  "/ˈswip/"
+              },
+    "beset":  {
+                  "beset":  "/bɪˈsɛt/"
+              },
+    "weep":  {
+                 "wept":  "/ˈwɛpt/",
+                 "weep":  "/ˈwip/"
+             },
+    "sow":  {
+                "sown":  "/ˈsoʊn/",
+                "sowed":  "/ˈsaʊd/",
+                "sow":  "/ˈsaʊ/"
+            },
+    "bring":  {
+                  "bring":  "/ˈbɹɪŋ/",
+                  "brought":  "/ˈbɹɔt/"
+              },
+    "find":  {
+                 "found":  "/ˈfaʊnd/",
+                 "find":  "/ˈfaɪnd/"
+             },
+    "stand":  {
+                  "stand":  "/ˈstænd/",
+                  "stood":  "/ˈstʊd/"
+              },
+    "win":  {
+                "win":  "/ˈwɪn/",
+                "won":  "/ˈwɑn/"
+            },
+    "slit":  {
+                 "slit":  "/ˈsɫɪt/"
+             },
+    "alight":  {
+                   "alight":  "/əˈɫaɪt/"
+               },
+    "shrink":  {
+                   "shrunken":  "/ˈʃɹəŋkən/",
+                   "shrunk":  "/ˈʃɹəŋk/",
+                   "shrank":  "/ˈʃɹæŋk/",
+                   "shrink":  "/ˈʃɹɪŋk/"
+               },
+    "slink":  {
+
+              },
+    "awake":  {
+                  "awoke":  "/əˈwoʊk/",
+                  "awake":  "/əˈweɪk/"
+              },
+    "plead":  {
+                  "pleaded":  "/ˈpɫidɪd/",
+                  "pled":  "/ˈpɫɛd/",
+                  "plead":  "/ˈpɫid/"
+              },
+    "withhold":  {
+                     "withhold":  "/wɪθˈhoʊɫd/",
+                     "withheld":  "/wɪθˈhɛɫd/"
+                 },
+    "grind":  {
+                  "grind":  "/ˈɡɹaɪnd/",
+                  "ground":  "/ˈɡɹaʊnd/"
+              },
+    "wear":  {
+                 "worn":  "/ˈwɔɹn/",
+                 "wore":  "/ˈwɔɹ/",
+                 "wear":  "/ˈwɛɹ/"
+             },
+    "spin":  {
+                 "spun":  "/ˈspən/",
+                 "spin":  "/ˈspɪn/"
+             },
+    "thrive":  {
+                   "thrived":  "/ˈθɹaɪvd/",
+                   "throve":  "/ˈθɹoʊv/",
+                   "thrive":  "/ˈθɹaɪv/"
+               },
+    "slay":  {
+                 "slain":  "/ˈsɫeɪn/",
+                 "slay":  "/ˈsɫeɪ/",
+                 "slew":  "/ˈsɫu/"
+             },
+    "sting":  {
+                  "stung":  "/ˈstəŋ/",
+                  "sting":  "/ˈstɪŋ/"
+              },
+    "mean":  {
+                 "meant":  "/ˈmɛnt/",
+                 "mean":  "/ˈmin/"
+             },
+    "send":  {
+                 "sent":  "/ˈsɛnt/",
+                 "send":  "/ˈsɛnd/"
+             },
+    "see":  {
+                "seen":  "/ˈsin/",
+                "saw":  "/ˈsɔ/",
+                "see":  "/ˈsi/"
+            },
+    "upset":  {
+                  "upset":  "/ˈəpˌsɛt/"
+              },
+    "tell":  {
+                 "tell":  "/ˈtɛɫ/",
+                 "told":  "/ˈtoʊɫd/"
+             },
+    "hurt":  {
+                 "hurt":  "/ˈhɝt/"
+             },
+    "blow":  {
+                 "blew":  "/ˈbɫu/",
+                 "blow":  "/ˈbɫoʊ/",
+                 "blown":  "/ˈbɫoʊn/"
+             },
+    "partake":  {
+                    "partake":  "/pɑɹˈteɪk/"
+                },
+    "tread":  {
+                  "trodden":  "/ˈtɹɑdən/",
+                  "tread":  "/ˈtɹɛd/",
+                  "trod":  "/ˈtɹɑd/"
+              },
+    "mow":  {
+                "mowed":  "/ˈmoʊd/",
+                "mow":  "/ˈmoʊ/"
+            },
+    "foresee":  {
+                    "foresee":  "/fɔɹˈsi/",
+                    "foreseen":  "/ˌfɔɹˈsin/",
+                    "foresaw":  "/ˌfɔɹˈsɔ/"
+                },
+    "shut":  {
+                 "shut":  "/ˈʃət/"
+             },
+    "lie":  {
+                "lain":  "/ˈɫeɪn/",
+                "lie":  "/ˈɫaɪ/",
+                "lay":  "/ˈɫeɪ/"
+            },
+    "lean":  {
+                 "lean":  "/ˈɫin/",
+                 "leaned":  "/ˈɫind/",
+                 "leant":  "/ˈɫiənt/"
+             },
+    "break":  {
+                  "broken":  "/ˈbɹoʊkən/",
+                  "broke":  "/ˈbɹoʊk/",
+                  "break":  "/ˈbɹeɪk/"
+              },
+    "fight":  {
+                  "fought":  "/ˈfɔt/",
+                  "fight":  "/ˈfaɪt/"
+              },
+    "bleed":  {
+                  "bleed":  "/ˈbɫid/",
+                  "bled":  "/ˈbɫɛd/"
+              },
+    "spend":  {
+                  "spent":  "/ˈspɛnt/",
+                  "spend":  "/ˈspɛnd/"
+              },
+    "buy":  {
+                "buy":  "/ˈbaɪ/",
+                "bought":  "/ˈbɑt/"
+            },
+    "unbind":  {
+                   "unbound":  "/ənˈbaʊnd/"
+               },
+    "stride":  {
+                   "stride":  "/ˈstɹaɪd/",
+                   "strode":  "/ˈstɹoʊd/"
+               },
+    "hide":  {
+                 "hidden":  "/ˈhɪdən/",
+                 "hid":  "/ˈhɪd/",
+                 "hide":  "/ˈhaɪd/"
+             },
+    "chide":  {
+                  "chided":  "/ˈtʃaɪdɪd/",
+                  "chide":  "/ˈtʃaɪd/"
+              },
+    "choose":  {
+                   "chosen":  "/ˈtʃoʊzən/",
+                   "chose":  "/ˈtʃoʊz/",
+                   "choose":  "/ˈtʃuz/"
+               },
+    "grow":  {
+                 "grow":  "/ˈɡɹoʊ/",
+                 "grown":  "/ˈɡɹoʊn/",
+                 "grew":  "/ˈɡɹu/"
+             },
+    "beat":  {
+                 "beaten":  "/ˈbitən/",
+                 "beat":  "/ˈbit/"
+             },
+    "swear":  {
+                  "sworn":  "/ˈswɔɹn/",
+                  "swear":  "/ˈswɛɹ/",
+                  "swore":  "/ˈswɔɹ/"
+              },
+    "cling":  {
+                  "clung":  "/ˈkɫəŋ/",
+                  "cling":  "/ˈkɫɪŋ/"
+              },
+    "fall":  {
+                 "fall":  "/ˈfɑɫ/",
+                 "fell":  "/ˈfɛɫ/",
+                 "fallen":  "/ˈfɑɫən/"
+             },
+    "crow":  {
+                 "crowed":  "/ˈkɹoʊd/",
+                 "crew":  "/ˈkɹu/",
+                 "crow":  "/ˈkɹoʊ/"
+             },
+    "withdraw":  {
+                     "withdraw":  "/wɪðˈdɹɔ/",
+                     "withdrawn":  "/wɪðˈdɹɔn/",
+                     "withdrew":  "/wɪðˈdɹu/"
+                 },
+    "forgive":  {
+                    "forgave":  "/fɝˈɡeɪv/",
+                    "forgiven":  "/fɝˈɡɪvən/",
+                    "forgive":  "/fɝˈɡɪv/"
+                },
+    "strive":  {
+                   "striven":  "/ˈstɹɪvən/",
+                   "strove":  "/ˈstɹoʊv/",
+                   "strive":  "/ˈstɹaɪv/"
+               },
+    "sleep":  {
+                  "slept":  "/ˈsɫɛpt/",
+                  "sleep":  "/ˈsɫip/"
+              },
+    "think":  {
+                  "thought":  "/ˈθɔt/",
+                  "think":  "/ˈθɪŋk/"
+              },
+    "mislead":  {
+                    "mislead":  "/mɪˈsɫid/",
+                    "misled":  "/mɪˈsɫɛd/"
+                },
+    "cast":  {
+                 "cast":  "/ˈkæst/"
+             },
+    "stink":  {
+                  "stink":  "/ˈstɪŋk/",
+                  "stank":  "/ˈstæŋk/",
+                  "stunk":  "/ˈstəŋk/"
+              },
+    "fling":  {
+                  "flung":  "/ˈfɫəŋ/",
+                  "fling":  "/ˈfɫɪŋ/"
+              },
+    "sing":  {
+                 "sung":  "/ˈsəŋ/",
+                 "sing":  "/ˈsɪŋ/",
+                 "sang":  "/ˈsæŋ/"
+             },
+    "weave":  {
+                  "woven":  "/ˈwoʊvən/",
+                  "wove":  "/ˈwoʊv/",
+                  "weave":  "/ˈwiv/"
+              }
+}
