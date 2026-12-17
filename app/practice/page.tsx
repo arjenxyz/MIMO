@@ -84,6 +84,9 @@ function PracticeLocked({ progress }: { progress: remote.PracticeProgress | null
         <Link href="/practice/example" className="rise sheen btn btn-primary w-full text-[17px]" style={{ animationDelay: "180ms" }}>
           Örneklere başla
         </Link>
+        <Link href="/practice/irregular" className="rise card flex min-h-[60px] items-center justify-between gap-3 px-4 hover:border-co" style={{ animationDelay: "210ms" }}>
+          <span><b>Irregular verbs</b><span className="ml-2 text-[14px] text-mute">Düzensiz fiilleri çalış</span></span><Icon name="arrow" className="shrink-0 text-co" />
+        </Link>
         <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           {EXAMPLE_PASSAGES.map((p, i) => (
             <li key={p.id} className="rise" style={{ animationDelay: `${240 + i * 60}ms` }}>
@@ -140,27 +143,24 @@ function PracticeHome({ closed }: { closed: boolean }) {
         <Link href="/practice/read-complete?set=today" className="btn btn-hl mt-4 w-full">Başla</Link>
       </section>
 
-      <Link href="/practice/read-complete" className="tap card flex items-center justify-between gap-3 px-5 py-4 hover:border-co">
-        <div>
-          <h2 className="font-semibold">Read and Complete</h2>
-          <p className="text-[14px] text-mute">Eksik harfleri tamamla{avg("read_complete") !== null ? ` · ortalaman %${avg("read_complete")}` : ""}</p>
-        </div>
-        <Icon name="arrow" className="shrink-0 text-co" />
-      </Link>
-      <Link href="/practice/listen-type" className="tap card flex items-center justify-between gap-3 px-5 py-4 hover:border-co">
-        <div>
-          <h2 className="font-semibold">Listen and Type</h2>
-          <p className="text-[14px] text-mute">Dinle ve yaz{avg("listen_type") !== null ? ` · ortalaman %${avg("listen_type")}` : ""}</p>
-        </div>
-        <Icon name="arrow" className="shrink-0 text-co" />
-      </Link>
-      <Link href="/practice/example" className="tap card flex items-center justify-between gap-3 px-5 py-4 hover:border-co">
-        <div>
-          <h2 className="font-semibold">Örnek pasajlar</h2>
-          <p className="text-[14px] text-mute">A1–A2 · {EXAMPLE_PASSAGES.length} pasaj</p>
-        </div>
-        <Icon name="arrow" className="shrink-0 text-co" />
-      </Link>
+      <section className="grid gap-3 sm:grid-cols-2" aria-label="Pratik türleri">
+        <Link href="/practice/listen-type" className="tap card flex min-h-[118px] items-center justify-between gap-3 p-5 hover:border-co">
+          <div><h2 className="font-semibold">Listening</h2><p className="mt-1 text-[14px] text-mute">Dinle ve yaz{avg("listen_type") !== null ? ` · ortalaman %${avg("listen_type")}` : ""}</p></div>
+          <Icon name="arrow" className="shrink-0 text-co" />
+        </Link>
+        <Link href="/practice/read-complete" className="tap card flex min-h-[118px] items-center justify-between gap-3 p-5 hover:border-co">
+          <div><h2 className="font-semibold">Pasajlar</h2><p className="mt-1 text-[14px] text-mute">Oku ve eksik harfleri tamamla{avg("read_complete") !== null ? ` · ortalaman %${avg("read_complete")}` : ""}</p></div>
+          <Icon name="arrow" className="shrink-0 text-co" />
+        </Link>
+        <Link href="/practice/irregular" className="tap card flex min-h-[118px] items-center justify-between gap-3 p-5 hover:border-co">
+          <div><h2 className="font-semibold">Irregular verbs</h2><p className="mt-1 text-[14px] text-mute">Düzensiz fiilleri öğren ve hatırla</p></div>
+          <Icon name="arrow" className="shrink-0 text-co" />
+        </Link>
+        <Link href="/practice/example" className="tap card flex min-h-[118px] items-center justify-between gap-3 p-5 hover:border-co">
+          <div><h2 className="font-semibold">Örnek pasajlar</h2><p className="mt-1 text-[14px] text-mute">A1–A2 · {EXAMPLE_PASSAGES.length} pasaj</p></div>
+          <Icon name="arrow" className="shrink-0 text-co" />
+        </Link>
+      </section>
     </div>
   );
 }
