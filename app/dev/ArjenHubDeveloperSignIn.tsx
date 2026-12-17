@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import Script from "next/script";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -8,6 +7,7 @@ import * as remote from "@/lib/store/remote";
 
 const SSO_URL = (process.env.NEXT_PUBLIC_ARJENHUB_SSO_URL ?? "").replace(/\/+$/, "");
 const CLIENT_ID = process.env.NEXT_PUBLIC_ARJENHUB_CLIENT_ID?.trim() ?? "";
+const MAINTENANCE_ENTRY = "mimo.dev.fromMaintenance";
 
 type ArjenHubSdk = {
   signIn(options: { clientId: string; redirectUri: string; scopes: string[] }): Promise<unknown>;
@@ -38,6 +38,9 @@ export function ArjenHubDeveloperSignIn() {
     }
 
     setBusy(true);
+    if (new URLSearchParams(window.location.search).get("arjenhub") === "1") {
+      sessionStorage.setItem(MAINTENANCE_ENTRY, "1");
+    }
     // Keep the authorize query from being replaced by this page's start flag.
     window.history.replaceState({}, "", window.location.pathname);
     try {
@@ -74,6 +77,7 @@ export function ArjenHubDeveloperSignIn() {
       });
       if (authError) throw authError;
 
+      sessionStorage.removeItem(MAINTENANCE_ENTRY);
       router.replace("/dev");
       router.refresh();
     } catch {
@@ -81,6 +85,12 @@ export function ArjenHubDeveloperSignIn() {
       setBusy(false);
     }
   }, [router]);
+
+  function backToMimo() {
+    const fromMaintenance = sessionStorage.getItem(MAINTENANCE_ENTRY) === "1";
+    sessionStorage.removeItem(MAINTENANCE_ENTRY);
+    router.replace(fromMaintenance ? "/?bakim-onizleme" : "/");
+  }
 
   useEffect(() => {
     if (!sdkReady || started.current) return;
@@ -113,9 +123,9 @@ export function ArjenHubDeveloperSignIn() {
           {busy ? "Opening ArjenHub…" : "Continue with ArjenHub"}
         </button>
         {error && <p className="text-bad" role="alert">{error}</p>}
-        <Link href="/" className="tap inline-flex min-h-[44px] items-center text-[14px] text-mute underline">
+        <button type="button" onClick={backToMimo} className="tap inline-flex min-h-[44px] items-center text-[14px] text-mute underline">
           Back to MIMO
-        </Link>
+        </button>
       </div>
     </>
   );
