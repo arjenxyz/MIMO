@@ -102,6 +102,9 @@ const CONTEXT: Record<string, ExampleContext> = {
   win: { past: ["Yesterday, our team", "the game."], perfect: ["It has", "many games."] },
 };
 
+/** Everyday verbs first: these have hand-written example sentences. */
+export const COMMON_VERBS = Object.keys(CONTEXT);
+
 export function patternOf(base: string, past: string, participle: string): "AAA" | "ABB" | "ABA" | "ABC" {
   if (base === past && past === participle) return "AAA";
   if (past === participle) return "ABB";

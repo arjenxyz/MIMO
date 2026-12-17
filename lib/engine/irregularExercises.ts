@@ -32,6 +32,13 @@ function choiceOptions(correct: string, candidates: string[], random: () => numb
   return shuffle([...pool, correct], random);
 }
 
+/** A regular-looking past that is not a real form of this or any listed verb, such as "goed" or "taked". */
+function madeUpForm(verb: IrregularVerb, all: IrregularVerb[]) {
+  const real = new Set(all.flatMap(distinctForms).map((form) => form.toLowerCase()));
+  const tries = [fakePast(verb.base), fakePast(verb.past[0]), fakePast(verb.participle[0]), `${verb.base}en`, `${verb.past[0]}en`];
+  return tries.find((form) => !real.has(form.toLowerCase())) ?? `${fakePast(verb.base)}d`;
+}
+
 function recognitionQuestions(verb: IrregularVerb, all: IrregularVerb[], random: () => number) {
   const own = distinctForms(verb);
   const foreign = shuffle(all.filter((item) => item.base !== verb.base).flatMap(distinctForms), random);
@@ -41,8 +48,8 @@ function recognitionQuestions(verb: IrregularVerb, all: IrregularVerb[], random:
     const wrong = [...own, fakePast(verb.base), ...foreign];
     const prompts: Record<VerbForm, string[]> = {
       v1: [`Choose the base form (V1) of “${verb.meaning}”.`, `Which form follows “can” for “${verb.base}”?`, `Which form follows “to” for “${verb.base}”?`],
-      v2: [`Match V1 to V2: ${verb.base} → ?`, `Choose the Past Simple form of “${verb.base}”.`, `Complete: “Yesterday, I ___.”`],
-      v3: [`Match V1 to V3: ${verb.base} → ?`, `Choose the Past Participle (V3) of “${verb.base}”.`, `Which form follows have, has, or had?`],
+      v2: [`Match V1 to V2: ${verb.base} → ?`, `Choose the Past Simple form of “${verb.base}”.`, `Complete with a form of “${verb.base}”: “Yesterday, I ___.”`],
+      v3: [`Match V1 to V3: ${verb.base} → ?`, `Choose the Past Participle (V3) of “${verb.base}”.`, `Which form of “${verb.base}” follows have, has or had?`],
     };
     for (let i = 0; i < 3; i++) {
       const correct = accepted[i % accepted.length];
@@ -53,12 +60,12 @@ function recognitionQuestions(verb: IrregularVerb, all: IrregularVerb[], random:
         explanation: `${verb.base} – ${verb.past.join(" / ")} – ${verb.participle.join(" / ")}`,
       }, round.length));
     }
-    let incorrect = fakePast(verb.base);
-    while (own.some((form) => form.toLowerCase() === incorrect.toLowerCase())) incorrect += "x";
+    const incorrect = madeUpForm(verb, all);
+    // Only the verb's own forms beside the made-up one, so exactly one option is wrong.
     round.push(question({
       type: "choice", form,
       prompt: `Which option is not a form of “${verb.base}”?`,
-      options: choiceOptions(incorrect, [...own, ...foreign, incorrect], random),
+      options: choiceOptions(incorrect, own, random),
       answer: incorrect, accepted: [incorrect],
       explanation: `${verb.base} uses ${verb.past[0]} for V2 and ${verb.participle[0]} for V3. “${incorrect}” is not a form of this verb.`,
     }, round.length));
@@ -128,9 +135,10 @@ function masterQuestions(verb: IrregularVerb, random: () => number) {
     { form: "v3", sentence: verb.examples.find((item) => item.form === "v3")!.sentence, accepted: verb.participle },
   ] as { form: VerbForm; sentence: string; accepted: string[] }[]).map((item, index) => {
     const word = item.accepted[0];
-    const interior = Array.from({ length: Math.max(0, word.length - 2) }, (_, i) => i + 1);
-    const hiddenCount = Math.max(1, Math.floor(word.length / 2));
-    const hiddenIndexes = new Set(shuffle(interior, random).slice(0, hiddenCount));
+    // One run of letters from inside the word, so the learner fills a single gap.
+    const hiddenCount = Math.max(1, Math.min(word.length - 2, Math.floor(word.length / 2)));
+    const startAt = 1 + Math.floor(random() * Math.max(1, word.length - 1 - hiddenCount));
+    const hiddenIndexes = new Set(Array.from({ length: Math.max(1, hiddenCount) }, (_, i) => Math.min(word.length - 1, startAt + i)));
     const mask = [...word].map((char, i) => hiddenIndexes.has(i) ? "_" : char).join("");
     const missing = [...word].filter((_, i) => hiddenIndexes.has(i)).join("");
     const storySentence = item.form === "v1"
