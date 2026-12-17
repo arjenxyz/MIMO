@@ -80,7 +80,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {showAccount &&
             (user ? (
               <Link
-                href="/settings#hesap"
+                href="/settings#account"
                 className="tap flex min-h-[44px] items-center gap-3 rounded-xl px-3 text-[15px] hover:bg-soft"
               >
                 <span className="grid h-[22px] w-[22px] shrink-0 place-items-center rounded-full bg-co text-[11px] font-bold uppercase text-white dark:text-paper" aria-hidden="true">
@@ -114,7 +114,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </Link>
             {showAccount &&
               (user ? (
-                <Link href="/settings#hesap" aria-label="Your account" className="tap grid h-11 w-11 place-items-center rounded-full hover:bg-soft">
+                <Link href="/settings#account" aria-label="Your account" className="tap grid h-11 w-11 place-items-center rounded-full hover:bg-soft">
                   <span className="grid h-7 w-7 place-items-center rounded-full bg-co text-[13px] font-bold uppercase text-white dark:text-paper">
                     {(user.email ?? "?").charAt(0)}
                   </span>

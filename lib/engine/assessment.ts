@@ -110,8 +110,8 @@ export function isVerificationDue(state: AssessmentState | undefined, now: Date)
 }
 
 export const ASSESSMENT_STATUS_LABEL: Record<AssessmentStatus, string> = {
-  new: "Yeni",
-  learning: "Öğreniliyor",
-  review: "Tekrar bekliyor",
-  known: "Biliniyor",
+  new: "New",
+  learning: "Learning",
+  review: "Due for a check",
+  known: "Known",
 };

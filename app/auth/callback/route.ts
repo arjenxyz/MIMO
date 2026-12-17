@@ -13,6 +13,6 @@ export async function GET(request: NextRequest) {
     if (!error) return NextResponse.redirect(`${origin}${next}`);
     return NextResponse.redirect(`${origin}/login?error=${encodeURIComponent(error.message)}`);
   }
-  const msg = searchParams.get("error_description") ?? "Giriş tamamlanamadı.";
+  const msg = searchParams.get("error_description") ?? "Sign-in couldn't be completed.";
   return NextResponse.redirect(`${origin}/login?error=${encodeURIComponent(msg)}`);
 }

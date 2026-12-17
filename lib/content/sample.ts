@@ -235,8 +235,8 @@ export const SAMPLE_ENTRIES: Entry[] = rows.map((r) => ({
 
 export const SAMPLE_PACK: Pack = {
   id: "sample-oxford3000",
-  name: "Oxford 3000 · örnek",
-  description: "Oxford 3000 listesinden 16 kelime. Örnek içerik.",
+  name: "Oxford 3000 · sample",
+  description: "16 words from the Oxford 3000 list. Sample content.",
   color: "#2b44d6",
   kind: "official",
   version: 1,

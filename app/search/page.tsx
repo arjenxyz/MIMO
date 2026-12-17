@@ -54,13 +54,13 @@ export default function SearchPage() {
   const asWord = term.toLowerCase();
   return (
     <div className="flex flex-col gap-4 pop">
-      <h1 className="headword text-[34px]">Sözlük</h1>
-      <label htmlFor="q" className="sr-only">Kelime ara</label>
+      <h1 className="headword text-[34px]">Dictionary</h1>
+      <label htmlFor="q" className="sr-only">Search for a word</label>
       <input
         id="q"
         type="search"
         className="input text-[18px]"
-        placeholder="İngilizce kelime ya da Türkçe anlam"
+        placeholder="An English word or a Turkish meaning"
         value={q}
         onChange={(e) => setQ(e.target.value)}
         autoFocus
@@ -74,9 +74,9 @@ export default function SearchPage() {
           {results.map((r) => (
             <li key={r.lemma}>
               <Link href={`/w/${encodeURIComponent(r.lemma)}`} className="tap flex min-h-[48px] items-center justify-between gap-3 px-4 py-3 hover:bg-soft">
-                <span className="min-w-0 truncate"><b>{r.lemma}</b> <span className="text-mute">· {r.tr}</span></span>
+                <span className="min-w-0 truncate"><b>{r.lemma}</b> <span lang="tr" className="text-mute">· {r.tr}</span></span>
                 {r.level === "mastered" || r.level === "learning" ? (
-                  <span className="chip shrink-0">{r.level === "mastered" ? "kalıcı" : "öğreniliyor"}</span>
+                  <span className="chip shrink-0">{r.level === "mastered" ? "learned" : "learning"}</span>
                 ) : r.cefr ? (
                   <span className="shrink-0 text-[13px] font-semibold text-mute">{r.cefr}</span>
                 ) : null}
@@ -86,10 +86,10 @@ export default function SearchPage() {
         </ul>
       ) : term && !waiting ? (
         <div className="text-mute" aria-live="polite">
-          <p>“{term}” bulunamadı.</p>
+          <p>No results for “{term}”.</p>
           {/^[a-z][a-z' -]*$/.test(asWord) && (
             <Link href={`/w/${encodeURIComponent(asWord)}`} className="tap mt-2 inline-flex min-h-[44px] items-center font-semibold text-co">
-              Kelime sayfasını aç
+              Open the word page
             </Link>
           )}
         </div>

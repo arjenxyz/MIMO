@@ -12,8 +12,8 @@ import { Loading } from "../ui/Loading";
 import { usePracticeAccess } from "./access";
 
 function fmtDate(d: string | null) {
-  if (!d) return "Hazır set";
-  return new Date(`${d}T12:00:00`).toLocaleDateString("tr-TR", { day: "numeric", month: "long" });
+  if (!d) return "Ready-made set";
+  return new Date(`${d}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "long" });
 }
 
 export default function PracticePage() {
@@ -55,21 +55,21 @@ function PracticeLocked({ progress }: { progress: remote.PracticeProgress | null
               <span className="h-1.5 w-1.5 rounded-full bg-hl" />
               <span className="h-1.5 w-1.5 rounded-full bg-hl" />
             </span>
-            Hazırlanıyor
+            In progress
           </span>
-          <h1 className="mt-4 font-serif text-[34px] font-bold leading-tight md:text-[40px]">Pratik çok yakında</h1>
+          <h1 className="mt-4 font-serif text-[34px] font-bold leading-tight md:text-[40px]">Practice is coming soon</h1>
           <p className="mt-3 text-[16px] leading-relaxed opacity-95">
-            Okuma ve dinleme alıştırmalarının pasajları her gün biraz daha hazırlanıyor. Hepsi hazır olduğunda bu bölüm herkese açılacak.
+            More reading and listening passages are being written every day. Once they&apos;re all ready, this section opens to everyone.
           </p>
           {progress && (progress.passages > 0 || progress.sentences > 0) && (
             <div className="mt-5 grid grid-cols-2 gap-2">
               <div className="rounded-2xl bg-white/15 px-4 py-3">
                 <p className="font-serif text-[30px] font-bold leading-none tabular-nums">{passages}</p>
-                <p className="mt-1 text-[13px] opacity-90">okuma pasajı hazır</p>
+                <p className="mt-1 text-[13px] opacity-90">reading passages ready</p>
               </div>
               <div className="rounded-2xl bg-white/15 px-4 py-3">
                 <p className="font-serif text-[30px] font-bold leading-none tabular-nums">{sentences}</p>
-                <p className="mt-1 text-[13px] opacity-90">dinleme cümlesi hazır</p>
+                <p className="mt-1 text-[13px] opacity-90">listening sentences ready</p>
               </div>
             </div>
           )}
@@ -78,11 +78,11 @@ function PracticeLocked({ progress }: { progress: remote.PracticeProgress | null
 
       <section className="flex flex-col gap-3">
         <div className="rise" style={{ animationDelay: "120ms" }}>
-          <h2 className="text-[22px] font-bold">Beklerken dene</h2>
-          <p className="text-[15px] text-mute">A1–A2 düzeyinde {EXAMPLE_PASSAGES.length} örnek pasaj. Eksik harfleri tamamla.</p>
+          <h2 className="text-[22px] font-bold">Try while you wait</h2>
+          <p className="text-[15px] text-mute">{EXAMPLE_PASSAGES.length} example passages at A1–A2. Fill in the missing letters.</p>
         </div>
         <Link href="/practice/example" className="rise sheen btn btn-primary w-full text-[17px]" style={{ animationDelay: "180ms" }}>
-          Örneklere başla
+          Start the examples
         </Link>
         <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           {EXAMPLE_PASSAGES.map((p, i) => (
@@ -123,38 +123,38 @@ function PracticeHome({ closed }: { closed: boolean }) {
 
   return (
     <div className="flex flex-col gap-5 pop">
-      <h1 className="headword text-[34px]">Pratik</h1>
+      <h1 className="headword text-[34px]">Practice</h1>
 
       {developer && closed && (
         <Link href="/dev" className="tap flex items-center justify-between gap-3 rounded-2xl bg-warnbg px-5 py-4 text-warn">
-          <span className="text-[15px]">Pratik herkese kapalı. Geliştirici olarak görüyorsun.</span>
+          <span className="text-[15px]">Practice is closed to everyone else. You see it as a developer.</span>
           <span className="flex shrink-0 items-center gap-1 font-semibold">Panel <Icon name="arrow" size={18} /></span>
         </Link>
       )}
 
       <section className="rounded-2xl bg-co p-5 text-white dark:text-paper">
-        <p className="text-[15px] opacity-90">Günün seti · {fmtDate(latest)}</p>
+        <p className="text-[15px] opacity-90">Today&apos;s set · {fmtDate(latest)}</p>
         <p className="mt-1 font-serif text-[26px] font-bold leading-tight">
-          {todayRead.length} pasaj, {todayListen.length} dinleme cümlesi
+          {todayRead.length} passages, {todayListen.length} listening sentences
         </p>
-        <Link href="/practice/read-complete?set=today" className="btn btn-hl mt-4 w-full">Başla</Link>
+        <Link href="/practice/read-complete?set=today" className="btn btn-hl mt-4 w-full">Start</Link>
       </section>
 
-      <section className="grid gap-3 sm:grid-cols-2" aria-label="Pratik türleri">
+      <section className="grid gap-3 sm:grid-cols-2" aria-label="Kinds of practice">
         <Link href="/practice/listen-type" className="tap card flex min-h-[118px] items-center justify-between gap-3 p-5 hover:border-co">
-          <div><h2 className="font-semibold">Listening</h2><p className="mt-1 text-[14px] text-mute">Dinle ve yaz{avg("listen_type") !== null ? ` · ortalaman %${avg("listen_type")}` : ""}</p></div>
+          <div><h2 className="font-semibold">Listening</h2><p className="mt-1 text-[14px] text-mute">Listen and type{avg("listen_type") !== null ? ` · your average ${avg("listen_type")}%` : ""}</p></div>
           <Icon name="arrow" className="shrink-0 text-co" />
         </Link>
         <Link href="/practice/read-complete" className="tap card flex min-h-[118px] items-center justify-between gap-3 p-5 hover:border-co">
-          <div><h2 className="font-semibold">Pasajlar</h2><p className="mt-1 text-[14px] text-mute">Oku ve eksik harfleri tamamla{avg("read_complete") !== null ? ` · ortalaman %${avg("read_complete")}` : ""}</p></div>
+          <div><h2 className="font-semibold">Passages</h2><p className="mt-1 text-[14px] text-mute">Read and fill in the missing letters{avg("read_complete") !== null ? ` · your average ${avg("read_complete")}%` : ""}</p></div>
           <Icon name="arrow" className="shrink-0 text-co" />
         </Link>
         {developer && <Link href="/practice/irregular" className="tap card flex min-h-[118px] items-center justify-between gap-3 p-5 hover:border-co">
-          <div><h2 className="font-semibold">Irregular verbs · Developer</h2><p className="mt-1 text-[14px] text-mute">Geliştirici test modülü</p></div>
+          <div><h2 className="font-semibold">Irregular verbs</h2><p className="mt-1 text-[14px] text-mute">Being tested · only developers see this</p></div>
           <Icon name="arrow" className="shrink-0 text-co" />
         </Link>}
         <Link href="/practice/example" className="tap card flex min-h-[118px] items-center justify-between gap-3 p-5 hover:border-co">
-          <div><h2 className="font-semibold">Örnek pasajlar</h2><p className="mt-1 text-[14px] text-mute">A1–A2 · {EXAMPLE_PASSAGES.length} pasaj</p></div>
+          <div><h2 className="font-semibold">Example passages</h2><p className="mt-1 text-[14px] text-mute">A1–A2 · {EXAMPLE_PASSAGES.length} passages</p></div>
           <Icon name="arrow" className="shrink-0 text-co" />
         </Link>
       </section>

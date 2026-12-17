@@ -6,9 +6,9 @@ export type ScanWord = { entry: Entry; senseId: string };
 export type ScanAnswers = Record<string, ScreeningChoice>;
 
 export const SCAN_CHOICES: { id: ScreeningChoice; title: string; hint: string; key: string }[] = [
-  { id: "know", title: "Biliyorum", hint: "Anlamını biliyorum, gerektiğinde kullanabilirim.", key: "1" },
-  { id: "unsure", title: "Emin değilim", hint: "Görmüş olabilirim ama anlamından emin değilim.", key: "2" },
-  { id: "unknown", title: "Bilmiyorum", hint: "Bu kelimeyi öğrenmem gerekiyor.", key: "3" },
+  { id: "know", title: "I know it", hint: "I know what it means and can use it.", key: "1" },
+  { id: "unsure", title: "Not sure", hint: "I may have seen it, but I'm not sure what it means.", key: "2" },
+  { id: "unknown", title: "Don't know", hint: "I need to learn this word.", key: "3" },
 ];
 
 /**

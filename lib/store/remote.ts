@@ -421,7 +421,7 @@ export type DevStatus = {
 
 export async function devStatus(): Promise<DevStatus> {
   const sb = supabase();
-  if (!sb) throw new Error("Bu kurulumda sunucu yok.");
+  if (!sb) throw new Error("This copy of MIMO has no server.");
   const { data, error } = await sb.rpc("dev_status");
   if (error) throw error;
   return data as DevStatus;
@@ -429,7 +429,7 @@ export async function devStatus(): Promise<DevStatus> {
 
 export async function setPracticeOpen(open: boolean): Promise<boolean> {
   const sb = supabase();
-  if (!sb) throw new Error("Bu kurulumda sunucu yok.");
+  if (!sb) throw new Error("This copy of MIMO has no server.");
   const { data, error } = await sb.rpc("dev_set_practice_open", { p_open: open });
   if (error) throw error;
   return data === true;
@@ -451,7 +451,7 @@ export async function maintenanceState(): Promise<Maintenance> {
 /** Only a developer may change it; the server checks. */
 export async function setMaintenance(on: boolean, message?: string): Promise<Maintenance> {
   const sb = supabase();
-  if (!sb) throw new Error("Bu kurulumda sunucu yok.");
+  if (!sb) throw new Error("This copy of MIMO has no server.");
   const { data, error } = await sb.rpc("dev_set_maintenance", { p_on: on, p_message: message ?? null });
   if (error) throw error;
   const v = (data ?? {}) as Partial<Maintenance>;

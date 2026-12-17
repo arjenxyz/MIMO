@@ -11,9 +11,9 @@ import { Loading } from "../ui/Loading";
 import { useLoginModal } from "../ui/LoginModalProvider";
 
 const THEMES: { value: ThemePref; label: string }[] = [
-  { value: "system", label: "Sistem" },
-  { value: "light", label: "Açık" },
-  { value: "dark", label: "Koyu" },
+  { value: "system", label: "System" },
+  { value: "light", label: "Light" },
+  { value: "dark", label: "Dark" },
 ];
 
 function Group({ title, id, children }: { title: string; id?: string; children: React.ReactNode }) {
@@ -33,7 +33,7 @@ function ThemePicker() {
     saveTheme(p);
   };
   return (
-    <div role="radiogroup" aria-label="Görünüm" className="card grid grid-cols-3 gap-1 p-1.5">
+    <div role="radiogroup" aria-label="Appearance" className="card grid grid-cols-3 gap-1 p-1.5">
       {THEMES.map((t) => {
         const on = pref === t.value;
         return (
@@ -84,11 +84,11 @@ export default function SettingsPage() {
 
   return (
     <div className="flex flex-col gap-7 pop">
-      <h1 className="headword text-[34px]">Ayarlar</h1>
+      <h1 className="headword text-[34px]">Settings</h1>
 
-      <Group title="Hesap" id="hesap">
+      <Group title="Account" id="account">
         {!remote.hasBackend ? (
-          <div className="card px-5 py-4 text-[15px] text-mute">İlerlemen bu cihazda saklanıyor.</div>
+          <div className="card px-5 py-4 text-[15px] text-mute">Your progress is saved on this device.</div>
         ) : user ? (
           <div className="card divide-y divide-line">
             <div className="flex items-center gap-3 px-5 py-4">
@@ -97,7 +97,7 @@ export default function SettingsPage() {
               </span>
               <div className="min-w-0">
                 <p className="truncate font-semibold">{user.email}</p>
-                <p className="text-[14px] text-mute">İlerlemen cihazların arasında eşitleniyor.</p>
+                <p className="text-[14px] text-mute">Your progress syncs across your devices.</p>
               </div>
             </div>
             <button
@@ -109,12 +109,12 @@ export default function SettingsPage() {
                 try { await sync(); } finally { setSyncing(false); }
               }}
             >
-              {syncing ? "Eşitleniyor…" : "Şimdi eşitle"}
+              {syncing ? "Syncing…" : "Sync now"}
               <Icon name="upload" size={18} className="text-mute" />
             </button>
             {developer && (
               <Link href="/dev" className="tap flex min-h-[52px] items-center justify-between px-5 font-semibold">
-                Geliştirici paneli
+                Developer panel
                 <Icon name="arrow" size={18} className="text-mute" />
               </Link>
             )}
@@ -124,34 +124,34 @@ export default function SettingsPage() {
             <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-soft text-co">
               <Icon name="user" />
             </span>
-            <p className="min-w-0 flex-1 text-[15px] text-mute">Giriş yaparsan ilerlemen diğer cihazlarına da gelir.</p>
-            <button type="button" onClick={() => openLogin("/settings")} className="btn btn-primary shrink-0">Giriş yap</button>
+            <p className="min-w-0 flex-1 text-[15px] text-mute">Sign in to have your progress on your other devices too.</p>
+            <button type="button" onClick={() => openLogin("/settings")} className="btn btn-primary shrink-0">Sign in</button>
           </div>
         )}
       </Group>
 
-      <Group title="Görünüm">
+      <Group title="Appearance">
         <ThemePicker />
       </Group>
 
-      <Group title="Çalışma">
+      <Group title="Study">
         <div className="card divide-y divide-line">
           <NumberRow
-            id="daily" label="Günlük yeni kelime" hint="Bu sayıya ulaşınca istersen devam edebilirsin"
+            id="daily" label="New words a day" hint="When you reach it, you can keep going if you like"
             value={settings.dailyNew} options={[10, 20, 30, 50, 75, 100]}
             onChange={(n) => void updateSettings({ dailyNew: n })}
           />
           <NumberRow
-            id="cap" label="Günlük tekrar sınırı" hint="Bir günde en fazla bu kadar tekrar"
+            id="cap" label="Daily review limit" hint="The most reviews in one day"
             value={settings.reviewCap} options={[60, 120, 200, 300]}
             onChange={(n) => void updateSettings({ reviewCap: n })}
           />
         </div>
       </Group>
 
-      <Group title="Yardım">
+      <Group title="Help">
         <Link href="/rehber" className="card tap flex min-h-[56px] items-center justify-between px-5 font-semibold">
-          MIMO nasıl kullanılır?
+          How MIMO works
           <Icon name="arrow" size={18} className="text-mute" />
         </Link>
       </Group>
@@ -162,21 +162,21 @@ export default function SettingsPage() {
           onClick={() => void signOut()}
           className="tap min-h-[52px] w-full rounded-2xl bg-badbg font-semibold text-bad"
         >
-          Çıkış yap
+          Sign out
         </button>
       )}
 
       <footer className="flex flex-col items-center gap-4 pb-2 pt-4 text-center">
         <div className="flex max-w-[440px] flex-col gap-1.5 text-[13px] leading-relaxed text-mute">
           <p>
-            Kelime listesi, Oxford University Press&apos;in yayımladığı <span className="font-medium text-ink">The Oxford 3000™</span> listesidir.
+            The word list is <span className="font-medium text-ink">The Oxford 3000™</span>, published by Oxford University Press.
           </p>
-          <p>Türkçe anlamlar, örnek cümleler ve alıştırmalar MIMO için hazırlandı.</p>
-          <p>MIMO, Oxford University Press ile ya da herhangi bir sınav kurumuyla bağlantılı değildir.</p>
+          <p>The Turkish meanings, example sentences and exercises were written for MIMO.</p>
+          <p>MIMO is not connected with Oxford University Press or any exam body.</p>
         </div>
         <Image
           src="/imza.png"
-          alt="Arjen Esen imzası"
+          alt="Arjen Esen's signature"
           width={1536}
           height={320}
           className="h-auto w-full max-w-[360px] object-contain dark:invert"

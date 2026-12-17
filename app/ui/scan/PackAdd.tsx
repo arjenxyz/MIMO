@@ -20,7 +20,7 @@ export function PackAdd({
   pack,
   onStage,
   extra,
-  commitLabel = "Paketi ekle",
+  commitLabel = "Add pack",
   onAdded,
 }: {
   pack: Pack;
@@ -55,7 +55,7 @@ export function PackAdd({
       if (events.length) await recordMany(events);
       await onAdded();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "Paket eklenemedi. Tekrar dene.");
+      setErr(e instanceof Error ? e.message : "The pack couldn't be added. Try again.");
     } finally {
       setBusy(false);
     }
@@ -65,11 +65,11 @@ export function PackAdd({
     return (
       <PackPreview
         pack={pack}
-        action={words.length ? "Bu paketi seç" : commitLabel}
+        action={words.length ? "Choose this pack" : commitLabel}
         note={
           words.length
-            ? `Sıradaki adımda ${words.length} kelimeyi tek tek soracağız.`
-            : "Bu paketteki kelimeleri zaten çalışıyorsun, tarama gerekmiyor."
+            ? `Next, we'll ask about its ${words.length} words one by one.`
+            : "You're already studying the words in this pack, so there's nothing to check."
         }
         busy={busy}
         onAction={() => (words.length ? setStage("scan") : void commit())}
@@ -93,18 +93,18 @@ export function PackAdd({
     <section className="flex flex-col gap-5">
       <div>
         <p className="label">{packTitle(pack)}</p>
-        <h1 className="headword mt-1 text-[30px] leading-tight">Tarama bitti</h1>
-        <p className="mt-1 text-mute">Kelimelerin bundan sonra böyle ilerleyecek.</p>
+        <h1 className="headword mt-1 text-[30px] leading-tight">All words checked</h1>
+        <p className="mt-1 text-mute">Here&apos;s how your words go from here.</p>
       </div>
       <ScanSummary answers={answers} total={words.length} />
       {extra}
       {err && <p className="text-bad" role="alert">{err}</p>}
       <div className="flex flex-col gap-2">
         <button type="button" className="btn btn-primary w-full" disabled={busy} onClick={() => void commit()}>
-          {busy ? "Ekleniyor…" : commitLabel}
+          {busy ? "Adding…" : commitLabel}
         </button>
         <button type="button" className="tap min-h-[44px] text-[15px] text-mute underline" disabled={busy} onClick={() => setStage("scan")}>
-          Cevaplarımı değiştir
+          Change my answers
         </button>
       </div>
     </section>

@@ -7,9 +7,9 @@ export function ScanSummary({ answers, total }: { answers: ScanAnswers; total: n
   const c = countAnswers(answers);
   const skipped = Math.max(0, total - c.know - c.unsure - c.unknown);
   const rows = [
-    { n: c.know, dot: "bg-hl", title: "Biliyorum", text: "Öğretilmez. Birkaç gün içinde kısa sorularla kontrol edilir, bildiklerin seni bir daha meşgul etmez." },
-    { n: c.unsure, dot: "bg-co/50", title: "Emin değilim", text: "Önce bunlar öğretilir." },
-    { n: c.unknown + skipped, dot: "bg-co", title: "Bilmiyorum", text: "Sırası gelince baştan öğretilir." },
+    { n: c.know, dot: "bg-hl", title: "I know it", text: "Not taught. In a few days a few quick questions check them, and then they stay out of your way." },
+    { n: c.unsure, dot: "bg-co/50", title: "Not sure", text: "Taught first." },
+    { n: c.unknown + skipped, dot: "bg-co", title: "Don't know", text: "Taught from the start when their turn comes." },
   ];
   const sum = Math.max(1, rows.reduce((a, r) => a + r.n, 0));
   return (
@@ -19,7 +19,7 @@ export function ScanSummary({ answers, total }: { answers: ScanAnswers; total: n
           <span className="headword text-[34px] tabular-nums leading-none">
             <CountUp value={total} />
           </span>
-          <span className="text-[15px] text-mute">kelime</span>
+          <span className="text-[15px] text-mute">words</span>
         </p>
         <div
           className="mt-3 flex h-2.5 gap-[3px] overflow-hidden rounded-full"

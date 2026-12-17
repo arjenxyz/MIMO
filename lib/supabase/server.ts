@@ -6,7 +6,7 @@ export async function createClient() {
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
   if (!url || !key) {
-    throw new Error("Supabase ortam değişkenleri eksik. .env.local dosyasını doldur.");
+    throw new Error("Supabase environment variables are missing. Fill in .env.local.");
   }
 
   const cookieStore = cookies();

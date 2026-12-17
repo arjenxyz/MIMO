@@ -1,79 +1,79 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 
-export const metadata: Metadata = { title: "MIMO nasıl kullanılır" };
+export const metadata: Metadata = { title: "How MIMO works" };
 
 const DAY = [
-  { t: "Bugün sayfasını aç.", d: "“Başla”ya bas. Tekrarlar ve o günün yeni kelimeleri tek oturumda gelir." },
-  { t: "Oturumu bitir.", d: "Günlük hedef 50 yeni kelime. Hedefe ulaşınca istersen “Yine de devam et” ile sürdürürsün. Tekrarlar ve hızlı tekrar sınırsızdır." },
-  { t: "Vaktin varsa hızlı tekrar yap.", d: "En çok zorlandığın kelimelerden 30 soruluk bir tur." },
+  { t: "Open Today.", d: "Press Start. Your reviews and the day's new words come in one session." },
+  { t: "Finish the session.", d: "The daily goal is 50 new words. When you reach it, you can carry on with Keep going. Reviews and quick review have no limit." },
+  { t: "If you have time, do a quick review.", d: "A round of 30 questions on the words you find hardest." },
 ];
 
 const PARTS: { id: string; t: string; d: string[]; href?: string; link?: string }[] = [
   {
-    id: "paketler",
-    t: "Paketler",
+    id: "packs",
+    t: "Packs",
     d: [
-      "Kelimeler Oxford 3000 listesinden gelir ve A1, A2, B1, B2 düzeylerinde yaklaşık 100'er kelimelik bölümlere ayrılır.",
-      "Bir pakete “Göz at” ile bakarsın, kelimelerini görürsün, beğenirsen eklersin. Kapattığın paketten yeni kelime gelmez, tekrarları sürer.",
+      "The words come from the Oxford 3000 list and are split into parts of about 100 words at the A1, A2, B1 and B2 levels.",
+      "Use Look inside to see a pack's words, and add it if you like it. A pack you switch off brings no new words, but its reviews go on.",
     ],
     href: "/packs",
-    link: "Paketlere git",
+    link: "Go to Packs",
   },
   {
-    id: "tarama",
-    t: "Tarama",
+    id: "word-check",
+    t: "Checking what you know",
     d: [
-      "Her yeni pakette kelimeleri tek tek sorarız: Biliyorum, Emin değilim ya da Bilmiyorum. Dürüst cevap ver; bu cevaplar neyi öğreteceğimizi belirler.",
-      "Biliyorum dediğin kelime öğretilmez, sadece kontrol edilir. Emin değilim dediklerin önce öğretilir. Bilmiyorum dediklerin sırası gelince baştan öğretilir.",
+      "With every new pack we ask about its words one by one: I know it, Not sure or Don't know. Answer honestly, because your answers decide what we teach.",
+      "A word you know isn't taught, only checked. Words you're not sure about are taught first. Words you don't know are taught from the start when their turn comes.",
     ],
   },
   {
-    id: "kontrol",
-    t: "Kontrol soruları",
+    id: "checks",
+    t: "Check questions",
     d: [
-      "Bir kelimeyi bir kez doğru cevaplamak, onu bildiğin anlamına gelmez. “Biliyorum” dediğin kelime 10 dakika, 1 gün, 3 gün ve 7 gün sonra kısa bir anlam sorusuyla kontrol edilir.",
-      "Dördünü de doğru cevaplarsan kelime “Biliniyor” olur. Bir tanesini yanlış cevaplarsan kelime öğrenme listesine geçer.",
+      "Getting a word right once doesn't mean you know it. A word you said you know is checked with a short meaning question after 10 minutes, 1 day, 3 days and 7 days.",
+      "Get all four right and the word becomes Known. Miss one and the word moves to your learning list.",
     ],
   },
   {
-    id: "ogrenme",
-    t: "Öğrenme ve tekrar",
+    id: "learning",
+    t: "Learning and review",
     d: [
-      "Yeni bir kelime önce bir tanıtım kartıyla gelir: anlamı ve örnek cümleleriyle. Sonra onu farklı yönlerden sorarız: anlamını tanıma, yazma, cümlede tamamlama ve dinleyip anlama.",
-      "Tekrarlar, kelimeyi unutmak üzereyken gelir. İyi bildiğin kelimeler seyrekleşir, zorlandıkların daha sık çıkar.",
+      "A new word first comes with an intro card that shows its meaning and example sentences. Then we ask about it in different ways: recognizing the meaning, writing it, completing a sentence and understanding it by ear.",
+      "Reviews come just before you would forget a word. Words you know well come up less often, and the ones you find hard come up more.",
     ],
   },
   {
-    id: "hizli-tekrar",
-    t: "Hızlı tekrar",
+    id: "quick-review",
+    t: "Quick review",
     d: [
-      "Tanıtım kartı olmadan, daha önce gördüğün kelimelerden bir soru turu. En çok zorlandığın kelimeler önce gelir, yetmezse diğer gördüğün kelimelerle tamamlanır.",
-      "Turun sonunda istersen tek bir paketi ve soru sayısını (20, 30 ya da 50) seçebilirsin. Seçimin bu cihazda hatırlanır.",
+      "A round of questions on words you've already seen, with no intro cards. The words you find hardest come first, and other words you've seen fill the rest.",
+      "At the end of a round you can choose a single pack and how many questions you want (20, 30 or 50). This device remembers your choice.",
     ],
   },
   {
-    id: "pratik",
-    t: "Pratik",
+    id: "practice",
+    t: "Practice",
     d: [
-      "Okuma pasajında eksik harfleri tamamlarsın, dinleme cümlesinde duyduğunu yazarsın. Pasajlar Oxford 3000 kelimeleriyle yazılır.",
-      "Pratik bölümü kapalıysa, açılana kadar örnek pasajları deneyebilirsin.",
+      "Fill in the missing letters in a reading passage, or type what you hear in a listening sentence. The passages are written with Oxford 3000 words.",
+      "While Practice is closed, you can try the example passages.",
     ],
     href: "/practice",
-    link: "Pratiğe git",
+    link: "Go to Practice",
   },
   {
-    id: "ilerleme",
-    t: "İlerleme",
+    id: "progress",
+    t: "Progress",
     d: [
-      "Her kelimenin dört durumu vardır: Yeni, Öğreniliyor, Tekrar bekliyor ve Biliniyor. İlerleme sayfası kaç kelimenin hangi durumda olduğunu, kaç gün üst üste çalıştığını ve paketlerindeki ilerlemeni gösterir.",
+      "Every word is in one of four states: New, Learning, Due for a check and Known. The Progress page shows how many words are in each state, how many days in a row you've studied and how far along your packs are.",
     ],
     href: "/progress",
-    link: "İlerlemeye git",
+    link: "Go to Progress",
   },
 ];
 
-const TOC = [{ id: "her-gun", t: "Her gün" }, ...PARTS.map(({ id, t }) => ({ id, t })), { id: "hesap", t: "Hesap" }];
+const TOC = [{ id: "every-day", t: "Every day" }, ...PARTS.map(({ id, t }) => ({ id, t })), { id: "account", t: "Account" }];
 
 function Heading({ id, children }: { id: string; children: React.ReactNode }) {
   return (
@@ -94,16 +94,16 @@ export default function GuidePage() {
   return (
     <article className="mx-auto max-w-[640px] rise">
       <header className="border-b border-line pb-6">
-        <p className="text-[14px] text-mute">Rehber</p>
-        <h1 className="headword mt-1 text-[34px] leading-tight md:text-[40px]">MIMO nasıl kullanılır?</h1>
+        <p className="text-[14px] text-mute">Guide</p>
+        <h1 className="headword mt-1 text-[34px] leading-tight md:text-[40px]">How MIMO works</h1>
         <p className={p}>
-          MIMO, Oxford 3000 kelimelerini Türkçe anlamlarıyla öğretir. Bildiklerini atlar, bilmediklerini unutmayacağın aralıklarla tekrar ettirir.
+          MIMO teaches the Oxford 3000 words with their Turkish meanings. It skips the words you know and brings back the rest at the right intervals, so they stay.
         </p>
       </header>
 
-      <nav aria-labelledby="icindekiler" className="border-b border-line py-6">
-        <h2 id="icindekiler" className="text-[14px] font-semibold text-mute">
-          Bu sayfada
+      <nav aria-labelledby="contents" className="border-b border-line py-6">
+        <h2 id="contents" className="text-[14px] font-semibold text-mute">
+          On this page
         </h2>
         <ol className="mt-2 columns-1 gap-8 text-[15px] sm:columns-2">
           {TOC.map((s, i) => (
@@ -118,7 +118,7 @@ export default function GuidePage() {
       </nav>
 
       <section className="border-b border-line py-8">
-        <Heading id="her-gun">Her gün</Heading>
+        <Heading id="every-day">Every day</Heading>
         <ol className="mt-3 list-decimal space-y-2 pl-6 text-[16px] leading-7 marker:text-mute">
           {DAY.map((s) => (
             <li key={s.t}>
@@ -147,14 +147,14 @@ export default function GuidePage() {
       ))}
 
       <section className="py-8">
-        <Heading id="hesap">Hesap</Heading>
-        <p className="mt-3 text-[16px] font-semibold">Hesap açmak şart mı?</p>
+        <Heading id="account">Account</Heading>
+        <p className="mt-3 text-[16px] font-semibold">Do I need an account?</p>
         <p className="mt-1 text-[16px] leading-7">
-          Hayır. İlerlemen bu cihazda saklanır. Giriş yaparsan diğer cihazlarına da gelir. Günlük yeni kelime sayısını{" "}
+          No. Your progress is saved on this device. Sign in to have it on your other devices too. You can change how many new words you get a day in{" "}
           <Link href="/settings" className="font-semibold text-co underline decoration-co/30 underline-offset-4 hover:decoration-co">
-            Ayarlar
+            Settings
           </Link>
-          &apos;dan değiştirebilirsin.
+          .
         </p>
       </section>
     </article>

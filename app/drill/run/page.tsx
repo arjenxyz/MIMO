@@ -175,17 +175,17 @@ function Run() {
 
   if (!ready || !state) return <Loading />;
 
-  const title = src.startsWith("ids:") ? "Yanlışların" : sourceLabel(src, packs);
+  const title = src.startsWith("ids:") ? "Your misses" : sourceLabel(src, packs);
   const exitHref = src.startsWith("pack:") ? `/packs/${encodeURIComponent(src.slice(5))}` : "/";
 
   if (total === 0)
     return (
       <div className="mx-auto flex min-h-[100dvh] max-w-[560px] flex-col justify-center gap-4 px-5 py-10">
-        <h1 className="headword text-[32px] leading-tight">Henüz tekrar edecek kelimen yok.</h1>
-        <p className="text-mute">{src.startsWith("pack:") ? "Bu paketten" : "Paketlerinden"} birkaç kelime öğrendiğinde burada hızlıca tekrar edebilirsin.</p>
+        <h1 className="headword text-[32px] leading-tight">No words to review yet.</h1>
+        <p className="text-mute">Once you learn a few words {src.startsWith("pack:") ? "from this pack" : "from your packs"}, you can review them quickly here.</p>
         <div className="flex flex-wrap gap-2">
-          <Link href="/study" className="btn btn-primary">Kelime öğren</Link>
-          <Link href={exitHref} className="btn btn-ghost" onClick={() => clearDraft(DRAFT)}>Geri dön</Link>
+          <Link href="/study" className="btn btn-primary">Learn words</Link>
+          <Link href={exitHref} className="btn btn-ghost" onClick={() => clearDraft(DRAFT)}>Go back</Link>
         </div>
       </div>
     );
@@ -206,23 +206,23 @@ function Run() {
     };
     return (
       <div className="mx-auto flex min-h-[100dvh] max-w-[560px] flex-col px-5 py-10 pop">
-        <p className="label">Tur bitti · {title}</p>
+        <p className="label">Round done · {title}</p>
         <h1 className="headword mt-2 text-[40px] leading-tight">
-          {pct === 100 ? "Hepsi ilk seferde doğru." : pct >= 80 ? "Çok iyi gidiyorsun." : "Tekrar ettikçe oturacak."}
+          {pct === 100 ? "All right the first time." : pct >= 80 ? "You're doing really well." : "It will stick as you review."}
         </h1>
         <dl className="mt-8 grid grid-cols-3 gap-3">
-          <div className="card p-4"><dt className="label">İlk seferde</dt><dd className="headword text-[30px]">%{pct}</dd></div>
-          <div className="card p-4"><dt className="label">Kelime</dt><dd className="headword text-[30px]">{total}</dd></div>
-          <div className="card p-4"><dt className="label">Süre</dt><dd className="headword text-[30px]">{secs >= 60 ? `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}` : `${secs} sn`}</dd></div>
+          <div className="card p-4"><dt className="label">First try</dt><dd className="headword text-[30px]">{pct}%</dd></div>
+          <div className="card p-4"><dt className="label">Words</dt><dd className="headword text-[30px]">{total}</dd></div>
+          <div className="card p-4"><dt className="label">Time</dt><dd className="headword text-[30px]">{secs >= 60 ? `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}` : `${secs} s`}</dd></div>
         </dl>
 
         {missed.length > 0 && (
           <section className="mt-8">
-            <h2 className="label mb-2">Zorlandıkların · {missed.length}</h2>
+            <h2 className="label mb-2">Ones you missed · {missed.length}</h2>
             <ul className="divide-y divide-line rounded-2xl border border-line">
               {missed.map((m) => (
                 <li key={m.key} className="flex items-center gap-3 px-4 py-3">
-                  <span className="min-w-0 flex-1 truncate"><b>{m.lemma}</b> <span className="text-mute">· {m.tr}</span></span>
+                  <span className="min-w-0 flex-1 truncate"><b>{m.lemma}</b> <span lang="tr" className="text-mute">· {m.tr}</span></span>
                   <span className="chip shrink-0">{m.dir === "en-tr" ? "EN → TR" : "TR → EN"}</span>
                 </li>
               ))}
@@ -233,14 +233,14 @@ function Run() {
         <div className="mt-8 flex flex-col gap-2">
           {missed.length > 0 && (
             <button type="button" className="btn btn-primary w-full" onClick={() => again({ src: `ids:${[...new Set(missed.map((m) => m.senseId))].join(",")}`, n: "0", seen: "0" })}>
-              Yanlışları tekrar et
+              Review my misses
             </button>
           )}
           {packChoices.length > 1 || src.startsWith("pack:") ? (
             <label className="flex items-center justify-between gap-3 px-1 pt-2">
-              <span className="text-[15px] text-mute">Sonraki tur</span>
+              <span className="text-[15px] text-mute">Next round</span>
               <select className="input w-auto max-w-[65%] min-h-[44px]" value={nextPack} onChange={(e) => setNextPack(e.target.value)}>
-                <option value="">Tüm paketler</option>
+                <option value="">All packs</option>
                 {packChoices.map((c) => (
                   <option key={c.id} value={c.id}>{c.title} · {c.n}</option>
                 ))}
@@ -249,7 +249,7 @@ function Run() {
           ) : null}
           {!src.startsWith("ids:") && (
             <div className="flex items-center justify-between gap-3 px-1 pb-1">
-              <span id="round-size" className="text-[15px] text-mute">Soru sayısı</span>
+              <span id="round-size" className="text-[15px] text-mute">Questions</span>
               <div role="group" aria-labelledby="round-size" className="flex rounded-xl border border-line p-1">
                 {ROUND_SIZES.map((n) => (
                   <button
@@ -275,11 +275,11 @@ function Run() {
             className={`btn w-full ${missed.length ? "btn-ghost" : "btn-primary"}`}
             onClick={() => again(src.startsWith("ids:") ? {} : { src: nextPack ? `pack:${nextPack}` : "active" })}
           >
-            Yeni tur
+            New round
           </button>
-          <Link href={exitHref} className="btn btn-ghost w-full" onClick={() => clearDraft(DRAFT)}>Bitir</Link>
+          <Link href={exitHref} className="btn btn-ghost w-full" onClick={() => clearDraft(DRAFT)}>Finish</Link>
         </div>
-        <p className="mt-6 text-[14px] text-mute">Hızlı tekrar günlük tekrar planını değiştirmez; kelimeler yine zamanı gelince sorulur.</p>
+        <p className="mt-6 text-[14px] text-mute">Quick review doesn&apos;t change your daily review plan. Words still come up when they&apos;re due.</p>
       </div>
     );
   }
@@ -289,12 +289,12 @@ function Run() {
   return (
     <div className="mx-auto flex min-h-[100dvh] max-w-[640px] flex-col px-4 pb-6 pt-3 md:pt-8">
       <header className="flex items-center gap-3">
-        <Link href={exitHref} onClick={() => clearDraft(DRAFT)} aria-label="Turu bitir" className="tap grid h-11 w-11 place-items-center rounded-full hover:bg-soft">
+        <Link href={exitHref} onClick={() => clearDraft(DRAFT)} aria-label="End round" className="tap grid h-11 w-11 place-items-center rounded-full hover:bg-soft">
           <Icon name="close" />
         </Link>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[13px] text-mute">Hızlı tekrar · {title}</p>
-          <div className="mt-1 h-2 overflow-hidden rounded-full bg-soft" role="progressbar" aria-label="İlerleme" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}>
+          <p className="truncate text-[13px] text-mute">Quick review · {title}</p>
+          <div className="mt-1 h-2 overflow-hidden rounded-full bg-soft" role="progressbar" aria-label="Progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}>
             <div className="h-full rounded-full bg-co transition-[width]" style={{ width: `${progress * 100}%` }} />
           </div>
         </div>
@@ -305,10 +305,10 @@ function Run() {
 
       {question && (
         <div className="flex flex-1 flex-col pt-8 pop" key={cardKey}>
-          <p className="label">{question.dir === "en-tr" ? "İngilizce → Türkçe" : "Türkçe → İngilizce"}</p>
+          <p className="label">{question.dir === "en-tr" ? "English → Turkish" : "Turkish → English"}</p>
           <div className="mt-2 flex items-center justify-between gap-3">
             <div className="min-w-0">
-              <h1 className={`headword break-words leading-tight ${question.dir === "en-tr" ? "text-[42px]" : "text-[32px]"}`}>{question.prompt}</h1>
+              <h1 lang={question.dir === "en-tr" ? "en" : "tr"} className={`headword break-words leading-tight ${question.dir === "en-tr" ? "text-[42px]" : "text-[32px]"}`}>{question.prompt}</h1>
               {question.ipa && <p className="text-mute">{question.ipa}</p>}
             </div>
             {question.dir === "en-tr" && <SpeakButton text={question.prompt} />}
@@ -328,7 +328,7 @@ function Run() {
                   className={`tap card flex min-h-[56px] items-center gap-3 px-4 text-left text-[17px] font-medium ${tone}`}
                 >
                   <span className="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-soft text-[13px] text-mute">{i + 1}</span>
-                  {opt}
+                  <span lang={question.dir === "en-tr" ? "tr" : "en"}>{opt}</span>
                 </button>
               );
             })}
@@ -341,16 +341,16 @@ function Run() {
                   <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-paper/70" aria-hidden="true">
                     <Icon name="close" size={14} />
                   </span>
-                  Doğrusu
+                  The answer
                 </p>
-                <p className="mt-2 text-ink"><b>{info.entry.lemma}</b> <span className="text-ink/80">{info.sense.tr}</span></p>
-                <p className="mt-1 text-[14px] text-ink/70">Birkaç soru sonra yeniden gelecek.</p>
+                <p className="mt-2 text-ink"><b>{info.entry.lemma}</b> <span lang="tr" className="text-ink/80">{info.sense.tr}</span></p>
+                <p className="mt-1 text-[14px] text-ink/70">It will come back in a few questions.</p>
               </div>
-              <button type="button" autoFocus className="btn btn-primary mt-4 w-full" onClick={advance}>Devam</button>
+              <button type="button" autoFocus className="btn btn-primary mt-4 w-full" onClick={advance}>Next</button>
             </div>
           )}
           {picked?.correct && (
-            <p className="mt-4 font-semibold text-ok pop" role="status">Doğru</p>
+            <p className="mt-4 font-semibold text-ok pop" role="status">Right</p>
           )}
         </div>
       )}

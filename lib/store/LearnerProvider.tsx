@@ -262,7 +262,7 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
         setCards(replay(sorted, scheduler));
         setDevice(d);
       } catch (e) {
-        setError(e instanceof Error ? e.message : "Yerel veriler okunamadı.");
+        setError(e instanceof Error ? e.message : "Saved data on this device couldn't be read.");
       } finally {
         if (alive) setReady(true);
       }

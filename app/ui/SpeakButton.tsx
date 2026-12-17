@@ -3,7 +3,7 @@
 import { speak } from "@/lib/speak";
 import { Icon } from "./Icon";
 
-export function SpeakButton({ text, label = "Sesli dinle", big = false }: { text: string; label?: string; big?: boolean }) {
+export function SpeakButton({ text, label = "Listen", big = false }: { text: string; label?: string; big?: boolean }) {
   return (
     <button
       type="button"

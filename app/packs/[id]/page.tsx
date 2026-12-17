@@ -8,17 +8,18 @@ import { useLearner } from "@/lib/store/LearnerProvider";
 import { Icon } from "../../ui/Icon";
 import { Loading } from "../../ui/Loading";
 import { quickReviewHref } from "../../drill/source";
+import { LOCK_LABEL, LOCK_TEXT, lockReason } from "@/lib/locks";
 
 const LEVEL = {
-  new: { label: "yeni", cls: "bg-line" },
-  learning: { label: "öğreniliyor", cls: "bg-co/50" },
-  mastered: { label: "kalıcı", cls: "bg-co" },
+  new: { label: "new", cls: "bg-line" },
+  learning: { label: "learning", cls: "bg-co/50" },
+  mastered: { label: "learned", cls: "bg-co" },
 } as const;
 
 export default function PackPage({ params }: { params: { id: string } }) {
   const id = decodeURIComponent(params.id);
   const router = useRouter();
-  const { ready, packs, cards, removePack } = useLearner();
+  const { ready, packs, cards, removePack, lockedPacks } = useLearner();
   const [confirm, setConfirm] = useState(false);
   const pack = packs.find((p) => p.id === id);
 
@@ -32,13 +33,13 @@ export default function PackPage({ params }: { params: { id: string } }) {
   if (!pack)
     return (
       <div className="flex flex-col gap-4">
-        <p className="text-mute">Bu paket cihazında yok.</p>
-        <Link href="/packs" className="btn btn-ghost self-start">Paketlere dön</Link>
+        <p className="text-mute">This pack isn&apos;t on your device.</p>
+        <Link href="/packs" className="btn btn-ghost self-start">Back to Packs</Link>
       </div>
     );
 
   const ox = /^ox3000-(a1|a2|b1|b2)-(\d+)$/.exec(pack.id);
-  const level = ox ? { a1: "A1 · Başlangıç", a2: "A2 · Temel", b1: "B1 · Orta", b2: "B2 · Orta üstü" }[ox[1]] : null;
+  const level = ox ? { a1: "A1 · Beginner", a2: "A2 · Elementary", b1: "B1 · Intermediate", b2: "B2 · Upper intermediate" }[ox[1]] : null;
   const words = new Set(rows.map((r) => r.e.lemma)).size;
   const counts = { new: 0, learning: 0, mastered: 0 };
   for (const r of rows) counts[senseLevel(cards, r.s.id, r.s.hasRecall)]++;
@@ -46,12 +47,12 @@ export default function PackPage({ params }: { params: { id: string } }) {
   return (
     <div className="flex flex-col gap-6 pop">
       <Link href="/packs" className="tap inline-flex min-h-[40px] items-center gap-1 self-start text-[15px] text-mute hover:text-ink">
-        <Icon name="back" size={18} /> Paketler
+        <Icon name="back" size={18} /> Packs
       </Link>
 
       <header className="rounded-2xl p-5 text-white" style={{ background: pack.color }}>
-        <p className="text-[14px] opacity-90">{ox ? `Oxford 3000 · ${level}` : "Cihazındaki paket"}</p>
-        <h1 className="mt-1 font-serif text-[32px] font-bold leading-tight">{ox ? `Bölüm ${ox[2]}` : pack.name}</h1>
+        <p className="text-[14px] opacity-90">{ox ? `Oxford 3000 · ${level}` : "Pack on your device"}</p>
+        <h1 className="mt-1 font-serif text-[32px] font-bold leading-tight">{ox ? `Part ${ox[2]}` : pack.name}</h1>
         {!ox && pack.description && <p className="mt-1 opacity-90">{pack.description}</p>}
         <div className="mt-4 grid grid-cols-3 gap-2 text-center">
           {(Object.keys(counts) as (keyof typeof counts)[]).map((k) => (
@@ -63,15 +64,22 @@ export default function PackPage({ params }: { params: { id: string } }) {
         </div>
       </header>
 
+      {lockedPacks.get(pack.id) && (
+        <p className="rounded-xl bg-warnbg px-4 py-3 text-[14px] leading-relaxed text-warn">
+          <Icon name="lock" size={16} className="mr-1.5 inline align-[-3px]" />
+          <b>{LOCK_LABEL[lockReason(lockedPacks.get(pack.id)!.reason)]}.</b> {lockedPacks.get(pack.id)!.note ?? LOCK_TEXT[lockReason(lockedPacks.get(pack.id)!.reason)]} No new words come from it until it opens again; reviews go on.
+        </p>
+      )}
+
       {rows.length > 0 && (
         <Link href={quickReviewHref(pack.id)} className="btn btn-primary w-full">
-          <Icon name="bolt" size={20} /> Bu paketi hızlı tekrar et
+          <Icon name="bolt" size={20} /> Quick review this pack
         </Link>
       )}
 
       <section>
         <h2 className="label mb-2">
-          {words} kelime · {rows.length} anlam
+          {words} words · {rows.length} meanings
         </h2>
         <ul className="divide-y divide-line rounded-2xl border border-line">
           {rows.map(({ e, s }) => {
@@ -81,7 +89,7 @@ export default function PackPage({ params }: { params: { id: string } }) {
                 <Link href={`/w/${encodeURIComponent(e.lemma)}`} className="tap flex items-center gap-3 px-4 py-3 hover:bg-soft">
                   <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${LEVEL[lv].cls}`} aria-label={LEVEL[lv].label} />
                   <span className="min-w-0 flex-1 truncate">
-                    <b>{e.lemma}</b> <span className="text-mute">· {s.tr}</span>
+                    <b>{e.lemma}</b> <span lang="tr" className="text-mute">· {s.tr}</span>
                   </span>
                 </Link>
               </li>
@@ -93,7 +101,7 @@ export default function PackPage({ params }: { params: { id: string } }) {
       <section className="border-t border-line pt-5">
         {confirm ? (
           <div className="flex flex-col gap-3 rounded-2xl bg-badbg p-4 text-bad">
-            <p>Paket bu cihazdan silinsin mi? İlerlemen kaybolmaz.</p>
+            <p>Remove this pack from this device? Your progress stays.</p>
             <div className="flex gap-2">
               <button
                 type="button"
@@ -103,14 +111,14 @@ export default function PackPage({ params }: { params: { id: string } }) {
                   router.push("/packs");
                 }}
               >
-                Sil
+                Remove
               </button>
-              <button type="button" className="btn btn-ghost" onClick={() => setConfirm(false)}>Vazgeç</button>
+              <button type="button" className="btn btn-ghost" onClick={() => setConfirm(false)}>Cancel</button>
             </div>
           </div>
         ) : (
           <button type="button" className="tap inline-flex min-h-[44px] items-center gap-2 text-bad" onClick={() => setConfirm(true)}>
-            <Icon name="trash" size={18} /> Paketi sil
+            <Icon name="trash" size={18} /> Remove pack
           </button>
         )}
       </section>

@@ -76,20 +76,21 @@ export type Pack = PackMeta & {
   entries: Entry[];
 };
 
-export const POS_TR: Record<string, string> = {
-  noun: "isim",
-  verb: "fiil",
-  adjective: "sıfat",
-  adverb: "zarf",
-  preposition: "edat",
-  conjunction: "bağlaç",
-  phrase: "kalıp",
-  pronoun: "zamir",
-  number: "sayı",
-  determiner: "belirleyici",
-  exclamation: "ünlem",
-  "modal verb": "yardımcı fiil",
-  article: "tanımlık",
+/** Part-of-speech names as learners see them. */
+export const POS_LABEL: Record<string, string> = {
+  noun: "noun",
+  verb: "verb",
+  adjective: "adjective",
+  adverb: "adverb",
+  preposition: "preposition",
+  conjunction: "conjunction",
+  phrase: "phrase",
+  pronoun: "pronoun",
+  number: "number",
+  determiner: "determiner",
+  exclamation: "exclamation",
+  "modal verb": "modal verb",
+  article: "article",
 };
 
 export function senseIndex(entries: Entry[]) {

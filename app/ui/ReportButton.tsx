@@ -6,10 +6,10 @@ import { reportEntry } from "@/lib/store/remote";
 import { Icon } from "./Icon";
 
 const FIELDS = [
-  ["tr", "Türkçe anlam"],
-  ["example", "Örnek cümle"],
-  ["collocations", "Kalıplar"],
-  ["other", "Başka bir şey"],
+  ["tr", "Turkish meaning"],
+  ["example", "Example sentence"],
+  ["collocations", "Common phrases"],
+  ["other", "Something else"],
 ] as const;
 
 export function ReportButton({ senseId }: { senseId: string }) {
@@ -20,12 +20,12 @@ export function ReportButton({ senseId }: { senseId: string }) {
   const [sent, setSent] = useState(false);
 
   if (senseId.startsWith("u:") || senseId.startsWith("sample:")) return null;
-  if (sent) return <p className="text-[14px] text-mute">Teşekkürler, inceleyeceğiz.</p>;
+  if (sent) return <p className="text-[14px] text-mute">Thanks, we&apos;ll look into it.</p>;
 
   if (!open)
     return (
       <button type="button" onClick={() => setOpen(true)} className="tap inline-flex min-h-[40px] items-center gap-1.5 text-[14px] text-mute hover:text-ink">
-        <Icon name="flag" size={16} /> Hata bildir
+        <Icon name="flag" size={16} /> Report a mistake
       </button>
     );
 
@@ -38,17 +38,17 @@ export function ReportButton({ senseId }: { senseId: string }) {
         setSent(true);
       }}
     >
-      <label className="label" htmlFor={`rf-${senseId}`}>Hangi kısım hatalı?</label>
+      <label className="label" htmlFor={`rf-${senseId}`}>What&apos;s wrong?</label>
       <select id={`rf-${senseId}`} className="input" value={field} onChange={(e) => setField(e.target.value)}>
         {FIELDS.map(([v, l]) => (
           <option key={v} value={v}>{l}</option>
         ))}
       </select>
-      <label className="label" htmlFor={`rr-${senseId}`}>Kısaca açıkla (isteğe bağlı)</label>
+      <label className="label" htmlFor={`rr-${senseId}`}>Tell us briefly (optional)</label>
       <input id={`rr-${senseId}`} className="input" maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} />
       <div className="flex gap-2">
-        <button type="submit" className="btn btn-primary flex-1">Gönder</button>
-        <button type="button" className="btn btn-ghost" onClick={() => setOpen(false)}>Vazgeç</button>
+        <button type="submit" className="btn btn-primary flex-1">Send</button>
+        <button type="button" className="btn btn-ghost" onClick={() => setOpen(false)}>Cancel</button>
       </div>
     </form>
   );

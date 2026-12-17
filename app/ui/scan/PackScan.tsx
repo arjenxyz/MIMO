@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { POS_TR } from "@/lib/content/types";
+import { POS_LABEL } from "@/lib/content/types";
 import type { ScreeningChoice } from "@/lib/engine/assessment";
 import { Icon } from "../Icon";
 import { SpeakButton } from "../SpeakButton";
@@ -123,7 +123,7 @@ export function PackScan({
     <section className="flex flex-col">
       <div className="flex items-baseline justify-between gap-3 text-[14px] text-mute">
         <span className="label">{title}</span>
-        <span className="tabular-nums" aria-label={`${words.length} kelimeden ${index + 1}.`}>
+        <span className="tabular-nums" aria-label={`Word ${index + 1} of ${words.length}`}>
           <span className="font-semibold text-ink">{index + 1}</span> / {words.length}
         </span>
       </div>
@@ -162,25 +162,25 @@ export function PackScan({
             style={{ opacity: Math.max(0, -pull) }}
             aria-hidden="true"
           >
-            Bilmiyorum
+            Don&apos;t know
           </span>
           <span
             className="pointer-events-none absolute right-4 top-4 rounded-md bg-co px-2 py-0.5 text-[13px] font-semibold text-white dark:text-paper"
             style={{ opacity: Math.max(0, pull) }}
             aria-hidden="true"
           >
-            Biliyorum
+            I know it
           </span>
           <div>
             <h1 className="headword break-words text-[46px] leading-tight">{cap(word.entry.lemma)}</h1>
             <p className="mt-1.5 flex flex-wrap items-center justify-center gap-x-2 text-[15px] text-mute">
               {word.entry.ipa && <span>{word.entry.ipa}</span>}
               {word.entry.ipa && pos && <span aria-hidden="true">·</span>}
-              {pos && <span>{POS_TR[pos] ?? cap(pos)}</span>}
+              {pos && <span>{POS_LABEL[pos] ?? cap(pos)}</span>}
               {word.entry.cefr && <span className="chip ml-1">{word.entry.cefr}</span>}
             </p>
             <div className="mt-4 flex justify-center">
-              <SpeakButton text={word.entry.lemma} label={`${word.entry.lemma} kelimesini dinle`} />
+              <SpeakButton text={word.entry.lemma} label={`Listen to ${word.entry.lemma}`} />
             </div>
           </div>
         </div>
@@ -197,8 +197,8 @@ export function PackScan({
         )}
       </div>
 
-      <p className="mt-6 text-center text-[17px] font-semibold">Bu kelimeyi biliyor musun?</p>
-      <p className="mt-0.5 text-center text-[13px] text-mute">Kartı sağa ya da sola kaydırarak da cevaplayabilirsin.</p>
+      <p className="mt-6 text-center text-[17px] font-semibold">Do you know this word?</p>
+      <p className="mt-0.5 text-center text-[13px] text-mute">You can also swipe the card right or left.</p>
       <div className="mt-3 grid grid-cols-3 gap-2">
         {ORDER.map((id) => {
           const c = SCAN_CHOICES.find((x) => x.id === id)!;
@@ -241,11 +241,11 @@ export function PackScan({
             setIndex(index - 1);
           }}
         >
-          <Icon name="back" size={16} /> Önceki kelime
+          <Icon name="back" size={16} /> Previous word
         </button>
       </div>
       <p className="mt-1 text-center text-[13px] leading-relaxed text-mute">
-        Bitirdiğinde cevaplamadığın kelimeler &ldquo;Bilmiyorum&rdquo; gibi sırayla öğretilir.
+        Words you leave unanswered are taught like &ldquo;Don&apos;t know&rdquo; words.
       </p>
     </section>
   );

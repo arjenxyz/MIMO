@@ -1,7 +1,7 @@
 "use client";
 
 import type { Pack } from "@/lib/content/types";
-import { POS_TR } from "@/lib/content/types";
+import { POS_LABEL } from "@/lib/content/types";
 import { oxford, LEVELS } from "@/app/drill/source";
 import { useLearner } from "@/lib/store/LearnerProvider";
 
@@ -33,13 +33,13 @@ export function PackPreview({
     <section className="flex flex-col gap-4">
       <header className="card relative overflow-hidden p-5 pl-6">
         <span className="absolute inset-y-0 left-0 w-1.5" style={{ background: pack.color }} aria-hidden="true" />
-        <p className="label">{level ? `Oxford 3000 · ${level.name} · ${level.label}` : "Paket"}</p>
-        <h1 className="headword mt-1 text-[32px] leading-tight">{ox ? `${level?.name} · Bölüm ${ox.part}` : pack.name}</h1>
-        <p className="mt-1 text-mute">{words.length} kelime</p>
+        <p className="label">{level ? `Oxford 3000 · ${level.name} · ${level.label}` : "Pack"}</p>
+        <h1 className="headword mt-1 text-[32px] leading-tight">{ox ? `${level?.name} · Part ${ox.part}` : pack.name}</h1>
+        <p className="mt-1 text-mute">{words.length} words</p>
       </header>
 
       <p className="text-[15px] text-mute">
-        Kelimelere göz at. Seçersen önce hangilerini bildiğini soracağız; bildiklerini sana tekrar tekrar öğretmeyeceğiz.
+        Look through the words. If you choose this pack, we&apos;ll first ask which ones you know, so we don&apos;t teach you those again.
       </p>
 
       <ul className="divide-y divide-line rounded-2xl border border-line">
@@ -47,9 +47,9 @@ export function PackPreview({
           <li key={e.id} className="flex items-baseline gap-3 px-4 py-2.5">
             <span className="min-w-0 flex-1">
               <b className="font-semibold">{e.lemma}</b>{" "}
-              <span className="text-[13px] text-mute">{POS_TR[e.pos] ?? e.pos}</span>
+              <span className="text-[13px] text-mute">{POS_LABEL[e.pos] ?? e.pos}</span>
             </span>
-            <span className="max-w-[55%] truncate text-right text-[15px] text-mute">{e.senses[0].tr}</span>
+            <span lang="tr" className="max-w-[55%] truncate text-right text-[15px] text-mute">{e.senses[0].tr}</span>
           </li>
         ))}
       </ul>

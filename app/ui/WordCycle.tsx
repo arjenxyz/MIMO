@@ -4,12 +4,12 @@ import { useEffect, useState } from "react";
 
 /** A few Oxford 3000 words with their meaning, shown one after another on the welcome screen. */
 const WORDS = [
-  { en: "journey", pos: "isim", tr: "yolculuk" },
-  { en: "achieve", pos: "fiil", tr: "başarmak" },
-  { en: "curious", pos: "sıfat", tr: "meraklı" },
-  { en: "borrow", pos: "fiil", tr: "ödünç almak" },
-  { en: "improve", pos: "fiil", tr: "geliştirmek" },
-  { en: "brave", pos: "sıfat", tr: "cesur" },
+  { en: "journey", pos: "noun", tr: "yolculuk" },
+  { en: "achieve", pos: "verb", tr: "başarmak" },
+  { en: "curious", pos: "adjective", tr: "meraklı" },
+  { en: "borrow", pos: "verb", tr: "ödünç almak" },
+  { en: "improve", pos: "verb", tr: "geliştirmek" },
+  { en: "brave", pos: "adjective", tr: "cesur" },
 ];
 
 export function WordCycle() {
@@ -27,7 +27,7 @@ export function WordCycle() {
         <span className="word-in mt-0.5 text-[13px] text-mute" style={{ animationDelay: "80ms" }}>
           {w.pos}
         </span>
-        <span className="meaning-in mt-3 inline-flex items-center gap-2 rounded-full bg-soft px-3 py-1 text-[15px] font-semibold text-co">
+        <span lang="tr" className="meaning-in mt-3 inline-flex items-center gap-2 rounded-full bg-soft px-3 py-1 text-[15px] font-semibold text-co">
           <span className="h-1.5 w-1.5 rounded-full bg-co" />
           {w.tr}
         </span>

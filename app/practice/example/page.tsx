@@ -21,5 +21,5 @@ function Example() {
     const start = Math.max(0, EXAMPLE_PASSAGES.findIndex((p) => String(p.id) === params.get("id")));
     return [...EXAMPLE_PASSAGES.slice(start), ...EXAMPLE_PASSAGES.slice(0, start)];
   }, [params]);
-  return <ReadCompleteRun items={items} practice={false} title="Örnek · Read and Complete" />;
+  return <ReadCompleteRun items={items} practice={false} title="Example · Read and Complete" />;
 }

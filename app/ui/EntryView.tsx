@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { POS_TR, type Entry, type Sense } from "@/lib/content/types";
+import { POS_LABEL, type Entry, type Sense } from "@/lib/content/types";
 import { Note } from "./Note";
 import { SpeakButton } from "./SpeakButton";
 
@@ -38,7 +38,7 @@ function Examples({ sense, lemma }: { sense: Sense; lemma: string }) {
           <p className="text-[16px] leading-relaxed text-ink/90">
             <Marked text={ex.en} words={[lemma, ...sense.forms]} />
           </p>
-          {ex.tr && <p className="mt-0.5 text-[14px] leading-relaxed text-mute">{ex.tr}</p>}
+          {ex.tr && <p lang="tr" className="mt-0.5 text-[14px] leading-relaxed text-mute">{ex.tr}</p>}
         </div>
       ))}
     </div>
@@ -66,32 +66,32 @@ export function EntryView({ entry, focus, only = false, compact = false, page = 
           <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[15px] text-mute">
             {entry.ipa && <span>{entry.ipa}</span>}
             {entry.ipa && entry.pos && <span aria-hidden="true">·</span>}
-            {entry.pos && <span>{POS_TR[entry.pos] ?? entry.pos}</span>}
+            {entry.pos && <span>{POS_LABEL[entry.pos] ?? entry.pos}</span>}
             {entry.cefr && <span className="chip ml-1">{entry.cefr}</span>}
-            {entry.quality === "user" && <span className="chip">kendi eklediğin</span>}
-            {entry.quality === "sample" && <span className="chip">örnek içerik</span>}
+            {entry.quality === "user" && <span className="chip">added by you</span>}
+            {entry.quality === "sample" && <span className="chip">sample</span>}
           </p>
         </div>
         <SpeakButton text={entry.lemma} />
       </div>
 
       {main && (
-        <section className="mt-6" aria-label="Anlam">
-          {nth > 0 && <p className="label">{only ? `${entry.senses.length} anlamdan ${nth}.` : `${nth}. anlam`}</p>}
-          <p className={`${nth > 0 ? "mt-1" : ""} text-[22px] font-semibold leading-snug`}>{main.tr}</p>
+        <section className="mt-6" aria-label="Meaning">
+          {nth > 0 && <p className="label">{only ? `Meaning ${nth} of ${entry.senses.length}` : `Meaning ${nth}`}</p>}
+          <p lang="tr" className={`${nth > 0 ? "mt-1" : ""} text-[22px] font-semibold leading-snug`}>{main.tr}</p>
           {main.en && <p className="mt-1 text-[15px] leading-relaxed text-mute">{main.en}</p>}
 
           <Examples sense={main} lemma={entry.lemma} />
 
           {main.hintTr && (
-            <Note title="Not" className="mt-3">
-              {main.hintTr}
+            <Note title="Note" className="mt-3">
+              <span lang="tr">{main.hintTr}</span>
             </Note>
           )}
 
           {main.collocations.length > 0 && (
             <div className="mt-4">
-              <p className="label">Kalıplar</p>
+              <p className="label">Common phrases</p>
               <div className="mt-1.5 flex flex-wrap gap-1.5">
                 {main.collocations.map((c) => (
                   <span key={c} className="chip">{c}</span>
@@ -104,13 +104,13 @@ export function EntryView({ entry, focus, only = false, compact = false, page = 
 
       {others.length > 0 && (
         <section className="mt-7">
-          <Sub className="label">Diğer anlamları</Sub>
+          <Sub className="label">Other meanings</Sub>
           <ol className="mt-2 divide-y divide-line border-y border-line">
             {others.map((s) => (
               <li key={s.id} className="flex gap-3 py-3">
                 <span className="w-5 shrink-0 pt-0.5 text-[14px] tabular-nums text-mute">{entry.senses.indexOf(s) + 1}.</span>
                 <div className="min-w-0">
-                  <p className="font-semibold">{s.tr}</p>
+                  <p lang="tr" className="font-semibold">{s.tr}</p>
                   {s.en && <p className="mt-0.5 text-[14px] leading-relaxed text-mute">{s.en}</p>}
                   {!compact && s.examples[0] && (
                     <p className="mt-1.5 text-[15px] leading-relaxed text-ink/90">
@@ -128,20 +128,20 @@ export function EntryView({ entry, focus, only = false, compact = false, page = 
         <dl className="mt-7 divide-y divide-line rounded-xl border border-line">
           {entry.family.length > 0 && (
             <div className="flex flex-col gap-0.5 px-4 py-3 sm:flex-row sm:gap-4">
-              <dt className="label sm:w-28 sm:shrink-0 sm:pt-0.5">Kelime ailesi</dt>
+              <dt className="label sm:w-28 sm:shrink-0 sm:pt-0.5">Word family</dt>
               <dd>{entry.family.join(", ")}</dd>
             </div>
           )}
           {entry.confusables.length > 0 && (
             <div className="flex flex-col gap-0.5 px-4 py-3 sm:flex-row sm:gap-4">
-              <dt className="label sm:w-28 sm:shrink-0 sm:pt-0.5">Karıştırma</dt>
+              <dt className="label sm:w-28 sm:shrink-0 sm:pt-0.5">Don&apos;t confuse with</dt>
               <dd className="flex flex-col gap-1">
                 {entry.confusables.map((c) => (
                   <span key={c.lemma}>
                     <Link href={`/w/${encodeURIComponent(c.lemma)}`} className="font-semibold text-co underline decoration-co/30 underline-offset-4 hover:decoration-co">
                       {c.lemma}
                     </Link>{" "}
-                    <span className="text-mute">{c.tr}</span>
+                    <span lang="tr" className="text-mute">{c.tr}</span>
                   </span>
                 ))}
               </dd>

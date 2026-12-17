@@ -4,7 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "MIMO · Oxford 3000 kelimeleri",
     short_name: "MIMO",
-    description: "Oxford 3000 kelimelerini Türkçe anlamlarıyla öğren.",
+    description: "Learn the Oxford 3000 words with their Turkish meanings.",
     start_url: "/",
     scope: "/",
     id: "/",

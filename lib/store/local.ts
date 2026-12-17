@@ -61,7 +61,7 @@ function openDb(): Promise<IDBDatabase> {
   if (dbPromise) return dbPromise;
   dbPromise = new Promise((resolve, reject) => {
     if (typeof indexedDB === "undefined") {
-      reject(new Error("Bu tarayıcı yerel depolamayı desteklemiyor."));
+      reject(new Error("This browser can't save data on the device."));
       return;
     }
     const req = indexedDB.open(DB_NAME, DB_VERSION);

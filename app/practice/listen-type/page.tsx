@@ -85,9 +85,9 @@ export default function ListenTypePage() {
   if (!item)
     return (
       <div className="mx-auto flex min-h-[100dvh] max-w-[560px] flex-col justify-center gap-4 px-5">
-        <h1 className="headword text-[34px]">{score.total ? "Bitti." : "Şu an cümle yok."}</h1>
-        {score.total > 0 && <p className="text-[18px]">{score.total} kelimenin {score.correct} tanesini doğru yazdın.</p>}
-        <Link href="/practice" className="btn btn-primary">Pratiğe dön</Link>
+        <h1 className="headword text-[34px]">{score.total ? "Done." : "No sentences right now."}</h1>
+        {score.total > 0 && <p className="text-[18px]">You typed {score.correct} of {score.total} words right.</p>}
+        <Link href="/practice" className="btn btn-primary">Back to Practice</Link>
       </div>
     );
 
@@ -103,7 +103,7 @@ export default function ListenTypePage() {
   return (
     <div className="mx-auto flex min-h-[100dvh] max-w-[640px] flex-col px-4 pb-6 pt-3 md:pt-8">
       <RunHeader index={i} total={items.length} title="Listen and Type" />
-      <h1 className="sr-only">Duyduğun cümleyi yaz</h1>
+      <h1 className="sr-only">Type the sentence you hear</h1>
       <form
         key={item.id}
         className="mt-8 flex flex-1 flex-col"
@@ -114,10 +114,10 @@ export default function ListenTypePage() {
         }}
       >
         <div className="flex flex-col items-center gap-3">
-          <SpeakButton text={item.body} big label="Cümleyi dinle" />
-          <button type="button" className="tap text-[14px] text-mute underline" onClick={() => void speak(item.body, 0.7)}>Yavaş dinle</button>
+          <SpeakButton text={item.body} big label="Listen to the sentence" />
+          <button type="button" className="tap text-[14px] text-mute underline" onClick={() => void speak(item.body, 0.7)}>Listen slowly</button>
         </div>
-        <label htmlFor="lt" className="label mt-8">Duyduğun cümle</label>
+        <label htmlFor="lt" className="label mt-8">The sentence you hear</label>
         <textarea id="lt" rows={3} className="input mt-2 py-3 text-[18px]" value={input} onChange={(e) => setInput(e.target.value)} readOnly={!!result} autoCapitalize="sentences" autoCorrect="off" spellCheck={false} />
         {result && (
           <p className="mt-4 rounded-2xl bg-soft px-4 py-3 text-[18px] leading-relaxed pop">
@@ -127,7 +127,7 @@ export default function ListenTypePage() {
           </p>
         )}
         <div className="mt-auto pt-6">
-          <button type="submit" className="btn btn-primary w-full" disabled={!result && !input.trim()}>{result ? "Devam" : "Kontrol et"}</button>
+          <button type="submit" className="btn btn-primary w-full" disabled={!result && !input.trim()}>{result ? "Next" : "Check"}</button>
         </div>
       </form>
     </div>

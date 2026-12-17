@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { POS_TR } from "@/lib/content/types";
+import { POS_LABEL } from "@/lib/content/types";
 import { diffLetters, gradeChoice, gradeTyped, type GradeResult } from "@/lib/engine/grade";
 import { buildQuestion, type Question } from "@/lib/engine/questions";
 import { requeueAfterMiss, type SessionItem } from "@/lib/engine/session";
@@ -22,10 +22,10 @@ import { ReportButton } from "../ui/ReportButton";
 import { SpeakButton } from "../ui/SpeakButton";
 
 const FACET_LABEL = {
-  recognize: "Tanı",
-  recall: "Hatırla",
-  context: "Bağlamda kullan",
-  listen: "Duy ve yaz",
+  recognize: "Recognize",
+  recall: "Recall",
+  context: "Use it in context",
+  listen: "Listen and type",
 } as const;
 
 type Outcome = GradeResult & { input: string; picked?: string };
@@ -215,7 +215,7 @@ function Study() {
     if (result.verdict === "synonym") {
       if (!usedRetry) {
         setUsedRetry(true);
-        setRetryNote(`“${input.trim()}” de doğru bir karşılık, ama burada başka bir kelimeyi arıyoruz. Bir hakkın daha var.`);
+        setRetryNote(`“${input.trim()}” is also a right translation, but we're looking for a different word here. You have one more try.`);
         setInput("");
         return;
       }
@@ -230,18 +230,18 @@ function Study() {
     const pct = stats.answered ? Math.round((stats.correct / stats.answered) * 100) : 0;
     return (
       <div className="mx-auto flex min-h-[100dvh] max-w-[560px] flex-col justify-center px-5 py-10 pop">
-        <p className="label">Oturum bitti</p>
-        <h1 className="headword mt-2 text-[40px] leading-tight">{stats.answered ? "İyi iş çıkardın." : "Şu an çalışılacak bir şey yok."}</h1>
+        <p className="label">Session done</p>
+        <h1 className="headword mt-2 text-[40px] leading-tight">{stats.answered ? "Nice work." : "There's nothing to study right now."}</h1>
         {stats.answered > 0 && (
           <dl className="mt-8 grid grid-cols-3 gap-3">
-            <div className="card p-4"><dt className="label">Soru</dt><dd className="headword text-[30px]">{stats.answered}</dd></div>
-            <div className="card p-4"><dt className="label">Doğru</dt><dd className="headword text-[30px]">%{pct}</dd></div>
-            <div className="card p-4"><dt className="label">Yeni kelime</dt><dd className="headword text-[30px]">{stats.fresh}</dd></div>
+            <div className="card p-4"><dt className="label">Questions</dt><dd className="headword text-[30px]">{stats.answered}</dd></div>
+            <div className="card p-4"><dt className="label">Right</dt><dd className="headword text-[30px]">{pct}%</dd></div>
+            <div className="card p-4"><dt className="label">New words</dt><dd className="headword text-[30px]">{stats.fresh}</dd></div>
           </dl>
         )}
         {limitReached && (
           <>
-            <p className="mt-8 text-[16px] text-mute">Bugünlük hedefini tamamladın. İstersen biraz daha yeni kelimeyle devam edebilirsin.</p>
+            <p className="mt-8 text-[16px] text-mute">You&apos;ve reached today&apos;s goal. If you like, you can keep going with a few more new words.</p>
             <button
               type="button"
               className="btn btn-ghost mt-4"
@@ -253,12 +253,12 @@ function Study() {
                 setItems(null);
               }}
             >
-              Yine de devam et
+              Keep going
             </button>
           </>
         )}
         <Link href="/" className={`btn btn-primary ${limitReached ? "mt-3" : "mt-8"}`} onClick={() => void sync()}>
-          Ana sayfaya dön
+          Back to Today
         </Link>
       </div>
     );
@@ -269,7 +269,7 @@ function Study() {
       <header className="flex items-center gap-3">
         <Link
           href="/"
-          aria-label="Oturumu bitir"
+          aria-label="End session"
           className="tap grid h-11 w-11 place-items-center rounded-full hover:bg-soft"
           onClick={() => {
             clearDraft(DRAFT);
@@ -278,7 +278,7 @@ function Study() {
         >
           <Icon name="close" />
         </Link>
-        <div className="h-2 flex-1 overflow-hidden rounded-full bg-soft" role="progressbar" aria-label="İlerleme" aria-valuemin={0} aria-valuemax={total} aria-valuenow={index}>
+        <div className="h-2 flex-1 overflow-hidden rounded-full bg-soft" role="progressbar" aria-label="Progress" aria-valuemin={0} aria-valuemax={total} aria-valuenow={index}>
           <div className="h-full rounded-full bg-co transition-[width]" style={{ width: `${(index / total) * 100}%` }} />
         </div>
         <span className="w-14 text-right text-[14px] tabular-nums text-mute">
@@ -289,13 +289,13 @@ function Study() {
       <div className="flex flex-1 flex-col pt-6" key={index}>
         {item?.kind === "intro" && info && (
           <div className="flex flex-1 flex-col pop">
-            <p className="label">Yeni kelime</p>
+            <p className="label">New word</p>
             <div className="mt-3 flex-1">
               <EntryView entry={info.entry} focus={info.sense} only page />
               <div className="mt-4"><ReportButton senseId={info.sense.id} /></div>
             </div>
             <button type="button" autoFocus className="btn btn-primary mt-6 w-full" onClick={next}>
-              Anladım, devam
+              Got it, next
             </button>
           </div>
         )}
@@ -304,8 +304,8 @@ function Study() {
           <div className="flex flex-1 flex-col pop">
             {item.kind === "verification" ? (
               <p className="label flex items-center gap-2">
-                <span>Bildiğin kelime · kontrol</span>
-                <span className="flex gap-1" role="img" aria-label={`4 kontrolden ${item.confirmation}.`}>
+                <span>A word you know · check</span>
+                <span className="flex gap-1" role="img" aria-label={`Check ${item.confirmation} of 4`}>
                   {[1, 2, 3, 4].map((n) => (
                     <span key={n} className={`h-1.5 w-4 rounded-full ${n <= item.confirmation ? "bg-co" : "bg-line"}`} />
                   ))}
@@ -339,9 +339,9 @@ function Study() {
               >
                 {question.facet === "recall" && (
                   <div className="mt-3">
-                    <h1 className="headword text-[32px] leading-tight">{question.tr}</h1>
+                    <h1 lang="tr" className="headword text-[32px] leading-tight">{question.tr}</h1>
                     <p className="mt-1 text-[15px] text-mute">
-                      {POS_TR[question.pos] ?? question.pos}
+                      {POS_LABEL[question.pos] ?? question.pos}
                       {question.en ? ` · ${question.en}` : ""}
                     </p>
                   </div>
@@ -350,23 +350,23 @@ function Study() {
                   <div className="mt-3">
                     <p className="font-serif text-[22px] leading-relaxed">
                       {question.before}
-                      <span className="mx-1 inline-block min-w-[88px] border-b-[3px] border-co align-baseline" aria-label="boşluk">&nbsp;</span>
+                      <span className="mx-1 inline-block min-w-[88px] border-b-[3px] border-co align-baseline" aria-label="blank">&nbsp;</span>
                       {question.after}
                     </p>
-                    {question.tr && <p className="mt-2 text-[15px] text-mute">{question.tr}</p>}
+                    {question.tr && <p lang="tr" className="mt-2 text-[15px] text-mute">{question.tr}</p>}
                   </div>
                 )}
                 {question.facet === "listen" && (
                   <div className="mt-6 flex flex-col items-center gap-3">
-                    <SpeakButton text={question.say} big label="Tekrar dinle" />
-                    <p className="text-[15px] text-mute">Duyduğun kelimeyi yaz · {question.letters} harf</p>
+                    <SpeakButton text={question.say} big label="Listen again" />
+                    <p className="text-[15px] text-mute">Type the word you hear · {question.letters} letters</p>
                   </div>
                 )}
                 {question.facet !== "listen" && (
-                  <p className="mt-5 font-mono text-[20px] tracking-[0.2em] text-co" aria-label="ipucu">{question.hint}</p>
+                  <p className="mt-5 font-mono text-[20px] tracking-[0.2em] text-co" aria-label="hint">{question.hint}</p>
                 )}
 
-                <label htmlFor="answer" className="sr-only">Cevabın</label>
+                <label htmlFor="answer" className="sr-only">Your answer</label>
                 <input
                   id="answer"
                   className={`input mt-5 text-[20px] ${outcome ? (outcome.correct ? "border-ok" : "border-bad") : ""}`}
@@ -379,7 +379,7 @@ function Study() {
                   spellCheck={false}
                   enterKeyHint="done"
                   readOnly={!!outcome}
-                  placeholder="Cevabını yaz"
+                  placeholder="Type your answer"
                 />
                 {retryNote && !outcome && <Note className="mt-3" role="status">{retryNote}</Note>}
 
@@ -387,11 +387,11 @@ function Study() {
 
                 <div className="mt-auto flex flex-col gap-2 pt-6">
                   {outcome ? (
-                    <button type="submit" autoFocus className="btn btn-primary w-full">Devam</button>
+                    <button type="submit" autoFocus className="btn btn-primary w-full">Next</button>
                   ) : (
                     <>
-                      <button type="submit" className="btn btn-primary w-full" disabled={!input.trim()}>Kontrol et</button>
-                      <button type="button" className="btn btn-ghost w-full" onClick={() => submitTyped(true)}>Bilmiyorum</button>
+                      <button type="submit" className="btn btn-primary w-full" disabled={!input.trim()}>Check</button>
+                      <button type="button" className="btn btn-ghost w-full" onClick={() => submitTyped(true)}>I don&apos;t know</button>
                     </>
                   )}
                 </div>
@@ -403,7 +403,7 @@ function Study() {
                 {outcome ? (
                   <>
                     <Feedback outcome={outcome} info={info} facet="recognize" />
-                    <button type="button" autoFocus className="btn btn-primary mt-4 w-full" onClick={next}>Devam</button>
+                    <button type="button" autoFocus className="btn btn-primary mt-4 w-full" onClick={next}>Next</button>
                   </>
                 ) : (
                   <button
@@ -415,7 +415,7 @@ function Study() {
                         : void finish(gradeChoice(false, 0, question.answer), "", "")
                     }
                   >
-                    Bilmiyorum
+                    I don&apos;t know
                   </button>
                 )}
               </div>
@@ -457,7 +457,7 @@ function Recognize({
         </div>
         <SpeakButton text={q.lemma} />
       </div>
-      <p className="mt-5 text-[15px] text-mute">Türkçe anlamı hangisi?</p>
+      <p className="mt-5 text-[15px] text-mute">Which is the Turkish meaning?</p>
       <div className="mt-3 flex flex-col gap-2.5">
         {q.options.map((opt, i) => {
           const isAnswer = opt === q.answer;
@@ -478,7 +478,7 @@ function Recognize({
               className={`tap card flex min-h-[56px] items-center gap-3 px-4 text-left text-[17px] font-medium ${tone}`}
             >
               <span className="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-soft text-[13px] text-mute">{i + 1}</span>
-              {opt}
+              <span lang="tr">{opt}</span>
             </button>
           );
         })}
@@ -493,12 +493,12 @@ function Feedback({ outcome, info, facet }: { outcome: Outcome; info: { entry: i
   const near = outcome.verdict === "typo" || outcome.verdict === "wrong_form";
   const tone = good ? "border-ok/30 bg-okbg text-ok" : near ? "border-warn/30 bg-warnbg text-warn" : "border-bad/30 bg-badbg text-bad";
   const title = good
-    ? "Doğru"
+    ? "Right"
     : outcome.verdict === "typo"
-      ? "Neredeyse, küçük bir yazım hatası"
+      ? "Almost, a small spelling mistake"
       : outcome.verdict === "wrong_form"
-        ? "Kelime doğru, biçimi farklı olmalı"
-        : "Doğru cevap";
+        ? "Right word, wrong form"
+        : "The answer";
   return (
     <div className={`mt-4 overflow-hidden rounded-2xl border pop ${tone}`} role="status">
       <p className="flex items-center gap-2 px-4 pt-3 font-semibold">
@@ -518,13 +518,13 @@ function Feedback({ outcome, info, facet }: { outcome: Outcome; info: { entry: i
           </p>
         )}
         <p className={facet !== "recognize" && !good ? "mt-1" : ""}>
-          <b>{info.entry.lemma}</b> <span className="text-ink/80">{info.sense.tr}</span>
+          <b>{info.entry.lemma}</b> <span lang="tr" className="text-ink/80">{info.sense.tr}</span>
         </p>
         {ex && <p className="mt-1 text-[15px] leading-relaxed text-ink/75">{ex.en}</p>}
         {info.sense.hintTr && !good && (
           <p className="mt-2 border-t border-line pt-2 text-[14px] leading-relaxed text-ink/80">
-            <span className="font-semibold">Not: </span>
-            {info.sense.hintTr}
+            <span className="font-semibold">Note: </span>
+            <span lang="tr">{info.sense.hintTr}</span>
           </p>
         )}
         <div className="mt-1 flex justify-end"><ReportButton senseId={info.sense.id} /></div>

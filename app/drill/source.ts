@@ -3,10 +3,10 @@ import type { Pack } from "@/lib/content/types";
 import type { CardKey, CardState } from "@/lib/engine/types";
 
 export const LEVELS = [
-  { id: "a1", name: "A1", label: "Başlangıç" },
-  { id: "a2", name: "A2", label: "Temel" },
-  { id: "b1", name: "B1", label: "Orta" },
-  { id: "b2", name: "B2", label: "Orta üstü" },
+  { id: "a1", name: "A1", label: "Beginner" },
+  { id: "a2", name: "A2", label: "Elementary" },
+  { id: "b1", name: "B1", label: "Intermediate" },
+  { id: "b2", name: "B2", label: "Upper intermediate" },
 ] as const;
 export type LevelId = (typeof LEVELS)[number]["id"];
 
@@ -18,7 +18,7 @@ export function oxford(id: string): { level: LevelId; part: number } | null {
 
 export function packTitle(p: Pack) {
   const ox = oxford(p.id);
-  return ox ? `${ox.level.toUpperCase()} · Bölüm ${ox.part}` : p.name;
+  return ox ? `${ox.level.toUpperCase()} · Part ${ox.part}` : p.name;
 }
 
 /** "active", "level:b1" or "pack:<id>". */
@@ -47,13 +47,13 @@ export function sourceSenses(packs: Pack[], onlySeen: Set<string> | null): strin
 export function sourceLabel(src: Source, packs: Pack[]): string {
   if (src.startsWith("pack:")) {
     const p = packs.find((x) => x.id === src.slice(5));
-    return p ? packTitle(p) : "Paket";
+    return p ? packTitle(p) : "Pack";
   }
   if (src.startsWith("level:")) {
     const l = LEVELS.find((x) => x.id === src.slice(6));
-    return l ? `${l.name} paketleri` : "Düzey";
+    return l ? `${l.name} packs` : "Level";
   }
-  return "Çalıştığım paketler";
+  return "My packs";
 }
 
 /**

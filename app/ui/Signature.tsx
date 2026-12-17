@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 const SITE = "https://arjenofficial.com";
 const SECONDS = 5;
 
-/** "Arjen tarafından ♥ ile kodlandı", with Arjen leading to the developer's site after a short countdown. */
+/** "Coded with ♥ by Arjen", with Arjen leading to the developer's site after a short countdown. */
 export function Signature() {
   const dialog = useRef<HTMLDialogElement>(null);
   const [left, setLeft] = useState<number | null>(null);
@@ -36,12 +36,11 @@ export function Signature() {
   return (
     <>
       <p className="text-[12px] text-mute">
+        Coded with <span className="text-co" aria-hidden="true">♥</span>
+        <span className="sr-only">love</span> by{" "}
         <a href={SITE} onClick={open} className="font-semibold text-ink underline decoration-line underline-offset-4 hover:decoration-ink">
           Arjen
-        </a>{" "}
-        tarafından{" "}
-        <span className="text-co" aria-hidden="true">♥</span>
-        <span className="sr-only">sevgi</span> ile kodlandı
+        </a>
       </p>
 
       <dialog
@@ -51,17 +50,17 @@ export function Signature() {
         aria-describedby="leave-text"
         className="leave w-[calc(100%-2rem)] max-w-[360px] rounded-3xl border border-line bg-paper p-6 text-left text-ink"
       >
-        <h2 id="leave-title" className="text-[20px] font-bold">Geliştiricinin sitesine gidiyorsun</h2>
+        <h2 id="leave-title" className="text-[20px] font-bold">You&apos;re going to the developer&apos;s site</h2>
         <p id="leave-text" className="mt-2 text-[15px] leading-relaxed text-mute">
-          MIMO&apos;dan çıkıp Arjen&apos;in kendi sitesi arjenofficial.com açılacak.
+          You&apos;ll leave MIMO and open Arjen&apos;s own site, arjenofficial.com.
         </p>
         <p className="mt-4 text-[15px]" aria-live="polite">
           {left !== null && left > 0 ? (
             <>
-              <span className="font-bold tabular-nums">{left}</span> saniye içinde yönlendiriliyorsun.
+              <span className="font-bold tabular-nums">{left}</span> {left === 1 ? "second" : "seconds"} until it opens.
             </>
           ) : (
-            "Yönlendiriliyorsun…"
+            "Opening…"
           )}
         </p>
         <div className="mt-2 h-1 overflow-hidden rounded-full bg-soft" aria-hidden="true">
@@ -69,10 +68,10 @@ export function Signature() {
         </div>
         <div className="mt-6 grid grid-cols-2 gap-2">
           <button type="button" className="btn btn-ghost" onClick={cancel} autoFocus>
-            İptal
+            Cancel
           </button>
           <a href={SITE} className="btn btn-primary">
-            Şimdi git
+            Go now
           </a>
         </div>
       </dialog>

@@ -10,13 +10,13 @@ import { oxford, packTitle, quickReviewHref } from "../drill/source";
 import { Icon } from "../ui/Icon";
 import { Loading } from "../ui/Loading";
 
-const FACET_TR = {
-  recognize: "İngilizceyi görünce anlamak",
-  recall: "Türkçeden İngilizceyi bulmak",
-  context: "Cümlede doğru kelimeyi seçmek",
-  listen: "Duyduğunu yazmak",
+const FACET_LABEL = {
+  recognize: "Understanding the English word",
+  recall: "Finding the English for the Turkish",
+  context: "Choosing the right word in a sentence",
+  listen: "Typing what you hear",
 } as const;
-const WD = ["Pz", "Pt", "Sa", "Ça", "Pe", "Cu", "Ct"];
+const WD = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
 const DAY = 86400000;
 
 function dayKey(d: Date) {
@@ -24,10 +24,10 @@ function dayKey(d: Date) {
 }
 
 const STATES: { id: AssessmentStatus; hint: string; dot: string; bar: string }[] = [
-  { id: "known", hint: "Farklı günlerde doğru bildiklerin", dot: "bg-hl", bar: "bg-hl" },
-  { id: "review", hint: "\u201cBiliyorum\u201d dediklerin, kısa sorularla kontrol ediliyor", dot: "bg-co/60", bar: "bg-white/80 dark:bg-paper/80" },
-  { id: "learning", hint: "Öğrenmeye başladıkların", dot: "bg-co", bar: "bg-white/45 dark:bg-paper/45" },
-  { id: "new", hint: "Paketlerinde sırası gelecek olanlar", dot: "bg-line", bar: "" },
+  { id: "known", hint: "Right on different days", dot: "bg-hl", bar: "bg-hl" },
+  { id: "review", hint: "Words you said you know, being checked with short questions", dot: "bg-co/60", bar: "bg-white/80 dark:bg-paper/80" },
+  { id: "learning", hint: "Words you've started learning", dot: "bg-co", bar: "bg-white/45 dark:bg-paper/45" },
+  { id: "new", hint: "Waiting their turn in your packs", dot: "bg-line", bar: "" },
 ];
 
 export default function ProgressPage() {
@@ -162,13 +162,13 @@ export default function ProgressPage() {
   if (data.answered === 0 && data.learned === 0 && Object.values(data.statusCounts).every((n) => n === 0))
     return (
       <div className="flex flex-col gap-5 pop">
-        <h1 className="headword text-[34px]">İlerleme</h1>
+        <h1 className="headword text-[34px]">Progress</h1>
         <section className="card flex flex-col gap-3 p-5">
-          <p className="font-semibold">Henüz burada bir şey yok.</p>
+          <p className="font-semibold">Nothing here yet.</p>
           <p className="text-[15px] text-mute">
-            İlk kelimelerini öğrendiğinde kaç kelime bildiğini, kaç gün üst üste çalıştığını ve paketlerindeki ilerlemeni burada göreceksin.
+            Once you learn your first words, you&apos;ll see here how many you know, how many days in a row you&apos;ve studied and how far along your packs are.
           </p>
-          <Link href="/study" className="btn btn-primary self-start">Öğrenmeye başla</Link>
+          <Link href="/study" className="btn btn-primary self-start">Start learning</Link>
         </section>
       </div>
     );
@@ -179,15 +179,15 @@ export default function ProgressPage() {
 
   return (
     <div className="flex flex-col gap-4 pop">
-      <h1 className="headword text-[34px]">İlerleme</h1>
+      <h1 className="headword text-[34px]">Progress</h1>
 
       <section className="rounded-2xl bg-co p-5 text-white dark:text-paper">
-        <p className="text-[15px] opacity-90">Bildiğin kelimeler</p>
+        <p className="text-[15px] opacity-90">Words you know</p>
         <p className="mt-1 font-serif text-[64px] font-bold leading-none tabular-nums">{c.known}</p>
         <p className="mt-2 text-[15px] opacity-90">
           {c.known > 0
-            ? "Farklı günlerde doğru bildiğin için artık kalıcı sayılıyorlar."
-            : "Bir kelime, farklı günlerde birkaç kez doğru bilince buraya geçer."}
+            ? "You got them right on different days, so they count as learned for good."
+            : "A word comes here once you get it right a few times on different days."}
         </p>
         {wordTotal > 0 && (
           <div
@@ -203,7 +203,7 @@ export default function ProgressPage() {
       </section>
 
       <section className="card p-5">
-        <h2 className="font-semibold">Kelimelerin nerede?</h2>
+        <h2 className="font-semibold">Where your words are</h2>
         <ul className="mt-3 flex flex-col divide-y divide-line">
           {STATES.map((st) => (
             <li key={st.id} className="flex items-center gap-3 py-3">
@@ -221,25 +221,25 @@ export default function ProgressPage() {
       <div className="grid grid-cols-3 gap-3">
         <div className="card p-4">
           <p className="headword text-[30px] leading-none tabular-nums">{data.streak}</p>
-          <p className="mt-1 text-[13px] leading-snug text-mute">gün üst üste</p>
+          <p className="mt-1 text-[13px] leading-snug text-mute">days in a row</p>
         </div>
         <div className="card p-4">
           <p className="headword text-[30px] leading-none tabular-nums">{data.dueToday}</p>
-          <p className="mt-1 text-[13px] leading-snug text-mute">bugün tekrar</p>
+          <p className="mt-1 text-[13px] leading-snug text-mute">reviews today</p>
         </div>
         <div className="card p-4">
-          <p className="headword text-[30px] leading-none tabular-nums">{data.right === null ? "–" : `%${data.right}`}</p>
-          <p className="mt-1 text-[13px] leading-snug text-mute">doğru, son 30 gün</p>
+          <p className="headword text-[30px] leading-none tabular-nums">{data.right === null ? "–" : `${data.right}%`}</p>
+          <p className="mt-1 text-[13px] leading-snug text-mute">right, last 30 days</p>
         </div>
       </div>
       {data.dueToday === 0 && data.dueTomorrow > 0 && (
-        <p className="-mt-1 px-1 text-[14px] text-mute">Yarın {data.dueTomorrow} kelime tekrar edilecek.</p>
+        <p className="-mt-1 px-1 text-[14px] text-mute">{data.dueTomorrow} {data.dueTomorrow === 1 ? "word is" : "words are"} due for review tomorrow.</p>
       )}
 
       <section className="card p-5">
         <div className="flex items-baseline justify-between gap-3">
-          <h2 className="font-semibold">Son 14 gün</h2>
-          <span className="text-[13px] text-mute">her gün çözdüğün soru</span>
+          <h2 className="font-semibold">Last 14 days</h2>
+          <span className="text-[13px] text-mute">questions answered each day</span>
         </div>
         <div className="mt-4 flex h-28 items-end gap-1" role="img" aria-label={data.days.map((d) => `${d.label} ${d.n}`).join(", ")}>
           {data.days.map((d) => (
@@ -262,7 +262,7 @@ export default function ProgressPage() {
 
       {data.active.length > 0 && (
         <section className="card p-5">
-          <h2 className="font-semibold">Paketlerin</h2>
+          <h2 className="font-semibold">Your packs</h2>
           <ul className="mt-3 flex flex-col gap-3">
             {data.active.map((p) => {
               const pct = p.total ? Math.round((p.started / p.total) * 100) : 0;
@@ -271,7 +271,7 @@ export default function ProgressPage() {
                   <Link href={`/packs/${encodeURIComponent(p.id)}`} className="tap block rounded-lg">
                     <div className="flex items-baseline justify-between gap-3 text-[15px]">
                       <span className="font-medium">{p.title}</span>
-                      <span className="shrink-0 tabular-nums text-mute">{p.started} / {p.total} kelime</span>
+                      <span className="shrink-0 tabular-nums text-mute">{p.started} / {p.total} words</span>
                     </div>
                     <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-soft">
                       <div className="h-full rounded-full bg-co" style={{ width: `${pct}%` }} />
@@ -286,28 +286,28 @@ export default function ProgressPage() {
 
       {data.hard.length > 0 && (
         <section className="card p-5">
-          <h2 className="font-semibold">Zorlandığın kelimeler</h2>
-          <p className="mt-1 text-[14px] text-mute">Bunları birkaç kez unuttun. Hızlı tekrar önce bunları sorar.</p>
+          <h2 className="font-semibold">Words you find hard</h2>
+          <p className="mt-1 text-[14px] text-mute">You&apos;ve forgotten these a few times. Quick review asks them first.</p>
           <div className="mt-3 flex flex-wrap gap-2">
             {data.hard.map((l) => (
               <Link key={l} href={`/w/${encodeURIComponent(l)}`} className="chip tap min-h-[36px] px-3">{l}</Link>
             ))}
           </div>
           <Link href={quickReviewHref()} className="btn btn-ghost mt-4 w-full">
-            <Icon name="bolt" size={18} className="text-co" /> Hızlı tekrar
+            <Icon name="bolt" size={18} className="text-co" /> Quick review
           </Link>
         </section>
       )}
 
       {data.byFacet.length > 0 && (
         <section className="card p-5">
-          <h2 className="font-semibold">Soru türlerinde doğru cevap</h2>
+          <h2 className="font-semibold">Right answers by question type</h2>
           <div className="mt-3 flex flex-col gap-3">
             {data.byFacet.map((r) => (
               <div key={r.f}>
                 <div className="flex justify-between gap-3 text-[15px]">
-                  <span>{FACET_TR[r.f]}</span>
-                  <span className="shrink-0 tabular-nums text-mute">%{r.pct}</span>
+                  <span>{FACET_LABEL[r.f]}</span>
+                  <span className="shrink-0 tabular-nums text-mute">{r.pct}%</span>
                 </div>
                 <div className="mt-1 h-2 overflow-hidden rounded-full bg-soft">
                   <div className={`h-full rounded-full ${r.pct < 75 ? "bg-warn" : "bg-co"}`} style={{ width: `${r.pct}%` }} />

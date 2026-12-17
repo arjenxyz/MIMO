@@ -186,7 +186,7 @@ export function ClozePassage({
                       disabled={disabled}
                       value={display}
                       readOnly={Boolean(showResults)}
-                      aria-label={`${gap.answer.slice(0, gap.shown)}… ${letterIndex + 1}. harf`}
+                      aria-label={`${gap.answer.slice(0, gap.shown)}…, letter ${letterIndex + 1}`}
                       onChange={(e) => setLetter(gap, letterIndex, e.target.value)}
                       onKeyDown={(e) => onKeyDown(gap, letterIndex, e)}
                       className="peer absolute inset-0 z-10 h-full w-full cursor-text appearance-none border-0 bg-transparent p-0 text-[16px] text-transparent caret-transparent opacity-0 outline-none"
@@ -210,7 +210,7 @@ export function ClozePassage({
       {showResults && reviewGaps.length > 0 && (
         <div className="mt-6 rounded-xl border border-line bg-soft px-4 py-3 text-left">
           <p className="text-[13px] font-medium text-mute">
-            Doğru kelimeler
+            The right words
           </p>
           <ul className="mt-2 space-y-1.5">
             {reviewGaps.map(({ gap, ok, userMissing }) => {
@@ -219,13 +219,13 @@ export function ClozePassage({
                 <li key={`review-${gap.id}`} className="flex flex-wrap items-baseline gap-x-2 text-[15px]">
                   <span className={`font-semibold ${ok ? "text-ok" : "text-bad"}`}>{gap.answer}</span>
                   {ok ? (
-                    <span className="text-[13px] text-ok">doğru</span>
+                    <span className="text-[13px] text-ok">right</span>
                   ) : userMissing ? (
                     <span className="text-[13px] text-mute">
-                      senin yazdığın: <span className="line-through">{userWord}</span>
+                      you typed: <span className="line-through">{userWord}</span>
                     </span>
                   ) : (
-                    <span className="text-[13px] text-mute">boş kaldı</span>
+                    <span className="text-[13px] text-mute">left blank</span>
                   )}
                 </li>
               );

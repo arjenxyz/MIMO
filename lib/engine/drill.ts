@@ -59,10 +59,10 @@ export function pickEnglish(target: DrillInfo, pool: DrillInfo[], rand: () => nu
 export function drillQuestion(card: DrillCard, info: DrillInfo, pool: DrillInfo[], rand: () => number = Math.random): DrillQuestion {
   if (card.dir === "en-tr") {
     const options = shuffle([info.sense.tr, ...pickDistractors(info.sense, info.entry, pool, Math.floor(rand() * 1e9))], rand);
-    return { dir: card.dir, prompt: info.entry.lemma, ipa: info.entry.ipa, ask: "Türkçe anlamı hangisi?", options, answer: info.sense.tr };
+    return { dir: card.dir, prompt: info.entry.lemma, ipa: info.entry.ipa, ask: "Which is the Turkish meaning?", options, answer: info.sense.tr };
   }
   const options = shuffle([info.entry.lemma, ...pickEnglish(info, pool, rand)], rand);
-  return { dir: card.dir, prompt: info.sense.tr, ask: "İngilizcesi hangisi?", options, answer: info.entry.lemma };
+  return { dir: card.dir, prompt: info.sense.tr, ask: "Which is the English word?", options, answer: info.entry.lemma };
 }
 
 export type DrillState = {

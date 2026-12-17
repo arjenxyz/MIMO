@@ -67,9 +67,9 @@ function Run({ items, practice, title = "Read and Complete", deviceId }: Props &
   if (!item)
     return (
       <div className="mx-auto flex min-h-[100dvh] max-w-[560px] flex-col justify-center gap-4 px-5 pop">
-        <h1 className="headword text-[34px]">{score.total ? "Set bitti." : "Şu an pasaj yok."}</h1>
-        {score.total > 0 && <p className="text-[18px]">{score.total} boşluğun {score.correct} tanesini doğru doldurdun.</p>}
-        <Link href="/practice" className="btn btn-primary">Pratiğe dön</Link>
+        <h1 className="headword text-[34px]">{score.total ? "Set done." : "No passages right now."}</h1>
+        {score.total > 0 && <p className="text-[18px]">You filled {score.correct} of {score.total} gaps right.</p>}
+        <Link href="/practice" className="btn btn-primary">Back to Practice</Link>
       </div>
     );
 
@@ -104,14 +104,14 @@ function Run({ items, practice, title = "Read and Complete", deviceId }: Props &
       <div className="mt-6 flex-1 pop" key={item.id}>
         {item.cefr && <span className="chip mb-2 inline-block">{item.cefr}</span>}
         {item.title && <h1 className="headword mb-3 text-[24px]">{item.title}</h1>}
-        <p className="mb-4 text-[15px] text-mute">Eksik harfleri yazarak pasajı tamamla.</p>
+        <p className="mb-4 text-[15px] text-mute">Complete the passage by typing the missing letters.</p>
         <ClozePassage questionText={item.body} values={values} onChange={(id, v) => setValues((s) => ({ ...s, [id]: v }))} disabled={checked} showResults={checked} />
       </div>
       <div className="pt-6">
         {checked ? (
-          <button type="button" className="btn btn-primary w-full" onClick={() => { setValues({}); setChecked(false); setI(i + 1); }}>Devam</button>
+          <button type="button" className="btn btn-primary w-full" onClick={() => { setValues({}); setChecked(false); setI(i + 1); }}>Next</button>
         ) : (
-          <button type="button" className="btn btn-primary w-full" onClick={() => void check()}>Kontrol et</button>
+          <button type="button" className="btn btn-primary w-full" onClick={() => void check()}>Check</button>
         )}
       </div>
     </div>

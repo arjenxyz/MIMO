@@ -28,7 +28,7 @@ function welcomeSeen() {
 function BackButton({ onClick }: { onClick: () => void }) {
   return (
     <button type="button" onClick={onClick} className="tap -ml-2 inline-flex min-h-[44px] items-center gap-1 px-2 text-[15px] text-mute hover:text-ink">
-      <span aria-hidden="true">←</span> Geri
+      <span aria-hidden="true">←</span> Back
     </button>
   );
 }
@@ -93,7 +93,7 @@ export function Onboarding() {
       setStage("preview");
       go("add");
     } catch {
-      setErr("Paket açılamadı. Bağlantını kontrol edip tekrar dene.");
+      setErr("The pack couldn't be opened. Check your connection and try again.");
     } finally {
       setOpening(null);
     }
@@ -120,12 +120,12 @@ export function Onboarding() {
 
             <div className="mt-7">
               <h1 className="headword text-[34px] leading-[1.1] md:text-[40px]">
-                Oxford 3000&apos;i
+                Learn the Oxford 3000
                 <br />
-                adım adım öğren
+                step by step
               </h1>
               <p className="mx-auto mt-3 max-w-[340px] text-[16px] text-mute">
-                Bildiklerini atlarız, bilmediklerini unutmayacağın aralıklarla öğretiriz.
+                We skip the words you know and teach the rest at the right intervals, so they stay.
               </p>
             </div>
 
@@ -136,14 +136,14 @@ export function Onboarding() {
             <div className="mt-8 flex w-full max-w-[360px] flex-col items-center gap-3">
               {catalogErr ? (
                 <div className="w-full rounded-2xl bg-badbg px-4 py-3 text-bad" role="alert">
-                  <p>Paket listesi yüklenemedi. Bağlantını kontrol et.</p>
+                  <p>The pack list didn&apos;t load. Check your connection.</p>
                   <button type="button" className="tap mt-1 min-h-[44px] font-semibold underline" onClick={() => setRetry((n) => n + 1)}>
-                    Yeniden dene
+                    Try again
                   </button>
                 </div>
               ) : (
                 <button type="button" className="btn btn-primary cta-sheen press w-full gap-2" disabled={!ready || !!opening} onClick={start}>
-                  {ready ? "Başlayalım" : "Hazırlanıyor…"}
+                  {ready ? "Get started" : "Getting ready…"}
                   {ready && <span className="cta-arrow" aria-hidden="true">→</span>}
                 </button>
               )}
@@ -151,11 +151,11 @@ export function Onboarding() {
               <p className="flex flex-wrap items-center justify-center gap-x-4 text-[15px]">
                 {remote.hasBackend && !user && (
                   <button type="button" onClick={() => openLogin("/")} className="tap inline-flex min-h-[44px] items-center font-semibold text-co">
-                    Giriş yap
+                    Sign in
                   </button>
                 )}
                 <Link href="/rehber" className="tap inline-flex min-h-[44px] items-center text-mute hover:text-ink">
-                  Nasıl kullanılır?
+                  How it works
                 </Link>
               </p>
             </div>
@@ -170,11 +170,11 @@ export function Onboarding() {
       {step === "level" && (
         <section className="pop">
           <BackButton onClick={() => go("welcome")} />
-          <h1 className="headword mt-2 text-[32px] leading-tight">Hangi seviyeden başlamak istersin?</h1>
+          <h1 className="headword mt-2 text-[32px] leading-tight">Which level do you want to start with?</h1>
           <p className="mt-2 text-mute">
-            Sonra diğer seviyelerden de paket ekleyebilirsin.
+            You can add packs from other levels later.
           </p>
-          <div className="mt-6 grid grid-cols-2 gap-3" role="radiogroup" aria-label="Seviye">
+          <div className="mt-6 grid grid-cols-2 gap-3" role="radiogroup" aria-label="Level">
             {LEVELS.map((l) => {
               const list = byLevel.get(l.id)!;
               return (
@@ -194,14 +194,14 @@ export function Onboarding() {
                     <span className="mt-1 block text-[14px] text-mute">{l.label}</span>
                   </span>
                   <span className="text-[13px] text-mute">
-                    {list.length ? `${list.length} paket` : "yakında"}
+                    {list.length ? `${list.length} ${list.length === 1 ? "pack" : "packs"}` : "coming soon"}
                   </span>
                 </button>
               );
             })}
           </div>
           <button type="button" className="btn btn-primary mt-6 w-full" disabled={!level} onClick={() => go("packs")}>
-            {level ? `${LEVELS.find((l) => l.id === level)!.name} paketlerini göster` : "Bir seviye seç"}
+            {level ? `${LEVELS.find((l) => l.id === level)!.name} packs` : "Choose a level"}
           </button>
         </section>
       )}
@@ -210,9 +210,9 @@ export function Onboarding() {
         <section className="pop">
           <BackButton onClick={() => go("level")} />
           <h1 className="headword mt-2 text-[32px] leading-tight">
-            {LEVELS.find((l) => l.id === level)!.name} paketleri
+            {LEVELS.find((l) => l.id === level)!.name} packs
           </h1>
-          <p className="mt-2 text-mute">Bir pakete dokun, kelimelerine göz at. Baştan başlamak çoğu zaman en iyisidir.</p>
+          <p className="mt-2 text-mute">Tap a pack to look at its words. Starting from the first one is usually best.</p>
           {err && <p className="mt-3 text-bad" role="alert">{err}</p>}
           <ul className="mt-5 grid grid-cols-1 gap-2 sm:grid-cols-2">
             {byLevel.get(level)!.map(({ meta, part }, i) => (
@@ -225,12 +225,12 @@ export function Onboarding() {
                 >
                   <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-soft font-bold text-co">{part}</span>
                   <span className="min-w-0 flex-1">
-                    <span className="block font-semibold">Bölüm {part}</span>
+                    <span className="block font-semibold">Part {part}</span>
                     <span className="block text-[14px] text-mute">
-                      {meta.words || meta.count} kelime{i === 0 ? " · buradan başla" : ""}
+                      {meta.words || meta.count} words{i === 0 ? " · start here" : ""}
                     </span>
                   </span>
-                  <span className="text-[14px] font-semibold text-co">{opening === meta.id ? "Açılıyor…" : "Önizle"}</span>
+                  <span className="text-[14px] font-semibold text-co">{opening === meta.id ? "Opening…" : "Look inside"}</span>
                 </button>
               </li>
             ))}
@@ -244,12 +244,12 @@ export function Onboarding() {
           <PackAdd
             pack={pack}
             onStage={setStage}
-            commitLabel="Başlayalım"
+            commitLabel="Get started"
             extra={
               <div className="card p-4">
-                <p className="font-semibold">Günde kaç yeni kelime?</p>
-                <p className="text-[14px] text-mute">Emin değilsen 50 ile başla. Sonra ayarlardan değiştirebilirsin.</p>
-                <div className="mt-3 grid grid-cols-3 gap-2" role="radiogroup" aria-label="Günlük yeni kelime">
+                <p className="font-semibold">How many new words a day?</p>
+                <p className="text-[14px] text-mute">If you&apos;re not sure, start with 50. You can change it in Settings later.</p>
+                <div className="mt-3 grid grid-cols-3 gap-2" role="radiogroup" aria-label="New words a day">
                   {DAILY.map((n) => (
                     <button
                       key={n}
@@ -262,7 +262,7 @@ export function Onboarding() {
                       }`}
                     >
                       <span className="headword text-[26px]">{n}</span>
-                      <span className="text-[12px] text-mute">≈ {Math.round(n * 1.2)} dk</span>
+                      <span className="text-[12px] text-mute">≈ {Math.round(n * 1.2)} min</span>
                     </button>
                   ))}
                 </div>
