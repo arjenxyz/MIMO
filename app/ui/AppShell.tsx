@@ -11,6 +11,7 @@ import { applyTheme, readTheme, THEME_KEY } from "@/lib/theme";
 import { useSectionLocks } from "@/lib/store/sectionLocks";
 import { sectionOf, type SectionKey } from "@/lib/locks";
 import { SectionLocked, SectionLockedNote } from "./SectionLocked";
+import { NewsTicker } from "./NewsTicker";
 
 const tabs = [
   { href: "/", label: "Today", icon: "today", key: "today" },
@@ -141,9 +142,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         <main className="mx-auto w-full max-w-[760px] px-4 pb-28 pt-5 md:px-8 md:pb-16 md:pt-10">{body}</main>
 
+        {/* The news strip and the tab bar share one fixed box, so the strip always sits right on top of the bar. */}
+        {(settings.onboarded || path === "/settings") && (
+        <div className={`fixed inset-x-0 bottom-0 z-20 md:hidden ${settings.onboarded ? "" : "pb-[env(safe-area-inset-bottom)]"}`}>
+        {path === "/settings" && <NewsTicker variant="bar" />}
         {settings.onboarded && (
         <nav
-          className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-line bg-paper/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+          className="grid grid-cols-4 border-t border-line bg-paper/95 pb-[env(safe-area-inset-bottom)] backdrop-blur"
           aria-label="Main menu"
         >
           {tabs.map((t) => (
@@ -168,6 +173,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </Link>
           ))}
         </nav>
+        )}
+        </div>
         )}
       </div>
     </div>

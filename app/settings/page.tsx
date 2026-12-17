@@ -323,7 +323,7 @@ export default function SettingsPage() {
         />
       </footer>
 
-      <NewsTicker aboveMenu={settings.onboarded} />
+      <NewsTicker variant="card" />
     </div>
   );
 }

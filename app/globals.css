@@ -717,7 +717,7 @@ dialog.leave::backdrop {
     overflow: hidden;
   }
   .news-track {
-    animation: news-run 38s linear infinite;
+    animation: news-run 46s linear infinite;
   }
   .news:hover .news-track,
   .news:focus-within .news-track,
