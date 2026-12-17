@@ -37,7 +37,7 @@ npm run build
 
 1. **Şema:** `supabase/migrations/20261211000000_vocab_core.sql` dosyasını SQL Editor'da çalıştır (ya da `supabase db push`). Eski tablolara dokunmaz; eski `det_exercises` okuma parçalarını `det_items` tablosuna kopyalar.
 2. **Giriş:** Authentication → Providers → Google'ı aç. Redirect URL listesine `https://<site>/auth/callback` ekle.
-3. **ArjenHub ile giriş (isteğe bağlı):** ArjenHub uygulamasında Websites bölümünden MIMO için bir **public / PKCE** OAuth istemcisi oluştur. Redirect URI listesine üretim adresini (`https://<site>/login`) ve yerel geliştirme adresini (`http://localhost:3000/login`) ekle. MIMO ortam değişkenlerini ayarla:
+3. **ArjenHub ile giriş (isteğe bağlı):** ArjenHub uygulamasında Websites bölümünden MIMO için bir **public / PKCE** OAuth istemcisi oluştur. İzin olarak `profile.name`, `profile.email` ve `profile.avatar` seç. Redirect URI listesine hem giriş sayfasını (`https://<site>/login`) hem geliştirici panelini (`https://<site>/dev/`) ekle; yerel deneme için `http://localhost:3000/login` ve `http://localhost:3000/dev/` adreslerini de ekle. MIMO ortam değişkenlerini ayarla:
    - `NEXT_PUBLIC_ARJENHUB_SSO_URL`: `https://mcurnwkwitmpgqzqwbih.supabase.co/functions/v1/sso` (ArjenHub projesinde kullanılan SSO adresi)
    - `NEXT_PUBLIC_ARJENHUB_CLIENT_ID`: ArjenHub'ın verdiği `ah_...` istemci kimliği
    - `SUPABASE_SECRET_KEY`: MIMO Supabase projesinin sunucu tarafı secret/service-role anahtarı. Yalnızca sunucuda tutulur; ArjenHub e-postasını doğrulayıp MIMO oturumunu açmak için gerekir. `ARJENHUB_SSO_URL` sunucu değişkeni isteğe bağlıdır; boşsa `NEXT_PUBLIC_ARJENHUB_SSO_URL` kullanılır.

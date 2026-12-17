@@ -1,0 +1,122 @@
+"use client";
+
+import Link from "next/link";
+import Script from "next/script";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
+import * as remote from "@/lib/store/remote";
+
+const SSO_URL = (process.env.NEXT_PUBLIC_ARJENHUB_SSO_URL ?? "").replace(/\/+$/, "");
+const CLIENT_ID = process.env.NEXT_PUBLIC_ARJENHUB_CLIENT_ID?.trim() ?? "";
+
+type ArjenHubSdk = {
+  signIn(options: { clientId: string; redirectUri: string; scopes: string[] }): Promise<unknown>;
+  handleCallback(): Promise<{ accessToken?: string } | null>;
+};
+
+function sdk() {
+  return (window as Window & { ArjenHubAuth?: ArjenHubSdk }).ArjenHubAuth;
+}
+
+export function ArjenHubDeveloperSignIn() {
+  const router = useRouter();
+  const [sdkReady, setSdkReady] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const started = useRef(false);
+
+  const start = useCallback(async () => {
+    setError(null);
+    if (!SSO_URL || !CLIENT_ID) {
+      setError("ArjenHub sign-in is not ready yet.");
+      return;
+    }
+    const auth = sdk();
+    if (!auth) {
+      setError("ArjenHub could not open. Please try again.");
+      return;
+    }
+
+    setBusy(true);
+    // Keep the authorize query from being replaced by this page's start flag.
+    window.history.replaceState({}, "", window.location.pathname);
+    try {
+      await auth.signIn({
+        clientId: CLIENT_ID,
+        redirectUri: `${window.location.origin}/dev/`,
+        scopes: ["profile.name", "profile.email", "profile.avatar"],
+      });
+    } catch {
+      setError("ArjenHub sign-in failed. Please try again.");
+      setBusy(false);
+    }
+  }, []);
+
+  const finish = useCallback(async () => {
+    setError(null);
+    setBusy(true);
+    try {
+      const session = await sdk()?.handleCallback();
+      if (!session?.accessToken || !remote.hasBackend) throw new Error("Sign-in failed.");
+
+      const response = await fetch("/api/auth/arjenhub", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ accessToken: session.accessToken }),
+        cache: "no-store",
+      });
+      const result = (await response.json()) as { tokenHash?: string };
+      if (!response.ok || !result.tokenHash) throw new Error("Sign-in failed.");
+
+      const { error: authError } = await remote.supabase()!.auth.verifyOtp({
+        token_hash: result.tokenHash,
+        type: "magiclink",
+      });
+      if (authError) throw authError;
+
+      router.replace("/dev");
+      router.refresh();
+    } catch {
+      setError("Sign-in failed. Please try again.");
+      setBusy(false);
+    }
+  }, [router]);
+
+  useEffect(() => {
+    if (!sdkReady || started.current) return;
+    const params = new URLSearchParams(window.location.search);
+    const hasCallback = params.has("code") || params.has("error");
+    const shouldStart = params.get("arjenhub") === "1";
+    if (!hasCallback && !shouldStart) return;
+
+    started.current = true;
+    if (hasCallback) void finish();
+    else void start();
+  }, [finish, sdkReady, start]);
+
+  return (
+    <>
+      {SSO_URL && (
+        <Script
+          src={`${SSO_URL}/arjenhub-auth.js`}
+          data-sso-base={SSO_URL}
+          data-client-id={CLIENT_ID}
+          strategy="afterInteractive"
+          onReady={() => setSdkReady(true)}
+          onError={() => setError("ArjenHub could not open. Please try again.")}
+        />
+      )}
+      <div className="flex max-w-[440px] flex-col gap-4 pop">
+        <h1 className="headword text-[34px]">Developer sign-in</h1>
+        <p className="text-mute">Only developers can open this page.</p>
+        <button type="button" onClick={() => void start()} disabled={busy} className="btn btn-primary self-start">
+          {busy ? "Opening ArjenHub…" : "Continue with ArjenHub"}
+        </button>
+        {error && <p className="text-bad" role="alert">{error}</p>}
+        <Link href="/" className="tap inline-flex min-h-[44px] items-center text-[14px] text-mute underline">
+          Back to MIMO
+        </Link>
+      </div>
+    </>
+  );
+}

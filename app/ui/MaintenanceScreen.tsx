@@ -95,8 +95,8 @@ export function MaintenanceScreen({
               {checking ? "Bakılıyor…" : "Şimdi kontrol et"}
             </button>
 
-            <Link href="/login?next=/dev" className="tap mt-8 text-[13px] text-mute underline-offset-2 hover:underline">
-              Geliştirici girişi
+            <Link href="/dev?arjenhub=1" className="tap mt-8 text-[13px] text-mute underline-offset-2 hover:underline">
+              Developer sign-in
             </Link>
           </>
         )}

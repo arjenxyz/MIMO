@@ -7,6 +7,7 @@ import * as remote from "@/lib/store/remote";
 import { Icon } from "../ui/Icon";
 import { Loading } from "../ui/Loading";
 import { useAppStatus } from "../ui/AppGate";
+import { ArjenHubDeveloperSignIn } from "./ArjenHubDeveloperSignIn";
 
 const KIND_TR: Record<string, string> = {
   word: "Kelime",
@@ -182,18 +183,7 @@ export default function DevPage() {
 
   if (!remote.hasBackend) return <p className="text-mute">Bu kurulumda sunucu yok.</p>;
   if (!authKnown) return <Loading />;
-  if (!user || !developer)
-    return (
-      <div className="flex flex-col gap-4 pop">
-        <h1 className="headword text-[34px]">Geliştirici paneli</h1>
-        <p className="text-mute">Bu sayfa yalnızca geliştirici hesabıyla açılır.</p>
-        {!user ? (
-          <Link href="/login?next=/dev" className="btn btn-primary self-start">Giriş yap</Link>
-        ) : (
-          <Link href="/" className="btn btn-ghost self-start">Ana sayfa</Link>
-        )}
-      </div>
-    );
+  if (!user || !developer) return <ArjenHubDeveloperSignIn />;
   if (!data) return err ? <p className="text-bad">{err}</p> : <Loading />;
 
   async function togglePractice() {
