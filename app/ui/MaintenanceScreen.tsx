@@ -5,19 +5,13 @@ import { useEffect, useState } from "react";
 import type { Maintenance } from "@/lib/store/remote";
 import { Mark } from "./Mark";
 
-function clock(ms: number | string) {
-  return new Date(ms).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
-}
-
 /** What everyone but the developer sees while maintenance is on. It looks again by itself. */
 export function MaintenanceScreen({
   maintenance,
-  lastChecked,
   onCheck,
   ended,
 }: {
   maintenance: Maintenance;
-  lastChecked: number | null;
   onCheck: () => Promise<void>;
   ended: boolean;
 }) {
@@ -93,16 +87,6 @@ export function MaintenanceScreen({
                 <p className="mt-1 whitespace-pre-line break-words text-[15px]">{maintenance.message}</p>
               </div>
             )}
-
-            <div className="mt-6 w-full max-w-[320px]">
-              <div className="relative h-1.5 overflow-hidden rounded-full bg-soft" aria-hidden>
-                <span className="indeterminate absolute inset-y-0 w-1/3 rounded-full bg-co" />
-              </div>
-              <p className="mt-2.5 text-[13px] text-mute">
-                {maintenance.since ? `${clock(maintenance.since)}'den beri · ` : ""}
-                Sayfa kendini yokluyor{lastChecked ? ` · son kontrol ${clock(lastChecked)}` : ""}
-              </p>
-            </div>
 
             <button type="button" onClick={() => void checkNow()} disabled={checking} className="press tap btn btn-ghost mt-5 min-h-[44px] bg-paper/80 px-4 text-[15px] backdrop-blur">
               <svg className={`h-[18px] w-[18px] ${checking ? "spin" : ""}`} viewBox="0 0 24 24" aria-hidden>

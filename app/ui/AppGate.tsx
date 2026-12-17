@@ -172,7 +172,6 @@ export function AppGate({ children }: { children: React.ReactNode }) {
       <AppStatus.Provider value={ctx}>
         <MaintenanceScreen
           maintenance={maintenance.on ? maintenance : { on: true, message: "Önizleme: panelden yazdığın not burada görünür.", since: new Date().toISOString() }}
-          lastChecked={lastChecked}
           onCheck={check}
           ended={false}
         />
@@ -185,7 +184,7 @@ export function AppGate({ children }: { children: React.ReactNode }) {
   if (blockedByMaintenance || ending)
     return (
       <AppStatus.Provider value={ctx}>
-        <MaintenanceScreen maintenance={maintenance} lastChecked={lastChecked} onCheck={check} ended={ending} />
+        <MaintenanceScreen maintenance={maintenance} onCheck={check} ended={ending} />
       </AppStatus.Provider>
     );
 
