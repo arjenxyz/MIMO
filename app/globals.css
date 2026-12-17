@@ -660,3 +660,45 @@ dialog.leave::backdrop {
     to { transform: rotate(360deg); }
   }
 }
+
+/* Packs page: sliding level marker, rings and bars that fill, a small turn on the study button. */
+@media (prefers-reduced-motion: no-preference) {
+  .pk-ind {
+    transition: transform 320ms cubic-bezier(0.3, 1.2, 0.4, 1);
+  }
+  .pk-grow {
+    transition: width 900ms cubic-bezier(0.2, 0.8, 0.2, 1) 150ms;
+  }
+  .pk-arc {
+    transition: stroke-dasharray 1100ms cubic-bezier(0.2, 0.8, 0.2, 1) 200ms;
+  }
+  .pk-tick {
+    animation: pk-tick 380ms cubic-bezier(0.3, 1.6, 0.5, 1) both;
+  }
+  @keyframes pk-tick {
+    from { transform: scale(0.3) rotate(-90deg); opacity: 0; }
+    to { transform: none; opacity: 1; }
+  }
+  .pk-swap {
+    animation: pk-swap 360ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  @keyframes pk-swap {
+    from { transform: translateX(10px); opacity: 0; }
+    to { transform: none; opacity: 1; }
+  }
+  .pk-card {
+    transition: transform 180ms ease-out, box-shadow 180ms ease-out, border-color 180ms ease-out;
+  }
+  .pk-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 18px -10px rgb(0 0 0 / 0.25);
+  }
+  .pk-glow {
+    animation: drift 9s ease-in-out infinite alternate;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pk-in {
+    animation: rise 520ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  }
+}
