@@ -327,3 +327,61 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .indeterminate { left: 33%; }
 }
+
+/* Welcome screen: soft glow behind the mark, words that slide in, a light sweep on the button. */
+@media (prefers-reduced-motion: no-preference) {
+  .halo {
+    animation: halo 3s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+  }
+  .halo-late {
+    animation: halo 3s cubic-bezier(0.2, 0.8, 0.2, 1) 1.5s infinite;
+  }
+  @keyframes halo {
+    0% { transform: scale(0.92); opacity: 0.55; }
+    100% { transform: scale(1.55); opacity: 0; }
+  }
+  .word-in {
+    animation: word-in 560ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  @keyframes word-in {
+    from { transform: translateY(12px); opacity: 0; filter: blur(6px); }
+    to { transform: none; opacity: 1; filter: blur(0); }
+  }
+  .meaning-in {
+    animation: meaning-in 520ms cubic-bezier(0.3, 1.4, 0.5, 1) 420ms both;
+  }
+  @keyframes meaning-in {
+    from { transform: scale(0.85); opacity: 0; }
+    to { transform: none; opacity: 1; }
+  }
+  .welcome-card {
+    animation: card-float 6s ease-in-out infinite;
+  }
+  @keyframes card-float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+  }
+  .cta-sheen {
+    position: relative;
+    overflow: hidden;
+  }
+  .cta-sheen::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(100deg, transparent 35%, rgb(255 255 255 / 0.28) 50%, transparent 65%);
+    transform: translateX(-120%);
+    animation: cta-sweep 3.4s ease-in-out 1.2s infinite;
+    pointer-events: none;
+  }
+  @keyframes cta-sweep {
+    0% { transform: translateX(-120%); }
+    45%, 100% { transform: translateX(120%); }
+  }
+  .cta-sheen .cta-arrow {
+    transition: transform 180ms ease-out;
+  }
+  .cta-sheen:hover .cta-arrow {
+    transform: translateX(4px);
+  }
+}

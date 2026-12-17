@@ -7,6 +7,7 @@ import { useLearner } from "@/lib/store/LearnerProvider";
 import * as remote from "@/lib/store/remote";
 import { LEVELS, oxford, type LevelId } from "../drill/source";
 import { Mark } from "./Mark";
+import { WordCycle } from "./WordCycle";
 import { PackAdd, type AddStage } from "./scan/PackAdd";
 
 type Step = "welcome" | "level" | "packs" | "add";
@@ -113,57 +114,64 @@ export function Onboarding() {
       )}
 
       {step === "welcome" && (
-        <section className="rise flex flex-col items-center text-center">
-          <Mark size={56} className="hop" />
-          <h1 className="headword mt-4 text-[32px] leading-tight">Oxford 3000&apos;i adım adım öğren</h1>
-          <p className="mt-2 max-w-[420px] text-[16px] text-mute">
-            İngilizcede en çok kullanılan 3000 kelime, Türkçe anlamları ve örnekleriyle. Bildiklerini atlarız, bilmediklerini sırayla öğretiriz.
-          </p>
+        <section className="relative flex min-h-[calc(100dvh-9.5rem)] flex-col items-center justify-center py-6 text-center md:min-h-[calc(100dvh-8rem)]">
+          <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden" aria-hidden="true">
+            <span className="drift absolute -left-16 top-6 h-56 w-56 rounded-full bg-co/15 blur-3xl" />
+            <span className="drift-slow absolute -right-12 bottom-10 h-48 w-48 rounded-full bg-hl/30 blur-3xl dark:bg-hl/10" />
+          </div>
 
-          <ol className="stagger mt-6 grid w-full gap-2 text-left">
-            {[
-              ["1", "Seviyeni seç", "A1'den B2'ye istediğin düzeyden başlarsın."],
-              ["2", "Paketini seç", "Kelimelerine göz atıp istediğin paketi seçersin."],
-              ["3", "Bildiklerini ayır", "Bildiğin kelimeler öğretilmez, sadece kontrol edilir."],
-            ].map(([n, t, d]) => (
-              <li key={n} className="card flex items-center gap-3 px-4 py-2.5">
-                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-soft font-bold text-co">{n}</span>
-                <span>
-                  <span className="block font-semibold">{t}</span>
-                  <span className="block text-[14px] text-mute">{d}</span>
-                </span>
-              </li>
-            ))}
-          </ol>
-
-          {catalogErr ? (
-            <div className="mt-6 w-full rounded-2xl bg-badbg px-4 py-3 text-bad" role="alert">
-              <p>Paket listesi yüklenemedi. Bağlantını kontrol et.</p>
-              <button type="button" className="tap mt-1 min-h-[44px] font-semibold underline" onClick={() => setRetry((n) => n + 1)}>
-                Yeniden dene
-              </button>
+          <div className="stagger flex w-full flex-col items-center">
+            <div className="relative grid place-items-center">
+              <span className="halo absolute h-[72px] w-[72px] rounded-[20px] bg-co/25" aria-hidden="true" />
+              <span className="halo-late absolute h-[72px] w-[72px] rounded-[20px] bg-co/20" aria-hidden="true" />
+              <Mark size={72} className="hop relative rounded-[18px] shadow-[0_12px_30px_-10px_rgba(43,68,214,0.6)]" />
             </div>
-          ) : (
-            <div className="mt-6 flex w-full flex-col gap-2">
-              <button type="button" className="btn btn-primary w-full" disabled={!ready || !!opening} onClick={start}>
-                {ready ? "Başlayalım" : "Hazırlanıyor…"}
-              </button>
-            </div>
-          )}
-          {err && <p className="mt-3 text-bad" role="alert">{err}</p>}
 
-          {remote.hasBackend && !user && (
-            <p className="mt-6 text-[15px] text-mute">
-              Hesabın var mı?{" "}
-              <Link href="/login?next=/" className="font-semibold text-co">
-                Giriş yap
-              </Link>
-            </p>
-          )}
-          <Link href="/rehber" className="tap mt-4 inline-flex min-h-[44px] items-center text-[15px] font-semibold text-co">
-            MIMO nasıl kullanılır?
-          </Link>
-          <p className="mt-2 text-[13px] text-mute">Arjen tarafından kodlandı.</p>
+            <div className="mt-7">
+              <p className="label">3000 kelime · A1–B2 · Türkçe anlamlar</p>
+              <h1 className="headword mt-2 text-[34px] leading-[1.1] md:text-[40px]">
+                Oxford 3000&apos;i
+                <br />
+                adım adım öğren
+              </h1>
+              <p className="mx-auto mt-3 max-w-[340px] text-[16px] text-mute">
+                Bildiklerini atlarız, bilmediklerini unutmayacağın aralıklarla öğretiriz.
+              </p>
+            </div>
+
+            <div className="mt-7 flex w-full justify-center">
+              <WordCycle />
+            </div>
+
+            <div className="mt-8 flex w-full max-w-[360px] flex-col items-center gap-3">
+              {catalogErr ? (
+                <div className="w-full rounded-2xl bg-badbg px-4 py-3 text-bad" role="alert">
+                  <p>Paket listesi yüklenemedi. Bağlantını kontrol et.</p>
+                  <button type="button" className="tap mt-1 min-h-[44px] font-semibold underline" onClick={() => setRetry((n) => n + 1)}>
+                    Yeniden dene
+                  </button>
+                </div>
+              ) : (
+                <button type="button" className="btn btn-primary cta-sheen press w-full gap-2" disabled={!ready || !!opening} onClick={start}>
+                  {ready ? "Başlayalım" : "Hazırlanıyor…"}
+                  {ready && <span className="cta-arrow" aria-hidden="true">→</span>}
+                </button>
+              )}
+              {err && <p className="text-bad" role="alert">{err}</p>}
+              <p className="flex flex-wrap items-center justify-center gap-x-4 text-[15px]">
+                {remote.hasBackend && !user && (
+                  <Link href="/login?next=/" className="tap inline-flex min-h-[44px] items-center font-semibold text-co">
+                    Giriş yap
+                  </Link>
+                )}
+                <Link href="/rehber" className="tap inline-flex min-h-[44px] items-center text-mute hover:text-ink">
+                  Nasıl kullanılır?
+                </Link>
+              </p>
+            </div>
+          </div>
+
+          <p className="mt-6 text-[12px] text-mute">Arjen tarafından kodlandı.</p>
         </section>
       )}
 
