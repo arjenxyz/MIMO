@@ -1,9 +1,28 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { POS_TR } from "@/lib/content/types";
 import type { ScreeningChoice } from "@/lib/engine/assessment";
-import { cap, SCAN_CHOICES, type ScanAnswers, type ScanWord } from "./shared";
+import { Icon } from "../Icon";
+import { SpeakButton } from "../SpeakButton";
+import { cap, countAnswers, SCAN_CHOICES, type ScanAnswers, type ScanWord } from "./shared";
+
+/** How far a card has to be dragged before it counts as an answer. */
+const SWIPE = 90;
+
+/** Left to right on screen, the same way the card is swiped. */
+const ORDER: ScreeningChoice[] = ["unknown", "unsure", "know"];
+const ARROW: Record<ScreeningChoice, { key: string; glyph: string }> = {
+  unknown: { key: "ArrowLeft", glyph: "←" },
+  unsure: { key: "ArrowDown", glyph: "↓" },
+  know: { key: "ArrowRight", glyph: "→" },
+};
+const EXIT: Record<ScreeningChoice, string> = {
+  know: "scan-out-right",
+  unknown: "scan-out-left",
+  unsure: "scan-out-down",
+};
+const DOT: Record<ScreeningChoice, string> = { know: "bg-hl", unsure: "bg-co/50", unknown: "bg-co" };
 
 /** Biliyorum / Emin değilim / Bilmiyorum for each word of a pack, one at a time. */
 export function PackScan({
@@ -19,23 +38,45 @@ export function PackScan({
 }) {
   const [index, setIndex] = useState(0);
   const [answers, setAnswers] = useState<ScanAnswers>(initial ?? {});
+  const [leaving, setLeaving] = useState<{ word: ScanWord; choice: ScreeningChoice; from: number } | null>(null);
+  const [flash, setFlash] = useState<ScreeningChoice | null>(null);
+  const [drag, setDrag] = useState<number | null>(null);
+  const [snap, setSnap] = useState(false);
+  const start = useRef<{ x: number; y: number; id: number } | null>(null);
   const word = words[index];
 
-  function answer(choice: ScreeningChoice) {
+  function answer(choice: ScreeningChoice, from = 0) {
     if (!word) return;
     const next = { ...answers, [word.senseId]: choice };
     setAnswers(next);
+    setLeaving({ word, choice, from });
+    setFlash(choice);
+    setDrag(null);
+    setSnap(false);
     if (index + 1 >= words.length) onDone(next);
     else setIndex(index + 1);
   }
 
   useEffect(() => {
+    if (!flash) return;
+    const t = setTimeout(() => setFlash(null), 240);
+    return () => clearTimeout(t);
+  }, [flash]);
+
+  // The card that was just answered is drawn on top while it slides away.
+  useEffect(() => {
+    if (!leaving) return;
+    const t = setTimeout(() => setLeaving(null), 340);
+    return () => clearTimeout(t);
+  }, [leaving]);
+
+  useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (e.target instanceof HTMLInputElement || e.metaKey || e.ctrlKey || e.altKey) return;
-      const c = SCAN_CHOICES.find((x) => x.key === e.key);
+      const c = SCAN_CHOICES.find((x) => x.key === e.key)?.id ?? ORDER.find((id) => ARROW[id].key === e.key);
       if (c) {
         e.preventDefault();
-        answer(c.id);
+        answer(c);
       }
     }
     window.addEventListener("keydown", onKey);
@@ -44,62 +85,164 @@ export function PackScan({
 
   if (!word) return null;
   const done = Object.keys(answers).length;
+  const tally = countAnswers(answers);
   const pos = word.entry.pos;
+  const pull = drag === null ? 0 : Math.max(-1, Math.min(1, drag / SWIPE));
+
+  function onPointerDown(e: React.PointerEvent) {
+    if (e.button !== 0 || (e.target as HTMLElement).closest("button")) return;
+    start.current = { x: e.clientX, y: e.clientY, id: e.pointerId };
+  }
+  function onPointerMove(e: React.PointerEvent<HTMLDivElement>) {
+    const s = start.current;
+    if (!s || s.id !== e.pointerId) return;
+    const dx = e.clientX - s.x;
+    if (drag === null) {
+      if (Math.abs(dx) < 8) return;
+      if (Math.abs(e.clientY - s.y) > Math.abs(dx)) {
+        start.current = null; // the page is being scrolled
+        return;
+      }
+      e.currentTarget.setPointerCapture(e.pointerId);
+    }
+    setDrag(dx);
+  }
+  function onPointerEnd() {
+    start.current = null;
+    if (drag === null) return;
+    if (drag > SWIPE) answer("know", drag);
+    else if (drag < -SWIPE) answer("unknown", drag);
+    else {
+      setSnap(true);
+      setDrag(null);
+    }
+  }
 
   return (
     <section className="flex flex-col">
       <div className="flex items-baseline justify-between gap-3 text-[14px] text-mute">
         <span className="label">{title}</span>
         <span className="tabular-nums" aria-label={`${words.length} kelimeden ${index + 1}.`}>
-          {index + 1} / {words.length}
+          <span className="font-semibold text-ink">{index + 1}</span> / {words.length}
         </span>
       </div>
-      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-line" aria-hidden="true">
-        <span className="block h-full rounded-full bg-co transition-[width] duration-300" style={{ width: `${(done / words.length) * 100}%` }} />
+      <div className="mt-2 h-1 overflow-hidden rounded-full bg-line" aria-hidden="true">
+        <span
+          className="block h-full rounded-full bg-co transition-[width] duration-500 ease-out"
+          style={{ width: `${(done / words.length) * 100}%` }}
+        />
       </div>
-
-      <div key={word.senseId} className="card pop mt-5 grid min-h-[168px] place-items-center px-4 py-6 text-center">
-        <div>
-          <h1 className="headword text-[44px] leading-tight">{cap(word.entry.lemma)}</h1>
-          <p className="mt-1 text-[15px] text-mute">
-            {cap(pos)}
-            {POS_TR[pos] ? ` · ${POS_TR[pos]}` : ""}
-          </p>
-        </div>
-      </div>
-
-      <p className="mt-5 text-center text-[17px] font-semibold">Bu kelimeyi biliyor musun?</p>
-      <div className="mt-3 flex flex-col gap-2">
+      <p className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-mute">
         {SCAN_CHOICES.map((c) => (
-          <button
-            key={c.id}
-            type="button"
-            aria-pressed={answers[word.senseId] === c.id}
-            aria-keyshortcuts={c.key}
-            onClick={() => answer(c.id)}
-            className={`tap press flex min-h-[64px] w-full flex-col items-start justify-center rounded-2xl border px-4 py-3 text-left transition-colors ${
-              c.id === "know" ? "border-co bg-co text-white dark:text-paper" : "border-line bg-paper hover:border-co"
-            } ${answers[word.senseId] === c.id ? "ring-2 ring-co ring-offset-2 ring-offset-paper" : ""}`}
-          >
-            <span className="flex w-full items-center justify-between gap-2 font-semibold">
-              {c.title}
-              <kbd className={`hidden rounded border px-1.5 text-[12px] font-normal sm:inline ${c.id === "know" ? "border-white/40" : "border-line text-mute"}`}>{c.key}</kbd>
+          <span key={c.id} className="inline-flex items-center gap-1.5">
+            <span className={`h-2 w-2 rounded-full ${DOT[c.id]}`} aria-hidden="true" />
+            {c.title}
+            <span key={tally[c.id]} className="tally font-semibold tabular-nums text-ink">
+              {tally[c.id]}
             </span>
-            <span className={`text-[14px] ${c.id === "know" ? "opacity-90" : "text-mute"}`}>{c.hint}</span>
-          </button>
+          </span>
         ))}
+      </p>
+
+      <div className="relative mt-5">
+        <div
+          key={word.senseId}
+          className={`card relative grid min-h-[208px] cursor-grab touch-pan-y select-none place-items-center px-5 py-8 text-center active:cursor-grabbing ${
+            drag !== null ? "" : snap ? "scan-back" : "scan-in"
+          }`}
+          style={drag === null ? undefined : { transform: `translateX(${drag}px) rotate(${drag / 24}deg)` }}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerEnd}
+          onPointerCancel={onPointerEnd}
+        >
+          <span
+            className="pointer-events-none absolute left-4 top-4 rounded-md border border-co px-2 py-0.5 text-[13px] font-semibold text-co"
+            style={{ opacity: Math.max(0, -pull) }}
+            aria-hidden="true"
+          >
+            Bilmiyorum
+          </span>
+          <span
+            className="pointer-events-none absolute right-4 top-4 rounded-md bg-co px-2 py-0.5 text-[13px] font-semibold text-white dark:text-paper"
+            style={{ opacity: Math.max(0, pull) }}
+            aria-hidden="true"
+          >
+            Biliyorum
+          </span>
+          <div>
+            <h1 className="headword break-words text-[46px] leading-tight">{cap(word.entry.lemma)}</h1>
+            <p className="mt-1.5 flex flex-wrap items-center justify-center gap-x-2 text-[15px] text-mute">
+              {word.entry.ipa && <span>{word.entry.ipa}</span>}
+              {word.entry.ipa && pos && <span aria-hidden="true">·</span>}
+              {pos && <span>{POS_TR[pos] ?? cap(pos)}</span>}
+              {word.entry.cefr && <span className="chip ml-1">{word.entry.cefr}</span>}
+            </p>
+            <div className="mt-4 flex justify-center">
+              <SpeakButton text={word.entry.lemma} label={`${word.entry.lemma} kelimesini dinle`} />
+            </div>
+          </div>
+        </div>
+
+        {leaving && (
+          <div
+            key={`out-${leaving.word.senseId}`}
+            className={`scan-leave card pointer-events-none absolute inset-0 grid place-items-center px-5 py-8 text-center ${EXIT[leaving.choice]}`}
+            style={{ "--from": `${leaving.from}px`, "--rot": `${leaving.from / 24}deg` } as React.CSSProperties}
+            aria-hidden="true"
+          >
+            <p className="headword break-words text-[46px] leading-tight">{cap(leaving.word.entry.lemma)}</p>
+          </div>
+        )}
       </div>
 
-      <div className="mt-3 flex items-center justify-between text-[14px]">
+      <p className="mt-6 text-center text-[17px] font-semibold">Bu kelimeyi biliyor musun?</p>
+      <p className="mt-0.5 text-center text-[13px] text-mute">Kartı sağa ya da sola kaydırarak da cevaplayabilirsin.</p>
+      <div className="mt-3 grid grid-cols-3 gap-2">
+        {ORDER.map((id) => {
+          const c = SCAN_CHOICES.find((x) => x.id === id)!;
+          const strong = id === "know";
+          const picked = answers[word.senseId] === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={picked}
+              aria-keyshortcuts={`${c.key} ${ARROW[id].key}`}
+              aria-describedby={`scan-hint-${id}`}
+              onClick={() => answer(id)}
+              className={`tap press flex min-h-[64px] flex-col items-center justify-center gap-1 rounded-2xl border px-1 py-2 text-center text-[15px] font-semibold leading-tight transition-colors duration-150 ${
+                strong ? "border-co bg-co text-white hover:bg-co/90 dark:text-paper" : "border-line bg-paper hover:border-co"
+              } ${picked ? "ring-2 ring-co ring-offset-2 ring-offset-paper" : ""} ${flash === id ? "scan-flash" : ""}`}
+            >
+              {c.title}
+              <kbd
+                className={`hidden rounded border px-1.5 text-[11px] font-normal sm:inline ${strong ? "border-white/40" : "border-line text-mute"}`}
+                aria-hidden="true"
+              >
+                {ARROW[id].glyph} {c.key}
+              </kbd>
+              <span id={`scan-hint-${id}`} className="sr-only">
+                {c.hint}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="mt-4 flex items-center justify-between text-[14px]">
         <button
           type="button"
-          className="tap min-h-[44px] px-2 text-mute underline disabled:opacity-40"
+          className="tap inline-flex min-h-[44px] items-center gap-1 px-2 text-mute hover:text-ink disabled:opacity-40"
           disabled={index === 0}
-          onClick={() => setIndex(index - 1)}
+          onClick={() => {
+            setLeaving(null);
+            setIndex(index - 1);
+          }}
         >
-          Önceki kelime
+          <Icon name="back" size={16} /> Önceki kelime
         </button>
-        <button type="button" className="tap min-h-[44px] px-2 text-mute underline" onClick={() => onDone(answers)}>
+        <button type="button" className="tap min-h-[44px] px-2 text-mute underline underline-offset-4 hover:text-ink" onClick={() => onDone(answers)}>
           Burada bitir
         </button>
       </div>
