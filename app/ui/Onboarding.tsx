@@ -8,14 +8,13 @@ import * as remote from "@/lib/store/remote";
 import { LEVELS, oxford, type LevelId } from "../drill/source";
 import { Mark } from "./Mark";
 import { PackAdd, type AddStage } from "./scan/PackAdd";
-import { Placement, type PlacementResult } from "./scan/Placement";
 
-type Step = "welcome" | "placement" | "level" | "packs" | "add";
+type Step = "welcome" | "level" | "packs" | "add";
 const DAILY = [5, 10, 20];
 const STEPS = ["Seviye", "Paket", "Tarama", "Başla"];
 
 function stepIndex(step: Step, stage: AddStage) {
-  if (step === "placement" || step === "level") return 0;
+  if (step === "level") return 0;
   if (step === "packs" || (step === "add" && stage === "preview")) return 1;
   return stage === "scan" ? 2 : 3;
 }
@@ -48,7 +47,6 @@ export function Onboarding() {
   const [catalog, setCatalog] = useState<PackMeta[] | null>(null);
   const [catalogErr, setCatalogErr] = useState(false);
   const [retry, setRetry] = useState(0);
-  const [placement, setPlacement] = useState<PlacementResult | null>(null);
   const [level, setLevel] = useState<LevelId | null>(null);
   const [pack, setPack] = useState<Pack | null>(null);
   const [opening, setOpening] = useState<string | null>(null);
@@ -99,9 +97,9 @@ export function Onboarding() {
   }
 
   // Before the Oxford packs exist the server offers one sample pack; skip the level steps then.
-  function start(test: boolean) {
+  function start() {
     if (catalog && !hasOxford && catalog[0]) return void open(catalog[0]);
-    go(test ? "placement" : "level");
+    go("level");
   }
 
   const ready = catalog !== null;
@@ -124,7 +122,7 @@ export function Onboarding() {
 
           <ol className="stagger mt-6 grid w-full gap-2 text-left">
             {[
-              ["1", "Seviyeni bul", "Kısa bir testle nereden başlayacağını görürsün."],
+              ["1", "Seviyeni seç", "A1'den B2'ye istediğin düzeyden başlarsın."],
               ["2", "Paketini seç", "Kelimelerine göz atıp istediğin paketi seçersin."],
               ["3", "Bildiklerini ayır", "Bildiğin kelimeler öğretilmez, sadece kontrol edilir."],
             ].map(([n, t, d]) => (
@@ -147,11 +145,8 @@ export function Onboarding() {
             </div>
           ) : (
             <div className="mt-6 flex w-full flex-col gap-2">
-              <button type="button" className="btn btn-primary w-full" disabled={!ready || !!opening} onClick={() => start(true)}>
-                {ready ? "Seviyemi bul" : "Hazırlanıyor…"}
-              </button>
-              <button type="button" className="btn btn-ghost w-full" disabled={!ready || !!opening} onClick={() => start(false)}>
-                Seviyemi biliyorum
+              <button type="button" className="btn btn-primary w-full" disabled={!ready || !!opening} onClick={start}>
+                {ready ? "Başlayalım" : "Hazırlanıyor…"}
               </button>
             </div>
           )}
@@ -169,32 +164,16 @@ export function Onboarding() {
         </section>
       )}
 
-      {step === "placement" && catalog && (
-        <Placement
-          catalog={catalog}
-          onCancel={() => go("level")}
-          onDone={(r) => {
-            setPlacement(r);
-            setLevel(r.suggested);
-            go("level");
-          }}
-        />
-      )}
-
       {step === "level" && (
         <section className="pop">
           <BackButton onClick={() => go("welcome")} />
           <h1 className="headword mt-2 text-[32px] leading-tight">Hangi seviyeden başlamak istersin?</h1>
           <p className="mt-2 text-mute">
-            {placement
-              ? `Teste göre ${LEVELS.find((l) => l.id === placement.suggested)!.name} senin için iyi bir başlangıç. İstersen başka bir seviye seç.`
-              : "Sonra diğer seviyelerden de paket ekleyebilirsin."}
+            Sonra diğer seviyelerden de paket ekleyebilirsin.
           </p>
           <div className="mt-6 grid grid-cols-2 gap-3" role="radiogroup" aria-label="Seviye">
             {LEVELS.map((l) => {
               const list = byLevel.get(l.id)!;
-              const score = placement?.scores[l.id];
-              const suggested = placement?.suggested === l.id;
               return (
                 <button
                   key={l.id}
@@ -207,14 +186,12 @@ export function Onboarding() {
                     level === l.id ? "border-co bg-soft" : ""
                   }`}
                 >
-                  {suggested && <span className="chip absolute right-3 top-3 bg-hl text-ink">Önerilen</span>}
                   <span>
                     <span className="headword block text-[30px] leading-none">{l.name}</span>
                     <span className="mt-1 block text-[14px] text-mute">{l.label}</span>
                   </span>
                   <span className="text-[13px] text-mute">
                     {list.length ? `${list.length} paket` : "yakında"}
-                    {score !== undefined ? ` · test ${score}/5` : ""}
                   </span>
                 </button>
               );
