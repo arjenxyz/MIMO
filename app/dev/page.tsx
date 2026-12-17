@@ -90,7 +90,6 @@ function MaintenancePanel() {
 
   return (
     <section className={`rise relative overflow-hidden rounded-3xl border p-5 ${on ? "border-warn/40 bg-warnbg" : "border-line bg-paper"}`} style={{ animationDelay: "30ms" }}>
-      {on && <span className="drift pointer-events-none absolute -right-10 -top-12 h-36 w-36 rounded-full bg-warn/20 blur-2xl" aria-hidden />}
       <div className="relative flex items-center justify-between gap-4">
         <div className="min-w-0">
           <p className={`inline-flex items-center gap-1.5 text-[14px] ${on ? "text-warn" : "text-mute"}`}>

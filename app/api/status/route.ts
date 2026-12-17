@@ -8,6 +8,7 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 const BUILD = process.env.NEXT_PUBLIC_BUILD_ID ?? "dev";
+const NUMBER = process.env.NEXT_PUBLIC_BUILD_NUMBER ?? "";
 
 type Maintenance = { on: boolean; message: string | null; since: string | null };
 
@@ -33,7 +34,7 @@ async function maintenance(): Promise<Maintenance | null> {
 
 export async function GET() {
   return NextResponse.json(
-    { build: BUILD, maintenance: await maintenance() },
+    { build: BUILD, number: NUMBER, maintenance: await maintenance() },
     { headers: { "Cache-Control": "no-store, max-age=0" } }
   );
 }

@@ -9,6 +9,8 @@ import { UpdateModal } from "./UpdateModal";
 
 /** The version this page was built from. A different one on the server means a new deploy. */
 export const CLIENT_BUILD = process.env.NEXT_PUBLIC_BUILD_ID ?? "dev";
+/** The version number users see; goes up with every deploy (see next.config.mjs). */
+export const CLIENT_NUMBER = process.env.NEXT_PUBLIC_BUILD_NUMBER ?? "";
 
 const CACHE_KEY = "mimo-maintenance";
 const OFF: Maintenance = { on: false, message: null, since: null };
@@ -41,6 +43,7 @@ export function AppGate({ children }: { children: React.ReactNode }) {
   const { authKnown, developer } = useLearner();
   const [maintenance, setMaintenance] = useState<Maintenance>(OFF);
   const [newBuild, setNewBuild] = useState<string | null>(null);
+  const [newNumber, setNewNumber] = useState("");
   const [lastChecked, setLastChecked] = useState<number | null>(null);
   // Until we know who is signed in, wait a moment before showing maintenance, so the developer sees no flash.
   const [waited, setWaited] = useState(false);
@@ -64,8 +67,11 @@ export function AppGate({ children }: { children: React.ReactNode }) {
     try {
       const res = await fetch(`/api/status?t=${Date.now()}`, { cache: "no-store" });
       if (!res.ok) return;
-      const data = (await res.json()) as { build?: string; maintenance?: Maintenance | null };
-      if (data.build && data.build !== "dev" && CLIENT_BUILD !== "dev" && data.build !== CLIENT_BUILD) setNewBuild(data.build);
+      const data = (await res.json()) as { build?: string; number?: string; maintenance?: Maintenance | null };
+      if (data.build && data.build !== "dev" && CLIENT_BUILD !== "dev" && data.build !== CLIENT_BUILD) {
+        setNewBuild(data.build);
+        setNewNumber(data.number ?? "");
+      }
       if (data.maintenance) remember(data.maintenance);
       setLastChecked(Date.now());
     } catch {
@@ -214,8 +220,8 @@ export function AppGate({ children }: { children: React.ReactNode }) {
         {/* A maintenance that is still being decided shows nothing for a moment rather than the app. */}
         {maintenance.on && !decided && !open ? null : children}
       </div>
-      {showUpdate && <UpdateModal from={CLIENT_BUILD} to={newBuild!} />}
-      {!showUpdate && preview === "update" && <UpdateModal from={CLIENT_BUILD} to="önizleme" onPreviewDone={endPreview} />}
+      {showUpdate && <UpdateModal from={CLIENT_NUMBER} to={newNumber} />}
+      {!showUpdate && preview === "update" && <UpdateModal from={CLIENT_NUMBER} to={CLIENT_NUMBER ? String(Number(CLIENT_NUMBER) + 1) : ""} onPreviewDone={endPreview} />}
     </AppStatus.Provider>
   );
 }
