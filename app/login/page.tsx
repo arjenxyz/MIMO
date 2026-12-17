@@ -87,6 +87,9 @@ function Login() {
 
     setBusy("arjenhub");
     sessionStorage.setItem(NEXT_KEY, next);
+    // The hosted gate prefers location.search over its injected OAuth query.
+    // Clear the login page's ?next= value first; the return path is already saved above.
+    window.history.replaceState({}, "", window.location.pathname);
     try {
       await window.ArjenHubAuth.signIn({
         clientId: ARJENHUB_CLIENT_ID,
