@@ -160,7 +160,10 @@ export function Onboarding() {
               </Link>
             </p>
           )}
-          <p className="mt-6 text-[13px] text-mute">Arjen tarafından kodlandı.</p>
+          <Link href="/rehber" className="tap mt-4 inline-flex min-h-[44px] items-center text-[15px] font-semibold text-co">
+            MIMO nasıl kullanılır?
+          </Link>
+          <p className="mt-2 text-[13px] text-mute">Arjen tarafından kodlandı.</p>
         </section>
       )}
 

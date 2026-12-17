@@ -145,6 +145,13 @@ export default function SettingsPage() {
         </div>
       </Group>
 
+      <Group title="Yardım">
+        <Link href="/rehber" className="card tap flex min-h-[56px] items-center justify-between px-5 font-semibold">
+          MIMO nasıl kullanılır?
+          <Icon name="arrow" size={18} className="text-mute" />
+        </Link>
+      </Group>
+
       {user && remote.hasBackend && (
         <button
           type="button"
