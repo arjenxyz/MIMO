@@ -4,7 +4,7 @@ import { EXAMPLE_PASSAGES } from "../examples";
 
 describe("example passages", () => {
   it("are A1-A2 passages with five to seven fair gaps", () => {
-    expect(EXAMPLE_PASSAGES.length).toBeGreaterThanOrEqual(7);
+    expect(EXAMPLE_PASSAGES).toHaveLength(18);
     for (const p of EXAMPLE_PASSAGES) {
       expect(["A1", "A2"]).toContain(p.cefr);
       const gaps = extractGaps(parseClozePassage(p.body));
