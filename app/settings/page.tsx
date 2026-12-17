@@ -8,6 +8,7 @@ import * as remote from "@/lib/store/remote";
 import { readTheme, saveTheme, type ThemePref } from "@/lib/theme";
 import { Icon } from "../ui/Icon";
 import { Loading } from "../ui/Loading";
+import { useLoginModal } from "../ui/LoginModalProvider";
 
 const THEMES: { value: ThemePref; label: string }[] = [
   { value: "system", label: "Sistem" },
@@ -72,6 +73,7 @@ function NumberRow({ id, label, hint, value, options, onChange }: {
 
 export default function SettingsPage() {
   const { ready, settings, updateSettings, user, sync, developer } = useLearner();
+  const { openLogin } = useLoginModal();
   const [syncing, setSyncing] = useState(false);
   if (!ready) return <Loading />;
 
@@ -123,7 +125,7 @@ export default function SettingsPage() {
               <Icon name="user" />
             </span>
             <p className="min-w-0 flex-1 text-[15px] text-mute">Giriş yaparsan ilerlemen diğer cihazlarına da gelir.</p>
-            <Link href="/login?next=/settings" className="btn btn-primary shrink-0">Giriş yap</Link>
+            <button type="button" onClick={() => openLogin("/settings")} className="btn btn-primary shrink-0">Giriş yap</button>
           </div>
         )}
       </Group>

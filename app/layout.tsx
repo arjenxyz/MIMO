@@ -3,6 +3,7 @@ import "./globals.css";
 import { appFont } from "./fonts";
 import { AppShell } from "./ui/AppShell";
 import { AppGate } from "./ui/AppGate";
+import { LoginModalProvider } from "./ui/LoginModalProvider";
 import { LearnerProvider } from "@/lib/store/LearnerProvider";
 import { themeScript } from "@/lib/theme";
 
@@ -39,9 +40,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body className={`${appFont.variable} font-sans antialiased`}>
         <LearnerProvider>
-          <AppGate>
-            <AppShell>{children}</AppShell>
-          </AppGate>
+          <LoginModalProvider>
+            <AppGate>
+              <AppShell>{children}</AppShell>
+            </AppGate>
+          </LoginModalProvider>
         </LearnerProvider>
       </body>
     </html>

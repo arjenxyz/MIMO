@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { useLearner } from "@/lib/store/LearnerProvider";
 import { Icon } from "./Icon";
 import { Mark } from "./Mark";
+import { useLoginModal } from "./LoginModalProvider";
 import { applyTheme, readTheme, THEME_KEY } from "@/lib/theme";
 
 const tabs = [
@@ -23,9 +24,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const focus = FOCUS.some((re) => re.test(path));
   const active = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
   const { authKnown, user, settings } = useLearner();
+  const { openLogin } = useLoginModal();
   // The account (or sign-in) sits between search and settings once the app is set up.
   const showAccount = authKnown && settings.onboarded && path !== "/login";
-  const loginHref = `/login?next=${encodeURIComponent(path)}`;
 
   // Keep the saved theme (and the status-bar colour) applied, also when another tab changes it.
   useEffect(() => {
@@ -80,9 +81,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 </span>
               </Link>
             ) : (
-              <Link href={loginHref} className="tap flex min-h-[44px] items-center gap-3 rounded-xl px-3 text-[15px] font-semibold text-co hover:bg-soft">
+              <button type="button" onClick={() => openLogin(path)} className="tap flex min-h-[44px] items-center gap-3 rounded-xl px-3 text-left text-[15px] font-semibold text-co hover:bg-soft">
                 <Icon name="user" /> Giriş yap
-              </Link>
+              </button>
             ))}
           <Link href="/settings" className={`tap flex min-h-[44px] items-center gap-3 rounded-xl px-3 text-[15px] ${active("/settings") ? "bg-soft text-co" : "hover:bg-soft"}`}>
             <Icon name="settings" /> Ayarlar
@@ -108,9 +109,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   </span>
                 </Link>
               ) : (
-                <Link href={loginHref} aria-label="Giriş yap" className="tap grid h-11 w-11 place-items-center rounded-full text-co hover:bg-soft">
+                <button type="button" onClick={() => openLogin(path)} aria-label="Giriş yap" className="tap grid h-11 w-11 place-items-center rounded-full text-co hover:bg-soft">
                   <Icon name="user" />
-                </Link>
+                </button>
               ))}
             <Link href="/settings" aria-label="Ayarlar" className="tap grid h-11 w-11 place-items-center rounded-full hover:bg-soft">
               <Icon name="settings" />

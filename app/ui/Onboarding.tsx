@@ -10,6 +10,7 @@ import { Mark } from "./Mark";
 import { WordCycle } from "./WordCycle";
 import { Signature } from "./Signature";
 import { PackAdd, type AddStage } from "./scan/PackAdd";
+import { useLoginModal } from "./LoginModalProvider";
 
 type Step = "welcome" | "level" | "packs" | "add";
 const DAILY = [20, 50, 100];
@@ -54,6 +55,7 @@ function BackButton({ onClick }: { onClick: () => void }) {
 
 export function Onboarding() {
   const { updateSettings, user } = useLearner();
+  const { openLogin } = useLoginModal();
   const [step, setStep] = useState<Step>(() => (welcomeSeen() ? "level" : "welcome"));
   const [stage, setStage] = useState<AddStage>("preview");
   const [catalog, setCatalog] = useState<PackMeta[] | null>(null);
@@ -174,9 +176,9 @@ export function Onboarding() {
               {err && <p className="text-bad" role="alert">{err}</p>}
               <p className="flex flex-wrap items-center justify-center gap-x-4 text-[15px]">
                 {remote.hasBackend && !user && (
-                  <Link href="/login?next=/" className="tap inline-flex min-h-[44px] items-center font-semibold text-co">
+                  <button type="button" onClick={() => openLogin("/")} className="tap inline-flex min-h-[44px] items-center font-semibold text-co">
                     Giriş yap
-                  </Link>
+                  </button>
                 )}
                 <Link href="/rehber" className="tap inline-flex min-h-[44px] items-center text-mute hover:text-ink">
                   Nasıl kullanılır?
