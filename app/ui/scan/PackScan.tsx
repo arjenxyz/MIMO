@@ -66,7 +66,8 @@ export function PackScan({
   // The card that was just answered is drawn on top while it slides away.
   useEffect(() => {
     if (!leaving) return;
-    const t = setTimeout(() => setLeaving(null), 340);
+    const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+    const t = setTimeout(() => setLeaving(null), reducedMotion ? 0 : 620);
     return () => clearTimeout(t);
   }, [leaving]);
 
