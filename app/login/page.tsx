@@ -194,11 +194,11 @@ function Login() {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/arjenhub-mark.png"
-            width={20}
-            height={20}
+            width={32}
+            height={32}
             alt=""
             aria-hidden="true"
-            className="rounded-md object-cover"
+            className="h-8 w-8 shrink-0 rounded-lg object-cover"
           />
           {busy === "arjenhub" ? "ArjenHub açılıyor…" : "ArjenHub ile devam et"}
         </button>
