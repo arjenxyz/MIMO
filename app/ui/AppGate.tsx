@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useLearner } from "@/lib/store/LearnerProvider";
-import type { Maintenance } from "@/lib/store/remote";
+import { supabase, type Maintenance } from "@/lib/store/remote";
 import { MaintenanceBanner, MaintenanceScreen } from "./MaintenanceScreen";
 import { UpdateModal } from "./UpdateModal";
 
@@ -81,10 +81,29 @@ export function AppGate({ children }: { children: React.ReactNode }) {
     return () => clearTimeout(t);
   }, []);
 
-  // Poll: faster while the maintenance page is up. Also on focus, coming back online, and a failed chunk load.
+  // Live: the maintenance switch reaches every open page the moment it changes, no reload needed.
+  useEffect(() => {
+    const sb = supabase();
+    if (!sb) return;
+    const channel = sb
+      .channel("mimo-maintenance")
+      .on("postgres_changes", { event: "*", schema: "public", table: "app_flags", filter: "key=eq.maintenance" }, (payload) => {
+        const v = (payload.new as { value?: Partial<Maintenance> } | null)?.value;
+        if (v) remember({ on: v.on === true, message: v.message ?? null, since: v.since ?? null });
+      })
+      .subscribe((status) => {
+        // After (re)connecting, catch up on anything missed while away.
+        if (status === "SUBSCRIBED") void check();
+      });
+    return () => {
+      void sb.removeChannel(channel);
+    };
+  }, [check, remember]);
+
+  // Backup poll, in case the live connection drops: faster while the maintenance page is up. Also on focus, coming back online, and a failed chunk load.
   useEffect(() => {
     void check();
-    const every = maintenance.on ? 15_000 : 60_000;
+    const every = maintenance.on ? 15_000 : 30_000;
     const timer = setInterval(() => {
       if (document.visibilityState === "visible") void check();
     }, every);
