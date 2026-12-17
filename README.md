@@ -37,13 +37,19 @@ npm run build
 
 1. **Şema:** `supabase/migrations/20261211000000_vocab_core.sql` dosyasını SQL Editor'da çalıştır (ya da `supabase db push`). Eski tablolara dokunmaz; eski `det_exercises` okuma parçalarını `det_items` tablosuna kopyalar.
 2. **Giriş:** Authentication → Providers → Google'ı aç. Redirect URL listesine `https://<site>/auth/callback` ekle.
-3. **Üretim fonksiyonu:**
+3. **ArjenHub ile giriş (isteğe bağlı):** ArjenHub uygulamasında Websites bölümünden MIMO için bir **public / PKCE** OAuth istemcisi oluştur. Redirect URI listesine üretim adresini (`https://<site>/login`) ve yerel geliştirme adresini (`http://localhost:3000/login`) ekle. MIMO ortam değişkenlerini ayarla:
+   - `NEXT_PUBLIC_ARJENHUB_SSO_URL`: `https://mcurnwkwitmpgqzqwbih.supabase.co/functions/v1/sso` (ArjenHub projesinde kullanılan SSO adresi)
+   - `NEXT_PUBLIC_ARJENHUB_CLIENT_ID`: ArjenHub'ın verdiği `ah_...` istemci kimliği
+   - `SUPABASE_SECRET_KEY`: MIMO Supabase projesinin sunucu tarafı secret/service-role anahtarı. Yalnızca sunucuda tutulur; ArjenHub e-postasını doğrulayıp MIMO oturumunu açmak için gerekir. `ARJENHUB_SSO_URL` sunucu değişkeni isteğe bağlıdır; boşsa `NEXT_PUBLIC_ARJENHUB_SSO_URL` kullanılır.
+
+   ArjenHub OAuth dönüş adresi `/login` sayfasıdır. MIMO, belirteci sunucuda ArjenHub `userinfo` üzerinden doğrular ve doğrulanmış e-posta için Supabase oturumu kurar. İstemci kimliği herkese açık olabilir; Supabase secret anahtarını hiçbir `NEXT_PUBLIC_` değişkenine koyma.
+4. **Üretim fonksiyonu:**
    ```bash
    supabase functions deploy generate --no-verify-jwt
    supabase secrets set CRON_SECRET=<uzun-rastgele> GEMINI_API_KEY=<anahtar>
    ```
    İsteğe bağlı: `GEMINI_MODEL`, `GEN_BATCH`, `GEN_DAILY_CALLS`, `GEN_DAILY_DET_PASSAGES`, `GEN_DAILY_DET_SENTENCES`.
-4. **cron-job.org:** 10 dakikada bir `GET` ya da `POST https://<proje>.supabase.co/functions/v1/generate`, başlık `Authorization: Bearer <CRON_SECRET>`. Fonksiyon hemen 202 döner ve işi arka planda sürdürür, bu yüzden cron-job.org'un 30 saniyelik zaman aşımı sorun olmaz.
+5. **cron-job.org:** 10 dakikada bir `GET` ya da `POST https://<proje>.supabase.co/functions/v1/generate`, başlık `Authorization: Bearer <CRON_SECRET>`. Fonksiyon hemen 202 döner ve işi arka planda sürdürür, bu yüzden cron-job.org'un 30 saniyelik zaman aşımı sorun olmaz.
 
 ### Üretim nasıl çalışır
 
