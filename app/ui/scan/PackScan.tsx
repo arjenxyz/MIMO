@@ -243,9 +243,6 @@ export function PackScan({
         >
           <Icon name="back" size={16} /> Önceki kelime
         </button>
-        <button type="button" className="tap min-h-[44px] px-2 text-mute underline underline-offset-4 hover:text-ink" onClick={() => onDone(answers)}>
-          Burada bitir
-        </button>
       </div>
       <p className="mt-1 text-center text-[13px] leading-relaxed text-mute">
         Bitirdiğinde cevaplamadığın kelimeler &ldquo;Bilmiyorum&rdquo; gibi sırayla öğretilir.
