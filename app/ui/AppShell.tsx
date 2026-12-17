@@ -23,9 +23,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const focus = FOCUS.some((re) => re.test(path));
   const active = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
   const { authKnown, user, settings } = useLearner();
-  // Sign-in sits in the top bar once the app is set up, and only for someone signed out.
-  const signIn = authKnown && !user && settings.onboarded && path !== "/login";
-  // On phones the account sits as an icon between search and settings.
+  // The account (or sign-in) sits between search and settings once the app is set up.
   const showAccount = authKnown && settings.onboarded && path !== "/login";
   const loginHref = `/login?next=${encodeURIComponent(path)}`;
 
@@ -64,14 +62,28 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           ))}
         </nav>
         <div className="mt-auto flex flex-col gap-1">
-          {signIn && (
-            <Link href={loginHref} className="tap flex min-h-[44px] items-center gap-3 rounded-xl px-3 text-[15px] font-semibold text-co hover:bg-soft">
-              <Icon name="user" /> Giriş yap
-            </Link>
-          )}
           <Link href="/search" className={`tap flex min-h-[44px] items-center gap-3 rounded-xl px-3 text-[15px] ${active("/search") ? "bg-soft text-co" : "hover:bg-soft"}`}>
             <Icon name="search" /> Sözlükte ara
           </Link>
+          {showAccount &&
+            (user ? (
+              <Link
+                href="/settings#hesap"
+                className="tap flex min-h-[44px] items-center gap-3 rounded-xl px-3 text-[15px] hover:bg-soft"
+              >
+                <span className="grid h-[22px] w-[22px] shrink-0 place-items-center rounded-full bg-co text-[11px] font-bold uppercase text-white dark:text-paper" aria-hidden="true">
+                  {(user.email ?? "?").charAt(0)}
+                </span>
+                <span className="min-w-0">
+                  <span className="block leading-tight">Hesabın</span>
+                  {user.email && <span className="block truncate text-[12px] leading-tight text-mute">{user.email}</span>}
+                </span>
+              </Link>
+            ) : (
+              <Link href={loginHref} className="tap flex min-h-[44px] items-center gap-3 rounded-xl px-3 text-[15px] font-semibold text-co hover:bg-soft">
+                <Icon name="user" /> Giriş yap
+              </Link>
+            ))}
           <Link href="/settings" className={`tap flex min-h-[44px] items-center gap-3 rounded-xl px-3 text-[15px] ${active("/settings") ? "bg-soft text-co" : "hover:bg-soft"}`}>
             <Icon name="settings" /> Ayarlar
           </Link>
