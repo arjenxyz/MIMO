@@ -384,3 +384,26 @@ body {
     transform: translateX(4px);
   }
 }
+
+/* Leaving for the developer's site */
+dialog.leave::backdrop {
+  background: rgb(5 7 15 / 0.55);
+}
+.leave-bar {
+  width: 100%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  dialog.leave[open] {
+    animation: leave-in 160ms ease-out;
+  }
+  @keyframes leave-in {
+    from { opacity: 0; transform: translateY(6px); }
+  }
+  .leave-bar {
+    animation: leave-run linear forwards;
+  }
+  @keyframes leave-run {
+    from { width: 100%; }
+    to { width: 0%; }
+  }
+}

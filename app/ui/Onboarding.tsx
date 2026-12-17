@@ -8,11 +8,22 @@ import * as remote from "@/lib/store/remote";
 import { LEVELS, oxford, type LevelId } from "../drill/source";
 import { Mark } from "./Mark";
 import { WordCycle } from "./WordCycle";
+import { Signature } from "./Signature";
 import { PackAdd, type AddStage } from "./scan/PackAdd";
 
 type Step = "welcome" | "level" | "packs" | "add";
 const DAILY = [20, 50, 100];
 const STEPS = ["Seviye", "Paket", "Tarama", "Başla"];
+/** The welcome screen is shown once per device; after that setup opens at the level step. */
+const WELCOME_SEEN = "mimo.welcome.seen";
+
+function welcomeSeen() {
+  try {
+    return localStorage.getItem(WELCOME_SEEN) === "1";
+  } catch {
+    return false;
+  }
+}
 
 function stepIndex(step: Step, stage: AddStage) {
   if (step === "level") return 0;
@@ -43,7 +54,7 @@ function BackButton({ onClick }: { onClick: () => void }) {
 
 export function Onboarding() {
   const { updateSettings, user } = useLearner();
-  const [step, setStep] = useState<Step>("welcome");
+  const [step, setStep] = useState<Step>(() => (welcomeSeen() ? "level" : "welcome"));
   const [stage, setStage] = useState<AddStage>("preview");
   const [catalog, setCatalog] = useState<PackMeta[] | null>(null);
   const [catalogErr, setCatalogErr] = useState(false);
@@ -65,6 +76,15 @@ export function Onboarding() {
       live = false;
     };
   }, [retry]);
+
+  useEffect(() => {
+    if (step !== "welcome") return;
+    try {
+      localStorage.setItem(WELCOME_SEEN, "1");
+    } catch {
+      // Private mode: the welcome simply shows again next time.
+    }
+  }, [step]);
 
   const byLevel = useMemo(() => {
     const map = new Map<LevelId, { meta: PackMeta; part: number }[]>(LEVELS.map((l) => [l.id, []]));
@@ -165,7 +185,9 @@ export function Onboarding() {
             </div>
           </div>
 
-          <p className="mt-6 text-[12px] text-mute">Arjen tarafından kodlandı.</p>
+          <div className="mt-6">
+            <Signature />
+          </div>
         </section>
       )}
 
