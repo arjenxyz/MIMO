@@ -5,7 +5,7 @@ import { POS_TR } from "@/lib/content/types";
 import type { ScreeningChoice } from "@/lib/engine/assessment";
 import { Icon } from "../Icon";
 import { SpeakButton } from "../SpeakButton";
-import { cap, SCAN_CHOICES, type ScanAnswers, type ScanWord } from "./shared";
+import { cap, countAnswers, SCAN_CHOICES, type ScanAnswers, type ScanWord } from "./shared";
 
 /** How far a card has to be dragged before it counts as an answer. */
 const SWIPE = 90;
@@ -22,6 +22,8 @@ const EXIT: Record<ScreeningChoice, string> = {
   unknown: "scan-out-left",
   unsure: "scan-out-down",
 };
+const DOT: Record<ScreeningChoice, string> = { know: "bg-hl", unsure: "bg-co/50", unknown: "bg-co" };
+
 /** Biliyorum / Emin değilim / Bilmiyorum for each word of a pack, one at a time. */
 export function PackScan({
   title,
@@ -84,6 +86,7 @@ export function PackScan({
 
   if (!word) return null;
   const done = Object.keys(answers).length;
+  const tally = countAnswers(answers);
   const pos = word.entry.pos;
   const pull = drag === null ? 0 : Math.max(-1, Math.min(1, drag / SWIPE));
 
@@ -130,6 +133,18 @@ export function PackScan({
           style={{ width: `${(done / words.length) * 100}%` }}
         />
       </div>
+      <p className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-mute">
+        {SCAN_CHOICES.map((c) => (
+          <span key={c.id} className="inline-flex items-center gap-1.5">
+            <span className={`h-2 w-2 rounded-full ${DOT[c.id]}`} aria-hidden="true" />
+            {c.title}
+            <span key={tally[c.id]} className="tally font-semibold tabular-nums text-ink">
+              {tally[c.id]}
+            </span>
+          </span>
+        ))}
+      </p>
+
       <div className="relative mt-5">
         <div
           key={word.senseId}
