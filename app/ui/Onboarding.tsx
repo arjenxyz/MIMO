@@ -123,8 +123,7 @@ export function Onboarding() {
             </div>
 
             <div className="mt-7">
-              <p className="label">3000 kelime · A1–B2 · Türkçe anlamlar</p>
-              <h1 className="headword mt-2 text-[34px] leading-[1.1] md:text-[40px]">
+              <h1 className="headword text-[34px] leading-[1.1] md:text-[40px]">
                 Oxford 3000&apos;i
                 <br />
                 adım adım öğren
