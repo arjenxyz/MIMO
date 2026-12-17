@@ -130,7 +130,7 @@ export default function TabooPlay() {
     return (
       <div lang="en" className="mx-auto flex min-h-[70dvh] max-w-[420px] flex-col items-center justify-center gap-4 px-4 text-center">
         <h1 className="headword text-[28px]">No game is open</h1>
-        <p className="text-mute">Set up the teams and start a new game of Taboo.</p>
+        <p className="text-mute">Make teams and start a new game.</p>
         <Link href="/taboo" className="btn btn-primary">Set up a game</Link>
       </div>
     );
@@ -197,7 +197,7 @@ function Ready({ game, color, onStart }: { game: TabooGame; color: string; onSta
         <span className="h-1.5 w-16 rounded-full" style={{ background: color }} aria-hidden="true" />
         <h1 className="headword text-[40px] leading-tight sm:text-[52px]">{teamName(game.settings, team)}</h1>
         <p className="max-w-[360px] text-[16px] leading-relaxed text-mute">
-          One player describes, the rest of the team guesses. You have {game.settings.seconds} seconds.
+          One player talks. The team guesses. You have {game.settings.seconds} seconds.
         </p>
       </div>
       <button type="button" onClick={onStart} className="rise sheen btn btn-primary w-full max-w-[360px] min-h-[56px] text-[18px]" style={{ animationDelay: "120ms" }}>
@@ -249,7 +249,7 @@ function Turn({ game, deck, color, fx, onAct, onPause, onEnd }: {
         {game.paused ? (
           <div className="card flex min-h-[320px] flex-col items-center justify-center gap-4 p-6 text-center">
             <p className="headword text-[28px]">Paused</p>
-            <p className="text-mute">The card is hidden until you go on.</p>
+            <p className="text-mute">The card is hidden.</p>
             <div className="flex gap-2">
               <button type="button" onClick={onEnd} className="btn btn-ghost">End the turn</button>
               <button type="button" onClick={onPause} className="btn btn-primary">Go on</button>
@@ -258,7 +258,7 @@ function Turn({ game, deck, color, fx, onAct, onPause, onEnd }: {
         ) : (
           <div key={`card-${game.next}`} className={`tb-card card relative flex min-h-[320px] flex-col items-center overflow-hidden px-6 pb-6 pt-7 text-center ${fx?.kind === "taboo" ? "tb-after-taboo" : ""}`}>
             <span className="absolute inset-x-0 top-0 h-1.5" style={{ background: color }} aria-hidden="true" />
-            <span className="label">{card.l} · describe</span>
+            <span className="label">{card.l} · say this</span>
             <h2 className="headword mt-2 break-words text-[44px] leading-[1.05] sm:text-[56px]" aria-live="polite">{card.w}</h2>
             <div className="my-5 h-px w-full bg-line" aria-hidden="true" />
             <span className="label text-bad">Don&apos;t say</span>
@@ -323,7 +323,7 @@ function Review({ game, deck, color, onSet, onDone }: {
         <p className="card p-5 text-center text-mute">No cards were played in this turn.</p>
       ) : (
         <>
-          <p className="text-[14px] text-mute">If the class disagrees, change a result before you go on.</p>
+          <p className="text-[14px] text-mute">Is a result wrong? Change it here.</p>
           <ul className="flex flex-col gap-2">
             {turn.plays.map((p, i) => (
               <li key={i} className="rise card flex flex-wrap items-center gap-2 px-4 py-2.5" style={{ animationDelay: `${Math.min(i, 12) * 30}ms` }}>
