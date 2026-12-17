@@ -115,16 +115,11 @@ export function Onboarding() {
 
       {step === "welcome" && (
         <section className="relative flex min-h-[calc(100dvh-9.5rem)] flex-col items-center justify-center py-6 text-center md:min-h-[calc(100dvh-8rem)]">
-          <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden" aria-hidden="true">
-            <span className="drift absolute -left-16 top-6 h-56 w-56 rounded-full bg-co/15 blur-3xl" />
-            <span className="drift-slow absolute -right-12 bottom-10 h-48 w-48 rounded-full bg-hl/30 blur-3xl dark:bg-hl/10" />
-          </div>
-
           <div className="stagger flex w-full flex-col items-center">
             <div className="relative grid place-items-center">
               <span className="halo absolute h-[72px] w-[72px] rounded-[20px] bg-co/25" aria-hidden="true" />
               <span className="halo-late absolute h-[72px] w-[72px] rounded-[20px] bg-co/20" aria-hidden="true" />
-              <Mark size={72} className="hop relative rounded-[18px] shadow-[0_12px_30px_-10px_rgba(43,68,214,0.6)]" />
+              <Mark size={72} className="hop relative" />
             </div>
 
             <div className="mt-7">

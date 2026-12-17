@@ -8,8 +8,8 @@ import { themeScript } from "@/lib/theme";
 
 export const metadata: Metadata = {
   applicationName: "MIMO",
-  title: { default: "MIMO · Akademik İngilizce kelimeler", template: "%s · MIMO" },
-  description: "Üniversite öğrencileri için kelimeleri dört yönden, kalıcı olarak öğreten ücretsiz kelime kaynağı.",
+  title: { default: "MIMO · Oxford 3000 kelimeleri", template: "%s · MIMO" },
+  description: "Oxford 3000 kelimelerini Türkçe anlamları ve örnek cümleleriyle öğren. Bildiklerini atla, bilmediklerini tekrar et.",
   manifest: "/manifest.webmanifest",
   icons: {
     icon: [

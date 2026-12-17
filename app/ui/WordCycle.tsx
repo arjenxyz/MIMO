@@ -34,7 +34,7 @@ export function WordCycle() {
       </div>
       <div className="mt-4 flex justify-center gap-1.5">
         {WORDS.map((_, n) => (
-          <span key={n} className={`h-1 rounded-full transition-all duration-500 ${n === i ? "w-5 bg-co" : "w-1.5 bg-line"}`} />
+          <span key={n} className={`h-1 rounded-full transition-[width,background-color] duration-500 ${n === i ? "w-5 bg-co" : "w-1.5 bg-line"}`} />
         ))}
       </div>
     </div>

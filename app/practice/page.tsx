@@ -48,8 +48,6 @@ function PracticeLocked({ progress }: { progress: remote.PracticeProgress | null
   return (
     <div className="flex flex-col gap-6">
       <section className="rise relative overflow-hidden rounded-3xl bg-co p-6 text-white dark:text-paper md:p-8">
-        <span className="drift pointer-events-none absolute -right-10 -top-12 h-44 w-44 rounded-full bg-hl/40 blur-2xl" aria-hidden />
-        <span className="drift-slow pointer-events-none absolute -bottom-16 -left-10 h-48 w-48 rounded-full bg-white/20 blur-2xl" aria-hidden />
         <div className="relative">
           <span className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-[13px] font-semibold">
             <span className="writing flex gap-1" aria-hidden>
@@ -57,11 +55,11 @@ function PracticeLocked({ progress }: { progress: remote.PracticeProgress | null
               <span className="h-1.5 w-1.5 rounded-full bg-hl" />
               <span className="h-1.5 w-1.5 rounded-full bg-hl" />
             </span>
-            Yapay zekâ yazıyor
+            Hazırlanıyor
           </span>
           <h1 className="mt-4 font-serif text-[34px] font-bold leading-tight md:text-[40px]">Pratik çok yakında</h1>
           <p className="mt-3 text-[16px] leading-relaxed opacity-95">
-            Okuma ve dinleme alıştırmalarının pasajlarını yapay zekâ her gün biraz daha yazıyor. Hepsi hazır olduğunda bu bölüm herkese açılacak.
+            Okuma ve dinleme alıştırmalarının pasajları her gün biraz daha hazırlanıyor. Hepsi hazır olduğunda bu bölüm herkese açılacak.
           </p>
           {progress && (progress.passages > 0 || progress.sentences > 0) && (
             <div className="mt-5 grid grid-cols-2 gap-2">

@@ -1,7 +1,7 @@
 -- Practice lock and developer panel.
 --
--- Practice (Read and Complete, Listen and Type) stays closed while the AI is
--- still writing passages. A developer can open it for everyone from the panel.
+-- Practice (Read and Complete, Listen and Type) stays closed while the
+-- passages are still being written. A developer can open it for everyone from the panel.
 -- Developers are listed by email in public.developers; rows are added by hand
 -- (SQL editor), never from the app. The email comes from the signed-in user's
 -- JWT, which Supabase Auth issues after the provider has verified it.

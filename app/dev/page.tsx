@@ -236,7 +236,6 @@ export default function DevPage() {
       {err && <p className="rounded-xl bg-badbg px-4 py-3 text-bad">{err}</p>}
 
       <section className={`rise relative overflow-hidden rounded-3xl p-5 ${data.practice_open ? "bg-okbg text-ok" : "bg-co text-white dark:text-paper"}`}>
-        {!data.practice_open && <span className="drift pointer-events-none absolute -right-8 -top-10 h-36 w-36 rounded-full bg-hl/30 blur-2xl" aria-hidden />}
         <div className="relative flex items-center justify-between gap-4">
           <div className="min-w-0">
             <p className="text-[14px]">Pratik bölümü</p>
@@ -290,7 +289,7 @@ export default function DevPage() {
         </div>
       </Panel>
 
-      <Panel title="Yapay zekâ çalışmaları" aside={`son iş ${ago(data.last_work)}`} delay={260}>
+      <Panel title="Üretim işleri" aside={`son iş ${ago(data.last_work)}`} delay={260}>
         <div className="flex items-baseline justify-between text-[14px]">
           <span>Bugünkü model çağrısı</span>
           <span className="tabular-nums text-mute">{data.calls_today} / {DAILY_CALLS}</span>

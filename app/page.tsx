@@ -93,8 +93,6 @@ export default function TodayPage() {
       )}
 
       <section className="relative overflow-hidden rounded-3xl bg-co p-5 text-white dark:text-paper md:p-7">
-        <span aria-hidden className="drift pointer-events-none absolute -right-10 -top-12 h-40 w-40 rounded-full bg-white/10 dark:bg-paper/15" />
-        <span aria-hidden className="drift-slow pointer-events-none absolute -bottom-16 -left-10 h-44 w-44 rounded-full bg-white/[0.07] dark:bg-paper/10" />
         <div className="relative">
           {total > 0 ? (
             <>

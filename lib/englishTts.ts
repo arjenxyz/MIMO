@@ -152,7 +152,7 @@ export function scoreEnglishVoice(voice: SpeechSynthesisVoice): number {
   } else if (/\benglish\b/i.test(name)) {
     score += 15;
   } else {
-    // lang is en-* but name unknown — weak candidate
+    // lang is en-* but the name is unknown: a weak candidate
     score += 5;
   }
 

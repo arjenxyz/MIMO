@@ -2,9 +2,9 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "MIMO · Akademik İngilizce kelimeler",
+    name: "MIMO · Oxford 3000 kelimeleri",
     short_name: "MIMO",
-    description: "Kelimeleri dört yönden, kalıcı olarak öğren.",
+    description: "Oxford 3000 kelimelerini Türkçe anlamlarıyla öğren.",
     start_url: "/",
     scope: "/",
     id: "/",
