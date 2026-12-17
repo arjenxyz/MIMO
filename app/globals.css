@@ -641,3 +641,22 @@ dialog.leave::backdrop {
 .tb-stack {
   transform: translate(8px, 8px) rotate(2.5deg);
 }
+
+/* Settings ----------------------------------------------------------------- */
+@media (prefers-reduced-motion: no-preference) {
+  .set-saved {
+    animation: set-saved 1.6s ease-out both;
+  }
+  @keyframes set-saved {
+    0% { opacity: 0; transform: translateY(4px); }
+    15%, 75% { opacity: 1; transform: none; }
+    100% { opacity: 0; }
+  }
+  .set-spin {
+    display: inline-flex;
+    animation: set-spin 0.9s linear infinite;
+  }
+  @keyframes set-spin {
+    to { transform: rotate(360deg); }
+  }
+}
