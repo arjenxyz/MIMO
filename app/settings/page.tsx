@@ -10,6 +10,7 @@ import { readTheme, saveTheme, type ThemePref } from "@/lib/theme";
 import { setSoundOn, soundOn } from "@/lib/taboo/sound";
 import { Icon } from "../ui/Icon";
 import { Loading } from "../ui/Loading";
+import { NewsTicker } from "../ui/NewsTicker";
 import { useLoginModal } from "../ui/LoginModalProvider";
 
 const BUILD_NUMBER = process.env.NEXT_PUBLIC_BUILD_NUMBER ?? "";
@@ -321,6 +322,8 @@ export default function SettingsPage() {
           className="h-auto w-full max-w-[360px] object-contain dark:invert"
         />
       </footer>
+
+      <NewsTicker aboveMenu={settings.onboarded} />
     </div>
   );
 }
