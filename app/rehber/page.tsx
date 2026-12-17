@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "MIMO nasıl kullanılır" };
 const DAY = [
   { t: "Bugün sayfasını aç.", d: "“Başla”ya bas. Tekrarlar ve o günün yeni kelimeleri tek oturumda gelir." },
   { t: "Oturumu bitir.", d: "Günde 10 yeni kelime yaklaşık 12 dakika sürer. Kısa ama her gün çalışmak en iyisidir." },
-  { t: "Vaktin varsa hızlı tekrar yap.", d: "En çok zorlandığın kelimelerden 15 soruluk kısa bir tur." },
+  { t: "Vaktin varsa hızlı tekrar yap.", d: "En çok zorlandığın kelimelerden 30 soruluk bir tur." },
 ];
 
 const PARTS: { id: string; t: string; d: string[]; href?: string; link?: string }[] = [
@@ -47,7 +47,10 @@ const PARTS: { id: string; t: string; d: string[]; href?: string; link?: string 
   {
     id: "hizli-tekrar",
     t: "Hızlı tekrar",
-    d: ["Tanıtım kartı olmadan, daha önce gördüğün kelimelerden kısa bir soru turu. Turun sonunda istersen tek bir paketi seçebilirsin."],
+    d: [
+      "Tanıtım kartı olmadan, daha önce gördüğün kelimelerden bir soru turu. En çok zorlandığın kelimeler önce gelir, yetmezse diğer gördüğün kelimelerle tamamlanır.",
+      "Turun sonunda istersen tek bir paketi ve soru sayısını (20, 30 ya da 50) seçebilirsin. Seçimin bu cihazda hatırlanır.",
+    ],
   },
   {
     id: "pratik",

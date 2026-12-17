@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import type { Pack } from "@/lib/content/types";
 import type { CardKey, CardState } from "@/lib/engine/types";
 
@@ -79,11 +80,41 @@ export function weakestFirst(ids: string[], cards: Map<CardKey, CardState>, coun
   return count > 0 ? ranked.slice(0, count * 2) : ranked;
 }
 
-/** Words per fast-review round. */
-export const ROUND = 15;
+/** Words per fast-review round: the choices on the round's end screen, and the default. */
+export const ROUND_SIZES = [20, 30, 50] as const;
+export const ROUND = 30;
+const SIZE_KEY = "mimo.drill.size";
 
-/** One tap: seen words from the packs being studied (or one pack), weakest first, mixed direction. */
+/** The round length chosen on this device. */
+export function storedRoundSize(): number {
+  try {
+    const n = Number(window.localStorage.getItem(SIZE_KEY));
+    return (ROUND_SIZES as readonly number[]).includes(n) ? n : ROUND;
+  } catch {
+    return ROUND;
+  }
+}
+
+export function saveRoundSize(n: number) {
+  try {
+    window.localStorage.setItem(SIZE_KEY, String(n));
+  } catch {
+    // Private mode: the choice lasts for this page only.
+  }
+}
+
+/** The saved round length, read after mount so server and client render the same text first. */
+export function useRoundSize(): number {
+  const [n, setN] = useState(ROUND);
+  useEffect(() => setN(storedRoundSize()), []);
+  return n;
+}
+
+/**
+ * One tap: seen words from the packs being studied (or one pack), weakest first, mixed direction.
+ * The round length comes from the device's saved choice when the round starts.
+ */
 export function quickReviewHref(packId?: string) {
-  const q = new URLSearchParams({ src: packId ? `pack:${packId}` : "active", dir: "mix", n: String(ROUND), seen: "1" });
+  const q = new URLSearchParams({ src: packId ? `pack:${packId}` : "active", dir: "mix", seen: "1" });
   return `/drill/run?${q.toString()}`;
 }

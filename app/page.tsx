@@ -8,7 +8,7 @@ import { useLearner } from "@/lib/store/LearnerProvider";
 import { Icon } from "./ui/Icon";
 import { Onboarding } from "./ui/Onboarding";
 import { Loading } from "./ui/Loading";
-import { quickReviewHref } from "./drill/source";
+import { quickReviewHref, useRoundSize } from "./drill/source";
 import { CountUp } from "./ui/CountUp";
 
 const DAYS = ["Pt", "Sa", "Ça", "Pe", "Cu", "Ct", "Pz"];
@@ -19,6 +19,7 @@ function dayKey(d: Date) {
 
 export default function TodayPage() {
   const { ready, settings, plan, reviews, packs, cards, today, error } = useLearner();
+  const roundSize = useRoundSize();
   const full = useMemo(() => (ready && settings.onboarded ? plan("full") : null), [ready, settings.onboarded, plan]);
 
   const week = useMemo(() => {
@@ -129,7 +130,7 @@ export default function TodayPage() {
           </span>
           <span className="min-w-0 flex-1">
             <span className="block font-semibold">Hızlı tekrar</span>
-            <span className="block text-[14px] text-mute">En zorlandığın kelimelerden 15 soru</span>
+            <span className="block text-[14px] text-mute">En zorlandığın kelimelerden {roundSize} soru</span>
           </span>
           <Icon name="arrow" size={18} className="shrink-0 text-mute" />
         </Link>

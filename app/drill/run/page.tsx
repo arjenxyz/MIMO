@@ -17,7 +17,7 @@ import { useLearner } from "@/lib/store/LearnerProvider";
 import { Icon } from "../../ui/Icon";
 import { Loading } from "../../ui/Loading";
 import { SpeakButton } from "../../ui/SpeakButton";
-import { oxford, packTitle, seenSenses, sourceLabel, sourcePacks, sourceSenses, weakestFirst } from "../source";
+import { ROUND_SIZES, oxford, packTitle, saveRoundSize, seenSenses, sourceLabel, sourcePacks, sourceSenses, storedRoundSize, weakestFirst } from "../source";
 
 const NEXT_AFTER_RIGHT_MS = 550;
 
@@ -35,7 +35,7 @@ function Run() {
   const { ready, packs, cards, senses, settings } = useLearner();
   const src = params.get("src") ?? "active";
   const dir = (["mix", "en-tr", "tr-en"].includes(params.get("dir") ?? "") ? params.get("dir") : "mix") as DrillDirMode;
-  const size = Number(params.get("n") ?? 20);
+  const size = params.has("n") ? Number(params.get("n")) : storedRoundSize();
   const onlySeen = params.get("seen") === "1";
   const round = params.get("r") ?? "0";
 
@@ -49,6 +49,7 @@ function Run() {
 
   // The pack filter lives on the end screen, so the first tap starts questions straight away.
   const [nextPack, setNextPack] = useState(src.startsWith("pack:") ? src.slice(5) : "");
+  const [nextSize, setNextSize] = useState(() => ((ROUND_SIZES as readonly number[]).includes(size) ? size : storedRoundSize()));
   const packChoices = useMemo(() => {
     if (!ready || !onlySeen || src.startsWith("ids:")) return [];
     const seen = seenSenses(cards);
@@ -161,7 +162,7 @@ function Run() {
       .filter(Boolean) as { key: string; senseId: string; dir: string; lemma: string; tr: string }[];
     const secs = Math.round(elapsed / 1000);
     const again = (next: Record<string, string>) => {
-      const q = new URLSearchParams({ src, dir, n: String(size), seen: onlySeen ? "1" : "0", ...next, r: String(Number(round) + 1) });
+      const q = new URLSearchParams({ src, dir, n: String(src.startsWith("ids:") ? size : nextSize), seen: onlySeen ? "1" : "0", ...next, r: String(Number(round) + 1) });
       router.replace(`/drill/run?${q.toString()}`);
     };
     return (
@@ -207,6 +208,29 @@ function Run() {
               </select>
             </label>
           ) : null}
+          {!src.startsWith("ids:") && (
+            <div className="flex items-center justify-between gap-3 px-1 pb-1">
+              <span id="round-size" className="text-[15px] text-mute">Soru sayısı</span>
+              <div role="group" aria-labelledby="round-size" className="flex rounded-xl border border-line p-1">
+                {ROUND_SIZES.map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    aria-pressed={nextSize === n}
+                    onClick={() => {
+                      setNextSize(n);
+                      saveRoundSize(n);
+                    }}
+                    className={`tap min-h-[40px] min-w-[52px] rounded-lg px-3 text-[15px] font-semibold tabular-nums transition-colors ${
+                      nextSize === n ? "bg-co text-white dark:text-paper" : "text-mute hover:text-ink"
+                    }`}
+                  >
+                    {n}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           <button
             type="button"
             className={`btn w-full ${missed.length ? "btn-ghost" : "btn-primary"}`}
