@@ -268,6 +268,32 @@ body {
   @keyframes spin {
     to { transform: rotate(360deg); }
   }
+  .ripple {
+    animation: ripple 2.6s cubic-bezier(0.2, 0.7, 0.3, 1) infinite;
+  }
+  .ripple-2 {
+    animation-delay: 1.3s;
+  }
+  @keyframes ripple {
+    from { transform: scale(0.55); opacity: 0.9; }
+    to { transform: scale(1.18); opacity: 0; }
+  }
+  .spin-slow {
+    animation: spin 18s linear infinite;
+  }
+  .spin-rev {
+    animation: spin 3.2s cubic-bezier(0.6, 0.1, 0.4, 0.9) infinite reverse;
+  }
+  .orbit {
+    animation: spin 4.8s linear infinite;
+  }
+  .float-up {
+    animation: float-up 3.6s ease-in-out infinite;
+  }
+  @keyframes float-up {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-7px); }
+  }
   .pulse-dot {
     animation: pulse-dot 1.4s ease-in-out infinite;
   }
