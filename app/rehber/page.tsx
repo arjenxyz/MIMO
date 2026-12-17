@@ -5,7 +5,7 @@ export const metadata: Metadata = { title: "MIMO nasıl kullanılır" };
 
 const DAY = [
   { t: "Bugün sayfasını aç.", d: "“Başla”ya bas. Tekrarlar ve o günün yeni kelimeleri tek oturumda gelir." },
-  { t: "Oturumu bitir.", d: "Günde 10 yeni kelime yaklaşık 12 dakika sürer. Kısa ama her gün çalışmak en iyisidir." },
+  { t: "Oturumu bitir.", d: "Günlük hedef 50 yeni kelime. Hedefe ulaşınca istersen “Yine de devam et” ile sürdürürsün. Tekrarlar ve hızlı tekrar sınırsızdır." },
   { t: "Vaktin varsa hızlı tekrar yap.", d: "En çok zorlandığın kelimelerden 30 soruluk bir tur." },
 ];
 

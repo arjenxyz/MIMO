@@ -62,7 +62,9 @@ function NumberRow({ id, label, hint, value, options, onChange }: {
         <span className="block text-[14px] text-mute">{hint}</span>
       </label>
       <select id={id} className="input w-24 shrink-0" value={value} onChange={(e) => onChange(Number(e.target.value))}>
-        {options.map((n) => <option key={n} value={n}>{n}</option>)}
+        {(options.includes(value) ? options : [...options, value].sort((a, b) => a - b)).map((n) => (
+          <option key={n} value={n}>{n}</option>
+        ))}
       </select>
     </div>
   );
@@ -133,8 +135,8 @@ export default function SettingsPage() {
       <Group title="Çalışma">
         <div className="card divide-y divide-line">
           <NumberRow
-            id="daily" label="Günlük yeni kelime" hint="Her gün öğreneceğin yeni kelime sayısı"
-            value={settings.dailyNew} options={[0, 5, 10, 15, 20, 30]}
+            id="daily" label="Günlük yeni kelime" hint="Bu sayıya ulaşınca istersen devam edebilirsin"
+            value={settings.dailyNew} options={[10, 20, 30, 50, 75, 100]}
             onChange={(n) => void updateSettings({ dailyNew: n })}
           />
           <NumberRow

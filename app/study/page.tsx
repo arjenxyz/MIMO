@@ -38,7 +38,7 @@ function Study() {
   const params = useSearchParams();
   const router = useRouter();
   const mode = params.get("mode") === "short" ? "short" : "full";
-  const { ready, settings, plan, senses, record, sync } = useLearner();
+  const { ready, settings, plan, senses, record, sync, keepGoing } = useLearner();
   const [items, setItems] = useState<SessionItem[] | null>(null);
   const [index, setIndex] = useState(0);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
@@ -169,6 +169,7 @@ function Study() {
   }
 
   if (done) {
+    const limitReached = plan(mode).limitReached;
     const pct = stats.answered ? Math.round((stats.correct / stats.answered) * 100) : 0;
     return (
       <div className="mx-auto flex min-h-[100dvh] max-w-[560px] flex-col justify-center px-5 py-10 pop">
@@ -181,7 +182,25 @@ function Study() {
             <div className="card p-4"><dt className="label">Yeni kelime</dt><dd className="headword text-[30px]">{stats.fresh}</dd></div>
           </dl>
         )}
-        <Link href="/" className="btn btn-primary mt-8" onClick={() => void sync()}>
+        {limitReached && (
+          <>
+            <p className="mt-8 text-[16px] text-mute">Bugünlük hedefini tamamladın. İstersen biraz daha yeni kelimeyle devam edebilirsin.</p>
+            <button
+              type="button"
+              className="btn btn-ghost mt-4"
+              onClick={async () => {
+                await keepGoing();
+                setStats({ answered: 0, correct: 0, fresh: 0 });
+                attempts.current.clear();
+                setIndex(0);
+                setItems(null);
+              }}
+            >
+              Yine de devam et
+            </button>
+          </>
+        )}
+        <Link href="/" className={`btn btn-primary ${limitReached ? "mt-3" : "mt-8"}`} onClick={() => void sync()}>
           Ana sayfaya dön
         </Link>
       </div>

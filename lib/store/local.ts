@@ -20,12 +20,15 @@ export type LocalSettings = {
   reviewCap: number;
   catchUpActive: boolean;
   activePackIds: string[];
+  /** Extra new words the learner asked for on one day (Istanbul time). */
+  extraDay?: string;
+  extraNew?: number;
 };
 
 export const DEFAULT_SETTINGS: LocalSettings = {
   onboarded: false,
   goal: null,
-  dailyNew: 10,
+  dailyNew: 50,
   reviewCap: 120,
   catchUpActive: false,
   activePackIds: [],

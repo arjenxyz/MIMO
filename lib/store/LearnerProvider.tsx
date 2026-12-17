@@ -7,6 +7,7 @@ import { applyReview, mergeReviews, replay } from "@/lib/engine/replay";
 import { assessmentStates, isAssessmentReview, isScreeningReview, isVerificationReview, LEGACY_LEVEL_CHECK } from "@/lib/engine/assessment";
 import type { AssessmentState } from "@/lib/engine/assessment";
 import { createScheduler } from "@/lib/engine/scheduler";
+import { studyDay } from "@/lib/engine/day";
 import { planSession, type Plan, type SenseRef, type TodayCounts } from "@/lib/engine/session";
 import { cardKey, type CardKey, type CardState, type Facet, type Grade, type ReviewEntry } from "@/lib/engine/types";
 import { RETIRED_SAMPLES, SAMPLE_PACK } from "@/lib/content/sample";
@@ -37,6 +38,8 @@ type Ctx = {
   record: (r: { senseId: string; facet: Facet; grade: Grade; correct: boolean; answer?: string; ms: number }) => Promise<void>;
   updateSettings: (patch: Partial<local.LocalSettings>) => Promise<void>;
   recordMany: (entries: ReviewEntry[]) => Promise<void>;
+  /** Lift today's limits after the learner reached them and chose to go on. */
+  keepGoing: () => Promise<void>;
   addPack: (pack: Pack, activate?: boolean) => Promise<void>;
   removePack: (id: string) => Promise<void>;
   sync: () => Promise<void>;
@@ -51,19 +54,23 @@ export function useLearner(): Ctx {
   return ctx;
 }
 
-function localDay(d: Date) {
-  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+/** New words one "Yine de devam et" adds: about one session's worth. */
+export const EXTRA_ROUND = 20;
+
+function extraToday(settings: local.LocalSettings, now: Date) {
+  const on = settings.extraDay === studyDay(now);
+  return { ...settings, extraNew: on ? settings.extraNew ?? 0 : 0, reviewCapOff: on };
 }
 
 export function countToday(reviews: ReviewEntry[], now = new Date()): TodayCounts {
-  const today = localDay(now);
+  const today = studyDay(now);
   const firstSeen = new Map<string, string>();
   let reviewsDone = 0;
   const newToday = new Set<string>();
   for (const r of reviews) {
     if (isScreeningReview(r)) continue;
     const key = `${r.senseId}::${r.facet}`;
-    const day = localDay(new Date(r.reviewedAt));
+    const day = studyDay(new Date(r.reviewedAt));
     if (isVerificationReview(r)) {
       if (day === today) reviewsDone++;
       continue;
@@ -222,7 +229,7 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
         cards,
         queue,
         now: new Date(),
-        settings,
+        settings: extraToday(settings, new Date()),
         today,
         mode,
         scheduler,
@@ -238,6 +245,14 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
     await local.saveSettings(next);
     setSettings(next);
   }, []);
+
+  // "Yine de devam et": one more round of new words today, and no review cap today.
+  const keepGoing = useCallback(async () => {
+    const s = await local.getSettings();
+    const day = studyDay(new Date());
+    const before = s.extraDay === day ? s.extraNew ?? 0 : 0;
+    await updateSettings({ extraDay: day, extraNew: before + EXTRA_ROUND });
+  }, [updateSettings]);
 
   const record = useCallback<Ctx["record"]>(
     async (r) => {
@@ -309,6 +324,7 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
     record,
     recordMany,
     updateSettings,
+    keepGoing,
     addPack,
     removePack,
     sync,

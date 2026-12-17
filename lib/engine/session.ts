@@ -16,6 +16,10 @@ export type SessionSettings = {
   reviewCap: number;
   /** Kept between days so new words stay paused until the backlog is small. */
   catchUpActive: boolean;
+  /** New words added for today on top of dailyNew ("Yine de devam et"). */
+  extraNew?: number;
+  /** Today the learner chose to go on, so reviews are not capped. */
+  reviewCapOff?: boolean;
 };
 
 export type TodayCounts = { newDone: number; reviewsDone: number };
@@ -33,6 +37,8 @@ export type Plan = {
   catchUpActive: boolean;
   /** Days needed to clear the backlog at the daily cap. */
   daysToClear: number;
+  /** Nothing left today only because a daily limit was reached; more is waiting. */
+  limitReached: boolean;
 };
 
 /** Nothing harder than an open facet, and the lower facet goes first. */
@@ -98,7 +104,7 @@ export function planSession(opts: {
   const dueTotal = due.length + verifications.length;
   const catchUpActive =
     dueTotal > BACKLOG_PAUSE ? true : dueTotal < BACKLOG_RESUME ? false : settings.catchUpActive;
-  const reviewRoom = Math.max(0, settings.reviewCap - today.reviewsDone);
+  const reviewRoom = settings.reviewCapOff ? Infinity : Math.max(0, settings.reviewCap - today.reviewsDone);
   const verificationItems: SessionItem[] = verifications
     .slice(0, Math.min(reviewRoom, limit))
     .map(([senseId, state]) => ({ kind: "verification", senseId, confirmation: state.confirmations + 1 }));
@@ -121,7 +127,7 @@ export function planSession(opts: {
   const reviewItems = [...verificationItems, ...reviews];
 
   // 2. New senses, unless catching up.
-  const newRoom = catchUpActive ? 0 : Math.max(0, settings.dailyNew - today.newDone);
+  const newRoom = catchUpActive ? 0 : Math.max(0, settings.dailyNew + (settings.extraNew ?? 0) - today.newDone);
   // A word with several meanings is taught one meaning per session, in order:
   // the next meaning waits for a later session.
   const started = (s: SenseRef) => cards.has(cardKey(s.senseId, facetsFor(s.hasRecall)[0]));
@@ -177,6 +183,9 @@ export function planSession(opts: {
     newToday: catchUpActive ? 0 : fresh.length,
     catchUpActive,
     daysToClear: settings.reviewCap > 0 ? Math.ceil(dueTotal / settings.reviewCap) : 0,
+    limitReached:
+      items.length === 0 &&
+      ((!catchUpActive && newRoom === 0 && toLearn.length + untouched.length > 0) || (reviewRoom === 0 && dueTotal > 0)),
   };
 }
 

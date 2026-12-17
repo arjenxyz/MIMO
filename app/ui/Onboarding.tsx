@@ -11,7 +11,7 @@ import { WordCycle } from "./WordCycle";
 import { PackAdd, type AddStage } from "./scan/PackAdd";
 
 type Step = "welcome" | "level" | "packs" | "add";
-const DAILY = [5, 10, 20];
+const DAILY = [20, 50, 100];
 const STEPS = ["Seviye", "Paket", "Tarama", "Başla"];
 
 function stepIndex(step: Step, stage: AddStage) {
@@ -52,7 +52,7 @@ export function Onboarding() {
   const [pack, setPack] = useState<Pack | null>(null);
   const [opening, setOpening] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  const [daily, setDaily] = useState(10);
+  const [daily, setDaily] = useState(50);
 
   useEffect(() => {
     let live = true;
@@ -250,7 +250,7 @@ export function Onboarding() {
             extra={
               <div className="card p-4">
                 <p className="font-semibold">Günde kaç yeni kelime?</p>
-                <p className="text-[14px] text-mute">Emin değilsen 10 iyi bir başlangıç. Sonra ayarlardan değiştirebilirsin.</p>
+                <p className="text-[14px] text-mute">Emin değilsen 50 ile başla. Sonra ayarlardan değiştirebilirsin.</p>
                 <div className="mt-3 grid grid-cols-3 gap-2" role="radiogroup" aria-label="Günlük yeni kelime">
                   {DAILY.map((n) => (
                     <button

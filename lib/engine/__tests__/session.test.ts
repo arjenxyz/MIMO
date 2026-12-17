@@ -28,6 +28,21 @@ describe("planSession", () => {
     expect(plan.items[1]).toMatchObject({ kind: "question", facet: "recognize", isNew: true });
   });
 
+  it("stops at the daily goal without locking, and goes on when asked", () => {
+    const today = { newDone: 10, reviewsDone: 0 };
+    const atGoal = planSession({ cards: new Map(), queue, now, settings, today });
+    expect(atGoal.items).toEqual([]);
+    expect(atGoal.limitReached).toBe(true);
+    const more = planSession({ cards: new Map(), queue, now, settings: { ...settings, extraNew: 20 }, today });
+    expect(more.newToday).toBe(20);
+    expect(more.limitReached).toBe(false);
+  });
+
+  it("does not report a reached goal when no new words are left", () => {
+    const plan = planSession({ cards: new Map(), queue: [], now, settings, today: { newDone: 10, reviewsDone: 0 } });
+    expect(plan.limitReached).toBe(false);
+  });
+
   it("pauses new words and plans a catch-up when the backlog is large", () => {
     const cards = replay(seenLongAgo(BACKLOG_PAUSE + 50));
     const plan = planSession({ cards, queue, now, settings, today: { newDone: 0, reviewsDone: 0 } });

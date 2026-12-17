@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo } from "react";
+import { useRouter } from "next/navigation";
+import { useMemo, useState } from "react";
 import { ladderStep } from "@/lib/engine/facets";
 import { isScreeningReview } from "@/lib/engine/assessment";
 import { useLearner } from "@/lib/store/LearnerProvider";
@@ -18,7 +19,9 @@ function dayKey(d: Date) {
 }
 
 export default function TodayPage() {
-  const { ready, settings, plan, reviews, packs, cards, today, error } = useLearner();
+  const { ready, settings, plan, reviews, packs, cards, today, error, keepGoing } = useLearner();
+  const router = useRouter();
+  const [going, setGoing] = useState(false);
   const roundSize = useRoundSize();
   const full = useMemo(() => (ready && settings.onboarded ? plan("full") : null), [ready, settings.onboarded, plan]);
 
@@ -109,6 +112,26 @@ export default function TodayPage() {
               <Link href="/study" className="press btn btn-hl sheen mt-5 w-full text-[17px]">
                 Başla <Icon name="arrow" size={20} />
               </Link>
+            </>
+          ) : full.limitReached ? (
+            <>
+              <p className="text-[15px] opacity-90">Bugünkü oturum</p>
+              <p className="mt-2 font-serif text-[32px] font-bold leading-tight">Bugünlük hedefini tamamladın.</p>
+              <p className="mt-2 text-[15px] opacity-90">
+                {today.newDone > 0 ? `Bugün ${today.newDone} yeni kelime öğrendin. ` : ""}Yarın yenileri gelir.
+              </p>
+              <button
+                type="button"
+                disabled={going}
+                onClick={async () => {
+                  setGoing(true);
+                  await keepGoing();
+                  router.push("/study");
+                }}
+                className="press btn btn-hl mt-5 w-full"
+              >
+                Yine de devam et
+              </button>
             </>
           ) : (
             <>
