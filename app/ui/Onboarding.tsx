@@ -14,7 +14,6 @@ import { useLoginModal } from "./LoginModalProvider";
 
 type Step = "welcome" | "level" | "packs" | "add";
 const DAILY = [20, 50, 100];
-const STEPS = ["Seviye", "Paket", "Tarama", "Başla"];
 /** The welcome screen is shown once per device; after that setup opens at the level step. */
 const WELCOME_SEEN = "mimo.welcome.seen";
 
@@ -24,25 +23,6 @@ function welcomeSeen() {
   } catch {
     return false;
   }
-}
-
-function stepIndex(step: Step, stage: AddStage) {
-  if (step === "level") return 0;
-  if (step === "packs" || (step === "add" && stage === "preview")) return 1;
-  return stage === "scan" ? 2 : 3;
-}
-
-function Stepper({ at }: { at: number }) {
-  return (
-    <ol className="grid grid-cols-4 gap-1.5" aria-label={`Adım ${at + 1} / ${STEPS.length}: ${STEPS[at]}`}>
-      {STEPS.map((s, i) => (
-        <li key={s} className="flex flex-col gap-1" aria-hidden="true">
-          <span className={`h-1.5 rounded-full transition-colors duration-300 ${i <= at ? "bg-co" : "bg-line"}`} />
-          <span className={`text-[12px] ${i === at ? "font-semibold text-ink" : i < at ? "text-ink/70" : "text-mute"}`}>{s}</span>
-        </li>
-      ))}
-    </ol>
-  );
 }
 
 function BackButton({ onClick }: { onClick: () => void }) {
@@ -129,12 +109,6 @@ export function Onboarding() {
 
   return (
     <div className="mx-auto max-w-[560px]">
-      {step !== "welcome" && (
-        <div className="mb-6 flex flex-col gap-2">
-          <Stepper at={stepIndex(step, stage)} />
-        </div>
-      )}
-
       {step === "welcome" && (
         <section className="relative flex min-h-[calc(100dvh-9.5rem)] flex-col items-center justify-center py-6 text-center md:min-h-[calc(100dvh-8rem)]">
           <div className="stagger flex w-full flex-col items-center">
