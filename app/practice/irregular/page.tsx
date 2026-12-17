@@ -128,9 +128,7 @@ export default function IrregularVerbsPage() {
   function openVerb(item: IrregularVerb, stageId?: IrregularStage) {
     const rows = rowsFor(item.base, progress);
     setSelectedId(item.base);
-    setSummary(null);
-    setMode("lesson");
-    setStage(stageId ?? nextStage(rows));
+    startStage(item, stageId ?? nextStage(rows), rows);
   }
 
   function continueLearning() {
@@ -139,14 +137,14 @@ export default function IrregularVerbsPage() {
     if (item) openVerb(item);
   }
 
-  function beginStage(stageId: IrregularStage, retryOnly: VerbForm[] = []) {
-    if (!verb || !stageIsUnlocked(verbRows, stageId)) return;
+  function startStage(item: IrregularVerb, stageId: IrregularStage, currentRows: IrregularFormProgress[], retryOnly: VerbForm[] = []) {
+    if (!stageIsUnlocked(currentRows, stageId)) return;
     const sessionId = crypto.randomUUID();
     const now = new Date().toISOString();
-    const newSession: IrregularSession = { id: sessionId, stage: stageId, verbIds: [verb.base], startedAt: now, finishedAt: null, correct: 0, total: 0, synced: false };
-    const tested = stageId === "understand" ? understandQuestions() : buildIrregularQuestions(stageId, verb, catalog);
-    const passedForms = new Set(verbRows.filter((row) => row.stages[stageId]?.passed).map((row) => row.form));
-    const dueForms = stageId === "recall" ? new Set(reviewDue(verbRows).map((row) => row.form)) : new Set<VerbForm>();
+    const newSession: IrregularSession = { id: sessionId, stage: stageId, verbIds: [item.base], startedAt: now, finishedAt: null, correct: 0, total: 0, synced: false };
+    const tested = stageId === "understand" ? understandQuestions() : buildIrregularQuestions(stageId, item, catalog);
+    const passedForms = new Set(currentRows.filter((row) => row.stages[stageId]?.passed).map((row) => row.form));
+    const dueForms = stageId === "recall" ? new Set(reviewDue(currentRows).map((row) => row.form)) : new Set<VerbForm>();
     const targetForms = retryOnly.length ? new Set(retryOnly) : dueForms.size ? dueForms : new Set(VERB_FORMS.filter((form) => !passedForms.has(form)));
     const activeForms = targetForms.size ? targetForms : new Set(VERB_FORMS);
     const relevant = tested.filter((item) => item.answer.includes("|")
@@ -160,6 +158,10 @@ export default function IrregularVerbsPage() {
     setChoice(""); setTextAnswers({}); setAllForms({ v1: "", v2: "", v3: "" }); setChecked({}); setAnswers([]); setAttempts([]); setSummary(null);
     setMode("lesson"); timer.current = Date.now();
     void saveIrregularLearning(userId, [], [], newSession);
+  }
+
+  function beginStage(stageId: IrregularStage, retryOnly: VerbForm[] = []) {
+    if (verb) startStage(verb, stageId, verbRows, retryOnly);
   }
 
   function makeAttempt(form: VerbForm, answer: string, expected: string, correct: boolean, exerciseType: string): IrregularAttempt {
