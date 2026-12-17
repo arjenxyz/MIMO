@@ -20,16 +20,16 @@ export async function POST(request: NextRequest) {
   const ssoUrl = (
     process.env.ARJENHUB_SSO_URL ?? process.env.NEXT_PUBLIC_ARJENHUB_SSO_URL ?? ""
   ).trim().replace(/\/+$/, "");
-  if (!ssoUrl) return json({ error: "ArjenHub giriş adresi yapılandırılmamış." }, 503);
+  if (!ssoUrl) return json({ error: "ArjenHub sign-in is not ready." }, 503);
 
   let accessToken: unknown;
   try {
     ({ accessToken } = await request.json());
   } catch {
-    return json({ error: "Geçersiz giriş isteği." }, 400);
+    return json({ error: "This sign-in request is not valid." }, 400);
   }
   if (typeof accessToken !== "string" || accessToken.length < 16 || accessToken.length > 4096) {
-    return json({ error: "Geçersiz ArjenHub erişim belirteci." }, 400);
+    return json({ error: "This ArjenHub token is not valid." }, 400);
   }
 
   let identity: { sub?: unknown; email?: unknown; email_verified?: unknown };
@@ -39,10 +39,10 @@ export async function POST(request: NextRequest) {
       cache: "no-store",
       signal: AbortSignal.timeout(8000),
     });
-    if (!response.ok) return json({ error: "ArjenHub oturumu geçersiz veya süresi dolmuş." }, 401);
+    if (!response.ok) return json({ error: "Your ArjenHub sign-in has ended. Please sign in again." }, 401);
     identity = await response.json();
   } catch {
-    return json({ error: "ArjenHub kimliği şu anda doğrulanamıyor." }, 502);
+    return json({ error: "We cannot check your ArjenHub account now." }, 502);
   }
 
   const email = typeof identity.email === "string" ? identity.email.trim().toLowerCase() : "";
@@ -52,7 +52,7 @@ export async function POST(request: NextRequest) {
     identity.email_verified !== true ||
     !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
   ) {
-    return json({ error: "ArjenHub doğrulanmış bir e-posta adresi döndürmedi." }, 403);
+    return json({ error: "Your ArjenHub email is not verified." }, 403);
   }
 
   try {
@@ -62,15 +62,15 @@ export async function POST(request: NextRequest) {
       email_confirm: true,
     });
     if (createError && !["email_exists", "user_already_exists"].includes(createError.code ?? "")) {
-      return json({ error: "MIMO hesabı hazırlanamadı." }, 500);
+      return json({ error: "We could not set up your MIMO account." }, 500);
     }
 
     const { data, error } = await admin.auth.admin.generateLink({ type: "magiclink", email });
     const tokenHash = data?.properties?.hashed_token;
-    if (error || !tokenHash) return json({ error: "MIMO oturumu oluşturulamadı." }, 500);
+    if (error || !tokenHash) return json({ error: "We could not finish your sign-in." }, 500);
 
     return json({ tokenHash });
   } catch {
-    return json({ error: "ArjenHub girişi sunucuda yapılandırılmamış." }, 503);
+    return json({ error: "ArjenHub sign-in is not ready on this server." }, 503);
   }
 }
