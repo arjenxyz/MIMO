@@ -332,3 +332,65 @@ export async function setMaintenance(on: boolean, message?: string): Promise<Mai
   const v = (data ?? {}) as Partial<Maintenance>;
   return { on: v.on === true, message: v.message ?? null, since: v.since ?? null };
 }
+
+// --- account setup ----------------------------------------------------------------
+// The packs a learner studies and their daily numbers live with the account too,
+// so a new device or browser opens straight to the app instead of setup.
+
+export type AccountSetup = {
+  dailyNew: number | null;
+  reviewCap: number | null;
+  packs: { id: string; active: boolean }[];
+};
+
+export async function pullSetup(userId: string): Promise<AccountSetup> {
+  const sb = supabase();
+  if (!sb) return { dailyNew: null, reviewCap: null, packs: [] };
+  const [learner, packs] = await Promise.all([
+    sb.from("learners").select("daily_new, review_cap").eq("id", userId).maybeSingle(),
+    sb.from("learner_packs").select("pack_id, active").eq("user_id", userId).order("added_at"),
+  ]);
+  if (learner.error) throw learner.error;
+  if (packs.error) throw packs.error;
+  return {
+    dailyNew: learner.data?.daily_new ?? null,
+    reviewCap: learner.data?.review_cap ?? null,
+    packs: (packs.data ?? []).map((p) => ({ id: p.pack_id as string, active: p.active as boolean })),
+  };
+}
+
+export async function pushSetup(
+  userId: string,
+  setup: { dailyNew: number; reviewCap: number; packs: { id: string; active: boolean }[] }
+) {
+  const sb = supabase();
+  if (!sb) return;
+  const learner = await sb
+    .from("learners")
+    .upsert({ id: userId, daily_new: setup.dailyNew, review_cap: setup.reviewCap }, { onConflict: "id" });
+  if (learner.error) throw learner.error;
+  if (!setup.packs.length) return;
+  const rows = setup.packs.map((p) => ({ user_id: userId, pack_id: p.id, active: p.active }));
+  const packs = await sb.from("learner_packs").upsert(rows, { onConflict: "user_id,pack_id" });
+  if (packs.error) throw packs.error;
+}
+
+/** A pack the learner removed on this device leaves the account's list too. Its progress stays. */
+export async function forgetPack(userId: string, packId: string) {
+  const sb = supabase();
+  if (!sb) return;
+  await sb.from("learner_packs").delete().eq("user_id", userId).eq("pack_id", packId);
+}
+
+/** Official packs that hold any of these senses, for accounts that have progress but no saved pack list. */
+export async function packsForSenses(senseIds: string[]): Promise<string[]> {
+  const sb = supabase();
+  if (!sb || !senseIds.length) return [];
+  const found = new Set<string>();
+  for (let i = 0; i < senseIds.length; i += 200) {
+    const { data, error } = await sb.from("pack_items").select("pack_id").in("sense_id", senseIds.slice(i, i + 200));
+    if (error) throw error;
+    for (const r of data ?? []) found.add(r.pack_id as string);
+  }
+  return [...found];
+}

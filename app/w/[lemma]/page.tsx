@@ -8,6 +8,7 @@ import { cardKey } from "@/lib/engine/types";
 import { useLearner } from "@/lib/store/LearnerProvider";
 import * as remote from "@/lib/store/remote";
 import { EntryView } from "../../ui/EntryView";
+import { Note } from "../../ui/Note";
 import { Icon } from "../../ui/Icon";
 import { Loading } from "../../ui/Loading";
 import { ReportButton } from "../../ui/ReportButton";
@@ -48,7 +49,7 @@ export default function WordPage({ params }: { params: { lemma: string } }) {
         <p className="text-mute">Bu kelime henüz sözlükte yok.</p>
         {user ? (
           requested ? (
-            <p className="rounded-xl bg-soft px-4 py-3">{requested}</p>
+            <Note role="status">{requested}</Note>
           ) : (
             <button
               type="button"
@@ -85,7 +86,7 @@ export default function WordPage({ params }: { params: { lemma: string } }) {
                   <p className="min-w-0 truncate text-[15px]">{entry.senses.length > 1 ? s.tr : LEVEL_TR[lv]}</p>
                   {entry.senses.length > 1 && <span className="shrink-0 text-[13px] text-mute">{LEVEL_TR[lv]}</span>}
                 </div>
-                <div className="mt-2 flex gap-1" aria-label={`${facets.length} adımdan ${step} adım açıldı`}>
+                <div className="mt-2 flex gap-1" role="img" aria-label={`${facets.length} adımdan ${step} adım açıldı`}>
                   {facets.map((f, i) => (
                     <span key={f} className={`h-1.5 flex-1 rounded-full ${i < step ? "bg-co" : "bg-soft"}`} />
                   ))}

@@ -14,6 +14,7 @@ import { speak } from "@/lib/speak";
 import { EntryView } from "../ui/EntryView";
 import { Icon } from "../ui/Icon";
 import { Loading } from "../ui/Loading";
+import { Note } from "../ui/Note";
 import { ReportButton } from "../ui/ReportButton";
 import { SpeakButton } from "../ui/SpeakButton";
 
@@ -316,7 +317,7 @@ function Study() {
                   readOnly={!!outcome}
                   placeholder="Cevabını yaz"
                 />
-                {retryNote && !outcome && <p className="mt-3 rounded-xl bg-soft px-4 py-3 text-[15px]">{retryNote}</p>}
+                {retryNote && !outcome && <Note className="mt-3" role="status">{retryNote}</Note>}
 
                 {outcome && <Feedback outcome={outcome} info={info} facet={question.facet} />}
 
@@ -424,34 +425,46 @@ function Recognize({
 
 function Feedback({ outcome, info, facet }: { outcome: Outcome; info: { entry: import("@/lib/content/types").Entry; sense: import("@/lib/content/types").Sense }; facet: string }) {
   const ex = info.sense.examples[0];
-  const tone =
-    outcome.verdict === "correct" ? "bg-okbg text-ok" : outcome.verdict === "typo" || outcome.verdict === "wrong_form" ? "bg-warnbg text-warn" : "bg-badbg text-bad";
-  const title =
-    outcome.verdict === "correct"
-      ? "Doğru"
-      : outcome.verdict === "typo"
-        ? "Neredeyse, küçük bir yazım hatası"
-        : outcome.verdict === "wrong_form"
-          ? "Kelime doğru, biçimi farklı olmalı"
-          : "Doğru cevap";
+  const good = outcome.verdict === "correct";
+  const near = outcome.verdict === "typo" || outcome.verdict === "wrong_form";
+  const tone = good ? "border-ok/30 bg-okbg text-ok" : near ? "border-warn/30 bg-warnbg text-warn" : "border-bad/30 bg-badbg text-bad";
+  const title = good
+    ? "Doğru"
+    : outcome.verdict === "typo"
+      ? "Neredeyse, küçük bir yazım hatası"
+      : outcome.verdict === "wrong_form"
+        ? "Kelime doğru, biçimi farklı olmalı"
+        : "Doğru cevap";
   return (
-    <div className={`mt-4 rounded-2xl px-4 py-3 pop ${tone}`} role="status">
-      <p className="font-semibold">{title}</p>
-      {facet !== "recognize" && outcome.verdict !== "correct" && (
-        <p className="mt-1 font-mono text-[19px] tracking-wide text-ink">
-          {outcome.input && outcome.verdict !== "wrong"
-            ? diffLetters(outcome.input, outcome.expected).map((d, i) => (
-                <span key={i} className={d.ok ? "" : "mark"}>{d.ch}</span>
-              ))
-            : outcome.expected}
-        </p>
-      )}
-      <p className="mt-1 text-ink">
-        <b>{info.entry.lemma}</b>: {info.sense.tr}
+    <div className={`mt-4 overflow-hidden rounded-2xl border pop ${tone}`} role="status">
+      <p className="flex items-center gap-2 px-4 pt-3 font-semibold">
+        <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-paper/70" aria-hidden="true">
+          <Icon name={good ? "check" : "close"} size={14} />
+        </span>
+        {title}
       </p>
-      {ex && <p className="mt-1 text-[15px] italic text-ink/80">{ex.en}</p>}
-      {info.sense.hintTr && outcome.verdict !== "correct" && <p className="mt-1 text-[14px] text-ink/80">{info.sense.hintTr}</p>}
-      <div className="mt-1"><ReportButton senseId={info.sense.id} /></div>
+      <div className="px-4 pb-3 pt-2 text-ink">
+        {facet !== "recognize" && !good && (
+          <p className="font-mono text-[19px] tracking-wide">
+            {outcome.input && outcome.verdict !== "wrong"
+              ? diffLetters(outcome.input, outcome.expected).map((d, i) => (
+                  <span key={i} className={d.ok ? "" : "mark"}>{d.ch}</span>
+                ))
+              : outcome.expected}
+          </p>
+        )}
+        <p className={facet !== "recognize" && !good ? "mt-1" : ""}>
+          <b>{info.entry.lemma}</b> <span className="text-ink/80">{info.sense.tr}</span>
+        </p>
+        {ex && <p className="mt-1 text-[15px] leading-relaxed text-ink/75">{ex.en}</p>}
+        {info.sense.hintTr && !good && (
+          <p className="mt-2 border-t border-line pt-2 text-[14px] leading-relaxed text-ink/80">
+            <span className="font-semibold">Not: </span>
+            {info.sense.hintTr}
+          </p>
+        )}
+        <div className="mt-1 flex justify-end"><ReportButton senseId={info.sense.id} /></div>
+      </div>
     </div>
   );
 }

@@ -1,6 +1,49 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { POS_TR, type Entry, type Sense } from "@/lib/content/types";
+import { Note } from "./Note";
 import { SpeakButton } from "./SpeakButton";
+
+function escape(s: string) {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/** The example sentence with the taught word (or one of its forms) in bold. */
+function Marked({ text, words }: { text: string; words: string[] }) {
+  const list = [...new Set(words.filter(Boolean))].sort((a, b) => b.length - a.length).map(escape);
+  if (!list.length) return <>{text}</>;
+  const re = new RegExp(`\\b(${list.join("|")})\\b`, "gi");
+  const parts: ReactNode[] = [];
+  let last = 0;
+  for (const m of text.matchAll(re)) {
+    if (m.index! > last) parts.push(text.slice(last, m.index));
+    parts.push(
+      <b key={m.index} className="font-semibold text-ink">
+        {m[0]}
+      </b>
+    );
+    last = m.index! + m[0].length;
+  }
+  parts.push(text.slice(last));
+  return <>{parts}</>;
+}
+
+function Examples({ sense, lemma }: { sense: Sense; lemma: string }) {
+  const list = sense.examples.slice(0, 2);
+  if (!list.length) return null;
+  return (
+    <div className="mt-4 rounded-xl bg-soft/60 px-4">
+      {list.map((ex, k) => (
+        <div key={k} className={`py-3 ${k > 0 ? "border-t border-line" : ""}`}>
+          <p className="text-[16px] leading-relaxed text-ink/90">
+            <Marked text={ex.en} words={[lemma, ...sense.forms]} />
+          </p>
+          {ex.tr && <p className="mt-0.5 text-[14px] leading-relaxed text-mute">{ex.tr}</p>}
+        </div>
+      ))}
+    </div>
+  );
+}
 
 /**
  * A dictionary entry. With `focus`, that sense comes first and large; with
@@ -9,17 +52,22 @@ import { SpeakButton } from "./SpeakButton";
  */
 export function EntryView({ entry, focus, only = false, compact = false, page = false }: { entry: Entry; focus?: Sense; only?: boolean; compact?: boolean; page?: boolean }) {
   const Heading = page ? "h1" : "h2";
-  const senses = focus ? (only ? [focus] : [focus, ...entry.senses.filter((s) => s.id !== focus.id)]) : entry.senses;
-  const nth = focus && entry.senses.length > 1 ? entry.senses.findIndex((s) => s.id === focus.id) + 1 : 0;
+  const Sub = page ? "h2" : "h3";
+  const main = focus ?? entry.senses[0];
+  const others = only ? [] : entry.senses.filter((s) => s.id !== main?.id);
+  const nth = entry.senses.length > 1 && main ? entry.senses.findIndex((s) => s.id === main.id) + 1 : 0;
+  const details = entry.family.length > 0 || entry.confusables.length > 0;
+
   return (
     <article>
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
           <Heading className={`headword break-words ${compact ? "text-[34px]" : "text-[44px]"} leading-[1.05]`}>{entry.lemma}</Heading>
-          <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[15px] text-mute">
+          <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[15px] text-mute">
             {entry.ipa && <span>{entry.ipa}</span>}
+            {entry.ipa && entry.pos && <span aria-hidden="true">·</span>}
             {entry.pos && <span>{POS_TR[entry.pos] ?? entry.pos}</span>}
-            {entry.cefr && <span className="chip">{entry.cefr}</span>}
+            {entry.cefr && <span className="chip ml-1">{entry.cefr}</span>}
             {entry.quality === "user" && <span className="chip">kendi eklediğin</span>}
             {entry.quality === "sample" && <span className="chip">örnek içerik</span>}
           </p>
@@ -27,56 +75,79 @@ export function EntryView({ entry, focus, only = false, compact = false, page = 
         <SpeakButton text={entry.lemma} />
       </div>
 
-      {only && nth > 0 && (
-        <p className="label mt-4">
-          {entry.senses.length} anlamdan {nth}.
-        </p>
-      )}
+      {main && (
+        <section className="mt-6" aria-label="Anlam">
+          {nth > 0 && <p className="label">{only ? `${entry.senses.length} anlamdan ${nth}.` : `${nth}. anlam`}</p>}
+          <p className={`${nth > 0 ? "mt-1" : ""} text-[22px] font-semibold leading-snug`}>{main.tr}</p>
+          {main.en && <p className="mt-1 text-[15px] leading-relaxed text-mute">{main.en}</p>}
 
-      <ol className={`${only && nth > 0 ? "mt-2" : "mt-5"} flex flex-col gap-5`}>
-        {senses.map((s, i) => (
-          <li key={s.id} className={i === 0 ? "border-l-[3px] border-co pl-4" : "border-l-[3px] border-line pl-4"}>
-            <p className={i === 0 ? "text-[19px] font-semibold" : "text-[16px] font-semibold"}>{s.tr}</p>
-            {s.en && <p className="mt-0.5 text-[15px] text-mute">{s.en}</p>}
-            {s.hintTr && <p className="mt-1 text-[14px] text-mute">{s.hintTr}</p>}
-            {(i === 0 || !compact) &&
-              s.examples.slice(0, 2).map((ex, k) => (
-                <div key={k} className="mt-2">
-                  <p className="italic">{ex.en}</p>
-                  {ex.tr && <p className="text-[14px] text-mute">{ex.tr}</p>}
-                </div>
-              ))}
-            {i === 0 && s.collocations.length > 0 && (
-              <div className="mt-3">
-                <p className="label">Kalıplar</p>
-                <div className="mt-1 flex flex-wrap gap-1.5">
-                  {s.collocations.map((c) => (
-                    <span key={c} className="chip">{c}</span>
-                  ))}
-                </div>
+          <Examples sense={main} lemma={entry.lemma} />
+
+          {main.hintTr && (
+            <Note title="Not" className="mt-3">
+              {main.hintTr}
+            </Note>
+          )}
+
+          {main.collocations.length > 0 && (
+            <div className="mt-4">
+              <p className="label">Kalıplar</p>
+              <div className="mt-1.5 flex flex-wrap gap-1.5">
+                {main.collocations.map((c) => (
+                  <span key={c} className="chip">{c}</span>
+                ))}
               </div>
-            )}
-          </li>
-        ))}
-      </ol>
-
-      {entry.family.length > 0 && (
-        <div className="mt-5">
-          <p className="label">Kelime ailesi</p>
-          <p className="mt-1">{entry.family.join(" · ")}</p>
-        </div>
+            </div>
+          )}
+        </section>
       )}
 
-      {entry.confusables.length > 0 && (
-        <div className="mt-4 rounded-xl bg-hl/40 px-4 py-3 text-ink dark:bg-hl/15">
-          <span className="font-semibold">Karıştırma: </span>
-          {entry.confusables.map((c, i) => (
-            <span key={c.lemma}>
-              {i > 0 && ", "}
-              <Link href={`/w/${encodeURIComponent(c.lemma)}`} className="underline">{c.lemma}</Link> = {c.tr}
-            </span>
-          ))}
-        </div>
+      {others.length > 0 && (
+        <section className="mt-7">
+          <Sub className="label">Diğer anlamları</Sub>
+          <ol className="mt-2 divide-y divide-line border-y border-line">
+            {others.map((s) => (
+              <li key={s.id} className="flex gap-3 py-3">
+                <span className="w-5 shrink-0 pt-0.5 text-[14px] tabular-nums text-mute">{entry.senses.indexOf(s) + 1}.</span>
+                <div className="min-w-0">
+                  <p className="font-semibold">{s.tr}</p>
+                  {s.en && <p className="mt-0.5 text-[14px] leading-relaxed text-mute">{s.en}</p>}
+                  {!compact && s.examples[0] && (
+                    <p className="mt-1.5 text-[15px] leading-relaxed text-ink/90">
+                      <Marked text={s.examples[0].en} words={[entry.lemma, ...s.forms]} />
+                    </p>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+
+      {details && (
+        <dl className="mt-7 divide-y divide-line rounded-xl border border-line">
+          {entry.family.length > 0 && (
+            <div className="flex flex-col gap-0.5 px-4 py-3 sm:flex-row sm:gap-4">
+              <dt className="label sm:w-28 sm:shrink-0 sm:pt-0.5">Kelime ailesi</dt>
+              <dd>{entry.family.join(", ")}</dd>
+            </div>
+          )}
+          {entry.confusables.length > 0 && (
+            <div className="flex flex-col gap-0.5 px-4 py-3 sm:flex-row sm:gap-4">
+              <dt className="label sm:w-28 sm:shrink-0 sm:pt-0.5">Karıştırma</dt>
+              <dd className="flex flex-col gap-1">
+                {entry.confusables.map((c) => (
+                  <span key={c.lemma}>
+                    <Link href={`/w/${encodeURIComponent(c.lemma)}`} className="font-semibold text-co underline decoration-co/30 underline-offset-4 hover:decoration-co">
+                      {c.lemma}
+                    </Link>{" "}
+                    <span className="text-mute">{c.tr}</span>
+                  </span>
+                ))}
+              </dd>
+            </div>
+          )}
+        </dl>
       )}
     </article>
   );

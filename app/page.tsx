@@ -9,6 +9,7 @@ import { useLearner } from "@/lib/store/LearnerProvider";
 import { Icon } from "./ui/Icon";
 import { Onboarding } from "./ui/Onboarding";
 import { Loading } from "./ui/Loading";
+import { Note } from "./ui/Note";
 import { quickReviewHref, useRoundSize } from "./drill/source";
 import { CountUp } from "./ui/CountUp";
 
@@ -19,7 +20,7 @@ function dayKey(d: Date) {
 }
 
 export default function TodayPage() {
-  const { ready, settings, plan, reviews, packs, cards, today, error, keepGoing } = useLearner();
+  const { ready, settings, plan, reviews, packs, cards, today, error, keepGoing, setupChecked } = useLearner();
   const router = useRouter();
   const [going, setGoing] = useState(false);
   const roundSize = useRoundSize();
@@ -47,7 +48,7 @@ export default function TodayPage() {
 
   if (!ready) return <Loading />;
   if (error) return <p className="text-bad">{error}</p>;
-  if (!settings.onboarded) return <Onboarding />;
+  if (!settings.onboarded) return setupChecked ? <Onboarding /> : <Loading />;
   if (!full) return null;
 
   const total = full.items.filter((i) => i.kind === "question" || i.kind === "verification").length;
@@ -88,12 +89,9 @@ export default function TodayPage() {
       </header>
 
       {full.catchUpActive && (
-        <div className="rounded-2xl bg-warnbg px-5 py-4 text-warn">
-          <p className="font-semibold">Biraz ara vermişsin, sorun değil.</p>
-          <p className="mt-1 text-[15px]">
-            {full.dueTotal} tekrar birikmiş, yaklaşık {full.daysToClear} günde biter. O zamana kadar yeni kelime gelmez.
-          </p>
-        </div>
+        <Note tone="warn" title="Biraz ara vermişsin, sorun değil">
+          {full.dueTotal} tekrar birikmiş, yaklaşık {full.daysToClear} günde biter. O zamana kadar yeni kelime gelmez.
+        </Note>
       )}
 
       <section className="relative overflow-hidden rounded-3xl bg-co p-5 text-white dark:text-paper md:p-7">

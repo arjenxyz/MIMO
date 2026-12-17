@@ -297,10 +297,15 @@ function Run() {
 
           {picked && !picked.correct && info && (
             <div className="mt-auto pt-6">
-              <div className="rounded-2xl bg-badbg px-4 py-3 text-bad pop" role="status">
-                <p className="font-semibold">Doğrusu</p>
-                <p className="mt-0.5 text-ink"><b>{info.entry.lemma}</b> · {info.sense.tr}</p>
-                <p className="mt-1 text-[14px]">Birkaç soru sonra yeniden gelecek.</p>
+              <div className="rounded-2xl border border-bad/30 bg-badbg px-4 py-3 text-bad pop" role="status">
+                <p className="flex items-center gap-2 font-semibold">
+                  <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-paper/70" aria-hidden="true">
+                    <Icon name="close" size={14} />
+                  </span>
+                  Doğrusu
+                </p>
+                <p className="mt-2 text-ink"><b>{info.entry.lemma}</b> <span className="text-ink/80">{info.sense.tr}</span></p>
+                <p className="mt-1 text-[14px] text-ink/70">Birkaç soru sonra yeniden gelecek.</p>
               </div>
               <button type="button" autoFocus className="btn btn-primary mt-4 w-full" onClick={advance}>Devam</button>
             </div>

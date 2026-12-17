@@ -40,6 +40,8 @@ type Ctx = {
   recordMany: (entries: ReviewEntry[]) => Promise<void>;
   /** Lift today's limits after the learner reached them and chose to go on. */
   keepGoing: () => Promise<void>;
+  /** Whether the account's setup has been looked up (always true without a backend). */
+  setupChecked: boolean;
   addPack: (pack: Pack, activate?: boolean) => Promise<void>;
   removePack: (id: string) => Promise<void>;
   sync: () => Promise<void>;
@@ -91,6 +93,9 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [authKnown, setAuthKnown] = useState(false);
   const [developer, setDeveloper] = useState(false);
+  // False until we know whether a signed-in account already has a setup to bring to this device.
+  const [setupChecked, setSetupChecked] = useState(!remote.hasBackend);
+  const userId = useRef<string | null>(null);
   const [settings, setSettings] = useState<local.LocalSettings>(local.DEFAULT_SETTINGS);
   const [packs, setPacks] = useState<Pack[]>([]);
   const [reviews, setReviews] = useState<ReviewEntry[]>([]);
@@ -99,11 +104,64 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
   const scheduler = useMemo(() => createScheduler(), []);
   const syncing = useRef(false);
 
+  // A signed-in learner opening MIMO on a new device or browser gets the packs and
+  // numbers from their account. Accounts from before this was saved get their packs
+  // back from the words they have already answered.
+  const restoreSetup = useCallback(async (uid: string) => {
+    const account = await remote.pullSetup(uid);
+    let wanted = account.packs;
+    if (!wanted.length) {
+      const answered = [...new Set((await local.allReviews()).map((r) => r.senseId))];
+      if (!answered.length) return;
+      wanted = (await remote.packsForSenses(answered)).map((id) => ({ id, active: true }));
+    }
+    if (!wanted.length) return;
+    const offered = await remote.officialPacks();
+    const have = new Set((await local.localPacks()).map((p) => p.id));
+    const restored: string[] = [];
+    for (const w of wanted) {
+      const meta = offered.find((m) => m.id === w.id);
+      if (!meta) continue;
+      if (!have.has(w.id)) await local.savePack(await remote.downloadPack(meta));
+      restored.push(w.id);
+    }
+    if (!restored.length) return;
+    const s = await local.getSettings();
+    if (s.onboarded) return;
+    const active = wanted.filter((w) => w.active && restored.includes(w.id)).map((w) => w.id);
+    const next: local.LocalSettings = {
+      ...s,
+      onboarded: true,
+      activePackIds: [...new Set([...s.activePackIds, ...(active.length ? active : restored)])],
+      ...(account.packs.length && account.dailyNew ? { dailyNew: account.dailyNew } : {}),
+      ...(account.packs.length && account.reviewCap ? { reviewCap: account.reviewCap } : {}),
+    };
+    await local.saveSettings(next);
+    setSettings(next);
+    setPacks(await local.localPacks());
+  }, []);
+
+  const pushSetup = useCallback(async () => {
+    const uid = userId.current;
+    if (!uid) return;
+    try {
+      const s = await local.getSettings();
+      if (!s.onboarded) return;
+      const packs = (await local.localPacks())
+        .filter((p) => p.kind === "official" && p.id !== SAMPLE_PACK.id)
+        .map((p) => ({ id: p.id, active: s.activePackIds.includes(p.id) }));
+      await remote.pushSetup(uid, { dailyNew: s.dailyNew, reviewCap: s.reviewCap, packs });
+    } catch {
+      // Offline: the next sync sends it.
+    }
+  }, []);
+
   const sync = useCallback(async () => {
     if (syncing.current || !remote.hasBackend) return;
     syncing.current = true;
     try {
       const u = await remote.currentUser();
+      userId.current = u?.id ?? null;
       // Know the developer flag before saying auth is known, so gated pages don't bounce.
       setDeveloper(u ? await remote.isDeveloper() : false);
       setUser(u);
@@ -123,12 +181,16 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
       } else if (!since) {
         await local.setLastPulledAt(new Date().toISOString());
       }
+      if (!(await local.getSettings()).onboarded) await restoreSetup(u.id);
+      setSetupChecked(true);
+      await pushSetup();
     } catch {
       // Offline or signed out: local data is still complete; try again later.
     } finally {
       syncing.current = false;
+      setSetupChecked(true);
     }
-  }, [scheduler]);
+  }, [scheduler, restoreSetup, pushSetup]);
 
   // Official packs grow as new words go live. Download a newer version once
   // per visit; the device copy keeps working offline in between. Packs of a
@@ -181,6 +243,11 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
         const [s, p, r, d] = await Promise.all([local.getSettings(), local.localPacks(), local.allReviews(), local.deviceId()]);
         if (!alive) return;
         const sorted = mergeReviews(r, []);
+        // Setup that stopped after the packs were added still counts as done.
+        if (!s.onboarded && s.activePackIds.some((id) => p.some((x) => x.id === id))) {
+          s.onboarded = true;
+          await local.saveSettings(s);
+        }
         setSettings(s);
         setPacks(p);
         setReviews(sorted);
@@ -244,7 +311,8 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
     const next = { ...(await local.getSettings()), ...patch };
     await local.saveSettings(next);
     setSettings(next);
-  }, []);
+    if ("dailyNew" in patch || "reviewCap" in patch || "activePackIds" in patch || "onboarded" in patch) void pushSetup();
+  }, [pushSetup]);
 
   // "Yine de devam et": one more round of new words today, and no review cap today.
   const keepGoing = useCallback(async () => {
@@ -302,6 +370,7 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
 
   const removePack = useCallback(async (id: string) => {
     await local.deletePack(id);
+    if (userId.current) void remote.forgetPack(userId.current, id).catch(() => undefined);
     setPacks((prev) => prev.filter((p) => p.id !== id));
     setSettings(await local.getSettings());
   }, []);
@@ -311,6 +380,7 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
     error,
     user,
     authKnown,
+    setupChecked,
     developer,
     settings,
     packs,
