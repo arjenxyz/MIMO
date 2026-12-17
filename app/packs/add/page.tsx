@@ -9,7 +9,7 @@ import * as remote from "@/lib/store/remote";
 import { packTitle } from "../../drill/source";
 import { Loading } from "../../ui/Loading";
 import { PackAdd } from "../../ui/scan/PackAdd";
-import { Icon } from "../../ui/Icon";
+import { LockMark } from "../../ui/LockMark";
 import { LOCK_LABEL, LOCK_TEXT, lockReason } from "@/lib/locks";
 
 const MISSING = "This pack wasn’t found.";
@@ -77,13 +77,11 @@ function AddPack() {
       </Link>
       {lock ? (
         <div className="pop card mt-4 flex flex-col items-center gap-2 border-warn/40 p-6 text-center">
-          <span className="grid h-12 w-12 place-items-center rounded-full bg-warnbg text-warn" aria-hidden="true">
-            <Icon name="lock" size={22} />
-          </span>
-          <h1 className="headword text-[24px]">{LOCK_LABEL[lockReason(lock.reason)]}</h1>
-          <p className="text-mute">{lock.note ?? LOCK_TEXT[lockReason(lock.reason)]}</p>
-          <p className="text-[14px] text-mute">You can add this pack once it opens again.</p>
-          <Link href="/packs" className="btn btn-ghost mt-2">Back to packs</Link>
+          <LockMark size={24} box="h-14 w-14 rounded-full bg-warnbg" delay={80} />
+          <h1 className="rise headword mt-2 text-[24px]" style={{ animationDelay: "160ms" }}>{LOCK_LABEL[lockReason(lock.reason)]}</h1>
+          <p className="rise text-mute" style={{ animationDelay: "240ms" }}>{lock.note ?? LOCK_TEXT[lockReason(lock.reason)]}</p>
+          <p className="rise text-[14px] text-mute" style={{ animationDelay: "320ms" }}>You can add this pack once it opens again.</p>
+          <Link href="/packs" className="rise btn btn-ghost mt-2" style={{ animationDelay: "400ms" }}>Back to packs</Link>
         </div>
       ) : err ? (
         <div className="card mt-4 p-5 text-center">

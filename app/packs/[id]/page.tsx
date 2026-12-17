@@ -6,6 +6,7 @@ import { useMemo, useState } from "react";
 import { senseLevel } from "@/lib/engine/facets";
 import { useLearner } from "@/lib/store/LearnerProvider";
 import { Icon } from "../../ui/Icon";
+import { LockMark } from "../../ui/LockMark";
 import { Loading } from "../../ui/Loading";
 import { quickReviewHref } from "../../drill/source";
 import { LOCK_LABEL, LOCK_TEXT, lockReason } from "@/lib/locks";
@@ -65,9 +66,9 @@ export default function PackPage({ params }: { params: { id: string } }) {
       </header>
 
       {lockedPacks.get(pack.id) && (
-        <p className="rounded-xl bg-warnbg px-4 py-3 text-[14px] leading-relaxed text-warn">
-          <Icon name="lock" size={16} className="mr-1.5 inline align-[-3px]" />
-          <b>{LOCK_LABEL[lockReason(lockedPacks.get(pack.id)!.reason)]}.</b> {lockedPacks.get(pack.id)!.note ?? LOCK_TEXT[lockReason(lockedPacks.get(pack.id)!.reason)]} No new words come from it until it opens again; reviews go on.
+        <p className="lock-note flex items-start gap-3 rounded-xl bg-warnbg px-4 py-3 text-[14px] leading-relaxed text-warn">
+          <LockMark size={16} box="mt-0.5 h-7 w-7 rounded-lg" ring={false} delay={80} />
+          <span><b>{LOCK_LABEL[lockReason(lockedPacks.get(pack.id)!.reason)]}.</b> {lockedPacks.get(pack.id)!.note ?? LOCK_TEXT[lockReason(lockedPacks.get(pack.id)!.reason)]} No new words come from it until it opens again; reviews go on.</span>
         </p>
       )}
 

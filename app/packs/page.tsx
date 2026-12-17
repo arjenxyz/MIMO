@@ -7,7 +7,7 @@ import { senseLevel } from "@/lib/engine/facets";
 import { useLearner } from "@/lib/store/LearnerProvider";
 import * as remote from "@/lib/store/remote";
 import { Loading } from "../ui/Loading";
-import { Icon } from "../ui/Icon";
+import { LockMark } from "../ui/LockMark";
 import { LOCK_LABEL, LOCK_TEXT, lockReason } from "@/lib/locks";
 
 const LEVELS = [
@@ -171,7 +171,7 @@ export default function PacksPage() {
           </div>
 
           <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {items.map((i) => {
+            {items.map((i, n) => {
               const on = Boolean(i.pack) && active(i.meta.id);
               const title = `${levelInfo.name} · Part ${i.part}`;
               const lock = i.meta.locked ? { reason: i.meta.lockReason ?? null, note: i.meta.lockNote ?? null } : lockedPacks.get(i.meta.id);
@@ -197,8 +197,8 @@ export default function PacksPage() {
                       </Link>
                     )}
                     {lock && !i.pack ? (
-                      <span className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-warnbg px-3 py-2 text-[14px] font-semibold text-warn">
-                        <Icon name="lock" size={16} /> Locked
+                      <span className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-warnbg py-1 pl-1 pr-3 text-[14px] font-semibold text-warn">
+                        <LockMark size={16} box="h-8 w-8 rounded-md" ring={false} delay={Math.min(n, 8) * 60} /> Locked
                       </span>
                     ) : i.pack ? (
                       <Switch on={on} label={`Study ${title}`} onClick={() => toggle(i.meta.id)} />
@@ -216,7 +216,11 @@ export default function PacksPage() {
                     <Bar p={i.progress} label={`${i.progress.mastered} mastered, ${i.progress.learning} learning, ${i.progress.total} in total`} />
                   )}
                   {lock && (
-                    <p className="rounded-xl bg-warnbg px-3 py-2 text-[14px] text-warn">
+                    <p
+                      className="lock-note relative overflow-hidden rounded-xl bg-warnbg py-2 pl-4 pr-3 text-[14px] text-warn"
+                      style={{ ["--lock-delay" as string]: `${Math.min(n, 8) * 60 + 120}ms` } as React.CSSProperties}
+                    >
+                      <span className="lock-note-bar absolute inset-y-0 left-0 w-1 bg-warn/60" aria-hidden="true" />
                       <span className="font-semibold">{LOCK_LABEL[lockReason(lock.reason)]}.</span> {lock.note ?? LOCK_TEXT[lockReason(lock.reason)]}
                       {i.pack ? " No new words come from it until it opens again." : ""}
                     </p>
