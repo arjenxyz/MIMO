@@ -8,22 +8,31 @@ import { Icon } from "./Icon";
 import { Mark } from "./Mark";
 import { useLoginModal } from "./LoginModalProvider";
 import { applyTheme, readTheme, THEME_KEY } from "@/lib/theme";
+import { useSectionLocks } from "@/lib/store/sectionLocks";
+import { sectionOf, type SectionKey } from "@/lib/locks";
+import { SectionLocked, SectionLockedNote } from "./SectionLocked";
 
 const tabs = [
-  { href: "/", label: "Bugün", icon: "today" },
-  { href: "/packs", label: "Paketler", icon: "packs" },
-  { href: "/practice", label: "Pratik", icon: "practice" },
-  { href: "/progress", label: "İlerleme", icon: "progress" },
+  { href: "/", label: "Today", icon: "today", key: "today" },
+  { href: "/packs", label: "Packs", icon: "packs", key: "packs" },
+  { href: "/practice", label: "Practice", icon: "practice", key: "practice" },
+  { href: "/progress", label: "Progress", icon: "progress", key: "progress" },
 ] as const;
 
 /** Focus screens (a study session, a practice run) hide the navigation. */
-const FOCUS = [/^\/study/, /^\/practice\/.+/, /^\/drill\/run/];
+const FOCUS = [/^\/study/, /^\/practice\/.+/, /^\/drill\/run/, /^\/dev/];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const path = usePathname() || "/";
   const focus = FOCUS.some((re) => re.test(path));
   const active = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
-  const { authKnown, user, settings } = useLearner();
+  const { authKnown, user, settings, developer } = useLearner();
+  const locks = useSectionLocks();
+  const isLocked = (k: SectionKey) => Boolean(locks[k]);
+  const here = sectionOf(path);
+  const lock = here && !path.startsWith("/dev") ? locks[here] : undefined;
+  // A developer still opens a locked section, with a line saying learners can't.
+  const body = lock ? (developer ? <><SectionLockedNote lock={lock} />{children}</> : <SectionLocked lock={lock} home={here === "today"} />) : children;
   const { openLogin } = useLoginModal();
   // The account (or sign-in) sits between search and settings once the app is set up.
   const showAccount = authKnown && settings.onboarded && path !== "/login";
@@ -38,7 +47,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener("storage", onStorage);
   }, []);
 
-  if (focus) return <main className="min-h-[100dvh]">{children}</main>;
+  if (focus) return <main className="min-h-[100dvh]">{lock && !developer ? <div className="px-4 pt-10">{body}</div> : body}</main>;
 
   return (
     <div className="min-h-[100dvh] md:flex">
@@ -47,7 +56,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <Mark size={30} className="rounded-[8px]" />
           mimo
         </Link>
-        <nav className="flex flex-col gap-1" aria-label="Ana menü">
+        <nav className="flex flex-col gap-1" aria-label="Main menu">
           {tabs.map((t) => (
             <Link
               key={t.href}
@@ -59,12 +68,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             >
               <Icon name={t.icon} />
               {t.label}
+              {isLocked(t.key) && <span className="ml-auto text-mute"><Icon name="lock" size={14} /><span className="sr-only">Locked</span></span>}
             </Link>
           ))}
         </nav>
         <div className="mt-auto flex flex-col gap-1">
           <Link href="/search" className={`tap flex min-h-[44px] items-center gap-3 rounded-xl px-3 text-[15px] ${active("/search") ? "bg-soft text-co" : "hover:bg-soft"}`}>
-            <Icon name="search" /> Sözlükte ara
+            <Icon name="search" /> Dictionary
+            {isLocked("search") && <span className="ml-auto text-mute"><Icon name="lock" size={14} /><span className="sr-only">Locked</span></span>}
           </Link>
           {showAccount &&
             (user ? (
@@ -76,17 +87,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   {(user.email ?? "?").charAt(0)}
                 </span>
                 <span className="min-w-0">
-                  <span className="block leading-tight">Hesabın</span>
+                  <span className="block leading-tight">Your account</span>
                   {user.email && <span className="block truncate text-[12px] leading-tight text-mute">{user.email}</span>}
                 </span>
               </Link>
             ) : (
               <button type="button" onClick={() => openLogin(path)} className="tap flex min-h-[44px] items-center gap-3 rounded-xl px-3 text-left text-[15px] font-semibold text-co hover:bg-soft">
-                <Icon name="user" /> Giriş yap
+                <Icon name="user" /> Sign in
               </button>
             ))}
           <Link href="/settings" className={`tap flex min-h-[44px] items-center gap-3 rounded-xl px-3 text-[15px] ${active("/settings") ? "bg-soft text-co" : "hover:bg-soft"}`}>
-            <Icon name="settings" /> Ayarlar
+            <Icon name="settings" /> Settings
           </Link>
         </div>
       </aside>
@@ -98,33 +109,33 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             mimo
           </Link>
           <div className="flex items-center gap-1">
-            <Link href="/search" aria-label="Sözlükte ara" className="tap grid h-11 w-11 place-items-center rounded-full hover:bg-soft">
+            <Link href="/search" aria-label="Dictionary" className="tap grid h-11 w-11 place-items-center rounded-full hover:bg-soft">
               <Icon name="search" />
             </Link>
             {showAccount &&
               (user ? (
-                <Link href="/settings#hesap" aria-label="Hesabın" className="tap grid h-11 w-11 place-items-center rounded-full hover:bg-soft">
+                <Link href="/settings#hesap" aria-label="Your account" className="tap grid h-11 w-11 place-items-center rounded-full hover:bg-soft">
                   <span className="grid h-7 w-7 place-items-center rounded-full bg-co text-[13px] font-bold uppercase text-white dark:text-paper">
                     {(user.email ?? "?").charAt(0)}
                   </span>
                 </Link>
               ) : (
-                <button type="button" onClick={() => openLogin(path)} aria-label="Giriş yap" className="tap grid h-11 w-11 place-items-center rounded-full text-co hover:bg-soft">
+                <button type="button" onClick={() => openLogin(path)} aria-label="Sign in" className="tap grid h-11 w-11 place-items-center rounded-full text-co hover:bg-soft">
                   <Icon name="user" />
                 </button>
               ))}
-            <Link href="/settings" aria-label="Ayarlar" className="tap grid h-11 w-11 place-items-center rounded-full hover:bg-soft">
+            <Link href="/settings" aria-label="Settings" className="tap grid h-11 w-11 place-items-center rounded-full hover:bg-soft">
               <Icon name="settings" />
             </Link>
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-[760px] px-4 pb-28 pt-5 md:px-8 md:pb-16 md:pt-10">{children}</main>
+        <main className="mx-auto w-full max-w-[760px] px-4 pb-28 pt-5 md:px-8 md:pb-16 md:pt-10">{body}</main>
 
         {settings.onboarded && (
         <nav
           className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-line bg-paper/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
-          aria-label="Ana menü"
+          aria-label="Main menu"
         >
           {tabs.map((t) => (
             <Link
@@ -135,7 +146,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               }`}
               aria-current={active(t.href) ? "page" : undefined}
             >
-              <Icon name={t.icon} size={22} />
+              <span className="relative">
+                <Icon name={t.icon} size={22} />
+                {isLocked(t.key) && (
+                  <span className="absolute -right-2 -top-1 grid h-4 w-4 place-items-center rounded-full bg-paper text-mute">
+                    <Icon name="lock" size={11} />
+                    <span className="sr-only">Locked</span>
+                  </span>
+                )}
+              </span>
               {t.label}
             </Link>
           ))}

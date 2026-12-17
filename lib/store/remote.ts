@@ -37,13 +37,14 @@ function sampleMeta(): PackMeta {
   return meta;
 }
 
-/** Official packs that have at least one live word, in natural order (list 2 before list 10). */
-export async function officialPacks(): Promise<PackMeta[]> {
+/** Official packs that have at least one live word, in natural order (list 2 before list 10).
+ *  Hidden packs are left out unless asked for: devices that already have one still update it. */
+export async function officialPacks({ includeHidden = false }: { includeHidden?: boolean } = {}): Promise<PackMeta[]> {
   const sb = supabase();
   if (!sb) return [sampleMeta()];
   const { data, error } = await sb
     .from("packs")
-    .select("id, name, description, color, version, updated_at, pack_items(count), official_list_items(count)")
+    .select("id, name, description, color, version, updated_at, hidden, locked, lock_reason, lock_note, pack_items(count), official_list_items(count)")
     .eq("kind", "official");
   if (error) throw error;
   const list = (data ?? [])
@@ -57,9 +58,13 @@ export async function officialPacks(): Promise<PackMeta[]> {
       updatedAt: p.updated_at,
       count: (p.pack_items as unknown as { count: number }[])?.[0]?.count ?? 0,
       words: (p.official_list_items as unknown as { count: number }[])?.[0]?.count ?? 0,
+      hidden: p.hidden === true,
+      locked: p.locked === true,
+      lockReason: (p.lock_reason as string | null) ?? null,
+      lockNote: (p.lock_note as string | null) ?? null,
     }))
-    .filter((p) => p.count > 0)
-    .sort((a, b) => a.name.localeCompare(b.name, "tr", { numeric: true }));
+    .filter((p) => p.count > 0 && (includeHidden || !p.hidden))
+    .sort((a, b) => a.name.localeCompare(b.name, "en", { numeric: true }));
   // Until the first real words are ready, offer the built-in sample so a new
   // learner is never stuck.
   return list.length ? list : [sampleMeta()];

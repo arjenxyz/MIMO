@@ -54,6 +54,12 @@ export type PackMeta = {
   count: number;
   /** Words on an official list, live or not yet written. */
   words?: number;
+  /** Taken off the list of packs to add; learners who have it keep it. */
+  hidden?: boolean;
+  /** Closed for now by the developer: not added, not studied. */
+  locked?: boolean;
+  lockReason?: string | null;
+  lockNote?: string | null;
   shareCode?: string | null;
   /** private: only the owner; link: anyone with the code; public: listed in the library. */
   visibility?: PackVisibility;

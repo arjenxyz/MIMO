@@ -46,7 +46,11 @@ type Ctx = {
   removePack: (id: string) => Promise<void>;
   sync: () => Promise<void>;
   deviceId: string;
+  /** Packs the developer has locked for now: not studied until they open again. */
+  lockedPacks: Map<string, PackLock>;
 };
+
+export type PackLock = { reason: string | null; note: string | null };
 
 const LearnerContext = createContext<Ctx | null>(null);
 
@@ -93,6 +97,7 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [authKnown, setAuthKnown] = useState(false);
   const [developer, setDeveloper] = useState(false);
+  const [lockedPacks, setLockedPacks] = useState<Map<string, PackLock>>(() => new Map());
   // False until we know whether a signed-in account already has a setup to bring to this device.
   const [setupChecked, setSetupChecked] = useState(!remote.hasBackend);
   const userId = useRef<string | null>(null);
@@ -116,7 +121,7 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
       wanted = (await remote.packsForSenses(answered)).map((id) => ({ id, active: true }));
     }
     if (!wanted.length) return;
-    const offered = await remote.officialPacks();
+    const offered = await remote.officialPacks({ includeHidden: true });
     const have = new Set((await local.localPacks()).map((p) => p.id));
     const restored: string[] = [];
     for (const w of wanted) {
@@ -223,7 +228,8 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
         setSettings(await local.getSettings());
       }
       if (!installed.length) return;
-      const latest = await remote.officialPacks();
+      const latest = await remote.officialPacks({ includeHidden: true });
+      setLockedPacks(new Map(latest.filter((m) => m.locked).map((m) => [m.id, { reason: m.lockReason ?? null, note: m.lockNote ?? null }])));
       for (const old of installed) {
         const meta = latest.find((m) => m.id === old.id);
         if (!meta || meta.version <= old.version) continue;
@@ -281,6 +287,7 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
       .map((id) => packs.find((p) => p.id === id))
       .filter((p): p is Pack => !!p);
     for (const p of active) {
+      if (lockedPacks.has(p.id)) continue;
       for (const id of p.senseIds) {
         if (seen.has(id) || !senses.has(id)) continue;
         seen.add(id);
@@ -288,7 +295,7 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
       }
     }
     return out;
-  }, [packs, senses, settings.activePackIds]);
+  }, [packs, senses, settings.activePackIds, lockedPacks]);
 
   const today = useMemo(() => countToday(reviews), [reviews]);
 
@@ -401,6 +408,7 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
     removePack,
     sync,
     deviceId: device,
+    lockedPacks,
   };
 
   return <LearnerContext.Provider value={value}>{children}</LearnerContext.Provider>;

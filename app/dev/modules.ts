@@ -1,0 +1,15 @@
+export const MODULES = [
+  { id: "overview", label: "Overview", icon: "grid" },
+  { id: "users", label: "Users", icon: "users" },
+  { id: "sections", label: "Menu sections", icon: "lock" },
+  { id: "packs", label: "Packs", icon: "packs" },
+  { id: "practice", label: "Practice", icon: "practice" },
+  { id: "maintenance", label: "Maintenance", icon: "wrench" },
+  { id: "production", label: "Content production", icon: "bolt" },
+] as const;
+
+export type ModuleId = (typeof MODULES)[number]["id"];
+
+export function isModule(v: string): v is ModuleId {
+  return MODULES.some((m) => m.id === v);
+}

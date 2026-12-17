@@ -52,7 +52,7 @@ export function Onboarding() {
     setCatalogErr(false);
     remote
       .officialPacks()
-      .then((list) => live && setCatalog(list))
+      .then((list) => live && setCatalog(list.filter((m) => !m.locked)))
       .catch(() => live && setCatalogErr(true));
     return () => {
       live = false;

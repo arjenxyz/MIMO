@@ -1,10 +1,8 @@
 -- Developer panel, second version.
 --
--- The panel signs in with ArjenHub, not with a Supabase session. Its requests go
--- to the edge function dev-admin, which checks the ArjenHub token against
--- ArjenHub's /userinfo and the email against public.developers, then calls the
--- functions below with the service role. So every admin function accepts either
--- a developer's own session or the service role, and nobody else.
+-- Every admin function accepts a developer's own session (see is_developer;
+-- 20261217170000 limits that to ArjenHub sign-ins) or the service role, and
+-- nobody else.
 --
 -- Nothing here deletes learner data. A pack is hidden, never deleted, so devices
 -- that already have it keep it and its progress.

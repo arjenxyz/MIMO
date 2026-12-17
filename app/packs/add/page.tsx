@@ -9,6 +9,10 @@ import * as remote from "@/lib/store/remote";
 import { packTitle } from "../../drill/source";
 import { Loading } from "../../ui/Loading";
 import { PackAdd } from "../../ui/scan/PackAdd";
+import { Icon } from "../../ui/Icon";
+import { LOCK_LABEL, LOCK_TEXT, lockReason } from "@/lib/locks";
+
+const MISSING = "This pack wasn’t found.";
 
 function AddPack() {
   const id = useSearchParams().get("id") ?? "";
@@ -18,6 +22,7 @@ function AddPack() {
   const [err, setErr] = useState<string | null>(null);
   const [retry, setRetry] = useState(0);
   const [added, setAdded] = useState(false);
+  const [lock, setLock] = useState<{ reason: string | null; note: string | null } | null>(null);
   const installed = packs.some((p) => p.id === id);
 
   useEffect(() => {
@@ -28,11 +33,15 @@ function AddPack() {
       .officialPacks()
       .then((list) => {
         const meta = list.find((m) => m.id === id);
-        if (!meta) throw new Error("Bu paket bulunamadı.");
+        if (!meta) throw new Error(MISSING);
+        if (meta.locked) {
+          if (live) setLock({ reason: meta.lockReason ?? null, note: meta.lockNote ?? null });
+          return null;
+        }
         return remote.downloadPack(meta);
       })
-      .then((p) => live && setPack(p))
-      .catch((e) => live && setErr(e instanceof Error && e.message === "Bu paket bulunamadı." ? e.message : "Paket açılamadı. Bağlantını kontrol et."));
+      .then((p) => live && p && setPack(p))
+      .catch((e) => live && setErr(e instanceof Error && e.message === MISSING ? e.message : "The pack didn’t open. Check your connection."));
     return () => {
       live = false;
     };
@@ -44,11 +53,11 @@ function AddPack() {
     return (
       <section className="pop mx-auto flex max-w-[560px] flex-col items-center pt-8 text-center">
         <span className="hop grid h-16 w-16 place-items-center rounded-full bg-okbg text-[30px] text-ok" aria-hidden="true">✓</span>
-        <h1 className="headword mt-4 text-[30px]">{packTitle(pack)} eklendi</h1>
-        <p className="mt-2 text-mute">Yeni kelimeleri bugünkü çalışmanda görmeye başlayacaksın.</p>
+        <h1 className="headword mt-4 text-[30px]">{packTitle(pack)} added</h1>
+        <p className="mt-2 text-mute">You’ll start seeing its new words in today’s session.</p>
         <div className="mt-6 flex w-full flex-col gap-2">
-          <Link href="/" className="btn btn-primary w-full">Çalışmaya başla</Link>
-          <Link href="/packs" className="btn btn-ghost w-full">Paketlere dön</Link>
+          <Link href="/" className="btn btn-primary w-full">Start studying</Link>
+          <Link href="/packs" className="btn btn-ghost w-full">Back to packs</Link>
         </div>
       </section>
     );
@@ -56,20 +65,30 @@ function AddPack() {
   if (installed)
     return (
       <section className="pop flex flex-col gap-3">
-        <p className="text-mute">Bu paket zaten eklenmiş.</p>
-        <Link href={`/packs/${encodeURIComponent(id)}`} className="btn btn-primary self-start">Paketi aç</Link>
+        <p className="text-mute">You’ve already added this pack.</p>
+        <Link href={`/packs/${encodeURIComponent(id)}`} className="btn btn-primary self-start">Open the pack</Link>
       </section>
     );
 
   return (
     <div className="mx-auto max-w-[560px]">
       <Link href="/packs" className="tap -ml-2 inline-flex min-h-[44px] items-center gap-1 px-2 text-[15px] text-mute hover:text-ink">
-        <span aria-hidden="true">←</span> Paketler
+        <span aria-hidden="true">←</span> Packs
       </Link>
-      {err ? (
+      {lock ? (
+        <div className="pop card mt-4 flex flex-col items-center gap-2 border-warn/40 p-6 text-center">
+          <span className="grid h-12 w-12 place-items-center rounded-full bg-warnbg text-warn" aria-hidden="true">
+            <Icon name="lock" size={22} />
+          </span>
+          <h1 className="headword text-[24px]">{LOCK_LABEL[lockReason(lock.reason)]}</h1>
+          <p className="text-mute">{lock.note ?? LOCK_TEXT[lockReason(lock.reason)]}</p>
+          <p className="text-[14px] text-mute">You can add this pack once it opens again.</p>
+          <Link href="/packs" className="btn btn-ghost mt-2">Back to packs</Link>
+        </div>
+      ) : err ? (
         <div className="card mt-4 p-5 text-center">
           <p className="text-bad">{err}</p>
-          <button type="button" className="btn btn-ghost mt-3" onClick={() => setRetry((n) => n + 1)}>Yeniden dene</button>
+          <button type="button" className="btn btn-ghost mt-3" onClick={() => setRetry((n) => n + 1)}>Try again</button>
         </div>
       ) : !pack ? (
         <Loading />

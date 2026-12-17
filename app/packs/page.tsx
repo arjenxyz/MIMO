@@ -7,12 +7,14 @@ import { senseLevel } from "@/lib/engine/facets";
 import { useLearner } from "@/lib/store/LearnerProvider";
 import * as remote from "@/lib/store/remote";
 import { Loading } from "../ui/Loading";
+import { Icon } from "../ui/Icon";
+import { LOCK_LABEL, LOCK_TEXT, lockReason } from "@/lib/locks";
 
 const LEVELS = [
-  { id: "a1", name: "A1", label: "Başlangıç" },
-  { id: "a2", name: "A2", label: "Temel" },
-  { id: "b1", name: "B1", label: "Orta" },
-  { id: "b2", name: "B2", label: "Orta üstü" },
+  { id: "a1", name: "A1", label: "Beginner" },
+  { id: "a2", name: "A2", label: "Elementary" },
+  { id: "b1", name: "B1", label: "Intermediate" },
+  { id: "b2", name: "B2", label: "Upper intermediate" },
 ] as const;
 type LevelId = (typeof LEVELS)[number]["id"];
 
@@ -55,7 +57,7 @@ function Switch({ on, label, onClick }: { on: boolean; label: string; onClick: (
 }
 
 export default function PacksPage() {
-  const { ready, packs, settings, cards, updateSettings } = useLearner();
+  const { ready, packs, settings, cards, updateSettings, lockedPacks } = useLearner();
   const [catalog, setCatalog] = useState<PackMeta[] | null>(null);
   const [level, setLevel] = useState<LevelId | null>(null);
 
@@ -114,26 +116,26 @@ export default function PacksPage() {
   const levelProgress = items.filter((i) => i.pack).reduce((p, i) => add(p, i.progress), EMPTY);
 
   return (
-    <div className="flex flex-col gap-6 pop">
-      <h1 className="headword text-[34px]">Paketler</h1>
+    <div lang="en" className="flex flex-col gap-6 pop">
+      <h1 className="headword text-[34px]">Packs</h1>
 
       {all.some((i) => i.pack) && (
         <section className="card flex flex-col gap-3 p-5">
           <div className="flex items-baseline justify-between gap-3">
-            <p className="font-semibold">{activeCount} paket çalışmada</p>
-            <p className="text-[15px] tabular-nums text-mute">{total.mastered} kalıcı · {total.learning} öğreniliyor</p>
+            <p className="font-semibold">{activeCount} {activeCount === 1 ? "pack" : "packs"} in your study</p>
+            <p className="text-[15px] tabular-nums text-mute">{total.mastered} mastered · {total.learning} learning</p>
           </div>
-          <Bar p={total} label={`${total.mastered} kalıcı, ${total.learning} öğreniliyor, toplam ${total.total}`} />
+          <Bar p={total} label={`${total.mastered} mastered, ${total.learning} learning, ${total.total} in total`} />
         </section>
       )}
 
       {catalog === null && all.length === 0 ? (
-        <p className="text-mute">Paketler yükleniyor…</p>
+        <p className="text-mute">Loading packs…</p>
       ) : all.length === 0 ? (
-        <p className="text-mute">Oxford paketleri henüz hazır değil. Kelimeler sözlüğe eklendikçe burada görünecek.</p>
+        <p className="text-mute">The Oxford packs aren’t ready yet. They’ll show up here as words are added to the dictionary.</p>
       ) : (
         <section className="flex flex-col gap-4">
-          <div role="tablist" aria-label="Düzey" className="grid grid-cols-4 gap-1 rounded-2xl bg-soft p-1">
+          <div role="tablist" aria-label="Level" className="grid grid-cols-4 gap-1 rounded-2xl bg-soft p-1">
             {LEVELS.map((l) => {
               const list = byLevel.get(l.id)!;
               const mine = list.filter((i) => i.pack);
@@ -151,7 +153,7 @@ export default function PacksPage() {
                   }`}
                 >
                   <span className="text-[17px] font-bold">{l.name}</span>
-                  <span className="text-[12px]">{!list.length ? "yakında" : mine.length ? `%${pct(p.mastered, p.total)}` : `${list.length} paket`}</span>
+                  <span className="text-[12px]">{!list.length ? "soon" : mine.length ? `${pct(p.mastered, p.total)}%` : `${list.length} ${list.length === 1 ? "pack" : "packs"}`}</span>
                 </button>
               );
             })}
@@ -163,7 +165,7 @@ export default function PacksPage() {
                 {levelInfo.name} <span className="font-normal text-mute">· {levelInfo.label}</span>
               </h2>
               <p className="text-[15px] text-mute">
-                {items.length} paket · {items.reduce((n, i) => n + words(i), 0)} kelime{levelProgress.total ? ` · %${pct(levelProgress.mastered, levelProgress.total)} kalıcı` : ""}
+                {items.length} {items.length === 1 ? "pack" : "packs"} · {items.reduce((n, i) => n + words(i), 0)} words{levelProgress.total ? ` · ${pct(levelProgress.mastered, levelProgress.total)}% mastered` : ""}
               </p>
             </div>
           </div>
@@ -171,18 +173,19 @@ export default function PacksPage() {
           <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {items.map((i) => {
               const on = Boolean(i.pack) && active(i.meta.id);
-              const title = `${levelInfo.name} · Bölüm ${i.part}`;
+              const title = `${levelInfo.name} · Part ${i.part}`;
+              const lock = i.meta.locked ? { reason: i.meta.lockReason ?? null, note: i.meta.lockNote ?? null } : lockedPacks.get(i.meta.id);
               const body = (
                 <>
                   <p className="font-semibold">{title}</p>
                   <p className="text-[14px] text-mute">
-                    {words(i)} kelime
-                    {i.pack ? ` · %${pct(i.progress.mastered, i.progress.total)} kalıcı` : ""}
+                    {words(i)} words
+                    {i.pack ? ` · ${pct(i.progress.mastered, i.progress.total)}% mastered` : ""}
                   </p>
                 </>
               );
               return (
-                <li key={i.meta.id} className={`card flex flex-col gap-3 p-4 ${on ? "border-co/40" : ""}`}>
+                <li key={i.meta.id} className={`card flex flex-col gap-3 p-4 ${lock ? "border-warn/40" : on ? "border-co/40" : ""}`}>
                   <div className="flex items-center gap-3">
                     {i.pack ? (
                       <Link href={`/packs/${encodeURIComponent(i.meta.id)}`} className="tap min-w-0 flex-1">
@@ -193,40 +196,50 @@ export default function PacksPage() {
                         {body}
                       </Link>
                     )}
-                    {i.pack ? (
-                      <Switch on={on} label={`${title} çalışmaya dahil`} onClick={() => toggle(i.meta.id)} />
+                    {lock && !i.pack ? (
+                      <span className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-warnbg px-3 py-2 text-[14px] font-semibold text-warn">
+                        <Icon name="lock" size={16} /> Locked
+                      </span>
+                    ) : i.pack ? (
+                      <Switch on={on} label={`Study ${title}`} onClick={() => toggle(i.meta.id)} />
                     ) : (
                       <Link
                         href={`/packs/add?id=${encodeURIComponent(i.meta.id)}`}
                         className="btn btn-ghost min-h-[40px] shrink-0 px-4 text-[15px]"
-                        aria-label={`${title} paketine göz at ve ekle`}
+                        aria-label={`Look inside ${title}`}
                       >
-                        Göz at
+                        Look inside
                       </Link>
                     )}
                   </div>
                   {i.pack && (
-                    <Bar p={i.progress} label={`${i.progress.mastered} kalıcı, ${i.progress.learning} öğreniliyor, toplam ${i.progress.total}`} />
+                    <Bar p={i.progress} label={`${i.progress.mastered} mastered, ${i.progress.learning} learning, ${i.progress.total} in total`} />
+                  )}
+                  {lock && (
+                    <p className="rounded-xl bg-warnbg px-3 py-2 text-[14px] text-warn">
+                      <span className="font-semibold">{LOCK_LABEL[lockReason(lock.reason)]}.</span> {lock.note ?? LOCK_TEXT[lockReason(lock.reason)]}
+                      {i.pack ? " No new words come from it until it opens again." : ""}
+                    </p>
                   )}
                 </li>
               );
             })}
           </ul>
-          <p className="text-[13px] text-mute">Yeni bir paket eklerken önce kelimelerine bakar, hangilerini bildiğini söylersin. Kapalı paketten yeni kelime gelmez, tekrarları sürer.</p>
+          <p className="text-[13px] text-mute">When you add a pack, you first go through its words and say which ones you know. A pack you switch off brings no new words, but its reviews go on.</p>
         </section>
       )}
 
       {others.length > 0 && (
         <section className="flex flex-col gap-2">
-          <h2 className="label">Cihazındaki diğer paketler</h2>
+          <h2 className="label">Other packs on this device</h2>
           <ul className="flex flex-col gap-2">
             {others.map((p) => (
               <li key={p.id} className="card flex items-center gap-3 px-4 py-3">
                 <Link href={`/packs/${encodeURIComponent(p.id)}`} className="tap min-w-0 flex-1 py-1">
                   <p className="truncate font-semibold">{p.name}</p>
-                  <p className="text-[14px] text-mute">{p.entries.length} kelime</p>
+                  <p className="text-[14px] text-mute">{p.entries.length} words</p>
                 </Link>
-                <Switch on={active(p.id)} label={`${p.name} çalışmaya dahil`} onClick={() => toggle(p.id)} />
+                <Switch on={active(p.id)} label={`Study ${p.name}`} onClick={() => toggle(p.id)} />
               </li>
             ))}
           </ul>
