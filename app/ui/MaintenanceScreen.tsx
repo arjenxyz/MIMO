@@ -95,7 +95,11 @@ export function MaintenanceScreen({
               {checking ? "Bakılıyor…" : "Şimdi kontrol et"}
             </button>
 
-            <Link href="/dev?arjenhub=1" className="tap mt-8 text-[13px] text-mute underline-offset-2 hover:underline">
+            <Link
+              href="/dev?arjenhub=1"
+              onClick={() => sessionStorage.setItem("mimo.dev.returnTo", `${window.location.pathname}${window.location.search}${window.location.hash}`)}
+              className="tap mt-8 text-[13px] text-mute underline-offset-2 hover:underline"
+            >
               Developer sign-in
             </Link>
           </>

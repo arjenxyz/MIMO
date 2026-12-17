@@ -8,6 +8,7 @@ import * as remote from "@/lib/store/remote";
 const SSO_URL = (process.env.NEXT_PUBLIC_ARJENHUB_SSO_URL ?? "").replace(/\/+$/, "");
 const CLIENT_ID = process.env.NEXT_PUBLIC_ARJENHUB_CLIENT_ID?.trim() ?? "";
 const MAINTENANCE_ENTRY = "mimo.dev.fromMaintenance";
+const RETURN_TO = "mimo.dev.returnTo";
 
 type ArjenHubSdk = {
   signIn(options: { clientId: string; redirectUri: string; scopes: string[] }): Promise<unknown>;
@@ -38,7 +39,7 @@ export function ArjenHubDeveloperSignIn() {
     }
 
     setBusy(true);
-    if (new URLSearchParams(window.location.search).get("arjenhub") === "1") {
+    if (new URLSearchParams(window.location.search).get("arjenhub") === "1" && !sessionStorage.getItem(RETURN_TO)) {
       sessionStorage.setItem(MAINTENANCE_ENTRY, "1");
     }
     // Keep the authorize query from being replaced by this page's start flag.
@@ -77,6 +78,7 @@ export function ArjenHubDeveloperSignIn() {
       });
       if (authError) throw authError;
 
+      sessionStorage.removeItem(RETURN_TO);
       sessionStorage.removeItem(MAINTENANCE_ENTRY);
       router.replace("/dev");
       router.refresh();
@@ -86,11 +88,16 @@ export function ArjenHubDeveloperSignIn() {
     }
   }, [router]);
 
-  function backToMimo() {
+  const backToMimo = useCallback(() => {
+    const storedPath = sessionStorage.getItem(RETURN_TO);
     const fromMaintenance = sessionStorage.getItem(MAINTENANCE_ENTRY) === "1";
+    const returnTo = storedPath?.startsWith("/") && !storedPath.startsWith("//")
+      ? storedPath
+      : fromMaintenance ? "/?bakim-onizleme" : "/";
+    sessionStorage.removeItem(RETURN_TO);
     sessionStorage.removeItem(MAINTENANCE_ENTRY);
-    router.replace(fromMaintenance ? "/?bakim-onizleme" : "/");
-  }
+    router.replace(returnTo);
+  }, [router]);
 
   useEffect(() => {
     if (!sdkReady || started.current) return;
@@ -100,9 +107,10 @@ export function ArjenHubDeveloperSignIn() {
     if (!hasCallback && !shouldStart) return;
 
     started.current = true;
-    if (hasCallback) void finish();
+    if (params.has("error")) backToMimo();
+    else if (hasCallback) void finish();
     else void start();
-  }, [finish, sdkReady, start]);
+  }, [backToMimo, finish, sdkReady, start]);
 
   return (
     <>
