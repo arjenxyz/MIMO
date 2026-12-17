@@ -9,6 +9,7 @@ import { Mark } from "./Mark";
 const ARJENHUB_SSO_URL = (process.env.NEXT_PUBLIC_ARJENHUB_SSO_URL ?? "").replace(/\/+$/, "");
 const ARJENHUB_CLIENT_ID = process.env.NEXT_PUBLIC_ARJENHUB_CLIENT_ID?.trim() ?? "";
 const NEXT_KEY = "mimo.auth.next";
+const arjenHubConfigured = Boolean(ARJENHUB_SSO_URL && ARJENHUB_CLIENT_ID);
 
 type ArjenHubSession = { accessToken?: string };
 type ArjenHubSdk = {
@@ -134,13 +135,14 @@ export function LoginContent({ next, onClose, initialError = null }: { next: str
           data-client-id={ARJENHUB_CLIENT_ID}
           strategy="afterInteractive"
           onReady={() => setSdkReady(true)}
-          onError={() => setError("ArjenHub could not open. Please try again.")}
+          onError={() => {
+            setSdkReady(true);
+            setError("ArjenHub could not load. Check your connection and try again.");
+          }}
         />
       )}
 
       <div lang="en" className="relative text-center">
-        <span className="drift pointer-events-none absolute -left-16 -top-12 h-40 w-40 rounded-full bg-co/15 blur-3xl" aria-hidden="true" />
-        <span className="drift-slow pointer-events-none absolute -bottom-16 -right-16 h-40 w-40 rounded-full bg-hl/25 blur-3xl" aria-hidden="true" />
 
         <div className="stagger relative flex flex-col items-center">
           <div className="relative grid h-[104px] w-[104px] place-items-center" aria-hidden="true">
@@ -174,10 +176,10 @@ export function LoginContent({ next, onClose, initialError = null }: { next: str
             </div>
 
             <div className="space-y-2">
-              <button type="button" onClick={() => void arjenHub()} disabled={busy !== null} className="press btn btn-ghost min-h-[52px] w-full hover:border-co hover:bg-soft">
+              <button type="button" onClick={() => void arjenHub()} disabled={busy !== null || (arjenHubConfigured && !sdkReady)} className="press btn btn-ghost min-h-[52px] w-full hover:border-co hover:bg-soft">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/arjenhub-mark.png" width={30} height={30} alt="" aria-hidden="true" className="h-[30px] w-[30px] shrink-0 rounded-lg object-cover" />
-                {busy === "arjenhub" ? "Opening ArjenHub…" : "Continue with ArjenHub"}
+                <img src="/arjenhub-mark.png" width={30} height={30} alt="" aria-hidden="true" className="h-[30px] w-[30px] shrink-0 rounded-lg object-cover dark:bg-white dark:p-0.5" />
+                {busy === "arjenhub" ? "Opening ArjenHub…" : arjenHubConfigured && !sdkReady ? "Loading ArjenHub…" : "Continue with ArjenHub"}
               </button>
               <p className="text-[13px] text-mute">For developers only</p>
             </div>
@@ -196,13 +198,12 @@ export function LoginContent({ next, onClose, initialError = null }: { next: str
 
 export function LoginModal({ next, onClose }: { next: string; onClose: () => void }) {
   const dialog = useRef<HTMLDivElement>(null);
-  const closeButton = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     const previousFocus = document.activeElement as HTMLElement | null;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    closeButton.current?.focus();
+    dialog.current?.focus({ preventScroll: true });
 
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
@@ -243,10 +244,14 @@ export function LoginModal({ next, onClose }: { next: string; onClose: () => voi
         aria-modal="true"
         aria-labelledby="login-title"
         aria-describedby="login-description"
-        className="gate-card relative max-h-[calc(100dvh-2rem)] w-full max-w-[420px] overflow-y-auto rounded-[28px] border border-line bg-paper p-6 pt-8 shadow-[0_30px_80px_-20px_rgb(15_18_32/0.45)] sm:p-7"
+        tabIndex={-1}
+        className="gate-card relative max-h-[calc(100dvh-2rem)] w-full max-w-[420px] overflow-y-auto overflow-x-hidden overscroll-contain rounded-[28px] border border-line bg-paper p-6 pt-8 shadow-[0_30px_80px_-20px_rgb(15_18_32/0.45)] outline-none sm:p-7"
       >
+        <span className="pointer-events-none absolute inset-0 overflow-hidden rounded-[28px]" aria-hidden="true">
+          <span className="drift absolute -left-16 -top-12 h-40 w-40 rounded-full bg-co/15 blur-3xl" />
+          <span className="drift-slow absolute -bottom-16 -right-16 h-40 w-40 rounded-full bg-hl/25 blur-3xl" />
+        </span>
         <button
-          ref={closeButton}
           type="button"
           onClick={onClose}
           aria-label="Close sign-in"

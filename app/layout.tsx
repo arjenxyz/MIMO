@@ -9,7 +9,8 @@ import { themeScript } from "@/lib/theme";
 
 export const metadata: Metadata = {
   applicationName: "MIMO",
-  title: { default: "MIMO · Oxford 3000 kelimeleri", template: "%s · MIMO" },
+  title: "MIMO",
+  appleWebApp: { capable: true, title: "MIMO", statusBarStyle: "default" },
   description: "Learn the Oxford 3000 words with Turkish meanings and example sentences. Skip what you know, review what you don't.",
   manifest: "/manifest.webmanifest",
   icons: {

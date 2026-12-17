@@ -1,8 +1,4 @@
 import Link from "next/link";
-import type { Metadata } from "next";
-
-export const metadata: Metadata = { title: "How MIMO works" };
-
 const DAY = [
   { t: "Open Today.", d: "Press Start. Your reviews and the day's new words come in one session." },
   { t: "Finish the session.", d: "The daily goal is 50 new words. When you reach it, you can carry on with Keep going. Reviews and quick review have no limit." },
