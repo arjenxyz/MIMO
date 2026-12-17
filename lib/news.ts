@@ -11,5 +11,6 @@ export const NEWS: NewsItem[] = [
 /** Arjen's own pages. They open in a new tab. */
 export const ARJEN: NewsItem[] = [
   { text: "Arjen on GitHub", href: "https://github.com/arjenxyz", external: true, icon: "github" },
+  { text: "Arjen on LinkedIn", href: "https://www.linkedin.com/in/arjendev", external: true, icon: "linkedin" },
   { text: "arjenofficial.com", href: "https://arjenofficial.com", external: true, icon: "globe" },
 ];
