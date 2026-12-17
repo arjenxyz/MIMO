@@ -20,7 +20,7 @@ const tabs = [
 ] as const;
 
 /** Focus screens (a study session, a practice run) hide the navigation. */
-const FOCUS = [/^\/study/, /^\/practice\/.+/, /^\/drill\/run/, /^\/dev/];
+const FOCUS = [/^\/study/, /^\/practice\/.+/, /^\/drill\/run/, /^\/dev/, /^\/taboo\/play/];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const path = usePathname() || "/";
@@ -71,6 +71,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               {isLocked(t.key) && <span className="ml-auto text-mute"><Icon name="lock" size={14} /><span className="sr-only">Locked</span></span>}
             </Link>
           ))}
+          <Link
+            href="/taboo"
+            className={`tap flex min-h-[44px] items-center gap-3 rounded-xl px-3 text-[15px] font-medium ${active("/taboo") ? "bg-soft text-co" : "text-ink hover:bg-soft"}`}
+            aria-current={active("/taboo") ? "page" : undefined}
+          >
+            <Icon name="cards" />
+            Taboo
+            {isLocked("taboo") && <span className="ml-auto text-mute"><Icon name="lock" size={14} /><span className="sr-only">Locked</span></span>}
+          </Link>
         </nav>
         <div className="mt-auto flex flex-col gap-1">
           <Link href="/search" className={`tap flex min-h-[44px] items-center gap-3 rounded-xl px-3 text-[15px] ${active("/search") ? "bg-soft text-co" : "hover:bg-soft"}`}>

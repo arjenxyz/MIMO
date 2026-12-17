@@ -1,0 +1,80 @@
+{
+ "skip": [
+  "best",
+  "better",
+  "worse",
+  "worst",
+  "used",
+  "means",
+  "part",
+  "become",
+  "like",
+  "sort",
+  "kind"
+ ],
+ "cards": {
+  "cheap": [
+   "expensive",
+   "price",
+   "money",
+   "cost",
+   "low"
+  ],
+  "coffee": [
+   "cup",
+   "hot",
+   "drink",
+   "beans",
+   "morning"
+  ],
+  "activity": [
+   "hobby",
+   "doing",
+   "sport",
+   "free",
+   "time"
+  ],
+  "amazing": [
+   "wonderful",
+   "incredible",
+   "surprising",
+   "great",
+   "wow"
+  ],
+  "adult": [
+   "grown",
+   "person",
+   "child",
+   "young",
+   "age"
+  ],
+  "address": [
+   "street",
+   "house",
+   "number",
+   "live",
+   "email"
+  ],
+  "bath": [
+   "water",
+   "wash",
+   "bathroom",
+   "tub",
+   "shower"
+  ],
+  "blue": [
+   "colour",
+   "sky",
+   "sea",
+   "dark",
+   "light"
+  ],
+  "black": [
+   "colour",
+   "dark",
+   "night",
+   "white",
+   "coffee"
+  ]
+ }
+}

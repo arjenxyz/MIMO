@@ -84,6 +84,14 @@ function PracticeLocked({ progress }: { progress: remote.PracticeProgress | null
         <Link href="/practice/example" className="rise sheen btn btn-primary w-full text-[17px]" style={{ animationDelay: "180ms" }}>
           Start the examples
         </Link>
+        <Link href="/taboo" className="rise tap card flex min-h-[60px] items-center gap-3 px-4 hover:border-co" style={{ animationDelay: "210ms" }}>
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-soft text-co"><Icon name="cards" size={18} /></span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-semibold">Taboo</span>
+            <span className="block text-[14px] text-mute">Play the Oxford words in teams</span>
+          </span>
+          <Icon name="arrow" size={18} className="shrink-0 text-co" />
+        </Link>
         <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           {EXAMPLE_PASSAGES.map((p, i) => (
             <li key={p.id} className="rise" style={{ animationDelay: `${240 + i * 60}ms` }}>
@@ -155,6 +163,10 @@ function PracticeHome({ closed }: { closed: boolean }) {
         </Link>}
         <Link href="/practice/example" className="tap card flex min-h-[118px] items-center justify-between gap-3 p-5 hover:border-co">
           <div><h2 className="font-semibold">Example passages</h2><p className="mt-1 text-[14px] text-mute">A1–A2 · {EXAMPLE_PASSAGES.length} passages</p></div>
+          <Icon name="arrow" className="shrink-0 text-co" />
+        </Link>
+        <Link href="/taboo" className="tap card flex min-h-[118px] items-center justify-between gap-3 p-5 hover:border-co">
+          <div><h2 className="font-semibold">Taboo</h2><p className="mt-1 text-[14px] text-mute">A word game for teams in class</p></div>
           <Icon name="arrow" className="shrink-0 text-co" />
         </Link>
       </section>

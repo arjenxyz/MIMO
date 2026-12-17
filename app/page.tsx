@@ -162,6 +162,17 @@ export default function TodayPage() {
         </Link>
       )}
 
+      <Link href="/taboo" className="press tap card flex min-h-[64px] items-center gap-3 px-4 py-3 hover:border-co">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-soft text-co">
+            <Icon name="cards" size={20} />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-semibold">Taboo</span>
+            <span className="block text-[14px] text-mute">A word game for teams in class, on one device</span>
+          </span>
+          <Icon name="arrow" size={18} className="shrink-0 text-mute" />
+        </Link>
+
       <section className="card px-5 py-4">
         <div className="flex items-baseline justify-between">
           <h2 className="font-semibold">This week</h2>

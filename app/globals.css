@@ -553,3 +553,78 @@ dialog.leave::backdrop {
 @media (prefers-reduced-motion: reduce) {
   .lock-ring { display: none; }
 }
+
+/* Taboo ------------------------------------------------------------------- */
+@layer components {
+  .tb-opt {
+    @apply inline-flex min-h-[44px] min-w-[56px] items-center justify-center rounded-xl border border-line bg-paper px-4 text-[15px] font-semibold text-mute transition-colors hover:text-ink;
+  }
+  .tb-opt:focus-visible {
+    outline: 3px solid rgb(var(--co) / 0.45);
+    outline-offset: 2px;
+  }
+  .tb-opt-on {
+    @apply border-ink bg-ink text-paper hover:text-paper;
+  }
+}
+
+.tb-timer {
+  transition: width 0.1s linear, background-color 0.3s;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tb-card {
+    animation: tb-card-in 0.26s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  .tb-card.tb-after-taboo {
+    animation: tb-card-in 0.26s cubic-bezier(0.2, 0.8, 0.2, 1) both, tb-shake 0.34s ease-out 0.02s;
+  }
+  @keyframes tb-card-in {
+    from { opacity: 0; transform: translateY(14px) scale(0.98); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes tb-shake {
+    0%, 100% { translate: 0 0; }
+    20% { translate: -8px 0; }
+    40% { translate: 7px 0; }
+    60% { translate: -5px 0; }
+    80% { translate: 3px 0; }
+  }
+  .tb-word {
+    animation: tb-word-in 0.3s ease-out both;
+  }
+  @keyframes tb-word-in {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: none; }
+  }
+  .tb-float {
+    animation: tb-float 0.7s ease-out both;
+  }
+  @keyframes tb-float {
+    0% { opacity: 0; transform: translate(-50%, 6px) scale(0.9); }
+    20% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -26px); }
+  }
+  .tb-low {
+    animation: tb-low 1s ease-in-out infinite;
+  }
+  @keyframes tb-low {
+    50% { transform: scale(1.12); }
+  }
+  .tb-bar {
+    transform-origin: left;
+    animation: tb-bar 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  @keyframes tb-bar {
+    from { transform: scaleX(0); }
+  }
+  .tb-row {
+    animation: rise 0.3s ease-out both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tb-float {
+    display: none;
+  }
+}

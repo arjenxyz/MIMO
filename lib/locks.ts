@@ -30,6 +30,7 @@ export const SECTIONS = [
   { key: "practice", label: "Practice", href: "/practice" },
   { key: "progress", label: "Progress", href: "/progress" },
   { key: "search", label: "Dictionary", href: "/search" },
+  { key: "taboo", label: "Taboo", href: "/taboo" },
 ] as const;
 export type SectionKey = (typeof SECTIONS)[number]["key"];
 
@@ -61,5 +62,6 @@ export function sectionOf(path: string): SectionKey | null {
   if (path.startsWith("/practice") || path.startsWith("/drill")) return "practice";
   if (path.startsWith("/progress")) return "progress";
   if (path.startsWith("/search") || path.startsWith("/w/")) return "search";
+  if (path.startsWith("/taboo")) return "taboo";
   return null;
 }

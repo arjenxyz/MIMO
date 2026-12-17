@@ -6,12 +6,13 @@ import { LOCK_LABEL, SECTIONS, type SectionKey, type SectionLocks } from "@/lib/
 import { Icon } from "../../ui/Icon";
 import { ErrorNote, LockForm, ModuleHeader, Switch, ago } from "../ui";
 
-const ICON: Record<SectionKey, "today" | "packs" | "practice" | "progress" | "search"> = {
+const ICON: Record<SectionKey, "today" | "packs" | "practice" | "progress" | "search" | "cards"> = {
   today: "today",
   packs: "packs",
   practice: "practice",
   progress: "progress",
   search: "search",
+  taboo: "cards",
 };
 
 export function Sections({ locks, onChange }: { locks: SectionLocks; onChange: (locks: SectionLocks) => void }) {
@@ -30,7 +31,8 @@ export function Sections({ locks, onChange }: { locks: SectionLocks; onChange: (
       onChange(next);
       setEditing(null);
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "Could not change it.");
+      const msg = e instanceof Error ? e.message : "";
+      setErr(/unknown module/i.test(msg) ? `${SECTIONS.find((x) => x.key === key)?.label} can't be locked until the database update for it is applied.` : msg || "Could not change it.");
     } finally {
       setBusy(null);
     }
