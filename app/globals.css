@@ -2,6 +2,12 @@
 @tailwind components;
 @tailwind utilities;
 
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
 /* Colours as RGB triplets so Tailwind opacity modifiers work. */
 :root {
   color-scheme: light;

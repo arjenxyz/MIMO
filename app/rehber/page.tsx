@@ -4,13 +4,14 @@ import type { Metadata } from "next";
 export const metadata: Metadata = { title: "MIMO nasıl kullanılır" };
 
 const DAY = [
-  { t: "Bugün sayfasını aç", d: "“Başla”ya bas. Tekrarlar ve o günün yeni kelimeleri tek oturumda gelir." },
-  { t: "Oturumu bitir", d: "Günde 10 yeni kelime yaklaşık 12 dakika sürer. Kısa ama her gün çalışmak en iyisidir." },
-  { t: "Vaktin varsa hızlı tekrar yap", d: "En çok zorlandığın kelimelerden 15 soruluk kısa bir tur." },
+  { t: "Bugün sayfasını aç.", d: "“Başla”ya bas. Tekrarlar ve o günün yeni kelimeleri tek oturumda gelir." },
+  { t: "Oturumu bitir.", d: "Günde 10 yeni kelime yaklaşık 12 dakika sürer. Kısa ama her gün çalışmak en iyisidir." },
+  { t: "Vaktin varsa hızlı tekrar yap.", d: "En çok zorlandığın kelimelerden 15 soruluk kısa bir tur." },
 ];
 
-const PARTS: { t: string; d: string[]; href?: string; link?: string }[] = [
+const PARTS: { id: string; t: string; d: string[]; href?: string; link?: string }[] = [
   {
+    id: "paketler",
     t: "Paketler",
     d: [
       "Kelimeler Oxford 3000 listesinden gelir ve A1, A2, B1, B2 düzeylerinde yaklaşık 100'er kelimelik bölümlere ayrılır.",
@@ -20,13 +21,15 @@ const PARTS: { t: string; d: string[]; href?: string; link?: string }[] = [
     link: "Paketlere git",
   },
   {
-    t: "Tarama: Biliyorum, Emin değilim, Bilmiyorum",
+    id: "tarama",
+    t: "Tarama",
     d: [
-      "Her yeni pakette kelimeleri tek tek sorarız. Dürüst cevap ver; bu cevaplar neyi öğreteceğimizi belirler.",
+      "Her yeni pakette kelimeleri tek tek sorarız: Biliyorum, Emin değilim ya da Bilmiyorum. Dürüst cevap ver; bu cevaplar neyi öğreteceğimizi belirler.",
       "Biliyorum dediğin kelime öğretilmez, sadece kontrol edilir. Emin değilim dediklerin önce öğretilir. Bilmiyorum dediklerin sırası gelince baştan öğretilir.",
     ],
   },
   {
+    id: "kontrol",
     t: "Kontrol soruları",
     d: [
       "Bir kelimeyi bir kez doğru cevaplamak, onu bildiğin anlamına gelmez. “Biliyorum” dediğin kelime 10 dakika, 1 gün, 3 gün ve 7 gün sonra kısa bir anlam sorusuyla kontrol edilir.",
@@ -34,6 +37,7 @@ const PARTS: { t: string; d: string[]; href?: string; link?: string }[] = [
     ],
   },
   {
+    id: "ogrenme",
     t: "Öğrenme ve tekrar",
     d: [
       "Yeni bir kelime önce bir tanıtım kartıyla gelir: anlamı ve örnek cümleleriyle. Sonra onu farklı yönlerden sorarız: anlamını tanıma, yazma, cümlede tamamlama ve dinleyip anlama.",
@@ -41,10 +45,12 @@ const PARTS: { t: string; d: string[]; href?: string; link?: string }[] = [
     ],
   },
   {
+    id: "hizli-tekrar",
     t: "Hızlı tekrar",
     d: ["Tanıtım kartı olmadan, daha önce gördüğün kelimelerden kısa bir soru turu. Turun sonunda istersen tek bir paketi seçebilirsin."],
   },
   {
+    id: "pratik",
     t: "Pratik",
     d: [
       "Okuma pasajında eksik harfleri tamamlarsın, dinleme cümlesinde duyduğunu yazarsın. Pasajlar Oxford 3000 kelimeleriyle yazılır.",
@@ -54,6 +60,7 @@ const PARTS: { t: string; d: string[]; href?: string; link?: string }[] = [
     link: "Pratiğe git",
   },
   {
+    id: "ilerleme",
     t: "İlerleme",
     d: [
       "Her kelimenin dört durumu vardır: Yeni, Öğreniliyor, Tekrar bekliyor ve Biliniyor. İlerleme sayfası kaç kelimenin hangi durumda olduğunu, kaç gün üst üste çalıştığını ve paketlerindeki ilerlemeni gösterir.",
@@ -63,55 +70,90 @@ const PARTS: { t: string; d: string[]; href?: string; link?: string }[] = [
   },
 ];
 
+const TOC = [{ id: "her-gun", t: "Her gün" }, ...PARTS.map(({ id, t }) => ({ id, t })), { id: "hesap", t: "Hesap" }];
+
+function Heading({ id, children }: { id: string; children: React.ReactNode }) {
+  return (
+    <h2 id={id} className="group scroll-mt-20 text-[22px] font-bold leading-snug md:scroll-mt-8">
+      <a href={`#${id}`} className="no-underline">
+        {children}
+        <span aria-hidden="true" className="ml-2 font-normal text-mute opacity-0 transition-opacity group-hover:opacity-100">
+          #
+        </span>
+      </a>
+    </h2>
+  );
+}
+
+const p = "mt-3 text-[16px] leading-7";
+
 export default function GuidePage() {
   return (
-    <div className="mx-auto flex max-w-[620px] flex-col gap-8 pop">
-      <header>
-        <p className="label">Rehber</p>
-        <h1 className="headword mt-1 text-[34px] leading-tight">MIMO nasıl kullanılır?</h1>
-        <p className="mt-2 text-[16px] text-mute">
+    <article className="mx-auto max-w-[640px] rise">
+      <header className="border-b border-line pb-6">
+        <p className="text-[14px] text-mute">Rehber</p>
+        <h1 className="headword mt-1 text-[34px] leading-tight md:text-[40px]">MIMO nasıl kullanılır?</h1>
+        <p className={p}>
           MIMO, Oxford 3000 kelimelerini Türkçe anlamlarıyla öğretir. Bildiklerini atlar, bilmediklerini unutmayacağın aralıklarla tekrar ettirir.
         </p>
       </header>
 
-      <section aria-labelledby="gun">
-        <h2 id="gun" className="text-[20px] font-bold">Her gün</h2>
-        <ol className="stagger mt-3 grid gap-2">
-          {DAY.map((s, i) => (
-            <li key={s.t} className="card flex items-start gap-3 px-4 py-3">
-              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-co font-bold text-white dark:text-paper">{i + 1}</span>
-              <span>
-                <span className="block font-semibold">{s.t}</span>
-                <span className="block text-[15px] text-mute">{s.d}</span>
-              </span>
+      <nav aria-labelledby="icindekiler" className="border-b border-line py-6">
+        <h2 id="icindekiler" className="text-[14px] font-semibold text-mute">
+          Bu sayfada
+        </h2>
+        <ol className="mt-2 columns-1 gap-8 text-[15px] sm:columns-2">
+          {TOC.map((s, i) => (
+            <li key={s.id} className="break-inside-avoid">
+              <a href={`#${s.id}`} className="tap inline-flex min-h-[36px] items-center gap-2 text-ink hover:text-co">
+                <span className="w-5 tabular-nums text-mute">{i + 1}.</span>
+                {s.t}
+              </a>
+            </li>
+          ))}
+        </ol>
+      </nav>
+
+      <section className="border-b border-line py-8">
+        <Heading id="her-gun">Her gün</Heading>
+        <ol className="mt-3 list-decimal space-y-2 pl-6 text-[16px] leading-7 marker:text-mute">
+          {DAY.map((s) => (
+            <li key={s.t}>
+              <span className="font-semibold">{s.t}</span> {s.d}
             </li>
           ))}
         </ol>
       </section>
 
-      <section aria-labelledby="bolumler" className="flex flex-col gap-3">
-        <h2 id="bolumler" className="text-[20px] font-bold">Bölümler</h2>
-        {PARTS.map((p) => (
-          <article key={p.t} className="card px-5 py-4">
-            <h3 className="font-semibold">{p.t}</h3>
-            {p.d.map((x) => (
-              <p key={x} className="mt-1.5 text-[15px] leading-relaxed text-mute">{x}</p>
-            ))}
-            {p.href && (
-              <Link href={p.href} className="tap mt-2 inline-flex min-h-[44px] items-center font-semibold text-co">
-                {p.link} <span aria-hidden="true" className="ml-1">→</span>
+      {PARTS.map((s) => (
+        <section key={s.id} className="border-b border-line py-8">
+          <Heading id={s.id}>{s.t}</Heading>
+          {s.d.map((x) => (
+            <p key={x} className={p}>
+              {x}
+            </p>
+          ))}
+          {s.href && (
+            <p className="mt-3">
+              <Link href={s.href} className="font-semibold text-co underline decoration-co/30 underline-offset-4 hover:decoration-co">
+                {s.link}
               </Link>
-            )}
-          </article>
-        ))}
-      </section>
+            </p>
+          )}
+        </section>
+      ))}
 
-      <section className="rounded-2xl bg-soft px-5 py-4">
-        <h2 className="font-semibold">Hesap açmak şart mı?</h2>
-        <p className="mt-1.5 text-[15px] leading-relaxed text-mute">
-          Hayır. İlerlemen bu cihazda saklanır. Giriş yaparsan diğer cihazlarına da gelir. Günlük yeni kelime sayısını Ayarlar&apos;dan değiştirebilirsin.
+      <section className="py-8">
+        <Heading id="hesap">Hesap</Heading>
+        <p className="mt-3 text-[16px] font-semibold">Hesap açmak şart mı?</p>
+        <p className="mt-1 text-[16px] leading-7">
+          Hayır. İlerlemen bu cihazda saklanır. Giriş yaparsan diğer cihazlarına da gelir. Günlük yeni kelime sayısını{" "}
+          <Link href="/settings" className="font-semibold text-co underline decoration-co/30 underline-offset-4 hover:decoration-co">
+            Ayarlar
+          </Link>
+          &apos;dan değiştirebilirsin.
         </p>
       </section>
-    </div>
+    </article>
   );
 }
