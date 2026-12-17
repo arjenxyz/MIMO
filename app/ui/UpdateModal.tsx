@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { whenSaved } from "@/lib/store/local";
 import { Mark } from "./Mark";
 
 /**
@@ -33,7 +34,13 @@ export function UpdateModal({ from, to, onPreviewDone }: { from: string; to: str
     if (updating) return;
     setUpdating(true);
     // In the developer's preview the button only plays through and closes.
-    setTimeout(() => (onPreviewDone ? onPreviewDone() : window.location.reload()), 900);
+    if (onPreviewDone) {
+      setTimeout(onPreviewDone, 900);
+      return;
+    }
+    // Answers still being written finish first; the screen's place in its round
+    // is kept for this tab and comes back after the reload.
+    void Promise.all([whenSaved(5000), new Promise((r) => setTimeout(r, 900))]).then(() => window.location.reload());
   }
 
   return (

@@ -240,6 +240,8 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
     let alive = true;
     (async () => {
       try {
+        // Answers a reload or a closed tab left half-written are saved first.
+        await local.recoverOutbox().catch(() => 0);
         const [s, p, r, d] = await Promise.all([local.getSettings(), local.localPacks(), local.allReviews(), local.deviceId()]);
         if (!alive) return;
         const sorted = mergeReviews(r, []);

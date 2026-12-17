@@ -14,12 +14,34 @@ import {
   type DrillState,
 } from "@/lib/engine/drill";
 import { useLearner } from "@/lib/store/LearnerProvider";
+import { clearDraft, isInt, isObj, isStr, loadDraft, saveDraft } from "@/lib/store/draft";
 import { Icon } from "../../ui/Icon";
 import { Loading } from "../../ui/Loading";
 import { SpeakButton } from "../../ui/SpeakButton";
 import { ROUND_SIZES, oxford, packTitle, saveRoundSize, seenSenses, sourceLabel, sourcePacks, sourceSenses, storedRoundSize, weakestFirst } from "../source";
 
 const NEXT_AFTER_RIGHT_MS = 550;
+
+// A round in progress, kept for this tab so a reload or maintenance does not start it over.
+const DRAFT = "drill";
+type DrillDraft = { state: DrillState; total: number; answeredCurrent: boolean; startedAt: number };
+
+function isDrillDraft(x: unknown): x is DrillDraft {
+  if (!isObj(x) || !isObj(x.state) || !isInt(x.total) || typeof x.answeredCurrent !== "boolean" || typeof x.startedAt !== "number") return false;
+  const st = x.state;
+  return (
+    Array.isArray(st.queue) &&
+    st.queue.length > 0 &&
+    st.queue.length < 5000 &&
+    st.queue.every((c) => isObj(c) && isStr(c.senseId) && (c.dir === "en-tr" || c.dir === "tr-en")) &&
+    isInt(st.index) &&
+    st.index < st.queue.length &&
+    Array.isArray(st.missed) &&
+    st.missed.every(isStr) &&
+    isInt(st.answered) &&
+    isInt(st.firstTry)
+  );
+}
 
 export default function DrillRunPage() {
   return (
@@ -32,7 +54,7 @@ export default function DrillRunPage() {
 function Run() {
   const params = useSearchParams();
   const router = useRouter();
-  const { ready, packs, cards, senses, settings } = useLearner();
+  const { ready, packs, cards, senses, settings, deviceId } = useLearner();
   const src = params.get("src") ?? "active";
   const dir = (["mix", "en-tr", "tr-en"].includes(params.get("dir") ?? "") ? params.get("dir") : "mix") as DrillDirMode;
   const size = params.has("n") ? Number(params.get("n")) : storedRoundSize();
@@ -62,8 +84,19 @@ function Run() {
       });
   }, [ready, onlySeen, src, cards, packs, settings.activePackIds]);
 
+  const draftKey = params.toString();
   useEffect(() => {
     if (!ready) return;
+    const saved = loadDraft(DRAFT, draftKey, deviceId, isDrillDraft);
+    if (saved) {
+      const d = saved.data;
+      // An answer already counted moves on to the next card, never counted twice.
+      setState(d.answeredCurrent ? nextDrill(d.state) : d.state);
+      setTotal(d.total);
+      setPicked(null);
+      startedAt.current = d.startedAt;
+      return;
+    }
     const ids = src.startsWith("ids:")
       ? src.slice(4).split(",").filter((id) => senses.has(id))
       : sourceSenses(sourcePacks(src, packs, settings.activePackIds), onlySeen ? seenSenses(cards) : null).filter((id) => senses.has(id));
@@ -87,6 +120,12 @@ function Run() {
     [cardKey]
   );
   const done = !!state && state.index >= state.queue.length;
+
+  useEffect(() => {
+    if (!state || !deviceId) return;
+    if (done) clearDraft(DRAFT);
+    else saveDraft(DRAFT, draftKey, deviceId, { state, total, answeredCurrent: !!picked, startedAt: startedAt.current } satisfies DrillDraft);
+  }, [state, total, picked, done, draftKey, deviceId]);
 
   useEffect(() => {
     if (done) setElapsed(Date.now() - startedAt.current);
@@ -146,7 +185,7 @@ function Run() {
         <p className="text-mute">{src.startsWith("pack:") ? "Bu paketten" : "Paketlerinden"} birkaç kelime öğrendiğinde burada hızlıca tekrar edebilirsin.</p>
         <div className="flex flex-wrap gap-2">
           <Link href="/study" className="btn btn-primary">Kelime öğren</Link>
-          <Link href={exitHref} className="btn btn-ghost">Geri dön</Link>
+          <Link href={exitHref} className="btn btn-ghost" onClick={() => clearDraft(DRAFT)}>Geri dön</Link>
         </div>
       </div>
     );
@@ -238,7 +277,7 @@ function Run() {
           >
             Yeni tur
           </button>
-          <Link href={exitHref} className="btn btn-ghost w-full">Bitir</Link>
+          <Link href={exitHref} className="btn btn-ghost w-full" onClick={() => clearDraft(DRAFT)}>Bitir</Link>
         </div>
         <p className="mt-6 text-[14px] text-mute">Hızlı tekrar günlük tekrar planını değiştirmez; kelimeler yine zamanı gelince sorulur.</p>
       </div>
@@ -250,7 +289,7 @@ function Run() {
   return (
     <div className="mx-auto flex min-h-[100dvh] max-w-[640px] flex-col px-4 pb-6 pt-3 md:pt-8">
       <header className="flex items-center gap-3">
-        <Link href={exitHref} aria-label="Turu bitir" className="tap grid h-11 w-11 place-items-center rounded-full hover:bg-soft">
+        <Link href={exitHref} onClick={() => clearDraft(DRAFT)} aria-label="Turu bitir" className="tap grid h-11 w-11 place-items-center rounded-full hover:bg-soft">
           <Icon name="close" />
         </Link>
         <div className="min-w-0 flex-1">

@@ -6,6 +6,8 @@ import { useEffect, useState } from "react";
 import type { DetItem } from "@/lib/content/sample";
 import { normalize } from "@/lib/engine/grade";
 import { addDetAnswer } from "@/lib/store/local";
+import { clearDraft, isInt, isObj, isStr, loadDraft, saveDraft } from "@/lib/store/draft";
+import { useLearner } from "@/lib/store/LearnerProvider";
 import * as remote from "@/lib/store/remote";
 import { speak } from "@/lib/speak";
 import { Loading } from "../../ui/Loading";
@@ -19,6 +21,24 @@ function compare(input: string, target: string) {
   return want.map((w, i) => ({ word: target.split(/\s+/)[i] ?? w, ok: got[i] === w }));
 }
 
+// The set's place (sentence, what is typed, checked or not) is kept for this tab.
+const DRAFT = "det-lt";
+type Result = { word: string; ok: boolean }[];
+type LtDraft = { i: number; input: string; result: Result | null; score: { correct: number; total: number } };
+
+function isLtDraft(x: unknown): x is LtDraft {
+  return (
+    isObj(x) &&
+    isInt(x.i) &&
+    isStr(x.input) &&
+    x.input.length <= 1000 &&
+    (x.result === null || (Array.isArray(x.result) && x.result.every((w) => isObj(w) && isStr(w.word) && typeof w.ok === "boolean"))) &&
+    isObj(x.score) &&
+    isInt(x.score.correct) &&
+    isInt(x.score.total)
+  );
+}
+
 export default function ListenTypePage() {
   const router = useRouter();
   const { access } = usePracticeAccess();
@@ -28,6 +48,27 @@ export default function ListenTypePage() {
   const [input, setInput] = useState("");
   const [result, setResult] = useState<{ word: string; ok: boolean }[] | null>(null);
   const [score, setScore] = useState({ correct: 0, total: 0 });
+  const { deviceId } = useLearner();
+  const [resumed, setResumed] = useState(false);
+  const draftKey = items?.map((it) => it.id).join(",") ?? "";
+
+  useEffect(() => {
+    if (!items || !deviceId || resumed) return;
+    const saved = loadDraft(DRAFT, draftKey, deviceId, isLtDraft)?.data;
+    if (saved && saved.i <= items.length) {
+      setI(saved.i);
+      setInput(saved.input);
+      setResult(saved.result);
+      setScore(saved.score);
+    }
+    setResumed(true);
+  }, [items, deviceId, resumed, draftKey]);
+
+  useEffect(() => {
+    if (!items || !resumed) return;
+    if (i >= items.length) clearDraft(DRAFT);
+    else saveDraft(DRAFT, draftKey, deviceId, { i, input, result, score } satisfies LtDraft);
+  }, [items, resumed, i, input, result, score, draftKey, deviceId]);
 
   useEffect(() => {
     if (access === "locked") router.replace("/practice");
@@ -38,7 +79,7 @@ export default function ListenTypePage() {
     remote.detItems("listen_type").then((r) => setItems(r.slice(0, 10))).catch(() => setItems([]));
   }, [allowed]);
 
-  if (!allowed || !items) return <Loading />;
+  if (!allowed || !items || !resumed) return <Loading />;
   const item = items[i];
 
   if (!item)
@@ -51,6 +92,7 @@ export default function ListenTypePage() {
     );
 
   async function check() {
+    if (result) return;
     const r = compare(input, item.body);
     setResult(r);
     const ok = r.filter((x) => x.ok).length;

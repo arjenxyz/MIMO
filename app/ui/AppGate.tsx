@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useLearner } from "@/lib/store/LearnerProvider";
+import { whenSaved } from "@/lib/store/local";
 import { supabase, type Maintenance } from "@/lib/store/remote";
 import { MaintenanceBanner, MaintenanceScreen } from "./MaintenanceScreen";
 import { UpdateModal } from "./UpdateModal";
@@ -174,21 +175,36 @@ export function AppGate({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!ending) return;
     const t = setTimeout(() => {
-      if (newBuildRef.current) window.location.reload();
+      if (newBuildRef.current) void whenSaved(5000).then(() => window.location.reload());
       else setEnding(false);
     }, 1800);
     return () => clearTimeout(t);
   }, [ending]);
 
   const showUpdate = Boolean(newBuild) && !blockedByMaintenance && !ending;
+  // Maintenance covers the app rather than closing it, so a round in progress is
+  // still there, exactly as it was, when maintenance ends.
+  const covered = blockedByMaintenance || ending;
 
   // While the update window is up, nothing behind it can be reached.
   useEffect(() => {
     const el = appRef.current;
     if (!el) return;
-    if (showUpdate || preview === "update") el.setAttribute("inert", "");
+    if (showUpdate || preview === "update" || covered) el.setAttribute("inert", "");
     else el.removeAttribute("inert");
-  }, [showUpdate, preview]);
+  }, [showUpdate, preview, covered]);
+
+  // inert stops clicks and focus, but not keyboard shortcuts that screens hang on
+  // the window (1–4 to pick an answer). Keys are held back from the covered app.
+  useEffect(() => {
+    if (!(showUpdate || preview === "update" || covered)) return;
+    const hold = (e: KeyboardEvent) => {
+      const t = e.target as Node | null;
+      if (!t || t === document.body || t === document.documentElement || appRef.current?.contains(t)) e.stopPropagation();
+    };
+    window.addEventListener("keydown", hold, true);
+    return () => window.removeEventListener("keydown", hold, true);
+  }, [showUpdate, preview, covered]);
 
   const ctx: Ctx = { maintenance, check, setMaintenanceLocal: remember, lastChecked };
 
@@ -206,20 +222,14 @@ export function AppGate({ children }: { children: React.ReactNode }) {
       </AppStatus.Provider>
     );
 
-  if (blockedByMaintenance || ending)
-    return (
-      <AppStatus.Provider value={ctx}>
-        <MaintenanceScreen maintenance={maintenance} onCheck={check} ended={ending} />
-      </AppStatus.Provider>
-    );
-
   return (
     <AppStatus.Provider value={ctx}>
-      {maintenance.on && developer && <MaintenanceBanner />}
-      <div ref={appRef} aria-hidden={showUpdate || preview === "update" || undefined}>
+      {maintenance.on && developer && !covered && <MaintenanceBanner />}
+      <div ref={appRef} hidden={covered || undefined} aria-hidden={showUpdate || preview === "update" || covered || undefined}>
         {/* A maintenance that is still being decided shows nothing for a moment rather than the app. */}
         {maintenance.on && !decided && !open ? null : children}
       </div>
+      {covered && <MaintenanceScreen maintenance={maintenance} onCheck={check} ended={ending} />}
       {showUpdate && <UpdateModal from={CLIENT_NUMBER} to={newNumber} />}
       {!showUpdate && preview === "update" && <UpdateModal from={CLIENT_NUMBER} to={CLIENT_NUMBER ? String(Number(CLIENT_NUMBER) + 1) : ""} onPreviewDone={endPreview} />}
     </AppStatus.Provider>

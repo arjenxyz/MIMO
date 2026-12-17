@@ -3,6 +3,7 @@
 import type { Pack } from "@/lib/content/types";
 import type { ReviewEntry } from "@/lib/engine/types";
 import type { IrregularAttempt, IrregularFormProgress, IrregularSession } from "@/lib/engine/irregularLearning";
+import { cleanReview } from "./validate";
 
 /**
  * Everything a learner owns lives here first, signed in or not.
@@ -105,16 +106,44 @@ async function getAll<K extends keyof Stores>(name: K): Promise<Stores[K][]> {
   return wrap((await tx(name, "readonly")).getAll()) as Promise<Stores[K][]>;
 }
 
+// Writes still on their way to the disk. A reload waits for them (see whenSaved).
+const pending = new Set<Promise<unknown>>();
+
+function track<T>(p: Promise<T>): Promise<T> {
+  pending.add(p);
+  p.then(
+    () => pending.delete(p),
+    () => pending.delete(p)
+  );
+  return p;
+}
+
+/** Resolves once every write started so far has finished, or after `timeoutMs`. */
+export async function whenSaved(timeoutMs = 4000) {
+  const until = Date.now() + timeoutMs;
+  // Writes can start others (an answer, then its settings); look twice.
+  for (let round = 0; round < 3 && pending.size; round++) {
+    const left = until - Date.now();
+    if (left <= 0) return;
+    await Promise.race([Promise.allSettled([...pending]), new Promise((r) => setTimeout(r, left))]);
+  }
+}
+
 async function putMany<K extends keyof Stores>(name: K, rows: Stores[K][]) {
   if (!rows.length) return;
-  const db = await openDb();
-  await new Promise<void>((resolve, reject) => {
-    const t = db.transaction(name, "readwrite");
-    const s = t.objectStore(name);
-    for (const r of rows) s.put(r);
-    t.oncomplete = () => resolve();
-    t.onerror = () => reject(t.error);
-  });
+  await track(
+    (async () => {
+      const db = await openDb();
+      await new Promise<void>((resolve, reject) => {
+        const t = db.transaction(name, "readwrite");
+        const s = t.objectStore(name);
+        for (const r of rows) s.put(r);
+        t.oncomplete = () => resolve();
+        t.onerror = () => reject(t.error);
+        t.onabort = () => reject(t.error ?? new Error("aborted"));
+      });
+    })()
+  );
 }
 
 // --- reviews -----------------------------------------------------------------
@@ -132,8 +161,67 @@ export async function allReviews(): Promise<ReviewEntry[]> {
   return rows.map(stripSynced);
 }
 
+// An answer is first written to localStorage, which is synchronous, then to
+// IndexedDB. If the page goes away in between (a reload for a new version, a
+// refresh, a closed tab), the next start finishes the job. The answer's id is
+// made once, so finishing twice never makes a second answer.
+const OUTBOX = "mimo-outbox:";
+
+function outbox(): Storage | null {
+  try {
+    return typeof window === "undefined" ? null : window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
 export async function addReview(r: ReviewEntry) {
+  const box = outbox();
+  try {
+    box?.setItem(OUTBOX + r.id, JSON.stringify(r));
+  } catch {
+    // Full or blocked storage: IndexedDB below is still the real save.
+  }
   await putMany("reviews", [{ ...r, synced: 0 } as StoredReview]);
+  try {
+    box?.removeItem(OUTBOX + r.id);
+  } catch {
+    // Left behind, it is recovered once more and found already saved.
+  }
+}
+
+/** Saves answers a page left half-written. Returns how many were added. */
+export async function recoverOutbox(): Promise<number> {
+  const box = outbox();
+  if (!box) return 0;
+  const keys: string[] = [];
+  for (let i = 0; i < box.length; i++) {
+    const k = box.key(i);
+    if (k?.startsWith(OUTBOX)) keys.push(k);
+  }
+  if (!keys.length) return 0;
+  const found: ReviewEntry[] = [];
+  for (const k of keys) {
+    let row: ReviewEntry | null = null;
+    try {
+      row = cleanReview(JSON.parse(box.getItem(k) ?? "null"));
+    } catch {
+      row = null;
+    }
+    if (row && k === OUTBOX + row.id) found.push(row);
+  }
+  const store = await tx("reviews", "readonly");
+  const have = await Promise.all(found.map((r) => wrap(store.get(r.id))));
+  const missing = found.filter((_, i) => !have[i]);
+  await putMany("reviews", missing.map((r) => ({ ...r, synced: 0 }) as StoredReview));
+  for (const k of keys) {
+    try {
+      box.removeItem(k);
+    } catch {
+      // Tried again next start.
+    }
+  }
+  return missing.length;
 }
 
 export async function unsyncedReviews(): Promise<ReviewEntry[]> {

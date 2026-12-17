@@ -7,6 +7,7 @@ import type { Entry, Pack, PackMeta } from "@/lib/content/types";
 import type { ReviewEntry } from "@/lib/engine/types";
 import type { IrregularAttempt, IrregularFormProgress, IrregularSession } from "@/lib/engine/irregularLearning";
 import type { IrregularVerb } from "@/lib/content/irregularVerbs";
+import { cleanReview } from "./validate";
 
 /** False in local development without Supabase keys: the app runs on sample content. */
 export const hasBackend = Boolean(
@@ -293,15 +294,19 @@ export async function pushIrregularLearning(userId: string, data: RemoteIrregula
 export async function pushReviews(userId: string, rows: ReviewEntry[]): Promise<string[]> {
   const sb = supabase();
   if (!sb || !rows.length) return [];
-  const payload = rows.map((r) => ({
+  // Only rows the server will take: one broken row from an old version must not
+  // hold back the others. Ids are made once on the device, so sending a row
+  // again (after a reload mid-send) is ignored by the server, never doubled.
+  const clean = rows.map(cleanReview).filter((r): r is ReviewEntry => !!r);
+  const payload = clean.map((r) => ({
     id: r.id,
     user_id: userId,
     sense_id: r.senseId,
     facet: r.facet,
     grade: r.grade,
     correct: r.correct,
-    answer: r.answer?.slice(0, 200) ?? null,
-    ms: Math.round(r.ms),
+    answer: r.answer ?? null,
+    ms: r.ms,
     reviewed_at: r.reviewedAt,
     device_id: r.deviceId,
   }));

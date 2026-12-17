@@ -10,6 +10,9 @@ import { requeueAfterMiss, type SessionItem } from "@/lib/engine/session";
 import { verificationAnswer } from "@/lib/engine/assessment";
 import type { Grade } from "@/lib/engine/types";
 import { useLearner } from "@/lib/store/LearnerProvider";
+import { clearDraft, loadDraft, saveDraft } from "@/lib/store/draft";
+import { isStudyDraft, resumeStudy, STUDY_DRAFT as DRAFT, type Stats, type StudyDraft } from "@/lib/engine/studyDraft";
+import { studyDay } from "@/lib/engine/day";
 import { speak } from "@/lib/speak";
 import { EntryView } from "../ui/EntryView";
 import { Icon } from "../ui/Icon";
@@ -39,23 +42,46 @@ function Study() {
   const params = useSearchParams();
   const router = useRouter();
   const mode = params.get("mode") === "short" ? "short" : "full";
-  const { ready, settings, plan, senses, record, sync, keepGoing } = useLearner();
+  const { ready, settings, plan, senses, record, sync, keepGoing, reviews, deviceId } = useLearner();
   const [items, setItems] = useState<SessionItem[] | null>(null);
   const [index, setIndex] = useState(0);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [retryNote, setRetryNote] = useState<string | null>(null);
   const [usedRetry, setUsedRetry] = useState(false);
   const [input, setInput] = useState("");
-  const [stats, setStats] = useState({ answered: 0, correct: 0, fresh: 0 });
+  const [stats, setStats] = useState<Stats>({ answered: 0, correct: 0, fresh: 0 });
   const started = useRef(Date.now());
   const attempts = useRef(new Map<string, number>());
+  const restored = useRef(false);
+  // Text that was typed before a reload, for the question it was typed into.
+  const resumeInput = useRef<{ index: number; input: string } | null>(null);
 
   useEffect(() => {
     if (ready && items === null) {
-      if (!settings.onboarded) router.replace("/");
-      else setItems(plan(mode).items);
+      if (!settings.onboarded) {
+        router.replace("/");
+        return;
+      }
+      // A round that a reload or maintenance interrupted carries on where it was.
+      if (!restored.current) {
+        restored.current = true;
+        const saved = loadDraft(DRAFT, mode, deviceId, isStudyDraft);
+        if (saved && saved.data.day === studyDay(new Date())) {
+          const d = resumeStudy(saved.data, saved.savedAt, reviews);
+          attempts.current = new Map(d.attempts);
+          setStats(d.stats);
+          setOutcome(d.outcome);
+          setUsedRetry(d.usedRetry);
+          setRetryNote(d.retryNote);
+          resumeInput.current = { index: d.index, input: d.input };
+          setIndex(d.index);
+          setItems(d.items);
+          return;
+        }
+      }
+      setItems(plan(mode).items);
     }
-  }, [ready, items, plan, mode, settings.onboarded, router]);
+  }, [ready, items, plan, mode, settings.onboarded, router, deviceId, reviews]);
 
   const pool = useMemo(() => [...senses.values()], [senses]);
   const knownWords = useMemo(() => {
@@ -82,11 +108,41 @@ function Study() {
 
   useEffect(() => {
     started.current = Date.now();
-    setInput("");
-    setRetryNote(null);
-    setUsedRetry(false);
+    // Right after a restore the typed text and the retry note stay as they were.
+    const resume = resumeInput.current;
+    if (resume && resume.index === index && question) {
+      setInput(resume.input);
+      resumeInput.current = null;
+    } else {
+      if (resume && resume.index !== index) resumeInput.current = null;
+      setInput("");
+      setRetryNote(null);
+      setUsedRetry(false);
+    }
     if (question?.facet === "listen") void speak(question.say);
   }, [index, question]);
+
+  // Every change to the round is kept for this tab straight away (a synchronous
+  // write), so whatever stops the page, it comes back to this spot.
+  useEffect(() => {
+    if (!items || !deviceId) return;
+    if (index >= items.length) {
+      clearDraft(DRAFT);
+      return;
+    }
+    const draft: StudyDraft = {
+      day: studyDay(new Date()),
+      items,
+      index,
+      outcome,
+      retryNote,
+      usedRetry,
+      input,
+      stats,
+      attempts: [...attempts.current],
+    };
+    saveDraft(DRAFT, mode, deviceId, draft);
+  }, [items, index, outcome, retryNote, usedRetry, input, stats, mode, deviceId]);
 
   // A word whose pack has left the device is skipped without a message.
   const missing = !!item && !info;
@@ -211,7 +267,15 @@ function Study() {
   return (
     <div className="mx-auto flex min-h-[100dvh] max-w-[640px] flex-col px-4 pb-6 pt-3 md:pt-8">
       <header className="flex items-center gap-3">
-        <Link href="/" aria-label="Oturumu bitir" className="tap grid h-11 w-11 place-items-center rounded-full hover:bg-soft" onClick={() => void sync()}>
+        <Link
+          href="/"
+          aria-label="Oturumu bitir"
+          className="tap grid h-11 w-11 place-items-center rounded-full hover:bg-soft"
+          onClick={() => {
+            clearDraft(DRAFT);
+            void sync();
+          }}
+        >
           <Icon name="close" />
         </Link>
         <div className="h-2 flex-1 overflow-hidden rounded-full bg-soft" role="progressbar" aria-label="İlerleme" aria-valuemin={0} aria-valuemax={total} aria-valuenow={index}>
