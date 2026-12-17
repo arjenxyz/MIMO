@@ -13,7 +13,12 @@ import { Note } from "./ui/Note";
 import { quickReviewHref, useRoundSize } from "./drill/source";
 import { CountUp } from "./ui/CountUp";
 
-const DAYS = ["Pt", "Sa", "Ça", "Pe", "Cu", "Ct", "Pz"];
+const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+/** "1 day", "3 days": the home page is in English. */
+function count(n: number, one: string, many = `${one}s`) {
+  return `${n} ${n === 1 ? one : many}`;
+}
 
 function dayKey(d: Date) {
   return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
@@ -46,9 +51,9 @@ export default function TodayPage() {
     return { days, streak };
   }, [reviews]);
 
-  if (!ready) return <Loading />;
+  if (!ready) return <Loading label="Loading" />;
   if (error) return <p className="text-bad">{error}</p>;
-  if (!settings.onboarded) return setupChecked ? <Onboarding /> : <Loading />;
+  if (!settings.onboarded) return setupChecked ? <Onboarding /> : <Loading label="Loading" />;
   if (!full) return null;
 
   const total = full.items.filter((i) => i.kind === "question" || i.kind === "verification").length;
@@ -56,7 +61,7 @@ export default function TodayPage() {
   const activePacks = packs.filter((p) => settings.activePackIds.includes(p.id));
   const weekDone = week.days.filter((d) => d.done).length;
   const hour = new Date().getHours();
-  const hello = hour < 5 ? "İyi geceler" : hour < 12 ? "Günaydın" : hour < 18 ? "İyi günler" : "İyi akşamlar";
+  const hello = hour >= 5 && hour < 12 ? "Good morning" : hour >= 12 && hour < 18 ? "Good afternoon" : "Good evening";
   let steps = 0;
   let senseCount = 0;
   for (const p of activePacks) {
@@ -72,25 +77,25 @@ export default function TodayPage() {
   const newLeft = full.items.filter((i) => i.kind === "intro").length;
 
   return (
-    <div className="stagger flex flex-col gap-4">
-      <h1 className="sr-only">Bugün</h1>
+    <div lang="en" className="stagger flex flex-col gap-4">
+      <h1 className="sr-only">Today</h1>
 
       <header className="flex items-center gap-3 px-1 pt-1">
         <div className="min-w-0 flex-1">
           <p className="font-serif text-[24px] font-bold leading-tight">{hello}</p>
-          <p className="text-[14px] text-mute">{new Date().toLocaleDateString("tr-TR", { weekday: "long", day: "numeric", month: "long" })}</p>
+          <p className="text-[14px] text-mute">{new Date().toLocaleDateString("en-US", { weekday: "long", day: "numeric", month: "long" })}</p>
         </div>
         {week.streak > 0 && (
-          <span className="chip shrink-0 gap-1 font-semibold" role="img" aria-label={`${week.streak} gün üst üste`}>
+          <span className="chip shrink-0 gap-1 font-semibold" role="img" aria-label={`${count(week.streak, "day")} in a row`}>
             <Icon name="bolt" size={15} className="text-co" />
-            {week.streak} gün
+            {count(week.streak, "day")}
           </span>
         )}
       </header>
 
       {full.catchUpActive && (
-        <Note tone="warn" title="Biraz ara vermişsin, sorun değil">
-          {full.dueTotal} tekrar birikmiş, yaklaşık {full.daysToClear} günde biter. O zamana kadar yeni kelime gelmez.
+        <Note tone="warn" title="Welcome back">
+          {count(full.dueTotal, "review")} have piled up while you were away. You’ll clear them in about {count(full.daysToClear, "day")}, and new words are paused until then.
         </Note>
       )}
 
@@ -98,25 +103,25 @@ export default function TodayPage() {
         <div className="relative">
           {total > 0 ? (
             <>
-              <p className="text-[15px] opacity-90">Bugünkü oturum</p>
+              <p className="text-[15px] opacity-90">Today’s session</p>
               <div className="mt-2 flex items-end justify-between gap-4">
                 <span className="font-serif text-[68px] font-bold leading-none tabular-nums"><CountUp value={total} /></span>
                 <span className="pb-1 text-right text-[15px] leading-snug">
-                  {reviewsLeft} tekrar
+                  {count(reviewsLeft, "review")}
                   <br />
-                  {newLeft} yeni kelime
+                  {count(newLeft, "new word")}
                 </span>
               </div>
               <Link href="/study" className="press btn btn-hl sheen mt-5 w-full text-[17px]">
-                Başla <Icon name="arrow" size={20} />
+                Start <Icon name="arrow" size={20} />
               </Link>
             </>
           ) : full.limitReached ? (
             <>
-              <p className="text-[15px] opacity-90">Bugünkü oturum</p>
-              <p className="mt-2 font-serif text-[32px] font-bold leading-tight">Bugünlük hedefini tamamladın.</p>
+              <p className="text-[15px] opacity-90">Today’s session</p>
+              <p className="mt-2 font-serif text-[32px] font-bold leading-tight">You’ve reached today’s goal.</p>
               <p className="mt-2 text-[15px] opacity-90">
-                {today.newDone > 0 ? `Bugün ${today.newDone} yeni kelime öğrendin. ` : ""}Yarın yenileri gelir.
+                {today.newDone > 0 ? `You learned ${count(today.newDone, "new word")} today. ` : ""}New ones come tomorrow.
               </p>
               <button
                 type="button"
@@ -128,16 +133,16 @@ export default function TodayPage() {
                 }}
                 className="press btn btn-hl mt-5 w-full"
               >
-                Yine de devam et
+                Keep going
               </button>
             </>
           ) : (
             <>
-              <p className="text-[15px] opacity-90">Bugünkü oturum</p>
-              <p className="mt-2 font-serif text-[32px] font-bold leading-tight">Bugünlük hepsi bu.</p>
-              {doneToday > 0 && <p className="mt-2 text-[15px] opacity-90">Bugün {doneToday} soru çözdün.</p>}
+              <p className="text-[15px] opacity-90">Today’s session</p>
+              <p className="mt-2 font-serif text-[32px] font-bold leading-tight">That’s all for today.</p>
+              {doneToday > 0 && <p className="mt-2 text-[15px] opacity-90">You answered {count(doneToday, "question")} today.</p>}
               <Link href="/practice" className="press btn btn-hl mt-5 w-full">
-                Pratik yap
+                Practice
               </Link>
             </>
           )}
@@ -150,8 +155,8 @@ export default function TodayPage() {
             <Icon name="bolt" size={20} />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block font-semibold">Hızlı tekrar</span>
-            <span className="block text-[14px] text-mute">En zorlandığın kelimelerden {roundSize} soru</span>
+            <span className="block font-semibold">Quick review</span>
+            <span className="block text-[14px] text-mute">{roundSize} questions on the words you find hardest</span>
           </span>
           <Icon name="arrow" size={18} className="shrink-0 text-mute" />
         </Link>
@@ -159,8 +164,8 @@ export default function TodayPage() {
 
       <section className="card px-5 py-4">
         <div className="flex items-baseline justify-between">
-          <h2 className="font-semibold">Bu hafta</h2>
-          <span className="text-[14px] text-mute">{weekDone} / 7 gün</span>
+          <h2 className="font-semibold">This week</h2>
+          <span className="text-[14px] text-mute">{weekDone} / 7 days</span>
         </div>
         <div className="mt-3 grid grid-cols-7 gap-1.5">
           {week.days.map((d, i) => (
@@ -169,7 +174,7 @@ export default function TodayPage() {
                 className={`h-9 w-full rounded-lg ${d.done ? "fill-y bg-co" : d.isToday ? "border-2 border-co" : "bg-soft"}`}
                 style={d.done ? { animationDelay: `${200 + i * 50}ms` } : undefined}
                 role="img"
-                aria-label={`${d.label}: ${d.done ? "çalışıldı" : "çalışılmadı"}`}
+                aria-label={`${d.label}: ${d.done ? "studied" : "not studied"}`}
               />
               <span className={`text-[12px] ${d.isToday ? "font-semibold text-ink" : "text-mute"}`}>{d.label}</span>
             </div>
@@ -180,8 +185,8 @@ export default function TodayPage() {
       {activePacks.length > 0 && (
         <Link href="/packs" className="press tap card block px-5 py-4 hover:border-co">
           <div className="flex items-baseline justify-between gap-3">
-            <h2 className="font-semibold">{activePacks.length === 1 ? activePacks[0].name : `${activePacks.length} paket çalışmada`}</h2>
-            <span className="text-[14px] tabular-nums text-mute">%{packPct}</span>
+            <h2 className="font-semibold">{activePacks.length === 1 ? activePacks[0].name : `${activePacks.length} packs in progress`}</h2>
+            <span className="text-[14px] tabular-nums text-mute">{packPct}%</span>
           </div>
           <div className="mt-2 h-2 overflow-hidden rounded-full bg-soft">
             <div className="fill-x h-full rounded-full bg-co" style={{ width: `${packPct}%` }} />
