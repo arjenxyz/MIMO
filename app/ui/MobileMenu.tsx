@@ -10,6 +10,7 @@ import { Icon } from "./Icon";
 import { Mark } from "./Mark";
 import { useLoginModal } from "./LoginModalProvider";
 import { Spark } from "./art/Art";
+import { ArjenNote, PaperPlane, PenLine, Sparks } from "./HandNotes";
 
 type Row = {
   href: string;
@@ -159,6 +160,24 @@ export function MobileMenu({ locks }: { locks: SectionLocks }) {
 
   return (
     <>
+      {/* Left of the menu button: sign in, or your account once signed in. */}
+      {user ? (
+        <Link href="/settings#account" aria-label="Your account" className="tap grid h-11 w-11 place-items-center rounded-full hover:bg-soft">
+          <span className="grid h-7 w-7 place-items-center rounded-full bg-co text-[13px] font-bold uppercase text-white">{letter}</span>
+        </Link>
+      ) : (
+        <button
+          type="button"
+          disabled={!authKnown}
+          onClick={() => openLogin(path)}
+          aria-label="Sign in"
+          className="tap grid h-11 w-11 place-items-center rounded-full hover:bg-soft disabled:opacity-50"
+        >
+          <span className="grid h-7 w-7 place-items-center rounded-full bg-soft text-ink">
+            <Icon name="user" size={18} />
+          </span>
+        </button>
+      )}
       <button
         ref={button}
         type="button"
@@ -169,11 +188,6 @@ export function MobileMenu({ locks }: { locks: SectionLocks }) {
         className="tap relative grid h-11 w-11 place-items-center rounded-full hover:bg-soft"
       >
         <Icon name="menu" size={24} />
-        {user && (
-          <span className="absolute right-1 top-1 grid h-[18px] w-[18px] place-items-center rounded-full border-2 border-paper bg-co text-[9px] font-bold uppercase text-white">
-            {letter}
-          </span>
-        )}
       </button>
 
       {open &&
@@ -240,23 +254,6 @@ export function MobileMenu({ locks }: { locks: SectionLocks }) {
                 })}
               </ul>
 
-              {!user && (
-                <div className="mt-2 px-1">
-                  <button
-                    type="button"
-                    disabled={!authKnown}
-                    onClick={() => {
-                      close(false);
-                      openLogin(path);
-                    }}
-                    className="tap flex h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-co text-[16px] font-semibold text-white shadow-[0_6px_0_-1px_rgb(0_0_0/0.12)] hover:brightness-105 disabled:opacity-60"
-                  >
-                    <Icon name="user" size={19} />
-                    Sign in
-                  </button>
-                </div>
-              )}
-
               <div className="mt-2 flex items-center justify-between border-t border-line px-3 pb-1 pt-2.5 text-[13px] text-mute">
                 <Link href="/rehber" onClick={() => close(false)} className="tap inline-flex items-center gap-1.5 rounded-lg py-1 hover:text-ink">
                   <Icon name="help" size={16} />
@@ -295,63 +292,17 @@ function MenuNotes() {
         <p className={`${note} bottom-[184px] left-6 -rotate-6 text-[27px] font-semibold`} style={{ animationDelay: "250ms" }}>
           a few words a day
         </p>
-        <svg
-          viewBox="0 0 200 20"
-          className="mm-note absolute bottom-[166px] left-6 h-[14px] w-[170px] -rotate-6 text-co"
-          style={{ animationDelay: "300ms" }}
-        >
-          <path
-            className="scribble-draw"
-            pathLength={1}
-            d="M3 12C20 5 32 5 46 10s26 6 40 0 28-6 42 0 26 5 40-1 18-3 28 1"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={3}
-            strokeLinecap="round"
-          />
-        </svg>
+        <PenLine className="mm-note absolute bottom-[166px] left-6 h-[14px] w-[170px] -rotate-6" />
         <p className={`${note} bottom-[190px] right-5 rotate-3 text-[22px] text-mute`} style={{ animationDelay: "350ms" }}>
           hello → merhaba
         </p>
-
-        {/* A paper plane on a dashed loop. */}
-        <svg viewBox="0 0 150 70" className="mm-note absolute bottom-[100px] right-3 h-[62px] w-[132px]" style={{ animationDelay: "700ms" }}>
-          <path
-            d="M4 62c20 0 34-8 32-20s-16-8-12 3 24 14 48 4 30-20 44-30"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={2}
-            strokeLinecap="round"
-            strokeDasharray="2 7"
-          />
-          <g className="tb-bob" style={{ transformOrigin: "128px 20px" }}>
-            <path d="M112 26 144 6l-12 34-9-11-11-3Z" className="fill-paper" stroke="currentColor" strokeWidth={2.4} strokeLinejoin="round" />
-            <path d="M144 6 123 29l-2 12" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />
-          </g>
-        </svg>
-        <svg viewBox="0 0 40 40" className="mm-note absolute bottom-[112px] left-6 h-[34px] w-[34px]" style={{ animationDelay: "760ms" }}>
-          <Spark x={14} y={14} r={9} className="fill-hl" delay={200} />
-          <Spark x={30} y={30} r={5} className="fill-co" delay={800} />
-        </svg>
+        <PaperPlane className="mm-note absolute bottom-[100px] right-3 h-[62px] w-[132px]" style={{ animationDelay: "700ms" }} />
+        <Sparks className="mm-note absolute bottom-[112px] left-6 h-[34px] w-[34px]" style={{ animationDelay: "760ms" }} />
       </div>
 
       {/* Arjen's note, on every screen: the panel always leaves this strip free. */}
       <div className="absolute inset-x-0 bottom-[calc(14px+env(safe-area-inset-bottom))] px-6">
-        <p className="mm-note -rotate-2 whitespace-nowrap font-hand text-[24px] leading-none" style={{ animationDelay: "450ms" }}>
-          made with care by <span className="text-co">Arjen</span>
-          <svg viewBox="0 0 34 30" className="ml-1.5 inline-block h-[20px] w-[23px] rotate-12 align-[-2px] text-co">
-            <path
-              d="M17 26C6 19 3 13 4 9c1-5 7-6 10-2l3 3 3-3c3-4 9-3 10 2 1 4-2 10-13 17Z"
-              className="fill-co/20"
-              stroke="currentColor"
-              strokeWidth={2.4}
-              strokeLinejoin="round"
-            />
-          </svg>
-        </p>
-        <p className="mm-note ml-3 mt-2 rotate-1 whitespace-nowrap font-hand text-[20px] leading-none text-mute" style={{ animationDelay: "550ms" }}>
-          keep going, every word counts ✦
-        </p>
+        <ArjenNote />
       </div>
     </div>
   );

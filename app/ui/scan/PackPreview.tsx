@@ -3,7 +3,6 @@
 import type { Pack } from "@/lib/content/types";
 import { POS_LABEL } from "@/lib/content/types";
 import { oxford, LEVELS } from "@/app/drill/source";
-import { useLearner } from "@/lib/store/LearnerProvider";
 
 /** The words in a pack before the learner picks it. */
 export function PackPreview({
@@ -19,8 +18,6 @@ export function PackPreview({
   busy?: boolean;
   note?: string;
 }) {
-  // Phones show the tab bar once the app is set up; the button sits above it.
-  const { settings } = useLearner();
   const ox = oxford(pack.id);
   const level = ox ? LEVELS.find((l) => l.id === ox.level) : null;
   // Same order as the scan that follows: the pack's own order.
@@ -54,7 +51,7 @@ export function PackPreview({
         ))}
       </ul>
 
-      <div className={`sticky ${settings.onboarded ? "bottom-[calc(66px+env(safe-area-inset-bottom))]" : "bottom-[calc(12px+env(safe-area-inset-bottom))]"} z-10 -mx-1 rounded-2xl border border-line bg-paper/95 p-3 shadow-[0_-6px_24px_-12px_rgba(0,0,0,0.25)] backdrop-blur md:bottom-4`}>
+      <div className={`sticky bottom-[calc(12px+env(safe-area-inset-bottom))] z-10 -mx-1 rounded-2xl border border-line bg-paper/95 p-3 shadow-[0_-6px_24px_-12px_rgba(0,0,0,0.25)] backdrop-blur md:bottom-4`}>
         {note && <p className="mb-2 text-center text-[13px] text-mute">{note}</p>}
         <button type="button" className="btn btn-primary w-full" disabled={busy} onClick={onAction}>
           {action}

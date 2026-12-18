@@ -7,6 +7,7 @@ import { Icon } from "./Icon";
 import { Mark } from "./Mark";
 import { useLoginModal } from "./LoginModalProvider";
 import { MobileMenu } from "./MobileMenu";
+import { SidebarNotes } from "./HandNotes";
 import { useSectionLocks } from "@/lib/store/sectionLocks";
 import { sectionOf, type SectionKey } from "@/lib/locks";
 import { SectionLocked, SectionLockedNote } from "./SectionLocked";
@@ -24,7 +25,7 @@ const FOCUS = [/^\/study/, /^\/practice\/.+/, /^\/drill\/run/, /^\/dev/, /^\/tab
 export function AppShell({ children }: { children: React.ReactNode }) {
   const path = usePathname() || "/";
   const focus = FOCUS.some((re) => re.test(path));
-  // Settings has no tab bar on phones; an arrow in the top bar leads back.
+  // On phones Settings shows an arrow in the top bar that leads back.
   const onSettings = path.startsWith("/settings");
   const active = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
   const { authKnown, user, settings, developer } = useLearner();
@@ -72,6 +73,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             {isLocked("taboo") && <span className="ml-auto text-mute"><Icon name="lock" size={14} /><span className="sr-only">Locked</span></span>}
           </Link>
         </nav>
+        <SidebarNotes />
         <div className="mt-auto flex flex-col gap-1">
           <Link href="/search" className={`tap flex min-h-[44px] items-center gap-3 rounded-xl px-3 text-[15px] ${active("/search") ? "bg-soft text-co" : "hover:bg-soft"}`}>
             <Icon name="search" /> Dictionary
@@ -129,36 +131,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-[760px] px-4 pb-28 pt-5 md:px-8 md:pb-16 md:pt-10">{body}</main>
+        <main
+          className={`mx-auto w-full max-w-[760px] px-4 pt-5 md:px-8 md:pb-16 md:pt-10 ${
+            // Settings' footer pulls itself down into this space; other pages just end with some air.
+            onSettings ? "pb-28" : "pb-[calc(2.5rem+env(safe-area-inset-bottom))]"
+          }`}
+        >{body}</main>
 
-        {settings.onboarded && !onSettings && (
-        <nav
-          className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-line bg-paper/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
-          aria-label="Main menu"
-        >
-          {tabs.map((t) => (
-            <Link
-              key={t.href}
-              href={t.href}
-              className={`tap flex min-h-[58px] flex-col items-center justify-center gap-0.5 text-[12px] ${
-                active(t.href) ? "font-semibold text-co" : "text-mute"
-              }`}
-              aria-current={active(t.href) ? "page" : undefined}
-            >
-              <span className="relative">
-                <Icon name={t.icon} size={22} />
-                {isLocked(t.key) && (
-                  <span className="absolute -right-2 -top-1 grid h-4 w-4 place-items-center rounded-full bg-paper text-mute">
-                    <Icon name="lock" size={11} />
-                    <span className="sr-only">Locked</span>
-                  </span>
-                )}
-              </span>
-              {t.label}
-            </Link>
-          ))}
-        </nav>
-        )}
       </div>
     </div>
   );
