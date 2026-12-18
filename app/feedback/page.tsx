@@ -6,6 +6,7 @@ import { Suspense, useEffect, useState } from "react";
 import { useLearner } from "@/lib/store/LearnerProvider";
 import { hasBackend } from "@/lib/store/remote";
 import { FeedbackError, KINDS, deviceContext, submitFeedback, type FeedbackKind } from "@/lib/feedback";
+import { KindSelect } from "../ui/KindSelect";
 import { Icon } from "../ui/Icon";
 import { PageHero } from "../ui/PageHero";
 import { Squiggle } from "../ui/Scribble";
@@ -13,7 +14,6 @@ import { FeedbackArt } from "../ui/art/Art";
 
 const VERSION = process.env.NEXT_PUBLIC_BUILD_NUMBER ?? "";
 const MAX = 2000;
-const ICON: Record<FeedbackKind, "flag" | "bolt" | "search" | "edit"> = { bug: "flag", idea: "bolt", word: "search", other: "edit" };
 
 export default function FeedbackPage() {
   return (
@@ -34,7 +34,6 @@ function FeedbackForm() {
   const { user, authKnown, deviceId } = useLearner();
   const [kind, setKind] = useState<FeedbackKind | null>(null);
   const [message, setMessage] = useState("");
-  const [target, setTarget] = useState("");
   const [from, setFrom] = useState<string | null>(null);
   const [withDevice, setWithDevice] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -61,7 +60,7 @@ function FeedbackForm() {
         kind,
         message: message.trim(),
         page: from,
-        target: target.trim() || null,
+        target: null,
         context: withDevice ? deviceContext(VERSION) : {},
         device: deviceId,
       });
@@ -93,7 +92,6 @@ function FeedbackForm() {
             onClick={() => {
               setSent(false);
               setMessage("");
-              setTarget("");
               setKind(null);
             }}
           >
@@ -122,33 +120,12 @@ function FeedbackForm() {
         <p className="mt-8 text-mute">This copy of MIMO has no server, so it can&apos;t send reports.</p>
       ) : (
         <form onSubmit={send} className="rise mt-8 flex flex-col gap-7" style={{ animationDelay: "150ms" }}>
-          <fieldset>
-            <legend className="font-hand text-[19px] font-semibold text-co">what is it about?</legend>
-            <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
-              {KINDS.map((k) => {
-                const on = kind === k.id;
-                return (
-                  <label
-                    key={k.id}
-                    className={`tap group flex cursor-pointer items-start gap-3 rounded-2xl border p-3.5 transition-colors ${
-                      on ? "border-co bg-co/5 ring-2 ring-co/20" : "border-line bg-paper hover:bg-soft"
-                    }`}
-                  >
-                    <input type="radio" name="kind" value={k.id} checked={on} onChange={() => setKind(k.id)} className="sr-only" />
-                    <span
-                      className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl transition-transform group-hover:-rotate-6 ${on ? "bg-co text-white" : "bg-soft text-ink"}`}
-                    >
-                      <Icon name={ICON[k.id]} size={19} />
-                    </span>
-                    <span className="min-w-0">
-                      <span className={`block font-semibold leading-snug ${on ? "text-co" : ""}`}>{k.label}</span>
-                      <span className="mt-0.5 block text-[13.5px] leading-snug text-mute">{k.hint}</span>
-                    </span>
-                  </label>
-                );
-              })}
-            </div>
-          </fieldset>
+          <div>
+            <p id="fb-kind" className="font-hand text-[19px] font-semibold text-co">
+              what is it about?
+            </p>
+            <KindSelect value={kind} onChange={setKind} labelId="fb-kind" />
+          </div>
 
           <div>
             <label htmlFor="fb-message" className="font-hand text-[19px] font-semibold text-co">
@@ -174,20 +151,6 @@ function FeedbackForm() {
             <p className="mt-1 text-right text-[12.5px] tabular-nums text-mute">
               {message.length} / {MAX}
             </p>
-          </div>
-
-          <div>
-            <label htmlFor="fb-target" className="label">
-              Which word or pack? <span className="font-normal">(optional)</span>
-            </label>
-            <input
-              id="fb-target"
-              className="input mt-1.5"
-              maxLength={200}
-              value={target}
-              onChange={(e) => setTarget(e.target.value)}
-              placeholder="e.g. bank, or A2 · Part 3"
-            />
           </div>
 
           <div className="card divide-y divide-line overflow-hidden">

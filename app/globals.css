@@ -280,6 +280,13 @@ body {
     from { transform: scale(0.3); opacity: 0; }
     to { transform: none; opacity: 1; }
   }
+  .dd-open {
+    animation: dd-open 180ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
+    transform-origin: top center;
+  }
+  @keyframes dd-open {
+    from { opacity: 0; transform: translateY(-6px) scale(0.98); }
+  }
   .draw {
     stroke-dasharray: 24;
     stroke-dashoffset: 24;
