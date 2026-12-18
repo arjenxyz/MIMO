@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useLearner } from "@/lib/store/LearnerProvider";
@@ -313,13 +312,6 @@ export default function SettingsPage() {
           <p>The Turkish meanings, example sentences and exercises were written for MIMO.</p>
           <p>MIMO is not connected with Oxford University Press or any exam body.</p>
         </div>
-        <Image
-          src="/imza.png"
-          alt="Arjen Esen's signature"
-          width={1536}
-          height={320}
-          className="h-auto w-full max-w-[360px] object-contain dark:invert"
-        />
       </footer>
 
       <NewsTicker aboveMenu={settings.onboarded} build={BUILD_NUMBER} />

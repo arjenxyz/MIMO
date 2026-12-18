@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { ARJEN, type NewsItem } from "@/lib/news";
 
@@ -67,7 +68,7 @@ function Sparkle() {
 }
 
 /**
- * The foot of Settings: Arjen's links moving to the left, his motto, and the version line.
+ * The foot of Settings, top to bottom: Arjen's links moving to the left, his motto, his signature under it, and the version line.
  * The strip stops under a finger or the mouse, and stays still when motion is reduced.
  */
 export function NewsTicker({ aboveMenu, build }: { aboveMenu: boolean; build?: string }) {
@@ -105,7 +106,14 @@ export function NewsTicker({ aboveMenu, build }: { aboveMenu: boolean; build?: s
         Per aspera ad astra
         <Sparkle />
       </p>
-      <p className="mt-1 text-[11px] font-medium lowercase tracking-[0.14em] text-mute">
+      <Image
+        src="/imza.png"
+        alt="Arjen Esen's signature"
+        width={1536}
+        height={320}
+        className="mt-1 h-auto w-full max-w-[280px] object-contain dark:invert"
+      />
+      <p className="mt-2 text-[10px] font-medium lowercase tracking-[0.16em] text-mute">
         mimo{build ? ` · version ${build}` : ""}
       </p>
     </div>
