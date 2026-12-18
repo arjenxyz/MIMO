@@ -7,6 +7,7 @@ import { useLearner } from "@/lib/store/LearnerProvider";
 import { detAnswers, type DetAnswer } from "@/lib/store/local";
 import * as remote from "@/lib/store/remote";
 import { EXAMPLE_PASSAGES } from "@/lib/content/examples";
+import { IRREGULAR_VERBS } from "@/lib/content/irregularVerbs";
 import { Icon } from "../ui/Icon";
 import { Loading } from "../ui/Loading";
 import { usePracticeAccess } from "./access";
@@ -93,6 +94,14 @@ function PracticeLocked({ progress }: { progress: remote.PracticeProgress | null
           </span>
           <Icon name="arrow" size={18} className="shrink-0 text-co" />
         </Link>
+        <Link href="/practice/irregular" className="rise tap card flex min-h-[60px] items-center gap-3 px-4 hover:border-co" style={{ animationDelay: "225ms" }}>
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-soft text-co"><Icon name="edit" size={18} /></span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-semibold">Irregular verbs</span>
+            <span className="block text-[14px] text-mute">{IRREGULAR_VERBS.length} verbs, A1 to B2</span>
+          </span>
+          <Icon name="arrow" size={18} className="shrink-0 text-co" />
+        </Link>
         <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           {EXAMPLE_PASSAGES.map((p, i) => (
             <li key={p.id} className="rise" style={{ animationDelay: `${240 + i * 60}ms` }}>
@@ -158,10 +167,10 @@ function PracticeHome({ closed }: { closed: boolean }) {
           <div><h2 className="font-semibold">Passages</h2><p className="mt-1 text-[14px] text-mute">Read and fill in the missing letters{avg("read_complete") !== null ? ` · your average ${avg("read_complete")}%` : ""}</p></div>
           <Icon name="arrow" className="shrink-0 text-co" />
         </Link>
-        {developer && <Link href="/practice/irregular" className="tap card flex min-h-[118px] items-center justify-between gap-3 p-5 hover:border-co">
-          <div><h2 className="font-semibold">Irregular verbs</h2><p className="mt-1 text-[14px] text-mute">Being tested · only developers see this</p></div>
+        <Link href="/practice/irregular" className="tap card flex min-h-[118px] items-center justify-between gap-3 p-5 hover:border-co">
+          <div><h2 className="font-semibold">Irregular verbs</h2><p className="mt-1 text-[14px] text-mute">A1–B2 · {IRREGULAR_VERBS.length} verbs, one at a time</p></div>
           <Icon name="arrow" className="shrink-0 text-co" />
-        </Link>}
+        </Link>
         <Link href="/practice/example" className="tap card flex min-h-[118px] items-center justify-between gap-3 p-5 hover:border-co">
           <div><h2 className="font-semibold">Example passages</h2><p className="mt-1 text-[14px] text-mute">A1–A2 · {EXAMPLE_PASSAGES.length} passages</p></div>
           <Icon name="arrow" className="shrink-0 text-co" />
