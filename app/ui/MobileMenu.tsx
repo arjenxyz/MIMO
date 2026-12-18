@@ -10,7 +10,6 @@ import { Avatar } from "./Avatar";
 import { Icon } from "./Icon";
 import { Mark } from "./Mark";
 import { useLoginModal } from "./LoginModalProvider";
-import { Spark } from "./art/Art";
 import { ArjenNote, PaperPlane, PenLine, Sparks } from "./HandNotes";
 
 type Row = {
@@ -61,8 +60,6 @@ const MORE: Row[] = [
     key: "taboo",
   },
 ];
-
-const VERSION = process.env.NEXT_PUBLIC_BUILD_NUMBER ?? "";
 
 /**
  * The phone menu. The top-bar button opens a panel from the top right with every
@@ -236,7 +233,7 @@ export function MobileMenu({ locks }: { locks: SectionLocks }) {
               <ul>{LEARN.map((r, i) => row(r, !user && i === 0))}</ul>
               <p className="px-3 pb-0.5 pt-2.5 font-hand text-[19px] font-semibold leading-none text-co">Play</p>
               <ul>{MORE.map((r) => row(r))}</ul>
-              <div className="mx-3 my-1.5 h-px bg-line" aria-hidden="true" />
+              <p className="px-3 pb-0.5 pt-2.5 font-hand text-[19px] font-semibold leading-none text-co">More</p>
               <ul>
                 {row({
                   href: "/settings",
@@ -252,7 +249,7 @@ export function MobileMenu({ locks }: { locks: SectionLocks }) {
                 })}
               </ul>
 
-              <div className="mt-2 flex items-center justify-between border-t border-line px-3 pb-1 pt-2.5 text-[13px] text-mute">
+              <div className="mt-2 flex items-center border-t border-line px-3 pb-1 pt-2.5 text-[13px] text-mute">
                 <span className="flex items-center gap-4">
                   <Link href="/rehber" onClick={() => close(false)} className="tap inline-flex items-center gap-1.5 rounded-lg py-1 hover:text-ink">
                     <Icon name="help" size={16} />
@@ -263,8 +260,16 @@ export function MobileMenu({ locks }: { locks: SectionLocks }) {
                     About
                   </Link>
                 </span>
-                <span>{VERSION ? `version ${VERSION}` : "mimo"}</span>
               </div>
+              <p
+                className="mm-write -rotate-1 pb-1.5 pt-1 text-center font-hand text-[22px] font-semibold leading-none text-ink/75"
+                style={{ animationDelay: "350ms" }}
+              >
+                per aspera ad astra
+                <span className="mm-pop ml-1.5 inline-block text-[18px] text-co" style={{ animationDelay: "1000ms" }}>
+                  ✦
+                </span>
+              </p>
             </nav>
           </div>,
           document.body,
@@ -273,40 +278,27 @@ export function MobileMenu({ locks }: { locks: SectionLocks }) {
   );
 }
 
-/** Drawings and handwritten notes on the blurred page. Decoration only. */
+/** Drawings and handwritten notes on the blurred page. Decoration only; each one writes itself in as the menu opens. */
 function MenuNotes() {
-  const note = "mm-note absolute font-hand leading-none";
+  const note = "mm-write absolute font-hand leading-none";
   return (
     <div className="pointer-events-none absolute inset-0 overflow-hidden text-ink" aria-hidden="true">
-      {/* Down the left edge, beside the panel. */}
-      <p
-        className={`${note} left-[18px] top-[150px] origin-top-left translate-x-[22px] rotate-90 whitespace-nowrap text-[22px] text-co`}
-        style={{ animationDelay: "120ms" }}
-      >
-        per aspera ad astra ✦
-      </p>
-      <svg viewBox="0 0 40 90" className="mm-note absolute left-[2px] top-[330px] h-[72px] w-[32px]" style={{ animationDelay: "200ms" }}>
-        <Spark x={18} y={14} r={8} className="fill-hl" delay={300} />
-        <Spark x={26} y={46} r={5} className="fill-co" delay={900} />
-        <path d="M12 66c6 4 12 4 16 0s8-4 10 0" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" />
-      </svg>
-
       {/* Under the panel, on tall screens only: there is room for them there. */}
       <div className="absolute inset-x-0 bottom-0 h-[232px] [@media(max-height:819px)]:hidden">
-        <p className={`${note} bottom-[184px] left-6 -rotate-6 text-[27px] font-semibold`} style={{ animationDelay: "250ms" }}>
+        <p className={`${note} bottom-[184px] left-6 -rotate-6 text-[27px] font-semibold`} style={{ animationDelay: "150ms" }}>
           a few words a day
         </p>
-        <PenLine className="mm-note absolute bottom-[166px] left-6 h-[14px] w-[170px] -rotate-6" />
-        <p className={`${note} bottom-[190px] right-5 rotate-3 text-[22px] text-mute`} style={{ animationDelay: "350ms" }}>
+        <PenLine className="absolute bottom-[166px] left-6 h-[14px] w-[170px] -rotate-6" />
+        <p className={`${note} bottom-[132px] right-6 rotate-3 text-[22px] text-mute`} style={{ animationDelay: "500ms" }}>
           hello → merhaba
         </p>
-        <PaperPlane className="mm-note absolute bottom-[100px] right-3 h-[62px] w-[132px]" style={{ animationDelay: "700ms" }} />
-        <Sparks className="mm-note absolute bottom-[112px] left-6 h-[34px] w-[34px]" style={{ animationDelay: "760ms" }} />
+        <PaperPlane className="mm-write absolute bottom-[86px] left-5 h-[52px] w-[112px]" style={{ animationDelay: "750ms" }} />
+        <Sparks className="mm-pop absolute bottom-[96px] right-8 h-[34px] w-[34px]" style={{ animationDelay: "900ms" }} />
       </div>
 
       {/* Arjen's note, on every screen: the panel always leaves this strip free. */}
       <div className="absolute inset-x-0 bottom-[calc(14px+env(safe-area-inset-bottom))] px-6">
-        <ArjenNote />
+        <ArjenNote delay={400} />
       </div>
     </div>
   );

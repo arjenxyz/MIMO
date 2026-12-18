@@ -824,6 +824,20 @@ html[data-bare] .app-top {
   @keyframes mm-note {
     from { opacity: 0; translate: 0 6px; }
   }
+  /* Handwriting appears left to right, as if written while the menu opens. */
+  .mm-write {
+    animation: mm-write 0.8s cubic-bezier(0.45, 0, 0.2, 1) both;
+  }
+  @keyframes mm-write {
+    from { opacity: 0.3; clip-path: inset(-40% 100% -40% -6%); }
+    to { opacity: 1; clip-path: inset(-40% -8% -40% -6%); }
+  }
+  .mm-pop {
+    animation: mm-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  }
+  @keyframes mm-pop {
+    from { opacity: 0; scale: 0.3; }
+  }
 }
 
 /* Page pictures (app/ui/art). */
