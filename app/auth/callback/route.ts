@@ -6,13 +6,15 @@ export async function GET(request: NextRequest) {
   const code = searchParams.get("code");
   const nextParam = searchParams.get("next") ?? "/";
   const next = nextParam.startsWith("/") && !nextParam.startsWith("//") ? nextParam : "/";
+  const failed = (message: string) =>
+    NextResponse.redirect(`${origin}/login?error=${encodeURIComponent(message)}&via=google&next=${encodeURIComponent(next)}`);
 
   if (code) {
     const supabase = await createClient();
     const { error } = await supabase.auth.exchangeCodeForSession(code);
-    if (!error) return NextResponse.redirect(`${origin}${next}`);
-    return NextResponse.redirect(`${origin}/login?error=${encodeURIComponent(error.message)}`);
+    // The page you return to shows "You're signed in" when it sees this flag.
+    if (!error) return NextResponse.redirect(`${origin}${next}${next.includes("?") ? "&" : "?"}signed_in=1`);
+    return failed(error.message);
   }
-  const msg = searchParams.get("error_description") ?? "Sign-in couldn't be completed.";
-  return NextResponse.redirect(`${origin}/login?error=${encodeURIComponent(msg)}`);
+  return failed(searchParams.get("error_description") ?? "Sign-in couldn't be completed.");
 }

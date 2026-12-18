@@ -65,7 +65,7 @@ export const EXTRA_ROUND = 20;
 
 function extraToday(settings: local.LocalSettings, now: Date) {
   const on = settings.extraDay === studyDay(now);
-  return { ...settings, extraNew: on ? settings.extraNew ?? 0 : 0, reviewCapOff: on };
+  return { ...settings, extraNew: on ? (settings.extraNew ?? 0) : 0, reviewCapOff: on };
 }
 
 export function countToday(reviews: ReviewEntry[], now = new Date()): TodayCounts {
@@ -108,6 +108,8 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
   const [device, setDevice] = useState("");
   const scheduler = useMemo(() => createScheduler(), []);
   const syncing = useRef(false);
+  const syncAgain = useRef(false);
+  const syncRef = useRef<() => Promise<void>>(async () => {});
 
   // A signed-in learner opening MIMO on a new device or browser gets the packs and
   // numbers from their account. Accounts from before this was saved get their packs
@@ -162,7 +164,12 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const sync = useCallback(async () => {
-    if (syncing.current || !remote.hasBackend) return;
+    if (!remote.hasBackend) return;
+    // A sign-in can land while an earlier sync is still running; run once more after it.
+    if (syncing.current) {
+      syncAgain.current = true;
+      return;
+    }
     syncing.current = true;
     try {
       const u = await remote.currentUser();
@@ -194,8 +201,13 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
     } finally {
       syncing.current = false;
       setSetupChecked(true);
+      if (syncAgain.current) {
+        syncAgain.current = false;
+        void syncRef.current();
+      }
     }
   }, [scheduler, restoreSetup, pushSetup]);
+  syncRef.current = sync;
 
   // Official packs grow as new words go live. Download a newer version once
   // per visit; the device copy keeps working offline in between. Packs of a
@@ -271,9 +283,19 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
     })();
     const onOnline = () => void sync();
     window.addEventListener("online", onOnline);
+    // Sign-in finishes in the page (ArjenHub) or in another tab, so listen for it instead of
+    // waiting for a reload. Only a change of account counts; token refreshes are ignored.
+    const listener = remote.supabase()?.auth.onAuthStateChange((event, session) => {
+      if (event === "INITIAL_SESSION") return;
+      const id = session?.user?.id ?? null;
+      if (id === userId.current) return;
+      // Supabase asks that no auth call is awaited inside this callback.
+      setTimeout(() => void sync(), 0);
+    });
     return () => {
       alive = false;
       window.removeEventListener("online", onOnline);
+      listener?.data.subscription.unsubscribe();
     };
   }, [scheduler, sync, refreshOfficial]);
 
@@ -283,9 +305,7 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
   const queue = useMemo<SenseRef[]>(() => {
     const seen = new Set<string>();
     const out: SenseRef[] = [];
-    const active = settings.activePackIds
-      .map((id) => packs.find((p) => p.id === id))
-      .filter((p): p is Pack => !!p);
+    const active = settings.activePackIds.map((id) => packs.find((p) => p.id === id)).filter((p): p is Pack => !!p);
     for (const p of active) {
       if (lockedPacks.has(p.id)) continue;
       for (const id of p.senseIds) {
@@ -313,21 +333,24 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
         available: (id) => senses.has(id),
         wordOf: (id) => senses.get(id)?.entry.id,
       }),
-    [cards, queue, settings, today, scheduler, senses, assessment]
+    [cards, queue, settings, today, scheduler, senses, assessment],
   );
 
-  const updateSettings = useCallback(async (patch: Partial<local.LocalSettings>) => {
-    const next = { ...(await local.getSettings()), ...patch };
-    await local.saveSettings(next);
-    setSettings(next);
-    if ("dailyNew" in patch || "reviewCap" in patch || "activePackIds" in patch || "onboarded" in patch) void pushSetup();
-  }, [pushSetup]);
+  const updateSettings = useCallback(
+    async (patch: Partial<local.LocalSettings>) => {
+      const next = { ...(await local.getSettings()), ...patch };
+      await local.saveSettings(next);
+      setSettings(next);
+      if ("dailyNew" in patch || "reviewCap" in patch || "activePackIds" in patch || "onboarded" in patch) void pushSetup();
+    },
+    [pushSetup],
+  );
 
   // "Yine de devam et": one more round of new words today, and no review cap today.
   const keepGoing = useCallback(async () => {
     const s = await local.getSettings();
     const day = studyDay(new Date());
-    const before = s.extraDay === day ? s.extraNew ?? 0 : 0;
+    const before = s.extraDay === day ? (s.extraNew ?? 0) : 0;
     await updateSettings({ extraDay: day, extraNew: before + EXTRA_ROUND });
   }, [updateSettings]);
 
@@ -352,7 +375,7 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
         return next;
       });
     },
-    [device, scheduler]
+    [device, scheduler],
   );
 
   const recordMany = useCallback(
@@ -362,7 +385,7 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
       setReviews(merged);
       setCards(replay(merged, scheduler));
     },
-    [scheduler]
+    [scheduler],
   );
 
   const addPack = useCallback(
@@ -374,7 +397,7 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
         if (!s.activePackIds.includes(pack.id)) await updateSettings({ activePackIds: [...s.activePackIds, pack.id] });
       }
     },
-    [updateSettings]
+    [updateSettings],
   );
 
   const removePack = useCallback(async (id: string) => {

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as remote from "@/lib/store/remote";
 import { Mark } from "./Mark";
+import { useLoginModal } from "./LoginModalProvider";
 
 const ARJENHUB_SSO_URL = (process.env.NEXT_PUBLIC_ARJENHUB_SSO_URL ?? "").replace(/\/+$/, "");
 const ARJENHUB_CLIENT_ID = process.env.NEXT_PUBLIC_ARJENHUB_CLIENT_ID?.trim() ?? "";
@@ -27,12 +28,10 @@ function safeNext(value: string | null | undefined) {
   return value?.startsWith("/") && !value.startsWith("//") ? value : "/";
 }
 
-export function LoginContent({ next, onClose, initialError = null }: { next: string; onClose: () => void; initialError?: string | null }) {
-  const router = useRouter();
-  const [error, setError] = useState<string | null>(initialError);
+export function LoginContent({ next, onClose }: { next: string; onClose: () => void }) {
+  const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<"google" | "arjenhub" | null>(null);
   const [sdkReady, setSdkReady] = useState(false);
-  const callbackStarted = useRef(false);
 
   const google = useCallback(async () => {
     setError(null);
@@ -86,46 +85,6 @@ export function LoginContent({ next, onClose, initialError = null }: { next: str
     }
   }, [next]);
 
-  const finishArjenHub = useCallback(async () => {
-    if (!sdkReady || callbackStarted.current) return;
-    callbackStarted.current = true;
-    setError(null);
-    setBusy("arjenhub");
-    try {
-      const session = await window.ArjenHubAuth?.handleCallback();
-      if (!session?.accessToken || !remote.hasBackend) throw new Error("Sign-in failed.");
-
-      const response = await fetch("/api/auth/arjenhub", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ accessToken: session.accessToken }),
-        cache: "no-store",
-      });
-      const result = (await response.json()) as { tokenHash?: string };
-      if (!response.ok || !result.tokenHash) throw new Error("Sign-in failed.");
-
-      const { error: authError } = await remote.supabase()!.auth.verifyOtp({
-        token_hash: result.tokenHash,
-        type: "magiclink",
-      });
-      if (authError) throw authError;
-
-      const returnTo = safeNext(sessionStorage.getItem(NEXT_KEY) ?? next);
-      sessionStorage.removeItem(NEXT_KEY);
-      router.replace(returnTo);
-      router.refresh();
-    } catch {
-      sessionStorage.removeItem(NEXT_KEY);
-      setError("Sign-in failed. Please try again.");
-      setBusy(null);
-    }
-  }, [next, router, sdkReady]);
-
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    if ((params.has("code") || params.has("error")) && sdkReady) void finishArjenHub();
-  }, [finishArjenHub, sdkReady]);
-
   return (
     <>
       {ARJENHUB_SSO_URL && (
@@ -143,7 +102,6 @@ export function LoginContent({ next, onClose, initialError = null }: { next: str
       )}
 
       <div lang="en" className="relative text-center">
-
         <div className="stagger relative flex flex-col items-center">
           <div className="relative grid h-[104px] w-[104px] place-items-center" aria-hidden="true">
             <span className="ripple absolute inset-1 rounded-full border-2 border-co/30" />
@@ -153,18 +111,31 @@ export function LoginContent({ next, onClose, initialError = null }: { next: str
             </span>
           </div>
 
-          <h1 id="login-title" className="headword mt-3 text-[30px] leading-tight">Keep your progress</h1>
+          <h1 id="login-title" className="headword mt-3 text-[30px] leading-tight">
+            Keep your progress
+          </h1>
           <p id="login-description" className="mt-2 max-w-[330px] text-[15px] leading-relaxed text-mute">
             Sign in to save your words on all your devices.
           </p>
 
           <div className="mt-6 flex w-full flex-col gap-3">
-            <button type="button" onClick={() => void google()} disabled={busy !== null} className="press btn btn-ghost min-h-[52px] w-full hover:border-co hover:bg-soft">
+            <button
+              type="button"
+              onClick={() => void google()}
+              disabled={busy !== null}
+              className="press btn btn-ghost min-h-[52px] w-full hover:border-co hover:bg-soft"
+            >
               <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true">
-                <path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.5l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.6 5.4 2.6 13.3l7.8 6C12.3 13.6 17.7 9.5 24 9.5z" />
+                <path
+                  fill="#EA4335"
+                  d="M24 9.5c3.5 0 6.6 1.2 9 3.5l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.6 5.4 2.6 13.3l7.8 6C12.3 13.6 17.7 9.5 24 9.5z"
+                />
                 <path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 7l7.2 5.6c4.2-3.9 7.1-9.6 7.1-17.1z" />
                 <path fill="#FBBC05" d="M10.4 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.2.8-4.7l-7.8-6C.9 16.6 0 20.2 0 24s.9 7.4 2.6 10.7l7.8-6z" />
-                <path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.2-5.6c-2 1.4-4.7 2.3-8.7 2.3-6.3 0-11.7-4.1-13.6-9.8l-7.8 6C6.6 42.6 14.6 48 24 48z" />
+                <path
+                  fill="#34A853"
+                  d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.2-5.6c-2 1.4-4.7 2.3-8.7 2.3-6.3 0-11.7-4.1-13.6-9.8l-7.8 6C6.6 42.6 14.6 48 24 48z"
+                />
               </svg>
               {busy === "google" ? "Google is opening…" : "Continue with Google"}
             </button>
@@ -176,22 +147,114 @@ export function LoginContent({ next, onClose, initialError = null }: { next: str
             </div>
 
             <div className="space-y-2">
-              <button type="button" onClick={() => void arjenHub()} disabled={busy !== null || (arjenHubConfigured && !sdkReady)} className="press btn btn-ghost min-h-[52px] w-full hover:border-co hover:bg-soft">
+              <button
+                type="button"
+                onClick={() => void arjenHub()}
+                disabled={busy !== null || (arjenHubConfigured && !sdkReady)}
+                className="press btn btn-ghost min-h-[52px] w-full hover:border-co hover:bg-soft"
+              >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/arjenhub-mark.png" width={30} height={30} alt="" aria-hidden="true" className="h-[30px] w-[30px] shrink-0 rounded-lg object-cover dark:bg-white dark:p-0.5" />
+                <img
+                  src="/arjenhub-mark.png"
+                  width={30}
+                  height={30}
+                  alt=""
+                  aria-hidden="true"
+                  className="h-[30px] w-[30px] shrink-0 rounded-lg object-cover dark:bg-white dark:p-0.5"
+                />
                 {busy === "arjenhub" ? "Opening ArjenHub…" : arjenHubConfigured && !sdkReady ? "Loading ArjenHub…" : "Continue with ArjenHub"}
               </button>
               <p className="text-[13px] text-mute">For developers only</p>
             </div>
           </div>
 
-          {error && <p className="mt-4 w-full rounded-xl border border-bad/20 bg-badbg px-4 py-3 text-left text-[14px] text-bad" role="alert">{error}</p>}
+          {error && (
+            <p className="mt-4 w-full rounded-xl border border-bad/20 bg-badbg px-4 py-3 text-left text-[14px] text-bad" role="alert">
+              {error}
+            </p>
+          )}
           <p className="mt-5 text-[13px] text-mute">You can study without an account.</p>
-          <button type="button" onClick={onClose} className="tap mt-1 inline-flex min-h-[40px] items-center justify-center px-3 text-[14px] font-semibold text-co hover:underline">
+          <button
+            type="button"
+            onClick={onClose}
+            className="tap mt-1 inline-flex min-h-[40px] items-center justify-center px-3 text-[14px] font-semibold text-co hover:underline"
+          >
             Back to MIMO
           </button>
         </div>
       </div>
+    </>
+  );
+}
+
+/** ArjenHub sends you back to /login?code=…; this finishes the sign-in behind the status window. */
+export function ArjenHubReturn({ next }: { next: string }) {
+  const router = useRouter();
+  const { signIn } = useLoginModal();
+  const [sdkReady, setSdkReady] = useState(false);
+  const started = useRef(false);
+  const returnTo = useRef(next);
+
+  // Show "Signing you in" before ArjenHub's script has even loaded.
+  useEffect(() => {
+    returnTo.current = safeNext(sessionStorage.getItem(NEXT_KEY) ?? next);
+    if (ARJENHUB_SSO_URL) signIn.checking("arjenhub", returnTo.current);
+    else {
+      signIn.failed("arjenhub", returnTo.current, "ArjenHub sign-in is not ready yet.");
+      router.replace(returnTo.current);
+    }
+  }, [next, signIn, router]);
+
+  const finish = useCallback(async () => {
+    if (started.current) return;
+    started.current = true;
+    const to = returnTo.current;
+    sessionStorage.removeItem(NEXT_KEY);
+    try {
+      const session = await window.ArjenHubAuth?.handleCallback();
+      if (!session?.accessToken || !remote.hasBackend) throw new Error("ArjenHub didn't confirm the sign-in.");
+
+      const response = await fetch("/api/auth/arjenhub", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ accessToken: session.accessToken }),
+        cache: "no-store",
+      });
+      const result = (await response.json().catch(() => ({}))) as { tokenHash?: string; error?: string };
+      if (!response.ok || !result.tokenHash) throw new Error(result.error || "MIMO couldn't open your account.");
+
+      const { data, error: authError } = await remote.supabase()!.auth.verifyOtp({ token_hash: result.tokenHash, type: "magiclink" });
+      if (authError) throw new Error("MIMO couldn't open your account.");
+
+      signIn.done(data.user?.email);
+      router.replace(to);
+      router.refresh();
+    } catch (e) {
+      signIn.failed("arjenhub", to, e instanceof Error ? e.message : null);
+      router.replace(to);
+    }
+  }, [router, signIn]);
+
+  useEffect(() => {
+    if (sdkReady) void finish();
+  }, [sdkReady, finish]);
+
+  if (!ARJENHUB_SSO_URL) return null;
+  return (
+    <>
+      <link rel="preconnect" href={ARJENHUB_SSO_URL} />
+      <Script
+        src={`${ARJENHUB_SSO_URL}/arjenhub-auth.js`}
+        data-sso-base={ARJENHUB_SSO_URL}
+        data-client-id={ARJENHUB_CLIENT_ID}
+        strategy="afterInteractive"
+        onReady={() => setSdkReady(true)}
+        onError={() => {
+          started.current = true;
+          signIn.failed("arjenhub", returnTo.current, "ArjenHub could not load. Check your connection and try again.");
+          router.replace(returnTo.current);
+        }}
+      />
     </>
   );
 }
@@ -212,9 +275,7 @@ export function LoginModal({ next, onClose }: { next: string; onClose: () => voi
         return;
       }
       if (event.key !== "Tab" || !dialog.current) return;
-      const items = [...dialog.current.querySelectorAll<HTMLElement>(
-        'button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])',
-      )];
+      const items = [...dialog.current.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])')];
       if (!items.length) return;
       const first = items[0];
       const last = items[items.length - 1];
