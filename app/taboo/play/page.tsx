@@ -154,6 +154,16 @@ export default function TabooPlay() {
       <span className="min-w-0 flex-1 truncate text-[14px] text-mute">
         Round {Math.min(currentRound(game), s.rounds)} of {s.rounds}
       </span>
+      {phase === "turn" && (
+        <button
+          type="button"
+          onClick={togglePause}
+          className={`tap grid h-11 w-11 place-items-center rounded-xl hover:bg-soft hover:text-ink ${game.paused ? "bg-soft text-ink" : "text-mute"}`}
+          aria-label={game.paused ? "Go on" : "Pause"}
+        >
+          <Icon name={game.paused ? "play" : "pause"} size={20} />
+        </button>
+      )}
       <button type="button" onClick={flipSound} aria-pressed={sound} className="tap grid h-11 w-11 place-items-center rounded-xl text-mute hover:bg-soft hover:text-ink" aria-label="Sound">
         <span className={sound ? "" : "opacity-40"}><Icon name="sound" size={20} /></span>
       </button>
@@ -296,11 +306,6 @@ function Turn({ game, deck, color, fx, onAct, onPause, onEnd }: {
           <span className="text-[12px] font-semibold">+1</span>
         </button>
       </div>
-      {!game.paused && (
-        <button type="button" onClick={onPause} className="tap mx-auto min-h-[40px] px-3 text-[14px] font-semibold text-mute hover:text-ink">
-          Pause
-        </button>
-      )}
     </section>
   );
 }
