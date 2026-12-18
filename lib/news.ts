@@ -1,12 +1,5 @@
-/** Lines for the moving strip at the foot of Settings. Keep each line short. */
+/** Links for the moving strip at the foot of Settings. Keep each line short. */
 export type NewsItem = { text: string; href?: string; external?: boolean; icon?: "github" | "linkedin" | "globe" };
-
-/** MIMO news, newest first. */
-export const NEWS: NewsItem[] = [
-  { text: "New: Taboo, a word game for teams in class", href: "/taboo" },
-  { text: "The Packs page has a new look", href: "/packs" },
-  { text: "All Oxford 3000 words, with Turkish meanings", href: "/packs" },
-];
 
 /** Arjen's own pages. They open in a new tab. */
 export const ARJEN: NewsItem[] = [

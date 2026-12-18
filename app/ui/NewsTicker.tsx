@@ -1,7 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { ARJEN, NEWS, type NewsItem } from "@/lib/news";
+import { ARJEN, type NewsItem } from "@/lib/news";
+
+// Each icon keeps its own colour: GitHub black (white on dark), LinkedIn blue, the site globe teal.
+const TINT: Record<NonNullable<NewsItem["icon"]>, string> = {
+  github: "text-ink",
+  linkedin: "text-[#0A66C2]",
+  globe: "text-[#0d9488] dark:text-[#2dd4bf]",
+};
 
 function Glyph({ name }: { name: NonNullable<NewsItem["icon"]> }) {
   if (name === "github")
@@ -25,14 +32,17 @@ function Glyph({ name }: { name: NonNullable<NewsItem["icon"]> }) {
 }
 
 function Entry({ n, copy }: { n: NewsItem; copy: boolean }) {
-  const mine = Boolean(n.icon);
   const body = (
     <>
-      {n.icon && <Glyph name={n.icon} />}
+      {n.icon && (
+        <span className={`flex ${TINT[n.icon]}`}>
+          <Glyph name={n.icon} />
+        </span>
+      )}
       {n.text}
     </>
   );
-  const cls = `inline-flex items-center gap-1.5 whitespace-nowrap px-1 py-2 ${mine ? "font-semibold text-co" : ""}`;
+  const cls = `inline-flex items-center gap-1.5 whitespace-nowrap px-1 py-2 font-medium text-ink`;
   if (!n.href) return <span className={cls}>{body}</span>;
   if (n.external)
     return (
@@ -49,17 +59,18 @@ function Entry({ n, copy }: { n: NewsItem; copy: boolean }) {
 }
 
 /**
- * A strip that moves to the left, like the line under a TV headline: MIMO news, then Arjen's own pages.
+ * A strip that moves to the left, like the line under a TV headline, with Arjen's own pages.
  * It stops under a finger or the mouse, and stays still when motion is reduced.
  */
 export function NewsTicker({ aboveMenu }: { aboveMenu: boolean }) {
-  const items = [...NEWS, ...ARJEN];
+  // Three links are shorter than a wide screen, so each row holds them twice and the loop has no gap.
+  const items = [...ARJEN, ...ARJEN];
   const row = (copy: boolean) => (
     <ul className="flex shrink-0 items-center" aria-hidden={copy || undefined}>
       {items.map((n, i) => (
-        <li key={i} className="flex items-center">
-          <Entry n={n} copy={copy} />
-          <span className="mx-3 h-1.5 w-1.5 shrink-0 rounded-full bg-co/60" aria-hidden="true" />
+        <li key={i} className="flex items-center" aria-hidden={(!copy && i >= ARJEN.length) || undefined}>
+          <Entry n={n} copy={copy || i >= ARJEN.length} />
+          <span className="mx-3 h-1.5 w-1.5 shrink-0 rounded-full bg-mute/40" aria-hidden="true" />
         </li>
       ))}
     </ul>
@@ -69,7 +80,7 @@ export function NewsTicker({ aboveMenu }: { aboveMenu: boolean }) {
   // rests right on the tab bar (or on the screen edge when there is no tab bar).
   return (
     <section
-      aria-label="News and links"
+      aria-label="Links from Arjen"
       className={`news -mx-4 flex h-11 items-center border-y border-line bg-paper text-[14px] md:mx-0 md:mb-0 md:mt-2 md:overflow-hidden md:rounded-2xl md:border md:shadow-sm ${
         aboveMenu ? "-mb-[calc(8rem-59px-env(safe-area-inset-bottom))]" : "-mb-[calc(8rem-env(safe-area-inset-bottom))]"
       }`}
