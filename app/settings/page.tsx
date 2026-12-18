@@ -302,17 +302,12 @@ export default function SettingsPage() {
           <LinkRow href="/rehber" icon="today" title="How MIMO works" hint="Short help for every page." />
           <LinkRow href="/taboo" icon="cards" title="Taboo" hint="A word game for teams in class." />
         </div>
+        {/* Source note, kept small so it doesn't crowd the motto at the end of the page. */}
+        <p className="mt-3 px-1 text-[12px] leading-relaxed text-mute">
+          The word list is The Oxford 3000™, published by Oxford University Press. The Turkish meanings, example sentences
+          and exercises were written for MIMO. MIMO is not connected with Oxford University Press or any exam body.
+        </p>
       </Section>
-
-      <footer className="rise flex flex-col items-center gap-4 pt-4 text-center" style={{ animationDelay: "340ms" }}>
-        <div className="flex max-w-[440px] flex-col gap-1.5 text-[13px] leading-relaxed text-mute">
-          <p>
-            The word list is <span className="font-medium text-ink">The Oxford 3000™</span>, published by Oxford University Press.
-          </p>
-          <p>The Turkish meanings, example sentences and exercises were written for MIMO.</p>
-          <p>MIMO is not connected with Oxford University Press or any exam body.</p>
-        </div>
-      </footer>
 
       <NewsTicker aboveMenu={settings.onboarded} build={BUILD_NUMBER} />
     </div>

@@ -93,7 +93,7 @@ export function NewsTicker({ aboveMenu, build }: { aboveMenu: boolean; build?: s
         aboveMenu ? "-mb-[calc(8rem-59px-env(safe-area-inset-bottom))]" : "-mb-[calc(8rem-env(safe-area-inset-bottom))]"
       }`}
     >
-      <p className="mb-1 flex items-center gap-2 font-serif text-[15px] italic tracking-[0.02em] text-ink/80" lang="la">
+      <p className="mb-1 mt-4 flex items-center gap-2 font-serif text-[15px] italic tracking-[0.02em] text-ink/80" lang="la">
         <Sparkle />
         Per aspera ad astra
         <Sparkle />
