@@ -35,30 +35,86 @@ export function blankOut(sentence: string, form: string): { before: string; afte
   return { before: sentence.slice(0, start), after: sentence.slice(start + m[2].length) };
 }
 
+const LEVELS = ["a1", "a2", "b1", "b2", "c1", "c2"];
+
+/** How alike two Oxford levels are: the same level scores most, a neighbour a little. */
+function levelScore(a?: string, b?: string) {
+  const i = LEVELS.indexOf((a ?? "").toLowerCase());
+  const j = LEVELS.indexOf((b ?? "").toLowerCase());
+  if (i < 0 || j < 0) return 0;
+  return i === j ? 1.5 : Math.abs(i - j) === 1 ? 0.5 : 0;
+}
+
 /**
- * Turkish options for a recognize question: three others from the pool,
- * same part of speech when possible, never one that shares a word with the answer.
+ * Turkish options for a recognize question: three others from the pool that look like the answer
+ * (same part of speech, same level, a meaning of about the same length), never one that shares a word with it.
  */
 export function pickDistractors(target: Sense, entry: Entry, pool: { entry: Entry; sense: Sense }[], seed: number): string[] {
   const rand = seeded(seed);
   const words = new Set(target.tr.toLocaleLowerCase("tr").split(/[,;\s]+/).filter((w) => w.length > 2));
-  const ok = pool.filter(
-    (p) =>
-      p.sense.id !== target.id &&
-      p.entry.id !== entry.id &&
-      p.sense.tr !== target.tr &&
-      !p.sense.tr.toLocaleLowerCase("tr").split(/[,;\s]+/).some((w) => words.has(w))
-  );
-  const same = ok.filter((p) => p.entry.pos === entry.pos);
-  const ranked = [...same, ...ok.filter((p) => p.entry.pos !== entry.pos)];
+  const commas = target.tr.split(",").length;
+  const ranked = pool
+    .filter(
+      (p) =>
+        p.sense.id !== target.id &&
+        p.entry.id !== entry.id &&
+        p.sense.tr !== target.tr &&
+        !p.sense.tr.toLocaleLowerCase("tr").split(/[,;\s]+/).some((w) => words.has(w))
+    )
+    .map((p) => ({
+      tr: p.sense.tr,
+      score:
+        (p.entry.pos === entry.pos ? 4 : 0) +
+        levelScore(p.entry.cefr, entry.cefr) +
+        (p.sense.tr.split(",").length === commas ? 1 : 0) -
+        Math.min(3, Math.abs(p.sense.tr.length - target.tr.length) / 6) +
+        rand() * 2.5,
+    }))
+    .sort((x, y) => y.score - x.score);
   const out: string[] = [];
-  const bag = [...ranked];
-  while (out.length < 3 && bag.length) {
-    const takeFromSame = out.length < Math.min(3, same.length);
-    const range = takeFromSame ? Math.min(same.length - out.length, bag.length) : bag.length;
-    const i = Math.floor(rand() * Math.max(1, range));
-    const [p] = bag.splice(i, 1);
-    if (!out.includes(p.sense.tr)) out.push(p.sense.tr);
+  for (const p of ranked) {
+    if (!out.includes(p.tr)) out.push(p.tr);
+    if (out.length === 3) break;
+  }
+  return out;
+}
+
+/**
+ * English options for a Turkish prompt: other headwords that look like the answer.
+ * The same first letter matters most, because packs go in alphabetical order and
+ * a lone word with the pack's letter would give the answer away. Then the part of
+ * speech, the level and the length. Never a word that shares a meaning with the answer.
+ */
+export function pickEnglishOptions(target: { entry: Entry; sense: Sense }, pool: { entry: Entry; sense: Sense }[], rand: () => number): string[] {
+  const lemma = target.entry.lemma.toLowerCase();
+  const own = new Set(target.sense.tr.toLocaleLowerCase("tr").split(/[,;\s()]+/).filter((w) => w.length > 2));
+  const near = new Set([lemma, ...target.sense.synonyms, ...target.sense.forms, ...target.sense.accepted, ...target.entry.family].map((w) => w.toLowerCase()));
+  const seen = new Set<string>();
+  const ranked = pool
+    .filter((p) => p.entry.id !== target.entry.id && !near.has(p.entry.lemma.toLowerCase()))
+    .filter((p) => !p.sense.tr.toLocaleLowerCase("tr").split(/[,;\s()]+/).some((w) => w.length > 2 && own.has(w)))
+    .map((p) => {
+      const l = p.entry.lemma.toLowerCase();
+      return {
+        lemma: p.entry.lemma,
+        score:
+          (l[0] === lemma[0] ? 5 : 0) +
+          (l.slice(0, 2) === lemma.slice(0, 2) ? 1 : 0) +
+          (p.entry.pos === target.entry.pos ? 3 : 0) +
+          levelScore(p.entry.cefr, target.entry.cefr) +
+          (l.includes(" ") === lemma.includes(" ") ? 1 : 0) -
+          Math.min(3, Math.abs(l.length - lemma.length) * 0.5) +
+          rand() * 2.5,
+      };
+    })
+    .sort((x, y) => y.score - x.score);
+  const out: string[] = [];
+  for (const p of ranked) {
+    const l = p.lemma.toLowerCase();
+    if (seen.has(l)) continue;
+    seen.add(l);
+    out.push(p.lemma);
+    if (out.length === 3) break;
   }
   return out;
 }

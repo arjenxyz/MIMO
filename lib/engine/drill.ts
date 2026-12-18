@@ -3,7 +3,7 @@
 // schedule; the drill is extra practice on top of it.
 
 import type { Entry, Sense } from "@/lib/content/types";
-import { pickDistractors } from "./questions";
+import { pickDistractors, pickEnglishOptions } from "./questions";
 
 export type DrillDir = "en-tr" | "tr-en";
 export type DrillDirMode = DrillDir | "mix";
@@ -32,28 +32,9 @@ export function buildDrill(senseIds: string[], mode: DrillDirMode, count: number
   }));
 }
 
-function words(tr: string) {
-  return tr.toLocaleLowerCase("tr").split(/[,;\s()]+/).filter((w) => w.length > 2);
-}
-
-/** English options for a Turkish prompt: other headwords, same part of speech first. */
+/** English options for a Turkish prompt (see pickEnglishOptions). */
 export function pickEnglish(target: DrillInfo, pool: DrillInfo[], rand: () => number): string[] {
-  const own = new Set(words(target.sense.tr));
-  const seen = new Set([target.entry.lemma.toLowerCase()]);
-  const ok = shuffle(
-    pool.filter((p) => p.entry.id !== target.entry.id && !words(p.sense.tr).some((w) => own.has(w))),
-    rand
-  );
-  const ranked = [...ok.filter((p) => p.entry.pos === target.entry.pos), ...ok.filter((p) => p.entry.pos !== target.entry.pos)];
-  const out: string[] = [];
-  for (const p of ranked) {
-    const l = p.entry.lemma.toLowerCase();
-    if (seen.has(l)) continue;
-    seen.add(l);
-    out.push(p.entry.lemma);
-    if (out.length === 3) break;
-  }
-  return out;
+  return pickEnglishOptions(target, pool, rand);
 }
 
 export function drillQuestion(card: DrillCard, info: DrillInfo, pool: DrillInfo[], rand: () => number = Math.random): DrillQuestion {
