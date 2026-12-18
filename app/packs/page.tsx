@@ -179,81 +179,32 @@ export default function PacksPage() {
     void updateSettings({ activePackIds: active(id) ? settings.activePackIds.filter((x) => x !== id) : [...settings.activePackIds, id] });
   }
 
-  const summary = mine.length > 0 ? (
-      <section className="rise card flex items-center gap-5 p-5" style={{ animationDelay: "60ms" }}>
-        <Ring p={total}>
-          <span className="text-center leading-none">
-            <span className="block font-serif text-[22px] font-bold tabular-nums">{pct(total.mastered, total.total)}%</span>
-            <span className="text-[11px] text-mute">learned</span>
-          </span>
-        </Ring>
-        <div className="min-w-0 flex-1">
-          <p className="font-semibold">{plural(activeCount, "pack")} in your study</p>
-          <ul className="mt-2 flex flex-col gap-1 text-[14px]">
-            <li className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full bg-co" aria-hidden="true" /><span className="tabular-nums font-semibold">{total.mastered}</span><span className="text-mute">learned</span></li>
-            <li className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full bg-co/40" aria-hidden="true" /><span className="tabular-nums font-semibold">{total.learning}</span><span className="text-mute">learning</span></li>
-            <li className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full bg-line" aria-hidden="true" /><span className="tabular-nums font-semibold">{total.total - total.mastered - total.learning}</span><span className="text-mute">new</span></li>
-          </ul>
-        </div>
-      </section>
-  ) : null;
-
-  const tabs = (
-    <div role="tablist" aria-label="Level" className="rise relative grid grid-cols-4 rounded-2xl bg-soft p-1" style={{ animationDelay: "120ms" }}>
-      <span
-        className="pk-ind absolute inset-y-1 left-1 rounded-xl bg-paper shadow-sm"
-        style={{ width: "calc((100% - 0.5rem) / 4)", transform: `translateX(${shownIndex * 100}%)` }}
-        aria-hidden="true"
-      />
-      {LEVELS.map((l) => {
-        const list = byLevel.get(l.id)!;
-        const have = list.filter((i) => i.pack);
-        const p = have.reduce((a, i) => add(a, i.progress), EMPTY);
-        return (
-          <button
-            key={l.id}
-            type="button"
-            role="tab"
-            aria-selected={shown === l.id}
-            disabled={!list.length}
-            onClick={() => setLevel(l.id)}
-            className={`tap relative flex min-h-[56px] flex-col items-center justify-center rounded-xl px-1 transition-colors disabled:opacity-40 ${
-              shown === l.id ? "text-ink" : "text-mute hover:text-ink"
-            }`}
-          >
-            <span className="text-[17px] font-bold">{l.name}</span>
-            <span className="text-[12px]">{!list.length ? "soon" : have.length ? `${pct(p.mastered, p.total)}%` : plural(list.length, "pack")}</span>
-          </button>
-        );
-      })}
-    </div>
-  );
-
-  const nextCard = next ? (
-      <div key={`next-${shown}`} className="pk-swap relative overflow-hidden rounded-2xl bg-co p-5 text-paper">
-        <span className="pk-glow pointer-events-none absolute -right-10 -top-12 h-40 w-40 rounded-full bg-paper/15" aria-hidden="true" />
-        <p className="text-[13px] font-medium">{levelMine.length ? "Next pack" : "Start here"}</p>
-        <p className="mt-0.5 font-serif text-[26px] font-bold leading-tight">{levelInfo.name} · Part {next.part}</p>
-        <p className="mt-1 text-[14px]">{words(next)} words. First you say which ones you already know.</p>
-        <Link
-          href={`/packs/add?id=${encodeURIComponent(next.meta.id)}`}
-          className="press sheen mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-paper px-5 font-semibold text-co"
-        >
-          <Icon name="plus" size={18} /> Add this pack
-        </Link>
-      </div>
-  ) : null;
-
   return (
-    <div lang="en" className="page-wide xl:grid xl:grid-cols-[minmax(0,1fr)_360px] xl:items-start xl:gap-10">
-    <div className="flex min-w-0 flex-col gap-6">
+    <div lang="en" className="flex flex-col gap-6">
       <header className="rise">
         <p className="label">Oxford 3000</p>
         <h1 className="headword text-[34px]"><Squiggle>Packs</Squiggle></h1>
         <p className="mt-1 text-[15px] text-mute">Add a pack to get its words. Turn a pack off to stop new words.</p>
       </header>
 
-      {summary && <div className="xl:hidden">{summary}</div>}
+      {mine.length > 0 && (
+        <section className="rise card flex items-center gap-5 p-5" style={{ animationDelay: "60ms" }}>
+          <Ring p={total}>
+            <span className="text-center leading-none">
+              <span className="block font-serif text-[22px] font-bold tabular-nums">{pct(total.mastered, total.total)}%</span>
+              <span className="text-[11px] text-mute">learned</span>
+            </span>
+          </Ring>
+          <div className="min-w-0 flex-1">
+            <p className="font-semibold">{plural(activeCount, "pack")} in your study</p>
+            <ul className="mt-2 flex flex-col gap-1 text-[14px]">
+              <li className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full bg-co" aria-hidden="true" /><span className="tabular-nums font-semibold">{total.mastered}</span><span className="text-mute">learned</span></li>
+              <li className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full bg-co/40" aria-hidden="true" /><span className="tabular-nums font-semibold">{total.learning}</span><span className="text-mute">learning</span></li>
+              <li className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full bg-line" aria-hidden="true" /><span className="tabular-nums font-semibold">{total.total - total.mastered - total.learning}</span><span className="text-mute">new</span></li>
+            </ul>
+          </div>
+        </section>
+      )}
 
       {catalog === null && all.length === 0 ? (
         <p className="text-mute">Loading packs…</p>
@@ -261,7 +212,34 @@ export default function PacksPage() {
         <p className="text-mute">The Oxford packs aren’t ready yet. They’ll show up here as words are added to the dictionary.</p>
       ) : (
         <section className="flex flex-col gap-4">
-          <div className="xl:hidden">{tabs}</div>
+          <div role="tablist" aria-label="Level" className="rise relative grid grid-cols-4 rounded-2xl bg-soft p-1" style={{ animationDelay: "120ms" }}>
+            <span
+              className="pk-ind absolute inset-y-1 left-1 rounded-xl bg-paper shadow-sm"
+              style={{ width: "calc((100% - 0.5rem) / 4)", transform: `translateX(${shownIndex * 100}%)` }}
+              aria-hidden="true"
+            />
+            {LEVELS.map((l) => {
+              const list = byLevel.get(l.id)!;
+              const have = list.filter((i) => i.pack);
+              const p = have.reduce((a, i) => add(a, i.progress), EMPTY);
+              return (
+                <button
+                  key={l.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={shown === l.id}
+                  disabled={!list.length}
+                  onClick={() => setLevel(l.id)}
+                  className={`tap relative flex min-h-[56px] flex-col items-center justify-center rounded-xl px-1 transition-colors disabled:opacity-40 ${
+                    shown === l.id ? "text-ink" : "text-mute hover:text-ink"
+                  }`}
+                >
+                  <span className="text-[17px] font-bold">{l.name}</span>
+                  <span className="text-[12px]">{!list.length ? "soon" : have.length ? `${pct(p.mastered, p.total)}%` : plural(list.length, "pack")}</span>
+                </button>
+              );
+            })}
+          </div>
 
           <div key={`head-${shown}`} className="pk-swap flex flex-wrap items-end justify-between gap-2">
             <div>
@@ -278,9 +256,22 @@ export default function PacksPage() {
             )}
           </div>
 
-          {nextCard && <div className="xl:hidden">{nextCard}</div>}
+          {next && (
+            <div key={`next-${shown}`} className="pk-swap relative overflow-hidden rounded-2xl bg-co p-5 text-paper">
+              <span className="pk-glow pointer-events-none absolute -right-10 -top-12 h-40 w-40 rounded-full bg-paper/15" aria-hidden="true" />
+              <p className="text-[13px] font-medium">{levelMine.length ? "Next pack" : "Start here"}</p>
+              <p className="mt-0.5 font-serif text-[26px] font-bold leading-tight">{levelInfo.name} · Part {next.part}</p>
+              <p className="mt-1 text-[14px]">{words(next)} words. First you say which ones you already know.</p>
+              <Link
+                href={`/packs/add?id=${encodeURIComponent(next.meta.id)}`}
+                className="press sheen mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-paper px-5 font-semibold text-co"
+              >
+                <Icon name="plus" size={18} /> Add this pack
+              </Link>
+            </div>
+          )}
 
-          <ul key={`list-${shown}`} className="grid grid-cols-1 gap-3 sm:grid-cols-2 2xl:grid-cols-3">
+          <ul key={`list-${shown}`} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {items.map((i, n) => {
               const on = Boolean(i.pack) && active(i.meta.id);
               const title = `${levelInfo.name} · Part ${i.part}`;
@@ -354,14 +345,6 @@ export default function PacksPage() {
           </ul>
         </section>
       )}
-    </div>
-    {all.length > 0 && (
-      <aside aria-label="Your study" className="hidden xl:sticky xl:top-10 xl:flex xl:flex-col xl:gap-4">
-        {summary}
-        {tabs}
-        {nextCard}
-      </aside>
-    )}
     </div>
   );
 }

@@ -148,7 +148,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-[760px] px-4 pb-28 pt-5 md:px-8 md:pb-16 md:pt-10 xl:has-[.page-wide]:max-w-[1320px]">{body}</main>
+        <main className="mx-auto w-full max-w-[760px] px-4 pb-28 pt-5 md:px-8 md:pb-16 md:pt-10">{body}</main>
 
         {settings.onboarded && !onSettings && (
         <nav

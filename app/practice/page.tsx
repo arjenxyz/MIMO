@@ -48,8 +48,8 @@ function PracticeLocked({ progress }: { progress: remote.PracticeProgress | null
   const passages = useCountUp(progress?.passages ?? 0);
   const sentences = useCountUp(progress?.sentences ?? 0);
   return (
-    <div className="page-wide flex flex-col gap-6 xl:grid xl:grid-cols-[minmax(0,1fr)_380px] xl:items-start xl:gap-10">
-      <section className="rise relative overflow-hidden rounded-3xl bg-co p-6 text-white dark:text-paper md:p-8 xl:sticky xl:top-10 xl:col-start-2 xl:row-start-1">
+    <div className="flex flex-col gap-6">
+      <section className="rise relative overflow-hidden rounded-3xl bg-co p-6 text-white dark:text-paper md:p-8">
         <div className="relative">
           <span className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-[13px] font-semibold">
             <span className="writing flex gap-1" aria-hidden>
@@ -78,7 +78,7 @@ function PracticeLocked({ progress }: { progress: remote.PracticeProgress | null
         </div>
       </section>
 
-      <section className="flex min-w-0 flex-col gap-3 xl:col-start-1 xl:row-start-1">
+      <section className="flex flex-col gap-3">
         <div className="rise" style={{ animationDelay: "120ms" }}>
           <h2 className="text-[22px] font-bold">Try while you wait</h2>
           <p className="text-[15px] text-mute">{EXAMPLE_PASSAGES.length} example passages at A1–A2. Fill in the missing letters.</p>
@@ -102,7 +102,7 @@ function PracticeLocked({ progress }: { progress: remote.PracticeProgress | null
           </span>
           <Icon name="arrow" size={18} className="shrink-0 text-co" />
         </Link>
-        <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 2xl:grid-cols-3">
+        <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           {EXAMPLE_PASSAGES.map((p, i) => (
             <li key={p.id} className="rise" style={{ animationDelay: `${240 + i * 60}ms` }}>
               <Link href={`/practice/example?id=${p.id}`} className="tap card flex min-h-[60px] items-center gap-3 px-4 hover:border-co">
@@ -140,19 +140,17 @@ function PracticeHome({ closed }: { closed: boolean }) {
   };
 
   return (
-    <div className="page-wide flex flex-col gap-5 pop xl:grid xl:grid-cols-[minmax(0,1fr)_380px] xl:items-start xl:gap-x-10">
-      <h1 className="headword text-[34px] xl:col-start-1">
-        <Squiggle>Practice</Squiggle>
-      </h1>
+    <div className="flex flex-col gap-5 pop">
+      <h1 className="headword text-[34px]"><Squiggle>Practice</Squiggle></h1>
 
       {developer && closed && (
-        <Link href="/dev" className="tap flex items-center justify-between gap-3 rounded-2xl bg-warnbg px-5 py-4 text-warn xl:col-start-1">
+        <Link href="/dev" className="tap flex items-center justify-between gap-3 rounded-2xl bg-warnbg px-5 py-4 text-warn">
           <span className="text-[15px]">Practice is closed to everyone else. You see it as a developer.</span>
           <span className="flex shrink-0 items-center gap-1 font-semibold">Panel <Icon name="arrow" size={18} /></span>
         </Link>
       )}
 
-      <section className="rounded-2xl bg-co p-5 text-white dark:text-paper xl:sticky xl:top-10 xl:col-start-2 xl:row-span-3 xl:row-start-1">
+      <section className="rounded-2xl bg-co p-5 text-white dark:text-paper">
         <p className="text-[15px] opacity-90">Today&apos;s set · {fmtDate(latest)}</p>
         <p className="mt-1 font-serif text-[26px] font-bold leading-tight">
           {todayRead.length} passages, {todayListen.length} listening sentences
@@ -160,7 +158,7 @@ function PracticeHome({ closed }: { closed: boolean }) {
         <Link href="/practice/read-complete?set=today" className="btn btn-hl mt-4 w-full">Start</Link>
       </section>
 
-      <section className="grid gap-3 sm:grid-cols-2 xl:col-start-1 2xl:grid-cols-3" aria-label="Kinds of practice">
+      <section className="grid gap-3 sm:grid-cols-2" aria-label="Kinds of practice">
         <Link href="/practice/listen-type" className="tap card flex min-h-[118px] items-center justify-between gap-3 p-5 hover:border-co">
           <div><h2 className="font-semibold">Listening</h2><p className="mt-1 text-[14px] text-mute">Listen and type{avg("listen_type") !== null ? ` · your average ${avg("listen_type")}%` : ""}</p></div>
           <Icon name="arrow" className="shrink-0 text-co" />
