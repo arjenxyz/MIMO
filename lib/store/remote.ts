@@ -6,7 +6,6 @@ import { SAMPLE_DET, SAMPLE_PACK, type DetItem } from "@/lib/content/sample";
 import type { Entry, Pack, PackMeta } from "@/lib/content/types";
 import type { ReviewEntry } from "@/lib/engine/types";
 import type { IrregularAttempt, IrregularFormProgress, IrregularSession } from "@/lib/engine/irregularLearning";
-import type { IrregularVerb } from "@/lib/content/irregularVerbs";
 import { cleanReview } from "./validate";
 
 /** False in local development without Supabase keys: the app runs on sample content. */
@@ -181,38 +180,6 @@ export async function reportEntry(senseId: string, field: string, reason: string
   await sb.rpc("report_entry", { p_sense: senseId, p_field: field, p_reason: reason, p_device: device });
 }
 
-// --- irregular verb learning ---------------------------------------------------
-
-export async function irregularCatalog(): Promise<IrregularVerb[] | null> {
-  const sb = supabase();
-  if (!sb) return null;
-  try {
-    const [verbs, examples] = await Promise.all([
-      sb.from("irregular_verbs").select("base,past_forms,participle_forms,meaning_tr,group_id,ipa_v1,ipa_v2,ipa_v3").order("base"),
-      sb.from("irregular_verb_examples").select("verb_id,form,sentence,target,translation_tr").order("form"),
-    ]);
-    if (verbs.error || examples.error || !verbs.data?.length) return null;
-    const exampleMap = new Map<string, IrregularVerb["examples"]>();
-    for (const row of examples.data ?? []) {
-      const list = exampleMap.get(row.verb_id) ?? [];
-      list.push({ form: row.form, sentence: row.sentence, target: row.target, ...(row.translation_tr ? { translation: row.translation_tr } : {}) });
-      exampleMap.set(row.verb_id, list);
-    }
-    const content = verbs.data.map((row) => ({
-      base: row.base,
-      past: row.past_forms as string[],
-      participle: row.participle_forms as string[],
-      meaning: row.meaning_tr,
-      pattern: row.group_id as IrregularVerb["pattern"],
-      ipa: { v1: row.ipa_v1 ?? "", v2: (row.ipa_v2 ?? []) as string[], v3: (row.ipa_v3 ?? []) as string[] },
-      examples: exampleMap.get(row.base) ?? [],
-    }));
-    return content.every((verb) => verb.examples.length === 3) ? content : null;
-  } catch {
-    // A not-yet-applied migration or offline request falls back to bundled content.
-    return null;
-  }
-}
 
 export type RemoteIrregularLearning = {
   progress: IrregularFormProgress[];

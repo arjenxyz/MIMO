@@ -5,7 +5,8 @@ import { type FormEvent, type ReactNode, useCallback, useEffect, useMemo, useRef
 import { Icon } from "@/app/ui/Icon";
 import { Loading } from "@/app/ui/Loading";
 import { SpeakButton } from "@/app/ui/SpeakButton";
-import { IRREGULAR_VERBS, type IrregularVerb } from "@/lib/content/irregularVerbs";
+import { IRREGULAR_VERBS, type IrregularVerb, type VerbLevel } from "@/lib/content/irregularVerbs";
+import { VERB_LEVELS } from "@/lib/content/irregularPool";
 import { COMMON_VERBS } from "@/lib/content/irregularTeaching";
 import {
   applyStageResults,
@@ -26,7 +27,6 @@ import { buildIrregularQuestions, validateIrregularAnswer, type IrregularQuestio
 import { clearDraft, isInt, isObj, isStr, loadDraft, saveDraft } from "@/lib/store/draft";
 import { useLearner } from "@/lib/store/LearnerProvider";
 import { flushIrregularLearning, readIrregularLearning, saveIrregularLearning } from "@/lib/store/irregularLearning";
-import * as remote from "@/lib/store/remote";
 
 // ---------------------------------------------------------------------------
 // Words on screen
@@ -134,7 +134,8 @@ function pickNextVerb(catalog: IrregularVerb[], progress: IrregularFormProgress[
   const going = catalog.find((verb) => started.has(verb.base) && !isVerbStagePassed(rowsFor(verb.base, progress), "master"));
   if (going) return { verb: going, review: false };
   const everyday = COMMON_VERBS.map((base) => byBase.get(base)).filter((v): v is IrregularVerb => !!v);
-  const fresh = [...everyday, ...catalog].find((verb) => !started.has(verb.base));
+  const byLevel = [...catalog].sort((a, b) => VERB_LEVELS.indexOf(a.level) - VERB_LEVELS.indexOf(b.level));
+  const fresh = [...everyday, ...byLevel].find((verb) => !started.has(verb.base));
   return fresh ? { verb: fresh, review: false } : null;
 }
 
@@ -206,7 +207,7 @@ function isIrregularDraft(x: unknown): x is IrregularDraft {
 export default function IrregularVerbsClient() {
   const { user, deviceId } = useLearner();
   const userId = user?.id ?? null;
-  const [catalog, setCatalog] = useState(IRREGULAR_VERBS);
+  const catalog = IRREGULAR_VERBS;
   const [progress, setProgress] = useState<IrregularFormProgress[]>([]);
   const [loading, setLoading] = useState(true);
   const [restored, setRestored] = useState(false);
@@ -236,11 +237,11 @@ export default function IrregularVerbsClient() {
   useEffect(() => {
     let active = true;
     setLoading(true);
-    void Promise.all([readIrregularLearning(userId), remote.irregularCatalog().catch(() => null)])
-      .then(([learning, cloudCatalog]) => {
+    // The verb list and its example sentences ship with the app; only progress comes from the server.
+    void readIrregularLearning(userId)
+      .then((learning) => {
         if (!active) return;
         setProgress(learning.progress);
-        if (cloudCatalog?.length) setCatalog(cloudCatalog);
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -603,6 +604,7 @@ function Home({
   onOpen: (base: string) => void;
 }) {
   const [shown, setShown] = useState(40);
+  const [level, setLevel] = useState<VerbLevel | "all">("all");
   const up = useMemo(() => pickNextVerb(catalog, progress), [catalog, progress]);
   const stats = useMemo(() => {
     const rows = new Map<string, IrregularFormProgress[]>();
@@ -619,15 +621,17 @@ function Home({
     return [...catalog]
       .sort((a, b) => a.base.localeCompare(b.base))
       .filter((verb) => {
+        if (level !== "all" && verb.level !== level) return false;
         if (filter === "learning" && !(stats.started.has(verb.base) && !stats.done.has(verb.base))) return false;
         if (filter === "review" && !stats.due.has(verb.base)) return false;
         if (filter === "done" && !stats.done.has(verb.base)) return false;
         if (!en) return true;
         return [verb.base, ...verb.past, ...verb.participle].some((w) => w.toLowerCase().startsWith(en)) || verb.meaning.toLocaleLowerCase("tr").includes(tr);
       });
-  }, [catalog, filter, query, stats]);
+  }, [catalog, filter, level, query, stats]);
 
-  useEffect(() => setShown(40), [filter, query]);
+  useEffect(() => setShown(40), [filter, level, query]);
+  const levelCount = useMemo(() => Object.fromEntries(VERB_LEVELS.map((l) => [l, catalog.filter((verb) => verb.level === l).length])), [catalog]);
 
   const upRows = up ? rowsFor(up.verb.base, progress) : [];
   const upStage = up ? nextStage(upRows) : null;
@@ -648,7 +652,7 @@ function Home({
       <header className="mt-3 rise">
         <h1 className="headword text-[34px] leading-tight md:text-[40px]">Irregular verbs</h1>
         <p className="mt-1.5 max-w-[520px] text-[16px] text-mute">
-          {catalog.length} verbs, one at a time. Each verb goes through six short steps, and forms you miss come back for review.
+          {catalog.length} verbs from A1 to B2, one at a time. Each verb goes through six short steps, and forms you miss come back for review.
         </p>
       </header>
 
@@ -663,8 +667,8 @@ function Home({
                 · {up.verb.past[0]} · {up.verb.participle[0]}
               </span>
             </p>
-            <p lang="tr" className="mt-1 text-[16px] text-mute">
-              {up.verb.meaning}
+            <p className="mt-1 text-[16px] text-mute">
+              <LevelTag level={up.verb.level} /> <span lang="tr">{up.verb.meaning}</span>
             </p>
             <StepBar rows={upRows} className="mt-4" />
             <p className="mt-2 text-[14px] text-mute">
@@ -729,6 +733,20 @@ function Home({
             </button>
           ))}
         </div>
+        <div role="radiogroup" aria-label="Level" className="mt-1.5 flex gap-1.5 overflow-x-auto pb-1">
+          {(["all", ...VERB_LEVELS] as const).map((l) => (
+            <button
+              key={l}
+              type="button"
+              role="radio"
+              aria-checked={level === l}
+              onClick={() => setLevel(l)}
+              className={`tap min-h-[38px] shrink-0 rounded-full border px-3.5 text-[14px] font-medium transition-colors ${level === l ? "border-ink bg-ink text-paper" : "border-line text-mute hover:bg-soft hover:text-ink"}`}
+            >
+              {l === "all" ? "All levels" : `${l} · ${levelCount[l]}`}
+            </button>
+          ))}
+        </div>
 
         {list.length ? (
           <ul className="card mt-3 divide-y divide-line overflow-hidden">
@@ -746,8 +764,11 @@ function Home({
                           · {verb.past.join("/")} · {verb.participle.join("/")}
                         </span>
                       </span>
-                      <span lang="tr" className="block truncate text-[14px] text-mute">
-                        {verb.meaning}
+                      <span className="flex items-center gap-1.5 text-[14px] text-mute">
+                        <LevelTag level={verb.level} />
+                        <span lang="tr" className="truncate">
+                          {verb.meaning}
+                        </span>
                       </span>
                     </span>
                     {due ? (
@@ -786,6 +807,23 @@ function Home({
   );
 }
 
+function LevelTag({ level }: { level: VerbLevel }) {
+  return (
+    <span className="inline-flex shrink-0 items-center rounded-md border border-line px-1.5 text-[11px] font-semibold leading-[18px] text-mute">
+      <span className="sr-only">Level </span>
+      {level}
+    </span>
+  );
+}
+
+/** One sentence per form, picked at random from the verb's examples. */
+function pickExamples(verb: IrregularVerb) {
+  return VERB_FORMS.map((form) => {
+    const rows = verb.pool.filter((item) => item.form === form);
+    return rows.length ? rows[Math.floor(Math.random() * rows.length)] : verb.examples.find((item) => item.form === form)!;
+  });
+}
+
 function StepBar({ rows, compact = false, className = "" }: { rows: IrregularFormProgress[]; compact?: boolean; className?: string }) {
   const done = stepsDone(rows);
   return (
@@ -817,6 +855,8 @@ function VerbSheet({
 }) {
   const upcoming = nextStage(rows);
   const due = reviewDue(rows).length > 0;
+  const [shownExamples, setShownExamples] = useState(() => pickExamples(verb));
+  useEffect(() => setShownExamples(pickExamples(verb)), [verb]);
   const primary = upcoming === "discover" ? "I've learned these forms" : upcoming ? `${due ? "Review" : "Next"}: ${STEPS[upcoming].title}` : "Practise again";
 
   return (
@@ -828,8 +868,9 @@ function VerbSheet({
       <header className="mt-3 flex items-start justify-between gap-3 pop">
         <div className="min-w-0">
           <h1 className="headword break-words text-[40px] leading-tight">{verb.base}</h1>
-          <p lang="tr" className="mt-1 text-[18px]">
-            {verb.meaning}
+          <p className="mt-1 flex items-center gap-2 text-[18px]">
+            <LevelTag level={verb.level} />
+            <span lang="tr">{verb.meaning}</span>
           </p>
         </div>
         <SpeakButton text={`${verb.base}, ${verb.past[0]}, ${verb.participle[0]}`} label="Listen to all three forms" />
@@ -858,11 +899,14 @@ function VerbSheet({
       <p className="mt-2 text-[14px] text-mute">{PATTERN_NOTE[verb.pattern]}</p>
 
       <section className="mt-8" aria-labelledby="in-use">
-        <h2 id="in-use" className="text-[17px] font-semibold">
-          In a sentence
-        </h2>
-        <ul className="mt-3 flex flex-col gap-2">
-          {verb.examples.map((ex) => (
+        <div className="flex items-baseline justify-between gap-3">
+          <h2 id="in-use" className="text-[17px] font-semibold">
+            In a sentence
+          </h2>
+          <span className="text-[14px] text-mute">{verb.pool.length} examples</span>
+        </div>
+        <ul className="mt-3 flex flex-col gap-2" aria-live="polite">
+          {shownExamples.map((ex) => (
             <li key={ex.form} className="flex items-center gap-3 rounded-xl bg-soft py-2 pl-4 pr-2">
               <span className="w-7 shrink-0 text-[12px] font-semibold text-mute">{ex.form.toUpperCase()}</span>
               <span className="min-w-0 flex-1">
@@ -877,6 +921,11 @@ function VerbSheet({
             </li>
           ))}
         </ul>
+        {verb.pool.length > 3 && (
+          <button type="button" className="btn btn-ghost mt-2 w-full" onClick={() => setShownExamples(pickExamples(verb))}>
+            <Icon name="refresh" size={17} /> Other examples
+          </button>
+        )}
       </section>
 
       <section className="mt-8" aria-labelledby="steps">

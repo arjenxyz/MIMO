@@ -95,29 +95,30 @@ function recallQuestions(verb: IrregularVerb, random: () => number) {
   return shuffle(rows, random);
 }
 
+/** Picks up to `count` different sentences of one form from the verb's pool. */
+function pick(verb: IrregularVerb, form: VerbForm, count: number, random: () => number) {
+  const rows = verb.pool.filter((item) => item.form === form);
+  const list = shuffle(rows.length ? rows : verb.examples.filter((item) => item.form === form), random);
+  return Array.from({ length: count }, (_, i) => list[i % list.length]);
+}
+
+/** The sentence with its first whole-word target replaced by a gap. */
+function blank(sentence: string, target: string, gap = "___") {
+  const at = new RegExp(`(^|[^A-Za-z'])${target.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![A-Za-z])`).exec(sentence);
+  if (!at) return sentence.replace(target, gap);
+  const index = at.index + at[1].length;
+  return sentence.slice(0, index) + gap + sentence.slice(index + target.length);
+}
+
 function applyQuestions(verb: IrregularVerb, random: () => number) {
-  const examples = verb.examples;
-  const past = examples.find((example) => example.form === "v2")!;
-  const perfect = examples.find((example) => example.form === "v3")!;
-  const base = examples.find((example) => example.form === "v1")!;
-  const pastPrompt = past.sentence.replace(past.target, "___");
-  const pastPerfect = perfect.sentence.replace(perfect.target, "___")
-    .replace(/^I have/, "Before noon, I had")
-    .replace(/^We have/, "Before noon, we had")
-    .replace(/^She has/, "Before noon, she had")
-    .replace(/^It has/, "Before noon, it had")
-    .replace(/ before\.$/, ".");
-  const basePrompt = base.sentence.replace(verb.base, "___");
   const canBePassive = PASSIVE_VERBS.has(verb.base);
+  const v1 = pick(verb, "v1", 3, random);
+  const v2 = pick(verb, "v2", 3, random);
+  const v3 = pick(verb, "v3", 2, random);
   const stems: { form: VerbForm; prompt: string; sentence: string; accepted: string[]; explanation: string }[] = [
-    { form: "v1", prompt: "Choose the correct base form.", sentence: basePrompt, accepted: [verb.base], explanation: "After can, use the base form (V1)." },
-    { form: "v1", prompt: "Complete the sentence after ‘can’.", sentence: basePrompt, accepted: [verb.base], explanation: "A modal verb such as can is followed by V1." },
-    { form: "v1", prompt: "Complete the sentence after ‘to’.", sentence: basePrompt.replace(/^I can/, "I want to"), accepted: [verb.base], explanation: "Use the base form after ‘to’." },
-    { form: "v2", prompt: "Choose the Past Simple form.", sentence: pastPrompt, accepted: verb.past, explanation: "Yesterday signals a finished past action: use V2." },
-    { form: "v2", prompt: "Complete the Past Simple sentence.", sentence: pastPrompt.replace("Yesterday", "Last week"), accepted: verb.past, explanation: "Use V2 for a finished action in the past." },
-    { form: "v2", prompt: "Choose the form for a finished past action.", sentence: pastPrompt.replace("Yesterday", "Last year"), accepted: verb.past, explanation: "Last year is a finished past time: use V2." },
-    { form: "v3", prompt: "Choose the form after ‘have’.", sentence: perfect.sentence.replace(perfect.target, "___"), accepted: verb.participle, explanation: "Present Perfect uses have + V3." },
-    { form: "v3", prompt: "Complete the Past Perfect sentence.", sentence: pastPerfect, accepted: verb.participle, explanation: "Past Perfect uses had + V3." },
+    ...v1.map((item, i) => ({ form: "v1" as const, prompt: ["Choose the base form (V1).", "Complete the sentence.", "Which form fits here?"][i], sentence: blank(item.sentence, item.target), accepted: [verb.base], explanation: "This sentence needs the base form (V1): after can, to, do, will, an order, or in the present." })),
+    ...v2.map((item, i) => ({ form: "v2" as const, prompt: ["Choose the Past Simple form.", "Complete the Past Simple sentence.", "Choose the form for a finished past action."][i], sentence: blank(item.sentence, item.target), accepted: verb.past, explanation: "A finished action in the past uses Past Simple (V2)." })),
+    ...v3.map((item, i) => ({ form: "v3" as const, prompt: ["Choose the form after ‘have’ or ‘be’.", "Complete the sentence with V3."][i], sentence: blank(item.sentence, item.target), accepted: verb.participle, explanation: "After have, has, had or be (passive), use the past participle (V3)." })),
     { form: "v3", prompt: canBePassive ? "Choose the V3 form in this passive sentence." : "Can this verb normally be used in the passive?", sentence: canBePassive ? `The work was ___ by the team.` : `“${verb.base}” → ___`, accepted: canBePassive ? verb.participle : ["not normally used in the passive"], explanation: canBePassive ? "A passive verb uses be + V3." : "This verb is normally intransitive here, so it is not usually made passive." },
   ];
   const wrong = [...new Set([verb.base, ...verb.past, ...verb.participle, fakePast(verb.base)])];
@@ -129,29 +130,21 @@ function applyQuestions(verb: IrregularVerb, random: () => number) {
 }
 
 function masterQuestions(verb: IrregularVerb, random: () => number) {
-  return shuffle(([
-    { form: "v1", sentence: verb.examples.find((item) => item.form === "v1")!.sentence, accepted: [verb.base] },
-    { form: "v2", sentence: verb.examples.find((item) => item.form === "v2")!.sentence, accepted: verb.past },
-    { form: "v3", sentence: verb.examples.find((item) => item.form === "v3")!.sentence, accepted: verb.participle },
-  ] as { form: VerbForm; sentence: string; accepted: string[] }[]).map((item, index) => {
-    const word = item.accepted[0];
+  return shuffle((["v1", "v2", "v3"] as VerbForm[]).map((form, index) => {
+    const item = pick(verb, form, 1, random)[0];
+    const word = item.target;
     // One run of letters from inside the word, so the learner fills a single gap.
     const hiddenCount = Math.max(1, Math.min(word.length - 2, Math.floor(word.length / 2)));
     const startAt = 1 + Math.floor(random() * Math.max(1, word.length - 1 - hiddenCount));
     const hiddenIndexes = new Set(Array.from({ length: Math.max(1, hiddenCount) }, (_, i) => Math.min(word.length - 1, startAt + i)));
     const mask = [...word].map((char, i) => hiddenIndexes.has(i) ? "_" : char).join("");
     const missing = [...word].filter((_, i) => hiddenIndexes.has(i)).join("");
-    const storySentence = item.form === "v1"
-      ? item.sentence.replace(/^I can/, "On most days, I can")
-      : item.form === "v2"
-        ? item.sentence.replace(/^Yesterday, /, "On one memorable day, ")
-        : item.sentence.replace(/^(I have|We have|She has|He has|It has)/, "Since then, $1");
-    const explanation = item.form === "v1"
-      ? "The modal can is followed by the base form (V1)."
-      : item.form === "v2"
+    const explanation = form === "v1"
+      ? "This sentence needs the base form (V1)."
+      : form === "v2"
         ? "This sentence describes a finished past action, so it uses Past Simple (V2)."
-        : "Have or has is followed by the past participle (V3).";
-    return question({ type: "master", form: item.form, prompt: `${item.form.toUpperCase()} · ${item.form === "v1" ? "base" : item.form === "v2" ? "Past Simple" : "Past Participle"}`, sentence: storySentence.replace(word, mask), answer: missing, accepted: [missing], explanation }, index);
+        : "After have, has, had or be, use the past participle (V3).";
+    return question({ type: "master", form, prompt: `${form.toUpperCase()} · ${form === "v1" ? "base" : form === "v2" ? "Past Simple" : "Past Participle"}`, sentence: blank(item.sentence, word, mask), answer: missing, accepted: [missing], explanation }, index);
   }), random);
 }
 

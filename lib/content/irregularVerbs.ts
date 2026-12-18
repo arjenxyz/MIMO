@@ -1,4 +1,7 @@
 import { examplesFor, ipaForForm, patternOf, type VerbExample } from "./irregularTeaching";
+import { VERB_LEVEL, poolFor, type VerbLevel } from "./irregularPool";
+
+export type { VerbLevel } from "./irregularPool";
 
 /** Modern English irregular verbs. Alternative forms are accepted where both are standard. */
 const rows = `
@@ -213,24 +216,37 @@ export type IrregularVerb = {
   meaning: string;
   pattern: "AAA" | "ABB" | "ABA" | "ABC";
   ipa: { v1: string; v2: string[]; v3: string[] };
+  /** CEFR level of the verb in the Oxford 3000 (A1–B2). */
+  level: VerbLevel;
+  /** One sentence per form, the first of each in the pool. */
   examples: VerbExample[];
+  /** Every example sentence for this verb; screens and exercises pick from it at random. */
+  pool: VerbExample[];
 };
 
-export const IRREGULAR_VERBS: IrregularVerb[] = rows.split("\n").map((row) => {
+/** Only verbs from A1 to B2; the rest of the rows stay here for reference. */
+export const IRREGULAR_VERBS: IrregularVerb[] = rows.split("\n").flatMap((row) => {
   const [base, past, participle, meaning] = row.split("|");
+  const level = VERB_LEVEL[base];
+  if (!level) return [];
   const pastForms = past.split(",");
   const participleForms = participle.split(",");
-  return {
+  const pool = poolFor(base, pastForms, participleForms);
+  const fallback = examplesFor(base, pastForms[0], participleForms[0]);
+  const examples = (["v1", "v2", "v3"] as const).map((form) => pool.find((item) => item.form === form) ?? fallback.find((item) => item.form === form)!);
+  return [{
     base,
     past: pastForms,
     participle: participleForms,
     meaning: meaning.trim(),
+    level,
     pattern: patternOf(base, pastForms[0], participleForms[0]),
     ipa: {
       v1: ipaForForm(base, "v1", base),
       v2: pastForms.map((form) => ipaForForm(base, "v2", form)),
       v3: participleForms.map((form) => ipaForForm(base, "v3", form)),
     },
-    examples: examplesFor(base, pastForms[0], participleForms[0]),
-  };
+    examples,
+    pool: pool.length ? pool : fallback,
+  }];
 });
