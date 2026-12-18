@@ -148,13 +148,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <span className="flex items-center justify-between gap-3">
             <Link
               href={path.startsWith("/feedback") ? "/feedback" : `/feedback?from=${encodeURIComponent(path)}`}
-              className="tap inline-flex items-center gap-1.5 rounded-lg py-1 hover:text-ink"
+              className="tap inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg py-1 hover:text-ink"
               aria-current={active("/feedback") ? "page" : undefined}
             >
               <Icon name="flag" size={15} />
               Report or idea
             </Link>
-            {VERSION && <span className="tabular-nums">version {VERSION}</span>}
+            {VERSION && <span className="whitespace-nowrap tabular-nums">v{VERSION}</span>}
           </span>
         </div>
       </aside>
