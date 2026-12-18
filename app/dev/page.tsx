@@ -20,6 +20,9 @@ import { Packs } from "./modules/Packs";
 import { Practice } from "./modules/Practice";
 import { Maintenance } from "./modules/Maintenance";
 import { Production } from "./modules/Production";
+import { Reports } from "./modules/Reports";
+import type { FeedbackItem } from "@/lib/feedback";
+import { KIND_LABEL } from "@/lib/feedback";
 
 const ROW = 46; // height of one module row in the sidebar, gap included
 
@@ -32,8 +35,18 @@ function readHash(): ModuleId {
 export default function DevPage() {
   const { authKnown, user, developer } = useLearner();
 
-  if (!remote.hasBackend) return <Centered><p className="text-mute">This copy of MIMO has no server.</p></Centered>;
-  if (!authKnown) return <Centered><Loading /></Centered>;
+  if (!remote.hasBackend)
+    return (
+      <Centered>
+        <p className="text-mute">This copy of MIMO has no server.</p>
+      </Centered>
+    );
+  if (!authKnown)
+    return (
+      <Centered>
+        <Loading />
+      </Centered>
+    );
   if (!user || !developer)
     return (
       <Centered>
@@ -58,6 +71,10 @@ function Console({ email }: { email: string | null }) {
   const [loadedAt, setLoadedAt] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [spinning, setSpinning] = useState(false);
+  const [reports, setReports] = useState<FeedbackItem[] | null>(null);
+  const [reportsErr, setReportsErr] = useState<string | null>(null);
+  const [toast, setToast] = useState<FeedbackItem | null>(null);
+  const [notify, setNotify] = useState<NotificationPermission | "unsupported">("unsupported");
 
   // The module lives in the address (#users), so a reload or the back button keeps it.
   useEffect(() => {
@@ -87,11 +104,19 @@ function Console({ email }: { email: string | null }) {
     }
   }, []);
   const loadUsers = useCallback(
-    () => admin.users().then(setUsers).catch((e) => setErr(e instanceof Error ? e.message : "Could not read accounts.")),
+    () =>
+      admin
+        .users()
+        .then(setUsers)
+        .catch((e) => setErr(e instanceof Error ? e.message : "Could not read accounts.")),
     [],
   );
   const loadPacks = useCallback(
-    () => admin.packs().then(setPacks).catch((e) => setErr(e instanceof Error ? e.message : "Could not read packs.")),
+    () =>
+      admin
+        .packs()
+        .then(setPacks)
+        .catch((e) => setErr(e instanceof Error ? e.message : "Could not read packs.")),
     [],
   );
   const loadLocks = useCallback(async () => {
@@ -101,11 +126,70 @@ function Console({ email }: { email: string | null }) {
     setLocks(parseSectionLocks(data?.value));
   }, []);
 
+  const loadReports = useCallback(
+    () =>
+      admin
+        .feedback()
+        .then((r) => {
+          setReports(r ?? []);
+          setReportsErr(null);
+          return r ?? [];
+        })
+        .catch((e) => {
+          setReportsErr(e instanceof Error ? e.message : "Could not read reports.");
+          return null;
+        }),
+    [],
+  );
+
   const loadAll = useCallback(async () => {
     setSpinning(true);
-    await Promise.all([loadStatus(), loadUsers(), loadPacks(), loadLocks()]);
+    await Promise.all([loadStatus(), loadUsers(), loadPacks(), loadLocks(), loadReports()]);
     setSpinning(false);
-  }, [loadStatus, loadUsers, loadPacks, loadLocks]);
+  }, [loadStatus, loadUsers, loadPacks, loadLocks, loadReports]);
+
+  useEffect(() => {
+    setNotify(typeof Notification === "undefined" ? "unsupported" : Notification.permission);
+  }, []);
+
+  // New reports arrive over Realtime. The table's select policy lets only a developer receive them.
+  useEffect(() => {
+    const sb = remote.supabase();
+    if (!sb) return;
+    const channel = sb
+      .channel("dev-feedback")
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "feedback" }, async (payload) => {
+        const fresh = await loadReports();
+        const id = (payload.new as { id?: number } | null)?.id;
+        const item = fresh?.find((f) => f.id === id) ?? (payload.new as FeedbackItem);
+        setToast(item);
+        if (typeof Notification !== "undefined" && Notification.permission === "granted" && document.visibilityState !== "visible") {
+          const n = new Notification(`New ${KIND_LABEL[item.kind]?.toLowerCase() ?? "report"} on MIMO`, {
+            body: item.message.slice(0, 140),
+            tag: `mimo-feedback-${item.id}`,
+          });
+          n.onclick = () => {
+            window.focus();
+            window.location.hash = "reports";
+          };
+        }
+      })
+      .subscribe();
+    return () => {
+      void sb.removeChannel(channel);
+    };
+  }, [loadReports]);
+
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(null), 8000);
+    return () => clearTimeout(t);
+  }, [toast]);
+
+  async function askNotify() {
+    if (typeof Notification === "undefined") return;
+    setNotify(await Notification.requestPermission());
+  }
 
   useEffect(() => {
     void loadAll();
@@ -121,6 +205,10 @@ function Console({ email }: { email: string | null }) {
   const index = MODULES.findIndex((m) => m.id === active);
   const lockedCount = Object.keys(locks).length;
   const badge = (id: ModuleId): string | null => {
+    if (id === "reports") {
+      const n = reports?.filter((f) => f.status === "new").length ?? 0;
+      return n ? `${n} new` : null;
+    }
     if (id === "users") return users ? String(users.length) : null;
     if (id === "packs") return packs ? String(packs.length) : null;
     if (id === "sections") return lockedCount ? `${lockedCount} locked` : null;
@@ -164,7 +252,9 @@ function Console({ email }: { email: string | null }) {
                     <Icon name={m.icon} size={19} />
                     <span className="flex-1 truncate">{m.label}</span>
                     {b && (
-                      <span className={`rounded-md px-1.5 text-[12px] tabular-nums ${m.id === "maintenance" || m.id === "sections" ? "bg-warnbg text-warn" : "text-mute"}`}>
+                      <span
+                        className={`rounded-md px-1.5 text-[12px] tabular-nums ${m.id === "reports" ? "bg-co text-white" : m.id === "maintenance" || m.id === "sections" ? "bg-warnbg text-warn" : "text-mute"}`}
+                      >
                         {b}
                       </span>
                     )}
@@ -182,7 +272,11 @@ function Console({ email }: { email: string | null }) {
           <Link href="/" className="tap mt-2 flex min-h-[40px] items-center gap-2 rounded-xl px-3 text-[14px] text-mute hover:bg-soft hover:text-ink">
             <Icon name="back" size={17} /> Back to MIMO
           </Link>
-          <button type="button" onClick={() => void signOut()} className="tap flex min-h-[40px] items-center gap-2 rounded-xl px-3 text-left text-[14px] text-mute hover:bg-soft hover:text-ink">
+          <button
+            type="button"
+            onClick={() => void signOut()}
+            className="tap flex min-h-[40px] items-center gap-2 rounded-xl px-3 text-left text-[14px] text-mute hover:bg-soft hover:text-ink"
+          >
             <Icon name="user" size={17} /> Sign out
           </button>
         </div>
@@ -214,6 +308,11 @@ function Console({ email }: { email: string | null }) {
                 >
                   <Icon name={m.icon} size={16} />
                   {m.label}
+                  {m.id === "reports" && badge("reports") && (
+                    <span className={`rounded-full px-1.5 text-[11.5px] tabular-nums ${on ? "bg-paper text-ink" : "bg-co text-white"}`}>
+                      {badge("reports")?.replace(" new", "")}
+                    </span>
+                  )}
                 </a>
               );
             })}
@@ -236,7 +335,15 @@ function Console({ email }: { email: string | null }) {
             <ErrorNote>{err}</ErrorNote>
           </div>
           <div key={active} className="dev-module">
-            {active === "users" ? (
+            {active === "reports" ? (
+              <Reports
+                items={reports}
+                error={reportsErr}
+                onChange={(f) => setReports((rs) => rs?.map((r) => (r.id === f.id ? f : r)) ?? rs)}
+                notify={notify}
+                onNotify={() => void askNotify()}
+              />
+            ) : active === "users" ? (
               <Users users={users} reload={() => void loadUsers()} />
             ) : active === "sections" ? (
               <Sections locks={locks} onChange={setLocks} />
@@ -256,6 +363,36 @@ function Console({ email }: { email: string | null }) {
           </div>
         </main>
       </div>
+
+      {toast && (
+        <div
+          role="status"
+          className="pop fixed bottom-4 left-4 right-4 z-50 mx-auto flex max-w-[440px] items-start gap-3 rounded-2xl border border-line bg-paper p-4 shadow-lg md:left-auto md:right-6"
+        >
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-co text-white">
+            <Icon name="flag" size={17} />
+          </span>
+          <button
+            type="button"
+            className="min-w-0 flex-1 text-left"
+            onClick={() => {
+              setToast(null);
+              go("reports");
+            }}
+          >
+            <span className="block text-[14px] font-semibold">New {KIND_LABEL[toast.kind]?.toLowerCase() ?? "report"}</span>
+            <span className="line-clamp-2 block text-[13.5px] text-mute">{toast.message}</span>
+          </button>
+          <button
+            type="button"
+            aria-label="Close"
+            onClick={() => setToast(null)}
+            className="tap -m-1 grid h-8 w-8 place-items-center text-mute hover:text-ink"
+          >
+            <Icon name="close" size={16} />
+          </button>
+        </div>
+      )}
     </div>
   );
 }

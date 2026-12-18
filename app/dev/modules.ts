@@ -1,5 +1,6 @@
 export const MODULES = [
   { id: "overview", label: "Overview", icon: "grid" },
+  { id: "reports", label: "Reports", icon: "flag" },
   { id: "users", label: "Users", icon: "users" },
   { id: "sections", label: "Menu sections", icon: "lock" },
   { id: "packs", label: "Packs", icon: "packs" },

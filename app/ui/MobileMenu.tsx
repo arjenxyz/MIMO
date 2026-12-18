@@ -244,6 +244,12 @@ export function MobileMenu({ locks }: { locks: SectionLocks }) {
                   note: "Study and sound",
                   icon: "settings",
                 })}
+                {row({
+                  href: path.startsWith("/feedback") ? "/feedback" : `/feedback?from=${encodeURIComponent(path)}`,
+                  label: "Report or idea",
+                  note: "Tell us what's broken or missing",
+                  icon: "flag",
+                })}
               </ul>
 
               <div className="mt-2 flex items-center justify-between border-t border-line px-3 pb-1 pt-2.5 text-[13px] text-mute">

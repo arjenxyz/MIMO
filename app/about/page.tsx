@@ -165,6 +165,13 @@ export default function AboutPage() {
             See the packs
           </Link>
         </div>
+        <p className="mt-6 text-[14px] text-mute">
+          Found a bug or have an idea?{" "}
+          <Link href="/feedback?from=/about" className="font-medium text-ink underline decoration-co/50 underline-offset-4 hover:decoration-co">
+            Tell us here
+          </Link>
+          .
+        </p>
       </section>
     </article>
   );

@@ -916,3 +916,48 @@ export function AboutArt({ className = "" }: { className?: string }) {
     </Svg>
   );
 }
+
+/** Feedback: a note card with a flag on it, a light bulb for ideas and a paper plane. */
+export function FeedbackArt({ className = "" }: { className?: string }) {
+  return (
+    <Svg className={className}>
+      <Blob d={1} />
+      {/* note card */}
+      <g className="tb-bob">
+        <rect x="70" y="62" width="160" height="136" rx="16" className="fill-paper" {...line} transform="rotate(-4 150 130)" />
+        <g transform="rotate(-4 150 130)">
+          <path {...pen} className="stroke-co" d="M92 92h70" />
+          <path {...pen} className="stroke-line" d="M92 116h112M92 136h96M92 156h104M92 176h60" />
+        </g>
+      </g>
+      {/* flag */}
+      <g className="tb-sway" style={{ transformOrigin: "214px 78px" }}>
+        <path {...pen} d="M214 80V30" />
+        <path className="fill-bad" {...line} d="M214 30h34l-9 10 9 10h-34Z" />
+      </g>
+      <circle cx="214" cy="80" r="5" className="fill-ink" />
+      {/* bulb */}
+      <g className="tb-bob" style={{ animationDelay: "400ms" }}>
+        <path className="fill-hl" {...line} d="M286 126a24 24 0 1 0-30 0c4 4 5 8 5 14h20c0-6 1-10 5-14Z" />
+        <path {...pen} d="M262 150h18M264 160h14" />
+        <path {...pen} className="stroke-co" d="M271 74v-10M297 84l8-7M245 84l-8-7" />
+      </g>
+      {/* paper plane */}
+      <path
+        d="M36 214c26 6 46-2 52-18"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeDasharray="2 7"
+        className="text-mute"
+      />
+      <g className="tb-sway" style={{ transformOrigin: "96px 186px" }}>
+        <path d="M80 196 112 176l-12 34-9-11-11-3Z" className="fill-paper" stroke="currentColor" strokeWidth={2.4} strokeLinejoin="round" />
+        <path d="M112 176 91 199l-2 12" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />
+      </g>
+      <Spark x={44} y={72} r={7} delay={300} />
+      <Spark x={318} y={186} r={6} className="fill-co" delay={1000} />
+    </Svg>
+  );
+}

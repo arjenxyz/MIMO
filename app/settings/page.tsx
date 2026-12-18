@@ -171,6 +171,7 @@ export default function SettingsPage() {
       <Section title="Help" id="help" delay={280}>
         <div className="card divide-y divide-line overflow-hidden">
           <LinkRow href="/rehber" icon="today" title="How MIMO works" hint="Short help for every page." />
+          <LinkRow href="/feedback?from=/settings" icon="flag" title="Report a problem or share an idea" hint="It goes straight to the developer." />
           <LinkRow href="/about" icon="info" title="About MIMO" hint="What it is, what it's built with and who makes it." />
           <LinkRow href="/taboo" icon="cards" title="Taboo" hint="A word game for teams in class." />
         </div>

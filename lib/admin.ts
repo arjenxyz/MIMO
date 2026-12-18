@@ -44,7 +44,15 @@ export type AdminPack = {
   learners: number;
 };
 
-export type PackItem = { position: number; sense_id: string; lemma: string; pos: string | null; cefr: string | null; tr: string | null; status: string | null };
+export type PackItem = {
+  position: number;
+  sense_id: string;
+  lemma: string;
+  pos: string | null;
+  cefr: string | null;
+  tr: string | null;
+  status: string | null;
+};
 export type SenseHit = { sense_id: string; lemma: string; pos: string | null; cefr: string | null; tr: string | null; position: number };
 
 export type PackPatch = Partial<{ name: string; description: string; hidden: boolean; locked: boolean; lock_reason: LockReason; lock_note: string }>;
@@ -60,3 +68,8 @@ export const addToPack = (id: string, senseId: string) => call<PackItem[]>("admi
 export const removeFromPack = (id: string, senseId: string) => call<PackItem[]>("admin_pack_remove", { p_id: id, p_sense_id: senseId });
 export const setSection = (key: SectionKey, locked: boolean, reason?: LockReason, note?: string) =>
   call<Record<string, unknown>>("admin_set_module", { p_key: key, p_locked: locked, p_reason: reason ?? null, p_note: note || null });
+
+export const feedback = (status?: import("./feedback").FeedbackStatus) =>
+  call<import("./feedback").FeedbackItem[]>("admin_feedback", { p_status: status ?? null, p_limit: 500 });
+export const setFeedback = (id: number, status: import("./feedback").FeedbackStatus, note?: string) =>
+  call<unknown>("admin_feedback_set", { p_id: id, p_status: status, p_note: note || null });

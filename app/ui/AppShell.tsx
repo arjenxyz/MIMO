@@ -130,21 +130,32 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </nav>
         <SidebarNotes />
         {/* Same footer as the phone menu. Account and Settings sit at the top right. */}
-        <div className="mt-auto flex items-center justify-between border-t border-line px-3 pt-2.5 text-[12.5px] text-mute">
-          <span className="flex items-center gap-3">
+        <div className="mt-auto flex flex-col gap-0.5 border-t border-line px-3 pt-2 text-[12.5px] text-mute">
+          <span className="flex items-center gap-4">
             <Link href="/rehber" className="tap inline-flex items-center gap-1.5 rounded-lg py-1 hover:text-ink">
               <Icon name="help" size={15} />
               How it works
             </Link>
             <Link
               href="/about"
-              className="tap inline-flex items-center rounded-lg py-1 hover:text-ink"
+              className="tap inline-flex items-center gap-1.5 rounded-lg py-1 hover:text-ink"
               aria-current={active("/about") ? "page" : undefined}
             >
+              <Icon name="info" size={15} />
               About
             </Link>
           </span>
-          {VERSION && <span>v{VERSION}</span>}
+          <span className="flex items-center justify-between gap-3">
+            <Link
+              href={path.startsWith("/feedback") ? "/feedback" : `/feedback?from=${encodeURIComponent(path)}`}
+              className="tap inline-flex items-center gap-1.5 rounded-lg py-1 hover:text-ink"
+              aria-current={active("/feedback") ? "page" : undefined}
+            >
+              <Icon name="flag" size={15} />
+              Report or idea
+            </Link>
+            {VERSION && <span className="tabular-nums">version {VERSION}</span>}
+          </span>
         </div>
       </aside>
 
