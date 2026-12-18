@@ -12,16 +12,6 @@ import { Squiggle } from "./Scribble";
 
 type Step = "welcome" | "level" | "packs" | "add";
 const DAILY = [20, 50, 100];
-/** The welcome screen is shown once per device; after that setup opens at the level step. */
-const WELCOME_SEEN = "mimo.welcome.seen";
-
-function welcomeSeen() {
-  try {
-    return localStorage.getItem(WELCOME_SEEN) === "1";
-  } catch {
-    return false;
-  }
-}
 
 function BackButton({ onClick }: { onClick: () => void }) {
   return (
@@ -33,7 +23,7 @@ function BackButton({ onClick }: { onClick: () => void }) {
 
 export function Onboarding() {
   const { updateSettings } = useLearner();
-  const [step, setStep] = useState<Step>(() => (welcomeSeen() ? "level" : "welcome"));
+  const [step, setStep] = useState<Step>("welcome");
   const [stage, setStage] = useState<AddStage>("preview");
   const [catalog, setCatalog] = useState<PackMeta[] | null>(null);
   const [catalogErr, setCatalogErr] = useState(false);
@@ -63,15 +53,6 @@ export function Onboarding() {
     return () => {
       delete document.documentElement.dataset.bare;
     };
-  }, [step]);
-
-  useEffect(() => {
-    if (step !== "welcome") return;
-    try {
-      localStorage.setItem(WELCOME_SEEN, "1");
-    } catch {
-      // Private mode: the welcome simply shows again next time.
-    }
   }, [step]);
 
   const byLevel = useMemo(() => {
