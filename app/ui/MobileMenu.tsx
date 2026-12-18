@@ -95,11 +95,6 @@ export function MobileMenu({ locks }: { locks: SectionLocks }) {
     document.body.style.overflow = "hidden";
     dialog.current?.querySelector<HTMLElement>("[data-first]")?.focus();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        close();
-        return;
-      }
       if (e.key !== "Tab" || !dialog.current) return;
       // Keep Tab inside the menu.
       const items = [...dialog.current.querySelectorAll<HTMLElement>("a[href], button:not([disabled])")];
@@ -186,8 +181,8 @@ export function MobileMenu({ locks }: { locks: SectionLocks }) {
         // so the menu is drawn straight into the page body.
         createPortal(
           <div ref={dialog} role="dialog" aria-modal="true" aria-label="Menu" className="fixed inset-0 z-50 md:hidden">
-            {/* The blurred page behind; a tap on it closes the menu. */}
-            <div className="mm-fade absolute inset-0 bg-paper/60 backdrop-blur-[7px]" aria-hidden="true" onClick={() => close()} />
+            {/* The blurred page behind. Only the cross closes the menu (or picking a page). */}
+            <div className="mm-fade absolute inset-0 bg-paper/60 backdrop-blur-[7px]" aria-hidden="true" />
             <MenuNotes />
 
             {/* Same spot as the top bar, so the logo stays put and the button turns into a cross. */}
