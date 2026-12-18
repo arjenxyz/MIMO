@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { ladderStep } from "@/lib/engine/facets";
 import { isScreeningReview } from "@/lib/engine/assessment";
 import { useLearner } from "@/lib/store/LearnerProvider";
 import { Icon } from "./ui/Icon";
@@ -16,7 +15,6 @@ import { PageHero } from "./ui/PageHero";
 import { Marker } from "./ui/Scribble";
 import { CardsSpot, QuickSpot, TodayArt } from "./ui/art/Art";
 
-const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 /** "1 day", "3 days": the home page is in English. */
 function count(n: number, one: string, many = `${one}s`) {
@@ -28,7 +26,7 @@ function dayKey(d: Date) {
 }
 
 export default function TodayPage() {
-  const { ready, settings, plan, reviews, packs, cards, today, error, keepGoing, setupChecked } = useLearner();
+  const { ready, settings, plan, reviews, packs, today, error, keepGoing, setupChecked } = useLearner();
   const router = useRouter();
   const [going, setGoing] = useState(false);
   const roundSize = useRoundSize();
@@ -37,8 +35,6 @@ export default function TodayPage() {
   const week = useMemo(() => {
     const studied = new Set(reviews.filter((r) => !isScreeningReview(r)).map((r) => dayKey(new Date(r.reviewedAt))));
     const now = new Date();
-    const monday = new Date(now);
-    monday.setDate(now.getDate() - ((now.getDay() + 6) % 7));
     let streak = 0;
     const s = new Date(now);
     if (!studied.has(dayKey(s))) s.setDate(s.getDate() - 1);
@@ -46,12 +42,7 @@ export default function TodayPage() {
       streak++;
       s.setDate(s.getDate() - 1);
     }
-    const days = DAYS.map((label, i) => {
-      const d = new Date(monday);
-      d.setDate(monday.getDate() + i);
-      return { label, done: studied.has(dayKey(d)), isToday: dayKey(d) === dayKey(now), future: d > now };
-    });
-    return { days, streak };
+    return { streak };
   }, [reviews]);
 
   if (!ready) return <Loading label="Loading" />;
@@ -61,20 +52,8 @@ export default function TodayPage() {
 
   const total = full.items.filter((i) => i.kind === "question" || i.kind === "verification").length;
   const doneToday = today.reviewsDone + today.newDone;
-  const activePacks = packs.filter((p) => settings.activePackIds.includes(p.id));
-  const weekDone = week.days.filter((d) => d.done).length;
   const hour = new Date().getHours();
   const hello = hour >= 5 && hour < 12 ? "Good morning" : hour >= 12 && hour < 18 ? "Good afternoon" : "Good evening";
-  let steps = 0;
-  let senseCount = 0;
-  for (const p of activePacks) {
-    const recall = new Map(p.entries.flatMap((e) => e.senses.map((s) => [s.id, s.hasRecall] as const)));
-    for (const id of p.senseIds) {
-      steps += ladderStep(cards, id, recall.get(id) ?? true);
-      senseCount++;
-    }
-  }
-  const packPct = senseCount ? Math.round((steps / (senseCount * 4)) * 100) : 0;
 
   const reviewsLeft = full.items.filter((i) => i.kind === "verification" || (i.kind === "question" && !i.isNew)).length;
   const newLeft = full.items.filter((i) => i.kind === "intro").length;
@@ -176,37 +155,6 @@ export default function TodayPage() {
           <Icon name="arrow" size={18} className="shrink-0 text-mute" />
         </Link>
 
-      <section className="card px-5 py-4">
-        <div className="flex items-baseline justify-between">
-          <h2 className="font-semibold">This week</h2>
-          <span className="text-[14px] text-mute">{weekDone} / 7 days</span>
-        </div>
-        <div className="mt-3 grid grid-cols-7 gap-1.5">
-          {week.days.map((d, i) => (
-            <div key={d.label} className="flex flex-col items-center gap-1">
-              <span
-                className={`h-9 w-full rounded-lg ${d.done ? "fill-y bg-co" : d.isToday ? "border-2 border-co" : "bg-soft"}`}
-                style={d.done ? { animationDelay: `${200 + i * 50}ms` } : undefined}
-                role="img"
-                aria-label={`${d.label}: ${d.done ? "studied" : "not studied"}`}
-              />
-              <span className={`text-[12px] ${d.isToday ? "font-semibold text-ink" : "text-mute"}`}>{d.label}</span>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {activePacks.length > 0 && (
-        <Link href="/packs" className="press tap card block px-5 py-4 hover:border-co">
-          <div className="flex items-baseline justify-between gap-3">
-            <h2 className="font-semibold">{activePacks.length === 1 ? activePacks[0].name : `${activePacks.length} packs in progress`}</h2>
-            <span className="text-[14px] tabular-nums text-mute">{packPct}%</span>
-          </div>
-          <div className="mt-2 h-2 overflow-hidden rounded-full bg-soft">
-            <div className="fill-x h-full rounded-full bg-co" style={{ width: `${packPct}%` }} />
-          </div>
-        </Link>
-      )}
     </div>
   );
 }
