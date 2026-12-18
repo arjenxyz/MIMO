@@ -113,7 +113,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </aside>
 
-      <div className="min-w-0 flex-1 md:[container-type:inline-size]">
+      <div className="min-w-0 flex-1">
         <header className="app-top sticky top-0 z-20 flex h-14 items-center justify-between border-b border-line bg-paper/95 px-4 backdrop-blur md:hidden">
           <div className="flex items-center gap-1">
             {onSettings && (

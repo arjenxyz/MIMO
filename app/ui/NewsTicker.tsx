@@ -73,9 +73,8 @@ function Sparkle() {
  * The strip stops under a finger or the mouse, and stays still when motion is reduced.
  */
 export function NewsTicker({ aboveMenu, build }: { aboveMenu: boolean; build?: string }) {
-  // Three links are shorter than a wide screen, so each row holds them four times and the loop has no gap,
-  // also when the strip runs the full width of a desktop window.
-  const items = [...ARJEN, ...ARJEN, ...ARJEN, ...ARJEN];
+  // Three links are shorter than a wide screen, so each row holds them twice and the loop has no gap.
+  const items = [...ARJEN, ...ARJEN];
   const row = (copy: boolean) => (
     <ul className="flex shrink-0 items-center" aria-hidden={copy || undefined}>
       {items.map((n, i) => (
@@ -91,7 +90,7 @@ export function NewsTicker({ aboveMenu, build }: { aboveMenu: boolean; build?: s
   // rests right on the tab bar, or on the screen edge where there is none (Settings has none). No box: it lies on the page itself.
   return (
     <div
-      className={`-mx-4 flex flex-col items-center pb-3 md:relative md:left-1/2 md:mx-0 md:mb-0 md:w-[100cqw] md:-translate-x-1/2 ${
+      className={`-mx-4 flex flex-col items-center pb-3 md:mx-0 md:mb-0 ${
         aboveMenu ? "-mb-[calc(8rem-59px-env(safe-area-inset-bottom))]" : "-mb-[calc(8rem-env(safe-area-inset-bottom))]"
       }`}
     >
