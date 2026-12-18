@@ -765,16 +765,6 @@ dialog.leave::backdrop {
   .news-dot {
     animation: news-pulse 1.6s ease-in-out infinite;
   }
-  .astra-star {
-    animation: astra-twinkle 3.2s ease-in-out infinite;
-  }
-  .astra-star:last-child {
-    animation-delay: 1.6s;
-  }
-  @keyframes astra-twinkle {
-    0%, 100% { opacity: 1; transform: scale(1); }
-    50% { opacity: 0.45; transform: scale(0.75); }
-  }
   @keyframes news-pulse {
     0%, 100% { opacity: 1; }
     50% { opacity: 0.35; }

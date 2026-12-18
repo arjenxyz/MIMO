@@ -249,16 +249,6 @@ export function MobileMenu({ locks }: { locks: SectionLocks }) {
                 })}
               </ul>
 
-              <div className="mt-2 border-t border-line pt-3" />
-              <p
-                className="mm-write -rotate-1 pb-1.5 text-center font-hand text-[22px] font-semibold leading-none text-ink/75"
-                style={{ animationDelay: "350ms" }}
-              >
-                per aspera ad astra
-                <span className="mm-pop ml-1.5 inline-block text-[18px] text-co" style={{ animationDelay: "1000ms" }}>
-                  ✦
-                </span>
-              </p>
             </nav>
           </div>,
           document.body,

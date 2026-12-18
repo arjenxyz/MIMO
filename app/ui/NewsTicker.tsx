@@ -60,16 +60,8 @@ function Entry({ n, copy }: { n: NewsItem; copy: boolean }) {
   );
 }
 
-function Sparkle() {
-  return (
-    <svg width="9" height="9" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true" className="astra-star shrink-0 text-[#c9a227] dark:text-[#e6c766]">
-      <path d="M6 0c.4 3.2 2.8 5.6 6 6-3.2.4-5.6 2.8-6 6-.4-3.2-2.8-5.6-6-6 3.2-.4 5.6-2.8 6-6Z" />
-    </svg>
-  );
-}
-
 /**
- * The foot of Settings, top to bottom: Arjen's motto, the word list note, his signature with the version line, and his links moving to the left.
+ * The foot of Settings, top to bottom: the word list note, his signature with the version line, and his links moving to the left.
  * The strip stops under a finger or the mouse, and stays still when motion is reduced.
  */
 export function NewsTicker({ aboveMenu, build }: { aboveMenu: boolean; build?: string }) {
@@ -94,12 +86,7 @@ export function NewsTicker({ aboveMenu, build }: { aboveMenu: boolean; build?: s
         aboveMenu ? "-mb-[calc(8rem-59px-env(safe-area-inset-bottom))]" : "-mb-[calc(8rem-env(safe-area-inset-bottom))]"
       }`}
     >
-      <p className="mt-6 flex items-center gap-2 font-serif text-[17px] italic tracking-[0.02em] text-ink" lang="la">
-        <Sparkle />
-        Per aspera ad astra
-        <Sparkle />
-      </p>
-      <div className="mt-4 flex max-w-[340px] flex-col gap-1.5 px-4 text-center text-[12px] leading-relaxed text-mute">
+      <div className="mt-6 flex max-w-[340px] flex-col gap-1.5 px-4 text-center text-[12px] leading-relaxed text-mute">
         <p>
           The word list is <Marker className="font-semibold text-ink">The Oxford 3000™</Marker>, published by Oxford University Press.
         </p>
