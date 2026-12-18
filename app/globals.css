@@ -638,6 +638,59 @@ dialog.leave::backdrop {
     to { opacity: 1; transform: none; }
   }
 }
+/* Taboo pictures (app/taboo/Art.tsx): small, slow movements; none when motion is reduced. */
+@media (prefers-reduced-motion: no-preference) {
+  .tb-twinkle, .tb-bob, .tb-sway, .tb-tilt, .tb-fan, .tb-write {
+    transform-box: fill-box;
+  }
+  .tb-twinkle {
+    transform-origin: center;
+    animation: tb-twinkle 2.8s ease-in-out infinite;
+  }
+  @keyframes tb-twinkle {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(0.6); opacity: 0.55; }
+  }
+  .tb-bob {
+    animation: tb-bob 3.6s ease-in-out infinite;
+  }
+  @keyframes tb-bob {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-5px); }
+  }
+  .tb-sway {
+    transform-box: view-box;
+    animation: tb-sway 6s ease-in-out infinite;
+  }
+  @keyframes tb-sway {
+    0%, 100% { transform: rotate(0deg); }
+    50% { transform: rotate(2.5deg); }
+  }
+  .tb-tilt {
+    transform-box: view-box;
+    animation: tb-tilt 5s ease-in-out infinite;
+  }
+  @keyframes tb-tilt {
+    0%, 70% { transform: rotate(0deg); }
+    85%, 100% { transform: rotate(180deg); }
+  }
+  .tb-fan {
+    transform-box: view-box;
+    animation: tb-fan 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  }
+  @keyframes tb-fan {
+    from { transform: rotate(0deg) translateY(6px); opacity: 0; }
+  }
+  .tb-write {
+    transform-box: view-box;
+    animation: tb-write 2.4s ease-in-out infinite;
+  }
+  @keyframes tb-write {
+    0%, 100% { transform: rotate(0deg) translate(0, 0); }
+    50% { transform: rotate(-6deg) translate(-2px, 1px); }
+  }
+}
+
 .tb-stack {
   transform: translate(8px, 8px) rotate(2.5deg);
 }

@@ -131,7 +131,7 @@ export default function TabooPlay() {
       <div lang="en" className="mx-auto flex min-h-[70dvh] max-w-[420px] flex-col items-center justify-center gap-4 px-4 text-center">
         <h1 className="headword text-[28px]">No game is open</h1>
         <p className="text-mute">Make teams and start a new game.</p>
-        <Link href="/taboo" className="btn btn-primary">Set up a game</Link>
+        <Link href="/taboo/setup" className="btn btn-primary">Set up a game</Link>
       </div>
     );
   }
@@ -171,7 +171,7 @@ export default function TabooPlay() {
         <Over
           game={game}
           onAgain={() => setGame(newGame(s, deck.length))}
-          onNew={() => { clearDraft(DRAFT_NAME); router.push("/taboo"); }}
+          onNew={() => { clearDraft(DRAFT_NAME); router.push("/taboo/setup"); }}
         />
       )}
     </div>
