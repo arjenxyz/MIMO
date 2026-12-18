@@ -14,6 +14,7 @@ import { CountUp } from "./ui/CountUp";
 import { PageHero } from "./ui/PageHero";
 import { Marker } from "./ui/Scribble";
 import { CardsSpot, QuickSpot, TodayArt } from "./ui/art/Art";
+import { HomeFooter } from "./ui/HomeFooter";
 
 
 /** "1 day", "3 days": the home page is in English. */
@@ -155,6 +156,7 @@ export default function TodayPage() {
           <Icon name="arrow" size={18} className="shrink-0 text-mute" />
         </Link>
 
+      <HomeFooter />
     </div>
   );
 }

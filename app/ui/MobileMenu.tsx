@@ -249,20 +249,9 @@ export function MobileMenu({ locks }: { locks: SectionLocks }) {
                 })}
               </ul>
 
-              <div className="mt-2 flex items-center border-t border-line px-3 pb-1 pt-2.5 text-[13px] text-mute">
-                <span className="flex items-center gap-4">
-                  <Link href="/rehber" onClick={() => close(false)} className="tap inline-flex items-center gap-1.5 rounded-lg py-1 hover:text-ink">
-                    <Icon name="help" size={16} />
-                    How MIMO works
-                  </Link>
-                  <Link href="/about" onClick={() => close(false)} className="tap inline-flex items-center gap-1.5 rounded-lg py-1 hover:text-ink">
-                    <Icon name="info" size={16} />
-                    About
-                  </Link>
-                </span>
-              </div>
+              <div className="mt-2 border-t border-line pt-3" />
               <p
-                className="mm-write -rotate-1 pb-1.5 pt-1 text-center font-hand text-[22px] font-semibold leading-none text-ink/75"
+                className="mm-write -rotate-1 pb-1.5 text-center font-hand text-[22px] font-semibold leading-none text-ink/75"
                 style={{ animationDelay: "350ms" }}
               >
                 per aspera ad astra
