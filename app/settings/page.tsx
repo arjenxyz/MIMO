@@ -306,7 +306,6 @@ export default function SettingsPage() {
       </Section>
 
       <footer className="rise flex flex-col items-center gap-4 pt-4 text-center" style={{ animationDelay: "340ms" }}>
-        <p className="text-[13px] font-medium text-mute">MIMO{BUILD_NUMBER ? ` · version ${BUILD_NUMBER}` : ""}</p>
         <div className="flex max-w-[440px] flex-col gap-1.5 text-[13px] leading-relaxed text-mute">
           <p>
             The word list is <span className="font-medium text-ink">The Oxford 3000™</span>, published by Oxford University Press.
@@ -323,7 +322,7 @@ export default function SettingsPage() {
         />
       </footer>
 
-      <NewsTicker aboveMenu={settings.onboarded} />
+      <NewsTicker aboveMenu={settings.onboarded} build={BUILD_NUMBER} />
     </div>
   );
 }

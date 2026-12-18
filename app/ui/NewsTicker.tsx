@@ -58,11 +58,19 @@ function Entry({ n, copy }: { n: NewsItem; copy: boolean }) {
   );
 }
 
+function Sparkle() {
+  return (
+    <svg width="9" height="9" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true" className="astra-star shrink-0 text-[#c9a227] dark:text-[#e6c766]">
+      <path d="M6 0c.4 3.2 2.8 5.6 6 6-3.2.4-5.6 2.8-6 6-.4-3.2-2.8-5.6-6-6 3.2-.4 5.6-2.8 6-6Z" />
+    </svg>
+  );
+}
+
 /**
- * A strip that moves to the left, like the line under a TV headline, with Arjen's own pages.
- * It stops under a finger or the mouse, and stays still when motion is reduced.
+ * The foot of Settings: Arjen's links moving to the left, his motto, and the version line.
+ * The strip stops under a finger or the mouse, and stays still when motion is reduced.
  */
-export function NewsTicker({ aboveMenu }: { aboveMenu: boolean }) {
+export function NewsTicker({ aboveMenu, build }: { aboveMenu: boolean; build?: string }) {
   // Three links are shorter than a wide screen, so each row holds them twice and the loop has no gap.
   const items = [...ARJEN, ...ARJEN];
   const row = (copy: boolean) => (
@@ -70,27 +78,36 @@ export function NewsTicker({ aboveMenu }: { aboveMenu: boolean }) {
       {items.map((n, i) => (
         <li key={i} className="flex items-center" aria-hidden={(!copy && i >= ARJEN.length) || undefined}>
           <Entry n={n} copy={copy || i >= ARJEN.length} />
-          <span className="mx-3 h-1.5 w-1.5 shrink-0 rounded-full bg-mute/40" aria-hidden="true" />
+          <span className="mx-3 h-1 w-1 shrink-0 rounded-full bg-mute/40" aria-hidden="true" />
         </li>
       ))}
     </ul>
   );
   // It sits in the page, not on the screen: it shows only at the very end of the page.
-  // On phones the negative margin takes up the bottom space of the page and of Settings, so at the end the strip
-  // rests right on the tab bar (or on the screen edge when there is no tab bar).
+  // On phones the negative margin takes up the bottom space of the page and of Settings, so at the end the block
+  // rests right on the tab bar (or on the screen edge when there is no tab bar). No box: it lies on the page itself.
   return (
-    <section
-      aria-label="Links from Arjen"
-      className={`news -mx-4 flex h-11 items-center border-y border-line bg-paper text-[14px] md:mx-0 md:mb-0 md:mt-2 md:overflow-hidden md:rounded-2xl md:border md:shadow-sm ${
+    <div
+      className={`-mx-4 flex flex-col items-center pb-3 md:mx-0 md:mb-0 ${
         aboveMenu ? "-mb-[calc(8rem-59px-env(safe-area-inset-bottom))]" : "-mb-[calc(8rem-env(safe-area-inset-bottom))]"
       }`}
     >
-      <div className="news-mask relative min-w-0 flex-1 overflow-x-auto">
-        <div className="news-track flex w-max pl-3">
-          {row(false)}
-          {row(true)}
+      <section aria-label="Links from Arjen" className="news flex h-10 w-full items-center text-[14px]">
+        <div className="news-mask relative min-w-0 flex-1 overflow-x-auto">
+          <div className="news-track flex w-max pl-3">
+            {row(false)}
+            {row(true)}
+          </div>
         </div>
-      </div>
-    </section>
+      </section>
+      <p className="mt-1 flex items-center gap-2 font-serif text-[15px] italic tracking-[0.02em] text-ink/80" lang="la">
+        <Sparkle />
+        Per aspera ad astra
+        <Sparkle />
+      </p>
+      <p className="mt-1 text-[11px] font-medium lowercase tracking-[0.14em] text-mute">
+        mimo{build ? ` · version ${build}` : ""}
+      </p>
+    </div>
   );
 }
