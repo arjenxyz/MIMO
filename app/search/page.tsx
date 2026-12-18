@@ -54,7 +54,7 @@ export default function SearchPage() {
   const waiting = Boolean(term) && remote?.term !== term;
   const asWord = term.toLowerCase();
   return (
-    <div className="flex flex-col gap-4 pop">
+    <div className="page-wide flex flex-col gap-4 pop">
       <h1 className="headword text-[34px]"><Marker>Dictionary</Marker></h1>
       <label htmlFor="q" className="sr-only">Search for a word</label>
       <input
@@ -71,9 +71,9 @@ export default function SearchPage() {
         enterKeyHint="search"
       />
       {results.length > 0 ? (
-        <ul className="divide-y divide-line rounded-2xl border border-line" aria-live="polite">
+        <ul className="rounded-2xl border border-line max-xl:divide-y max-xl:divide-line xl:grid xl:grid-cols-2 xl:gap-2 xl:border-0" aria-live="polite">
           {results.map((r) => (
-            <li key={r.lemma}>
+            <li key={r.lemma} className="xl:overflow-hidden xl:rounded-xl xl:border xl:border-line">
               <Link href={`/w/${encodeURIComponent(r.lemma)}`} className="tap flex min-h-[48px] items-center justify-between gap-3 px-4 py-3 hover:bg-soft">
                 <span className="min-w-0 truncate"><b>{r.lemma}</b> <span lang="tr" className="text-mute">· {r.tr}</span></span>
                 {r.level === "mastered" || r.level === "learning" ? (

@@ -179,7 +179,8 @@ export default function ProgressPage() {
   const maxDay = Math.max(1, ...data.days.map((d) => d.n));
 
   return (
-    <div className="flex flex-col gap-4 pop">
+    <div className="page-wide flex flex-col gap-4 pop xl:grid xl:grid-cols-[minmax(0,1fr)_400px] xl:items-start xl:gap-10">
+      <div className="flex min-w-0 flex-col gap-4">
       <h1 className="headword text-[34px]"><Marker>Progress</Marker></h1>
 
       <section className="rounded-2xl bg-co p-5 text-white dark:text-paper">
@@ -260,7 +261,9 @@ export default function ProgressPage() {
           ))}
         </div>
       </section>
+      </div>
 
+      <div className="flex min-w-0 flex-col gap-4 xl:pt-[67px]">
       {data.active.length > 0 && (
         <section className="card p-5">
           <h2 className="font-semibold">Your packs</h2>
@@ -318,6 +321,7 @@ export default function ProgressPage() {
           </div>
         </section>
       )}
+      </div>
     </div>
   );
 }

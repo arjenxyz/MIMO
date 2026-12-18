@@ -194,9 +194,11 @@ export default function SettingsPage() {
   };
 
   return (
-    <div lang="en" className="flex flex-col gap-7 pb-4">
+    <div lang="en" className="page-wide flex flex-col gap-7 pb-4">
       <h1 className="pop headword text-[34px]"><Squiggle>Settings</Squiggle></h1>
 
+      <div className="flex flex-col gap-7 xl:grid xl:grid-cols-2 xl:items-start xl:gap-10">
+      <div className="flex min-w-0 flex-col gap-7">
       <Section title="Account" id="account" delay={40}>
         {!remote.hasBackend ? (
           <div className="card px-5 py-4 text-[15px] text-mute">Your progress is saved on this device.</div>
@@ -262,7 +264,9 @@ export default function SettingsPage() {
           <LinkRow href="/packs" icon="packs" title="Your packs" hint={`${activePacks} ${activePacks === 1 ? "pack" : "packs"} on · ${words} words studied`} />
         </div>
       </Section>
+      </div>
 
+      <div className="flex min-w-0 flex-col gap-7">
       <Section title="Look and sound" id="look" delay={160} saved={savedLook}>
         <div className="card divide-y divide-line">
           <Row title="Theme" hint="Auto uses the setting on your device.">
@@ -304,6 +308,8 @@ export default function SettingsPage() {
           <LinkRow href="/taboo" icon="cards" title="Taboo" hint="A word game for teams in class." />
         </div>
       </Section>
+      </div>
+      </div>
 
       <NewsTicker aboveMenu={false} build={BUILD_NUMBER} />
     </div>

@@ -77,7 +77,8 @@ export default function TodayPage() {
   const newLeft = full.items.filter((i) => i.kind === "intro").length;
 
   return (
-    <div lang="en" className="stagger flex flex-col gap-4">
+    <div lang="en" className="page-wide flex flex-col gap-4 xl:grid xl:grid-cols-[minmax(0,1fr)_360px] xl:items-start xl:gap-10">
+      <div className="stagger flex min-w-0 flex-col gap-4">
       <h1 className="sr-only">Today</h1>
 
       <header className="flex items-center gap-3 px-1 pt-1">
@@ -172,8 +173,10 @@ export default function TodayPage() {
           </span>
           <Icon name="arrow" size={18} className="shrink-0 text-mute" />
         </Link>
+      </div>
 
-      <section className="card px-5 py-4">
+      <div className="stagger flex flex-col gap-4 xl:sticky xl:top-10">
+      <section className="card px-5 py-4" style={{ animationDelay: "300ms" }}>
         <div className="flex items-baseline justify-between">
           <h2 className="font-semibold">This week</h2>
           <span className="text-[14px] text-mute">{weekDone} / 7 days</span>
@@ -194,7 +197,7 @@ export default function TodayPage() {
       </section>
 
       {activePacks.length > 0 && (
-        <Link href="/packs" className="press tap card block px-5 py-4 hover:border-co">
+        <Link href="/packs" className="press tap card block px-5 py-4 hover:border-co" style={{ animationDelay: "360ms" }}>
           <div className="flex items-baseline justify-between gap-3">
             <h2 className="font-semibold">{activePacks.length === 1 ? activePacks[0].name : `${activePacks.length} packs in progress`}</h2>
             <span className="text-[14px] tabular-nums text-mute">{packPct}%</span>
@@ -204,6 +207,7 @@ export default function TodayPage() {
           </div>
         </Link>
       )}
+      </div>
     </div>
   );
 }
