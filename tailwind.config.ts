@@ -3,8 +3,8 @@ import type { Config } from "tailwindcss";
 const v = (name: string) => `rgb(var(--${name}) / <alpha-value>)`;
 
 const config: Config = {
-  // Dark follows the system unless a theme is chosen in Settings (html[data-theme]).
-  darkMode: ["variant", ["@media (prefers-color-scheme: dark) { &:not([data-theme=light] *) }", "&:is([data-theme=dark] *)"]],
+  // MIMO is light only. dark: variants only apply under a .dark class, which is never set.
+  darkMode: "class",
   content: ["./app/**/*.{ts,tsx}", "./lib/**/*.{ts,tsx}"],
   theme: {
     extend: {

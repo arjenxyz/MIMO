@@ -1,6 +1,8 @@
 "use client";
 
 import Script from "next/script";
+import { Marker } from "@/app/ui/Scribble";
+import { DevArt } from "@/app/ui/art/Art";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as remote from "@/lib/store/remote";
@@ -124,14 +126,18 @@ export function ArjenHubDeveloperSignIn() {
           onError={() => setError("ArjenHub could not open. Please try again.")}
         />
       )}
-      <div className="flex max-w-[440px] flex-col gap-4 pop">
-        <h1 className="headword text-[34px]">Developer sign-in</h1>
-        <p className="text-mute">Only developers can open this page.</p>
-        <button type="button" onClick={() => void start()} disabled={busy} className="btn btn-primary self-start">
+      <div className="flex max-w-[440px] flex-col items-center gap-3 text-center pop">
+        <DevArt className="w-full max-w-[280px]" />
+        <p className="label">For developers</p>
+        <h1 className="headword text-[32px] leading-tight">
+          Developer <Marker delay={400}>sign-in</Marker>
+        </h1>
+        <p className="max-w-[340px] text-[16px] leading-relaxed text-mute">This page is only for the people who build MIMO. Sign in with ArjenHub to open it.</p>
+        <button type="button" onClick={() => void start()} disabled={busy} className="btn btn-primary mt-2 w-full max-w-[340px]">
           {busy ? "Opening ArjenHub…" : "Continue with ArjenHub"}
         </button>
         {error && <p className="text-bad" role="alert">{error}</p>}
-        <button type="button" onClick={backToMimo} className="tap inline-flex min-h-[44px] items-center text-[14px] text-mute underline">
+        <button type="button" onClick={backToMimo} className="tap inline-flex min-h-[44px] items-center text-[15px] text-mute underline">
           Back to MIMO
         </button>
       </div>

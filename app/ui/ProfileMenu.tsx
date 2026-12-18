@@ -115,7 +115,7 @@ export function ProfileMenu() {
             </span>
             <span className="min-w-0">
               <span className="block font-semibold">Settings</span>
-              <span className="block text-[13px] text-mute">Study, theme, sound, data</span>
+              <span className="block text-[13px] text-mute">Study, sound, data</span>
             </span>
           </Link>
         </div>

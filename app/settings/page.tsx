@@ -5,7 +5,6 @@ import { useEffect, useRef, useState } from "react";
 import { useLearner } from "@/lib/store/LearnerProvider";
 import * as local from "@/lib/store/local";
 import * as remote from "@/lib/store/remote";
-import { readTheme, saveTheme, type ThemePref } from "@/lib/theme";
 import { setSoundOn, soundOn } from "@/lib/taboo/sound";
 import { Icon } from "../ui/Icon";
 import { Loading } from "../ui/Loading";
@@ -16,12 +15,6 @@ import { PageHero } from "../ui/PageHero";
 import { SettingsArt } from "../ui/art/Art";
 
 const BUILD_NUMBER = process.env.NEXT_PUBLIC_BUILD_NUMBER ?? "";
-
-const THEMES: { value: ThemePref; label: string }[] = [
-  { value: "system", label: "Auto" },
-  { value: "light", label: "Light" },
-  { value: "dark", label: "Dark" },
-];
 
 function ago(iso: string | null) {
   if (!iso) return null;
@@ -137,14 +130,12 @@ export default function SettingsPage() {
   const { openLogin } = useLoginModal();
   const [syncing, setSyncing] = useState<"idle" | "busy" | "failed">("idle");
   const [lastSync, setLastSync] = useState<string | null>(null);
-  const [theme, setTheme] = useState<ThemePref>("system");
   const [sound, setSound] = useState(true);
   const [exporting, setExporting] = useState(false);
   const [savedStudy, showStudy] = useSaved();
   const [savedLook, showLook] = useSaved();
 
   useEffect(() => {
-    setTheme(readTheme());
     setSound(soundOn());
     local.lastPulledAt().then(setLastSync).catch(() => {});
   }, []);
@@ -198,7 +189,7 @@ export default function SettingsPage() {
   return (
     <div lang="en" className="flex flex-col gap-7 pb-4">
       <PageHero label="Make it yours" title={<Squiggle>Settings</Squiggle>} art={<SettingsArt className="w-full" />}>
-        Study, theme, sound and your data.
+        Study, sound and your data.
       </PageHero>
 
       <Section title="Account" id="account" delay={40}>
@@ -267,11 +258,8 @@ export default function SettingsPage() {
         </div>
       </Section>
 
-      <Section title="Look and sound" id="look" delay={160} saved={savedLook}>
+      <Section title="Sound" id="look" delay={160} saved={savedLook}>
         <div className="card divide-y divide-line">
-          <Row title="Theme" hint="Auto uses the setting on your device.">
-            <Segments label="Theme" value={theme} options={THEMES} onChange={(t) => { setTheme(t); saveTheme(t); showLook(); }} />
-          </Row>
           <div className="flex items-center gap-4 px-5 py-4">
             <div className="min-w-0 flex-1">
               <p className="font-semibold">Game sounds</p>

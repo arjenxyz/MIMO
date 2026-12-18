@@ -13,7 +13,7 @@ import { Loading } from "../ui/Loading";
 import { usePracticeAccess } from "./access";
 import { Squiggle } from "@/app/ui/Scribble";
 import { PageHero } from "@/app/ui/PageHero";
-import { BookSpot, CardsSpot, ListenSpot, PracticeArt, ReadSpot, VerbSpot } from "@/app/ui/art/Art";
+import { BookSpot, CardsSpot, ListenSpot, PracticeArt, PracticeSoonArt, ReadSpot, VerbSpot } from "@/app/ui/art/Art";
 
 function fmtDate(d: string | null) {
   if (!d) return "Ready-made set";
@@ -51,8 +51,8 @@ function PracticeLocked({ progress }: { progress: remote.PracticeProgress | null
   const sentences = useCountUp(progress?.sentences ?? 0);
   return (
     <div className="flex flex-col gap-6">
-      <PageHero label="Coming soon" title={<Squiggle>Practice</Squiggle>} art={<PracticeArt className="w-full" />}>
-        Listening, reading and games with the words you learn.
+      <PageHero label="Coming soon" title={<Squiggle>Practice</Squiggle>} art={<PracticeSoonArt className="w-full" />}>
+        Listening, reading and games with your words. We&apos;re getting it ready.
       </PageHero>
       <section className="rise relative overflow-hidden rounded-3xl bg-co p-6 text-white dark:text-paper md:p-8">
         <div className="relative">
@@ -64,7 +64,7 @@ function PracticeLocked({ progress }: { progress: remote.PracticeProgress | null
             </span>
             In progress
           </span>
-          <h2 className="mt-4 font-serif text-[30px] font-bold leading-tight md:text-[36px]">Practice is coming soon</h2>
+          <h2 className="mt-4 font-serif text-[30px] font-bold leading-tight md:text-[36px]">We&apos;re writing it now</h2>
           <p className="mt-3 text-[16px] leading-relaxed opacity-95">
             More reading and listening passages are being written every day. Once they&apos;re all ready, this section opens to everyone.
           </p>

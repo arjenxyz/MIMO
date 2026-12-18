@@ -12,11 +12,11 @@ export const LOCK_LABEL: Record<LockReason, string> = {
 
 /** One line under the label, written for learners. */
 export const LOCK_TEXT: Record<LockReason, string> = {
-  updating: "We're updating this right now. It will be back shortly.",
-  error: "We found a problem here and we're fixing it.",
-  soon: "This isn't open yet. It's coming soon.",
-  maintenance: "This part is under maintenance for a little while.",
-  other: "This is closed for now.",
+  updating: "We're making this part better. It will be back soon.",
+  error: "Something isn't working here. We're fixing it now.",
+  soon: "This part isn't open yet. It opens soon.",
+  maintenance: "We're working on this part. Please come back a little later.",
+  other: "This part is closed for now.",
 };
 
 export function lockReason(v: unknown): LockReason {

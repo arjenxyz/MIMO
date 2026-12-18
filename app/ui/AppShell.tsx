@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useLearner } from "@/lib/store/LearnerProvider";
@@ -8,7 +7,6 @@ import { Icon } from "./Icon";
 import { Mark } from "./Mark";
 import { useLoginModal } from "./LoginModalProvider";
 import { ProfileMenu } from "./ProfileMenu";
-import { applyTheme, readTheme, THEME_KEY } from "@/lib/theme";
 import { useSectionLocks } from "@/lib/store/sectionLocks";
 import { sectionOf, type SectionKey } from "@/lib/locks";
 import { SectionLocked, SectionLockedNote } from "./SectionLocked";
@@ -35,20 +33,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const here = sectionOf(path);
   const lock = here && !path.startsWith("/dev") ? locks[here] : undefined;
   // A developer still opens a locked section, with a line saying learners can't.
-  const body = lock ? (developer ? <><SectionLockedNote lock={lock} />{children}</> : <SectionLocked lock={lock} home={here === "today"} />) : children;
+  const body = lock ? (developer ? <><SectionLockedNote lock={lock} />{children}</> : <SectionLocked lock={lock} home={here === "today"} section={here} />) : children;
   const { openLogin } = useLoginModal();
   // The account (or sign-in) sits between search and settings once the app is set up.
   const showAccount = authKnown && settings.onboarded && path !== "/login";
-
-  // Keep the saved theme (and the status-bar colour) applied, also when another tab changes it.
-  useEffect(() => {
-    applyTheme(readTheme());
-    const onStorage = (e: StorageEvent) => {
-      if (e.key === THEME_KEY || e.key === null) applyTheme(readTheme());
-    };
-    window.addEventListener("storage", onStorage);
-    return () => window.removeEventListener("storage", onStorage);
-  }, []);
 
   if (focus) return <main className="min-h-[100dvh]">{lock && !developer ? <div className="px-4 pt-10">{body}</div> : body}</main>;
 

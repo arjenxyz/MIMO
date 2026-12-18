@@ -9,7 +9,8 @@ import * as remote from "@/lib/store/remote";
 import { packTitle } from "../../drill/source";
 import { Loading } from "../../ui/Loading";
 import { PackAdd } from "../../ui/scan/PackAdd";
-import { LockMark } from "../../ui/LockMark";
+import { Marker } from "../../ui/Scribble";
+import { PackLockArt } from "../../ui/art/Art";
 import { LOCK_LABEL, LOCK_TEXT, lockReason } from "@/lib/locks";
 
 const MISSING = "This pack wasn’t found.";
@@ -76,12 +77,15 @@ function AddPack() {
         <span aria-hidden="true">←</span> Packs
       </Link>
       {lock ? (
-        <div className="pop card mt-4 flex flex-col items-center gap-2 border-warn/40 p-6 text-center">
-          <LockMark size={24} box="h-14 w-14 rounded-full bg-warnbg" delay={80} />
-          <h1 className="rise headword mt-2 text-[24px]" style={{ animationDelay: "160ms" }}>{LOCK_LABEL[lockReason(lock.reason)]}</h1>
-          <p className="rise text-mute" style={{ animationDelay: "240ms" }}>{lock.note ?? LOCK_TEXT[lockReason(lock.reason)]}</p>
-          <p className="rise text-[14px] text-mute" style={{ animationDelay: "320ms" }}>You can add this pack once it opens again.</p>
-          <Link href="/packs" className="rise btn btn-ghost mt-2" style={{ animationDelay: "400ms" }}>Back to packs</Link>
+        <div className="mt-2 flex flex-col items-center text-center">
+          <PackLockArt className="rise w-full max-w-[280px]" />
+          <p className="rise label mt-1" style={{ animationDelay: "60ms" }}>This pack</p>
+          <h1 className="rise headword mt-1 text-[30px] leading-tight" style={{ animationDelay: "120ms" }}>
+            <Marker delay={500}>{LOCK_LABEL[lockReason(lock.reason)]}</Marker>
+          </h1>
+          <p className="rise mt-3 max-w-[360px] text-[16px] leading-relaxed text-mute" style={{ animationDelay: "200ms" }}>{lock.note ?? LOCK_TEXT[lockReason(lock.reason)]}</p>
+          <p className="rise mt-2 max-w-[360px] text-[15px] text-mute" style={{ animationDelay: "260ms" }}>You can add it when it opens again. Other packs are open.</p>
+          <Link href="/packs" className="rise btn btn-primary mt-6 w-full max-w-[360px]" style={{ animationDelay: "320ms" }}>See other packs</Link>
         </div>
       ) : err ? (
         <div className="card mt-4 p-5 text-center">

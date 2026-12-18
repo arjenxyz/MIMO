@@ -85,7 +85,7 @@ export default function PackPage({ params }: { params: { id: string } }) {
       {lock && (
         <p className="lock-note flex items-start gap-3 rounded-xl bg-warnbg px-4 py-3 text-[14px] leading-relaxed text-warn">
           <LockMark size={16} box="mt-0.5 h-7 w-7 rounded-lg" ring={false} delay={80} />
-          <span><b>{LOCK_LABEL[lockReason(lock.reason)]}.</b> {lock.note ?? LOCK_TEXT[lockReason(lock.reason)]} No new words come from it until it opens again; reviews go on.</span>
+          <span><b>{LOCK_LABEL[lockReason(lock.reason)]}.</b> {lock.note ?? LOCK_TEXT[lockReason(lock.reason)]} You get no new words from it until it opens. Your reviews go on.</span>
         </p>
       )}
 

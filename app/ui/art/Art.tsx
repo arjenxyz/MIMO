@@ -245,7 +245,7 @@ export function DictionaryArt({ className = "" }: { className?: string }) {
   );
 }
 
-/** Settings: switches, a slider, the theme and the sound. */
+/** Settings: switches, a slider, a sun and the sound. */
 export function SettingsArt({ className = "" }: { className?: string }) {
   return (
     <Svg className={className}>
@@ -268,12 +268,10 @@ export function SettingsArt({ className = "" }: { className?: string }) {
       <g className="tb-sway" style={{ transformOrigin: "176px 182px" }}>
         <circle cx="176" cy="182" r="11" className="fill-hl" {...line} />
       </g>
-      {/* half sun, half moon */}
-      <g className="tb-bob" style={{ animationDelay: "700ms" }}>
-        <circle cx="292" cy="72" r="26" className="fill-paper" {...line} />
-        <path className="fill-hl" d="M292 46a26 26 0 0 0 0 52Z" />
-        <path className="fill-ink/80" d="M292 46a26 26 0 0 1 0 52Z" />
-        <circle cx="292" cy="72" r="26" fill="none" {...line} />
+      {/* sun */}
+      <g className="tb-twinkle" style={{ transformOrigin: "292px 72px" }}>
+        <path {...pen} className="stroke-ink" d="M292 34v-8M292 118v-8M254 72h-8M338 72h-8M265 45l-6-6M325 105l-6-6M265 99l-6 6M325 39l-6 6" />
+        <circle cx="292" cy="72" r="22" className="fill-hl" {...line} />
       </g>
       {/* sound */}
       <g transform="translate(274 140)">
@@ -436,5 +434,230 @@ export function BookSpot({ className = "" }: { className?: string }) {
       <path className="fill-paper" {...sm} d="M58 16c-9-3-18-2-26 2v34c8-4 17-5 26-2Z" />
       <path {...smPen} className="stroke-mute" d="M12 26c5-1 10-1 14 1M12 34c5-1 10-1 14 1M38 27c4-2 9-2 14-1M38 35c4-2 9-2 14-1" />
     </Small>
+  );
+}
+
+/* ---------- closed and locked screens ---------- */
+
+const moon = ["M300 60", "a26 26 0 1 0 22 38", "a20 20 0 0 1 -22 -38Z"].join(" ");
+
+export type ClosedKind = "soon" | "updating" | "maintenance" | "error" | "other";
+
+/** A door with a padlock, and something beside it that says why it is closed. */
+export function ClosedArt({ kind, className = "" }: { kind: ClosedKind; className?: string }) {
+  return (
+    <Svg className={className}>
+      <Blob d={kind === "soon" ? 0 : kind === "updating" ? 1 : 2} />
+      <path {...pen} d="M24 222h312" />
+      {/* door */}
+      <rect x="128" y="40" width="104" height="182" rx="12" className="fill-paper" {...line} />
+      <rect x="142" y="56" width="76" height="62" rx="6" className="fill-soft" {...line} />
+      <rect x="142" y="132" width="76" height="76" rx="6" className="fill-soft" {...line} />
+      <circle cx="214" cy="126" r="4" className="fill-ink" />
+      {kind === "error" && (
+        <g transform="rotate(-24 180 86)">
+          <rect x="152" y="76" width="56" height="20" rx="8" className="fill-hl" {...line} />
+          <path {...pen} className="stroke-ink/40" d="M174 82v8M180 82v8M186 82v8" />
+        </g>
+      )}
+      {kind === "other" && (
+        <g className="tb-sway" style={{ transformOrigin: "180px 44px" }}>
+          <path {...pen} d="M162 74l18-28 18 28" />
+          <rect x="146" y="72" width="68" height="30" rx="6" className="fill-bad" {...line} />
+          <text x="180" y="93" textAnchor="middle" className="fill-paper" fontSize="14" fontWeight="700">CLOSED</text>
+        </g>
+      )}
+      {/* padlock */}
+      <g className="tb-sway" style={{ transformOrigin: "180px 132px", animationDelay: "400ms" }}>
+        <path {...pen} strokeWidth={4} d="M166 152v-12a14 14 0 0 1 28 0v12" />
+        <rect x="158" y="150" width="44" height="38" rx="9" className="fill-hl" {...line} />
+        <circle cx="180" cy="165" r="4.5" className="fill-ink" />
+        <path {...pen} d="M180 168v9" />
+      </g>
+
+      {kind === "soon" && (
+        <>
+          {/* gift box */}
+          <g className="tb-bob">
+            <rect x="40" y="168" width="64" height="54" rx="6" className="fill-co/30" {...line} />
+            <rect x="34" y="152" width="76" height="20" rx="5" className="fill-co/50" {...line} />
+            <path {...pen} d="M72 152v70" />
+            <path className="fill-bad/60" {...line} d="M72 152c-10-16-30-14-26-2 3 8 18 4 26 2ZM72 152c10-16 30-14 26-2-3 8-18 4-26 2Z" />
+          </g>
+          {/* calendar */}
+          <g transform="rotate(6 296 150)">
+            <rect x="258" y="112" width="76" height="80" rx="10" className="fill-paper" {...line} />
+            <path className="fill-bad" d="M258 122c0-5.5 4.5-10 10-10h56c5.5 0 10 4.5 10 10v8h-76Z" />
+            <path {...pen} d="M276 104v16M316 104v16" />
+            <text x="296" y="170" textAnchor="middle" className="fill-ink font-serif" fontSize="22" fontWeight="700">soon</text>
+          </g>
+          <Spark x={110} y={110} r={8} delay={200} />
+          <Spark x={250} y={70} r={6} className="fill-hl" delay={900} />
+          <Spark x={330} y={86} r={5} className="fill-co" delay={1500} />
+        </>
+      )}
+
+      {kind === "updating" && (
+        <>
+          {/* gear */}
+          <g className="art-spin" style={{ transformOrigin: "72px 150px" }}>
+            <path className="fill-co/40" {...line} d="M66 110h12l3 10 9 4 9-5 8 8-5 9 4 9 10 3v12l-10 3-4 9 5 9-8 8-9-5-9 4-3 10H66l-3-10-9-4-9 5-8-8 5-9-4-9-10-3v-12l10-3 4-9-5-9 8-8 9 5 9-4Z" />
+            <circle cx="72" cy="150" r="13" className="fill-paper" {...line} />
+          </g>
+          {/* paint roller */}
+          <g className="tb-write" style={{ transformOrigin: "296px 200px" }}>
+            <rect x="256" y="104" width="76" height="26" rx="10" className="fill-hl" {...line} />
+            <path {...pen} d="M332 117h8v24h-44v14" />
+            <rect x="289" y="154" width="14" height="52" rx="6" className="fill-bad/40" {...line} />
+          </g>
+          <path className="scribble-draw stroke-hl" style={{ animationDelay: "600ms" }} pathLength={1} fill="none" strokeWidth="12" strokeLinecap="round" d="M250 80c18-4 40-4 82 0" />
+          <Spark x={110} y={76} r={7} delay={400} />
+        </>
+      )}
+
+      {kind === "maintenance" && (
+        <>
+          {/* cone */}
+          <g className="tb-bob">
+            <path className="fill-bad/70" {...line} d="M72 120l26 92H46Z" />
+            <path className="fill-paper" d="M64 150h16l4 14H60Z" />
+            <path className="fill-paper" d="M57 176h30l4 14H53Z" />
+            <rect x="34" y="210" width="76" height="12" rx="4" className="fill-bad/70" {...line} />
+          </g>
+          {/* toolbox */}
+          <rect x="262" y="172" width="78" height="50" rx="8" className="fill-co/40" {...line} />
+          <path {...pen} d="M284 172v-12h34v12M262 192h78" />
+          <g className="tb-tilt" style={{ transformOrigin: "300px 120px" }}>
+            <g transform="rotate(-35 300 120)">
+              <path className="fill-paper" {...line} d="M294 86c-10 2-14 14-8 22l2 3v48a6 6 0 0 0 12 0v-48l2-3c6-8 2-20-8-22v12h-0Z" />
+            </g>
+          </g>
+          <Spark x={118} y={84} r={7} delay={300} />
+        </>
+      )}
+
+      {kind === "error" && (
+        <>
+          {/* magnifier over a little bug */}
+          <g className="tb-bob" style={{ animationDelay: "300ms" }}>
+            <ellipse cx="74" cy="196" rx="16" ry="12" className="fill-bad/60" {...line} />
+            <path {...pen} d="M74 184v24M58 190l-8-4M58 200l-8 4M90 190l8-4M90 200l8 4M68 182l-4-8M80 182l4-8" />
+          </g>
+          <g className="tb-sway" style={{ transformOrigin: "84px 140px" }}>
+            <circle cx="74" cy="140" r="30" className="fill-hl/30" {...line} strokeWidth={4} />
+            <path {...pen} strokeWidth={7} d="M96 162l20 22" />
+          </g>
+          {/* first-aid box */}
+          <rect x="262" y="160" width="72" height="62" rx="10" className="fill-paper" {...line} />
+          <path className="fill-bad" d="M290 178h16v10h10v16h-10v10h-16v-10h-10v-16h10Z" />
+          <Spark x={300} y={110} r={7} delay={500} />
+        </>
+      )}
+
+      {kind === "other" && (
+        <>
+          <g className="tb-bob">
+            <path className="fill-hl" {...line} d={moon} />
+          </g>
+          <text x="70" y="96" className="fill-co font-serif" fontSize="26" fontWeight="700">z</text>
+          <text x="90" y="74" className="fill-co font-serif" fontSize="20" fontWeight="700">z</text>
+          <text x="106" y="56" className="fill-co font-serif" fontSize="15" fontWeight="700">z</text>
+          {/* plant */}
+          <path className="fill-bad/30" {...line} d="M50 186h44l-6 36H56Z" />
+          <path {...pen} className="stroke-ok" d="M72 186v-34" />
+          <path className="fill-ok/40" {...line} d="M72 166c-6-14-20-16-28-12 3 10 16 16 28 12ZM72 158c6-14 20-16 28-12-3 10-16 16-28 12Z" />
+          <Spark x={320} y={140} r={6} className="fill-co" delay={800} />
+        </>
+      )}
+    </Svg>
+  );
+}
+
+/** Practice is getting ready: a box of headphones and pages, with a ribbon. */
+export function PracticeSoonArt({ className = "" }: { className?: string }) {
+  return (
+    <Svg className={className}>
+      <Blob d={1} />
+      <path {...pen} d="M24 222h312" />
+      {/* open box */}
+      <path className="fill-co/30" {...line} d="M100 140h160v82H100Z" />
+      <path className="fill-co/50" {...line} d="M100 140l-26-26h160l26 26Z" />
+      <path className="fill-co/20" {...line} d="M260 140l26-26-12-12-14 38Z" />
+      {/* things coming out */}
+      <g className="tb-bob">
+        <path {...pen} strokeWidth={4} d="M126 120c0-34 22-56 48-56s48 22 48 56" />
+        <rect x="114" y="110" width="22" height="34" rx="9" className="fill-co" {...line} />
+        <rect x="212" y="110" width="22" height="34" rx="9" className="fill-co" {...line} />
+      </g>
+      <g className="tb-sway" style={{ transformOrigin: "176px 140px" }}>
+        <g transform="rotate(-8 176 100)">
+          <rect x="148" y="74" width="56" height="70" rx="6" className="fill-paper" {...line} />
+          <path {...pen} className="stroke-mute" d="M158 92h36M158 104h14M158 116h36M158 128h24" />
+          <rect x="174" y="98" width="20" height="10" rx="2" className="fill-hl" />
+        </g>
+      </g>
+      {/* tag */}
+      <g className="tb-sway" style={{ transformOrigin: "100px 170px", animationDelay: "500ms" }}>
+        <path {...pen} d="M100 170l-30 10" />
+        <path className="fill-hl" {...line} d="M24 172l22-16h46v34H46Z" />
+        <circle cx="38" cy="173" r="4" className="fill-paper" {...line} strokeWidth={2} />
+        <text x="68" y="179" textAnchor="middle" className="fill-ink" fontSize="12" fontWeight="700">soon</text>
+      </g>
+      <Spark x={290} y={64} r={8} delay={200} />
+      <Spark x={60} y={92} r={6} className="fill-hl" delay={900} />
+      <Spark x={320} y={176} r={5} className="fill-co" delay={1500} />
+    </Svg>
+  );
+}
+
+/** A pack box on a shelf, closed with a padlock. */
+export function PackLockArt({ className = "" }: { className?: string }) {
+  return (
+    <Svg className={className}>
+      <Blob d={2} />
+      <path {...pen} d="M40 206h280" />
+      <path {...pen} d="M60 206v14M300 206v14" />
+      <rect x="70" y="128" width="50" height="78" rx="8" className="fill-ok/30" {...line} />
+      <rect x="240" y="110" width="50" height="96" rx="8" className="fill-co/30" {...line} />
+      {/* the locked box */}
+      <rect x="132" y="70" width="96" height="136" rx="10" className="fill-hl" {...line} />
+      <path {...pen} className="stroke-ink/40" d="M148 92h64M148 104h40" />
+      <path {...pen} d="M132 150h96" />
+      <g className="tb-sway" style={{ transformOrigin: "180px 140px" }}>
+        <path {...pen} strokeWidth={4} d="M168 160v-10a12 12 0 0 1 24 0v10" />
+        <rect x="160" y="158" width="40" height="34" rx="8" className="fill-paper" {...line} />
+        <circle cx="180" cy="172" r="4" className="fill-ink" />
+        <path {...pen} d="M180 175v8" />
+      </g>
+      <Spark x={110} y={80} r={7} delay={300} />
+      <Spark x={262} y={72} r={6} className="fill-co" delay={1000} />
+    </Svg>
+  );
+}
+
+/** For developers: a key and a code window. */
+export function DevArt({ className = "" }: { className?: string }) {
+  return (
+    <Svg className={className}>
+      <Blob />
+      <rect x="70" y="50" width="200" height="140" rx="14" className="fill-paper" {...line} />
+      <path className="fill-co" d="M70 64c0-7.7 6.3-14 14-14h172c7.7 0 14 6.3 14 14v8H70Z" />
+      <circle cx="88" cy="61" r="3.5" className="fill-paper" />
+      <circle cx="100" cy="61" r="3.5" className="fill-paper" />
+      <circle cx="112" cy="61" r="3.5" className="fill-paper" />
+      <text x="96" y="114" className="fill-co font-mono" fontSize="26" fontWeight="700">&lt;/&gt;</text>
+      <path {...pen} className="stroke-line" d="M96 138h120M96 156h80M96 174h100" />
+      <rect x="200" y="96" width="8" height="22" className="fill-ink tb-twinkle" />
+      {/* key */}
+      <g className="tb-sway" style={{ transformOrigin: "290px 170px" }}>
+        <g transform="rotate(-30 290 170)">
+          <circle cx="262" cy="170" r="20" className="fill-hl" {...line} />
+          <circle cx="262" cy="170" r="7" className="fill-paper" {...line} />
+          <path className="fill-hl" {...line} d="M280 164h62v12h-8v10h-10v-10h-8v8h-10v-8h-26Z" />
+        </g>
+      </g>
+      <Spark x={46} y={80} r={7} delay={300} />
+      <Spark x={316} y={56} r={6} className="fill-co" delay={1100} />
+    </Svg>
   );
 }

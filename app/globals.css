@@ -8,7 +8,7 @@
   }
 }
 
-/* Colours as RGB triplets so Tailwind opacity modifiers work. */
+/* Colours as RGB triplets so Tailwind opacity modifiers work. MIMO is light only. */
 :root {
   color-scheme: light;
   --paper: 255 255 255;
@@ -25,45 +25,6 @@
   --badbg: 253 238 240;
   --warn: 138 97 0;
   --warnbg: 255 246 214;
-}
-
-/* Dark: chosen in Settings, or following the system when nothing is chosen. */
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --paper: 15 18 32;
-  --ink: 236 238 247;
-  --mute: 163 169 189;
-  --line: 38 43 69;
-  --soft: 24 28 48;
-  --co: 125 144 255;
-  --coink: 185 196 255;
-  --hl: 233 255 94;
-  --ok: 95 212 154;
-  --okbg: 18 48 31;
-  --bad: 255 122 136;
-  --badbg: 58 23 32;
-  --warn: 245 196 81;
-  --warnbg: 51 41 13;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    color-scheme: dark;
-    --paper: 15 18 32;
-    --ink: 236 238 247;
-    --mute: 163 169 189;
-    --line: 38 43 69;
-    --soft: 24 28 48;
-    --co: 125 144 255;
-    --coink: 185 196 255;
-    --hl: 233 255 94;
-    --ok: 95 212 154;
-    --okbg: 18 48 31;
-    --bad: 255 122 136;
-    --badbg: 58 23 32;
-    --warn: 245 196 81;
-    --warnbg: 51 41 13;
-  }
 }
 
 html,
@@ -849,5 +810,14 @@ html[data-bare] .app-top {
   }
   @keyframes art-grow {
     from { transform: scaleY(0); }
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .art-spin {
+    transform-box: view-box;
+    animation: art-spin 12s linear infinite;
+  }
+  @keyframes art-spin {
+    to { transform: rotate(360deg); }
   }
 }
