@@ -835,6 +835,33 @@ html[data-bare] .app-top {
   @keyframes mm-pop {
     from { opacity: 0; scale: 0.3; }
   }
+  /* After it is written, Arjen's note stays alive: the heart beats, the star twinkles, the lines drift. */
+  .mm-beat {
+    display: inline-block;
+    animation: mm-beat 2.6s ease-in-out 1.5s infinite;
+  }
+  @keyframes mm-beat {
+    0%, 45%, 100% { transform: scale(1); }
+    8% { transform: scale(1.2); }
+    16% { transform: scale(0.95); }
+    24% { transform: scale(1.12); }
+    34% { transform: scale(1); }
+  }
+  .mm-twinkle {
+    display: inline-block;
+    animation: mm-twinkle 2.8s ease-in-out 1.3s infinite;
+  }
+  @keyframes mm-twinkle {
+    0%, 100% { transform: rotate(0deg) scale(1); opacity: 1; }
+    50% { transform: rotate(20deg) scale(0.75); opacity: 0.55; }
+  }
+  .mm-float {
+    animation: mm-float 5.5s ease-in-out 1.4s infinite;
+  }
+  @keyframes mm-float {
+    0%, 100% { translate: 0 0; }
+    50% { translate: 0 -5px; }
+  }
 }
 
 /* Page pictures (app/ui/art). */
