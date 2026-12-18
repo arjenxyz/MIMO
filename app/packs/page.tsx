@@ -10,9 +10,11 @@ import { Icon } from "../ui/Icon";
 import { Loading } from "../ui/Loading";
 import { LockMark } from "../ui/LockMark";
 import { LOCK_LABEL, LOCK_TEXT, lockReason } from "@/lib/locks";
-import { Squiggle } from "@/app/ui/Scribble";
+import { Marker, Squiggle } from "@/app/ui/Scribble";
 import { PageHero } from "@/app/ui/PageHero";
 import { PacksArt } from "@/app/ui/art/Art";
+import { PackArt } from "@/app/ui/art/PackArt";
+import { PACK_SCENES } from "@/lib/content/packScenes";
 
 const LEVELS = [
   { id: "a1", name: "A1", label: "Beginner" },
@@ -21,6 +23,9 @@ const LEVELS = [
   { id: "b2", name: "B2", label: "Upper intermediate" },
 ] as const;
 type LevelId = (typeof LEVELS)[number]["id"];
+
+/** The soft colour behind each level's pack pictures. */
+const TINT: Record<LevelId, string> = { a1: "bg-co/10", a2: "bg-okbg", b1: "bg-warnbg", b2: "bg-badbg" };
 
 /** ox3000-b1-4 → level b1, part 4. Other packs return null. */
 function oxford(id: string): { level: LevelId; part: number } | null {
@@ -259,6 +264,11 @@ export default function PacksPage() {
           {next && (
             <div key={`next-${shown}`} className="pk-swap relative overflow-hidden rounded-2xl bg-co p-5 text-paper">
               <span className="pk-glow pointer-events-none absolute -right-10 -top-12 h-40 w-40 rounded-full bg-paper/15" aria-hidden="true" />
+              {PACK_SCENES[next.meta.id] && (
+                <span className="absolute right-4 top-4 hidden rounded-2xl bg-paper p-1 sm:block" aria-hidden="true">
+                  <PackArt word={PACK_SCENES[next.meta.id].word} className="h-[84px] w-[112px]" />
+                </span>
+              )}
               <p className="text-[13px] font-medium">{levelMine.length ? "Next pack" : "Start here"}</p>
               <p className="mt-0.5 font-serif text-[26px] font-bold leading-tight">{levelInfo.name} · Part {next.part}</p>
               <p className="mt-1 text-[14px]">{words(next)} words. First you say which ones you already know.</p>
@@ -279,12 +289,29 @@ export default function PacksPage() {
               const done = Boolean(i.pack) && i.progress.total > 0 && i.progress.mastered === i.progress.total;
               const href = i.pack ? `/packs/${encodeURIComponent(i.meta.id)}` : `/packs/add?id=${encodeURIComponent(i.meta.id)}`;
               const delay = Math.min(n, 10) * 45;
+              const scene = PACK_SCENES[i.meta.id];
               return (
                 <li
                   key={i.meta.id}
                   className={`pk-in pk-card card flex flex-col gap-3 p-4 ${lock ? "border-warn/40" : on ? "border-co/50" : ""}`}
                   style={{ animationDelay: `${delay}ms` }}
                 >
+                  {scene && (
+                    <Link
+                      href={href}
+                      tabIndex={-1}
+                      aria-hidden="true"
+                      className={`pk-art relative flex h-[104px] items-center overflow-hidden rounded-xl px-4 ${TINT[shown]}`}
+                    >
+                      <span className="relative z-10 min-w-0 flex-1">
+                        <span className="block truncate text-[12px] font-medium text-mute">{scene.from} → {scene.to}</span>
+                        <span className="mt-0.5 inline-block font-serif text-[22px] font-bold leading-tight">
+                          <Marker>{scene.word}</Marker>
+                        </span>
+                      </span>
+                      <PackArt word={scene.word} className={`h-[96px] w-[128px] shrink-0 ${lock && !i.pack ? "opacity-50 grayscale" : ""}`} />
+                    </Link>
+                  )}
                   <div className="flex items-center gap-3">
                     <Link href={href} className="tap group flex min-w-0 flex-1 items-center gap-3">
                       <span
