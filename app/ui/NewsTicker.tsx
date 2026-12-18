@@ -68,7 +68,7 @@ function Sparkle() {
 }
 
 /**
- * The foot of Settings, top to bottom: Arjen's links moving to the left, his motto, his signature under it, and the version line.
+ * The foot of Settings, top to bottom: Arjen's motto, his links moving to the left, his signature, and the version line.
  * The strip stops under a finger or the mouse, and stays still when motion is reduced.
  */
 export function NewsTicker({ aboveMenu, build }: { aboveMenu: boolean; build?: string }) {
@@ -93,6 +93,11 @@ export function NewsTicker({ aboveMenu, build }: { aboveMenu: boolean; build?: s
         aboveMenu ? "-mb-[calc(8rem-59px-env(safe-area-inset-bottom))]" : "-mb-[calc(8rem-env(safe-area-inset-bottom))]"
       }`}
     >
+      <p className="mb-1 flex items-center gap-2 font-serif text-[15px] italic tracking-[0.02em] text-ink/80" lang="la">
+        <Sparkle />
+        Per aspera ad astra
+        <Sparkle />
+      </p>
       <section aria-label="Links from Arjen" className="news flex h-10 w-full items-center text-[14px]">
         <div className="news-mask relative min-w-0 flex-1 overflow-x-auto">
           <div className="news-track flex w-max pl-3">
@@ -101,11 +106,6 @@ export function NewsTicker({ aboveMenu, build }: { aboveMenu: boolean; build?: s
           </div>
         </div>
       </section>
-      <p className="mt-1 flex items-center gap-2 font-serif text-[15px] italic tracking-[0.02em] text-ink/80" lang="la">
-        <Sparkle />
-        Per aspera ad astra
-        <Sparkle />
-      </p>
       <Image
         src="/imza.png"
         alt="Arjen Esen's signature"
