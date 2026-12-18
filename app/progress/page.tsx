@@ -10,6 +10,8 @@ import { oxford, packTitle, quickReviewHref } from "../drill/source";
 import { Icon } from "../ui/Icon";
 import { Loading } from "../ui/Loading";
 import { Marker } from "@/app/ui/Scribble";
+import { PageHero } from "@/app/ui/PageHero";
+import { ProgressArt } from "@/app/ui/art/Art";
 
 const FACET_LABEL = {
   recognize: "Understanding the English word",
@@ -163,7 +165,9 @@ export default function ProgressPage() {
   if (data.answered === 0 && data.learned === 0 && Object.values(data.statusCounts).every((n) => n === 0))
     return (
       <div className="flex flex-col gap-5 pop">
-        <h1 className="headword text-[34px]"><Marker>Progress</Marker></h1>
+        <PageHero label="Your words" title={<Marker>Progress</Marker>} art={<ProgressArt className="w-full" />}>
+        How many words you know and how your packs are going.
+      </PageHero>
         <section className="card flex flex-col gap-3 p-5">
           <p className="font-semibold">Nothing here yet.</p>
           <p className="text-[15px] text-mute">
@@ -180,7 +184,9 @@ export default function ProgressPage() {
 
   return (
     <div className="flex flex-col gap-4 pop">
-      <h1 className="headword text-[34px]"><Marker>Progress</Marker></h1>
+      <PageHero label="Your words" title={<Marker>Progress</Marker>} art={<ProgressArt className="w-full" />}>
+        How many words you know and how your packs are going.
+      </PageHero>
 
       <section className="rounded-2xl bg-co p-5 text-white dark:text-paper">
         <p className="text-[15px] opacity-90">Words you know</p>

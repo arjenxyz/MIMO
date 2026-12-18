@@ -12,6 +12,8 @@ import { Icon } from "../ui/Icon";
 import { Loading } from "../ui/Loading";
 import { usePracticeAccess } from "./access";
 import { Squiggle } from "@/app/ui/Scribble";
+import { PageHero } from "@/app/ui/PageHero";
+import { BookSpot, CardsSpot, ListenSpot, PracticeArt, ReadSpot, VerbSpot } from "@/app/ui/art/Art";
 
 function fmtDate(d: string | null) {
   if (!d) return "Ready-made set";
@@ -49,6 +51,9 @@ function PracticeLocked({ progress }: { progress: remote.PracticeProgress | null
   const sentences = useCountUp(progress?.sentences ?? 0);
   return (
     <div className="flex flex-col gap-6">
+      <PageHero label="Coming soon" title={<Squiggle>Practice</Squiggle>} art={<PracticeArt className="w-full" />}>
+        Listening, reading and games with the words you learn.
+      </PageHero>
       <section className="rise relative overflow-hidden rounded-3xl bg-co p-6 text-white dark:text-paper md:p-8">
         <div className="relative">
           <span className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-[13px] font-semibold">
@@ -59,7 +64,7 @@ function PracticeLocked({ progress }: { progress: remote.PracticeProgress | null
             </span>
             In progress
           </span>
-          <h1 className="mt-4 font-serif text-[34px] font-bold leading-tight md:text-[40px]">Practice is coming soon</h1>
+          <h2 className="mt-4 font-serif text-[30px] font-bold leading-tight md:text-[36px]">Practice is coming soon</h2>
           <p className="mt-3 text-[16px] leading-relaxed opacity-95">
             More reading and listening passages are being written every day. Once they&apos;re all ready, this section opens to everyone.
           </p>
@@ -87,7 +92,7 @@ function PracticeLocked({ progress }: { progress: remote.PracticeProgress | null
           Start the examples
         </Link>
         <Link href="/taboo" className="rise tap card flex min-h-[60px] items-center gap-3 px-4 hover:border-co" style={{ animationDelay: "210ms" }}>
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-soft text-co"><Icon name="cards" size={18} /></span>
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-soft"><CardsSpot className="h-9 w-9" /></span>
           <span className="min-w-0 flex-1">
             <span className="block font-semibold">Taboo</span>
             <span className="block text-[14px] text-mute">Play the Oxford words in teams</span>
@@ -95,7 +100,7 @@ function PracticeLocked({ progress }: { progress: remote.PracticeProgress | null
           <Icon name="arrow" size={18} className="shrink-0 text-co" />
         </Link>
         <Link href="/practice/irregular" className="rise tap card flex min-h-[60px] items-center gap-3 px-4 hover:border-co" style={{ animationDelay: "225ms" }}>
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-soft text-co"><Icon name="edit" size={18} /></span>
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-soft"><VerbSpot className="h-9 w-9" /></span>
           <span className="min-w-0 flex-1">
             <span className="block font-semibold">Irregular verbs</span>
             <span className="block text-[14px] text-mute">{IRREGULAR_VERBS.length} verbs, A1 to B2</span>
@@ -141,7 +146,9 @@ function PracticeHome({ closed }: { closed: boolean }) {
 
   return (
     <div className="flex flex-col gap-5 pop">
-      <h1 className="headword text-[34px]"><Squiggle>Practice</Squiggle></h1>
+      <PageHero label="Every day a new set" title={<Squiggle>Practice</Squiggle>} art={<PracticeArt className="w-full" />}>
+        Listen, read and play with the words you learn.
+      </PageHero>
 
       {developer && closed && (
         <Link href="/dev" className="tap flex items-center justify-between gap-3 rounded-2xl bg-warnbg px-5 py-4 text-warn">
@@ -159,24 +166,29 @@ function PracticeHome({ closed }: { closed: boolean }) {
       </section>
 
       <section className="grid gap-3 sm:grid-cols-2" aria-label="Kinds of practice">
-        <Link href="/practice/listen-type" className="tap card flex min-h-[118px] items-center justify-between gap-3 p-5 hover:border-co">
-          <div><h2 className="font-semibold">Listening</h2><p className="mt-1 text-[14px] text-mute">Listen and type{avg("listen_type") !== null ? ` · your average ${avg("listen_type")}%` : ""}</p></div>
+        <Link href="/practice/listen-type" className="tap card flex min-h-[118px] items-center gap-4 p-5 hover:border-co">
+          <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-soft"><ListenSpot className="h-11 w-11" /></span>
+          <div className="min-w-0 flex-1"><h2 className="font-semibold">Listening</h2><p className="mt-1 text-[14px] text-mute">Listen and type{avg("listen_type") !== null ? ` · your average ${avg("listen_type")}%` : ""}</p></div>
           <Icon name="arrow" className="shrink-0 text-co" />
         </Link>
-        <Link href="/practice/read-complete" className="tap card flex min-h-[118px] items-center justify-between gap-3 p-5 hover:border-co">
-          <div><h2 className="font-semibold">Passages</h2><p className="mt-1 text-[14px] text-mute">Read and fill in the missing letters{avg("read_complete") !== null ? ` · your average ${avg("read_complete")}%` : ""}</p></div>
+        <Link href="/practice/read-complete" className="tap card flex min-h-[118px] items-center gap-4 p-5 hover:border-co">
+          <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-soft"><ReadSpot className="h-11 w-11" /></span>
+          <div className="min-w-0 flex-1"><h2 className="font-semibold">Passages</h2><p className="mt-1 text-[14px] text-mute">Read and fill in the missing letters{avg("read_complete") !== null ? ` · your average ${avg("read_complete")}%` : ""}</p></div>
           <Icon name="arrow" className="shrink-0 text-co" />
         </Link>
-        <Link href="/practice/irregular" className="tap card flex min-h-[118px] items-center justify-between gap-3 p-5 hover:border-co">
-          <div><h2 className="font-semibold">Irregular verbs</h2><p className="mt-1 text-[14px] text-mute">A1–B2 · {IRREGULAR_VERBS.length} verbs, one at a time</p></div>
+        <Link href="/practice/irregular" className="tap card flex min-h-[118px] items-center gap-4 p-5 hover:border-co">
+          <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-soft"><VerbSpot className="h-11 w-11" /></span>
+          <div className="min-w-0 flex-1"><h2 className="font-semibold">Irregular verbs</h2><p className="mt-1 text-[14px] text-mute">A1–B2 · {IRREGULAR_VERBS.length} verbs, one at a time</p></div>
           <Icon name="arrow" className="shrink-0 text-co" />
         </Link>
-        <Link href="/practice/example" className="tap card flex min-h-[118px] items-center justify-between gap-3 p-5 hover:border-co">
-          <div><h2 className="font-semibold">Example passages</h2><p className="mt-1 text-[14px] text-mute">A1–A2 · {EXAMPLE_PASSAGES.length} passages</p></div>
+        <Link href="/practice/example" className="tap card flex min-h-[118px] items-center gap-4 p-5 hover:border-co">
+          <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-soft"><BookSpot className="h-11 w-11" /></span>
+          <div className="min-w-0 flex-1"><h2 className="font-semibold">Example passages</h2><p className="mt-1 text-[14px] text-mute">A1–A2 · {EXAMPLE_PASSAGES.length} passages</p></div>
           <Icon name="arrow" className="shrink-0 text-co" />
         </Link>
-        <Link href="/taboo" className="tap card flex min-h-[118px] items-center justify-between gap-3 p-5 hover:border-co">
-          <div><h2 className="font-semibold">Taboo</h2><p className="mt-1 text-[14px] text-mute">A word game for teams in class</p></div>
+        <Link href="/taboo" className="tap card flex min-h-[118px] items-center gap-4 p-5 hover:border-co">
+          <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-soft"><CardsSpot className="h-11 w-11" /></span>
+          <div className="min-w-0 flex-1"><h2 className="font-semibold">Taboo</h2><p className="mt-1 text-[14px] text-mute">A word game for teams in class</p></div>
           <Icon name="arrow" className="shrink-0 text-co" />
         </Link>
       </section>

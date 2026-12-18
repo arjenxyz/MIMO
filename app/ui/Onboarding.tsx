@@ -5,10 +5,10 @@ import type { Pack, PackMeta } from "@/lib/content/types";
 import { useLearner } from "@/lib/store/LearnerProvider";
 import * as remote from "@/lib/store/remote";
 import { LEVELS, oxford, type LevelId } from "../drill/source";
-import { Mark } from "./Mark";
 import { WordCycle } from "./WordCycle";
 import { Signature } from "./Signature";
 import { PackAdd, type AddStage } from "./scan/PackAdd";
+import { WelcomeArt } from "./art/Art";
 import { Squiggle } from "./Scribble";
 
 type Step = "welcome" | "level" | "packs" | "add";
@@ -119,13 +119,9 @@ export function Onboarding() {
       {step === "welcome" && (
         <section className="relative flex min-h-[calc(100dvh-8.5rem)] flex-col items-center justify-center py-6 text-center md:min-h-[calc(100dvh-8rem)]">
           <div className="stagger flex w-full flex-col items-center">
-            <div className="relative grid place-items-center">
-              <span className="halo absolute h-[72px] w-[72px] rounded-[20px] bg-co/25" aria-hidden="true" />
-              <span className="halo-late absolute h-[72px] w-[72px] rounded-[20px] bg-co/20" aria-hidden="true" />
-              <Mark size={72} className="hop relative" />
-            </div>
+            <WelcomeArt className="w-[240px] md:w-[280px]" />
 
-            <div className="mt-7">
+            <div className="mt-4">
               <h1 className="headword text-[34px] leading-[1.1] md:text-[40px]">
                 Learn the Oxford 3000
                 <br />

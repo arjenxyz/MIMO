@@ -12,6 +12,9 @@ import { Loading } from "./ui/Loading";
 import { Note } from "./ui/Note";
 import { quickReviewHref, useRoundSize } from "./drill/source";
 import { CountUp } from "./ui/CountUp";
+import { PageHero } from "./ui/PageHero";
+import { Marker } from "./ui/Scribble";
+import { CardsSpot, QuickSpot, TodayArt } from "./ui/art/Art";
 
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
@@ -78,20 +81,20 @@ export default function TodayPage() {
 
   return (
     <div lang="en" className="stagger flex flex-col gap-4">
-      <h1 className="sr-only">Today</h1>
-
-      <header className="flex items-center gap-3 px-1 pt-1">
-        <div className="min-w-0 flex-1">
-          <p className="font-serif text-[24px] font-bold leading-tight">{hello}</p>
-          <p className="text-[14px] text-mute">{new Date().toLocaleDateString("en-US", { weekday: "long", day: "numeric", month: "long" })}</p>
-        </div>
-        {week.streak > 0 && (
-          <span className="chip shrink-0 gap-1 font-semibold" role="img" aria-label={`${count(week.streak, "day")} in a row`}>
+      <PageHero
+        label={new Date().toLocaleDateString("en-US", { weekday: "long", day: "numeric", month: "long" })}
+        title={<>{hello.split(" ")[0]} <Marker delay={400}>{hello.split(" ")[1]}</Marker></>}
+        art={<TodayArt night={hour < 6 || hour >= 19} className="w-full" />}
+      >
+        {week.streak > 0 ? (
+          <span className="chip gap-1 font-semibold text-ink" role="img" aria-label={`${count(week.streak, "day")} in a row`}>
             <Icon name="bolt" size={15} className="text-co" />
-            {count(week.streak, "day")}
+            {count(week.streak, "day")} in a row
           </span>
+        ) : (
+          "A few words a day adds up."
         )}
-      </header>
+      </PageHero>
 
       {full.catchUpActive && (
         <Note tone="warn" title="Welcome back">
@@ -151,8 +154,8 @@ export default function TodayPage() {
 
       {packs.length > 0 && (
         <Link href={quickReviewHref()} className="press tap card flex min-h-[64px] items-center gap-3 px-4 py-3 hover:border-co">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-hl text-[#1a1a1a]">
-            <Icon name="bolt" size={20} />
+          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-hl/40">
+            <QuickSpot className="h-10 w-10" />
           </span>
           <span className="min-w-0 flex-1">
             <span className="block font-semibold">Quick review</span>
@@ -163,8 +166,8 @@ export default function TodayPage() {
       )}
 
       <Link href="/taboo" className="press tap card flex min-h-[64px] items-center gap-3 px-4 py-3 hover:border-co">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-soft text-co">
-            <Icon name="cards" size={20} />
+          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-soft">
+            <CardsSpot className="h-10 w-10" />
           </span>
           <span className="min-w-0 flex-1">
             <span className="block font-semibold">Taboo</span>

@@ -12,6 +12,8 @@ import { Loading } from "../ui/Loading";
 import { NewsTicker } from "../ui/NewsTicker";
 import { useLoginModal } from "../ui/LoginModalProvider";
 import { Squiggle } from "../ui/Scribble";
+import { PageHero } from "../ui/PageHero";
+import { SettingsArt } from "../ui/art/Art";
 
 const BUILD_NUMBER = process.env.NEXT_PUBLIC_BUILD_NUMBER ?? "";
 
@@ -195,7 +197,9 @@ export default function SettingsPage() {
 
   return (
     <div lang="en" className="flex flex-col gap-7 pb-4">
-      <h1 className="pop headword text-[34px]"><Squiggle>Settings</Squiggle></h1>
+      <PageHero label="Make it yours" title={<Squiggle>Settings</Squiggle>} art={<SettingsArt className="w-full" />}>
+        Study, theme, sound and your data.
+      </PageHero>
 
       <Section title="Account" id="account" delay={40}>
         {!remote.hasBackend ? (

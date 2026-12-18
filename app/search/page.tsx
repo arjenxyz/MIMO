@@ -6,6 +6,8 @@ import { senseLevel } from "@/lib/engine/facets";
 import { useLearner } from "@/lib/store/LearnerProvider";
 import { searchWords, type WordHit } from "@/lib/store/remote";
 import { Marker } from "@/app/ui/Scribble";
+import { PageHero } from "@/app/ui/PageHero";
+import { DictionaryArt } from "@/app/ui/art/Art";
 
 type Row = { lemma: string; tr: string; level: string; cefr: string | null };
 
@@ -55,7 +57,9 @@ export default function SearchPage() {
   const asWord = term.toLowerCase();
   return (
     <div className="flex flex-col gap-4 pop">
-      <h1 className="headword text-[34px]"><Marker>Dictionary</Marker></h1>
+      <PageHero label="Oxford 3000 and more" title={<Marker>Dictionary</Marker>} art={<DictionaryArt className="w-full" />}>
+        Look up a word to see its meanings, examples and forms.
+      </PageHero>
       <label htmlFor="q" className="sr-only">Search for a word</label>
       <input
         id="q"
