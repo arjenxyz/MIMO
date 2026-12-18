@@ -709,6 +709,12 @@ dialog.leave::backdrop {
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 24px), transparent);
   mask-image: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 24px), transparent);
 }
+@media (min-width: 768px) {
+  .news-mask {
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 72px, #000 calc(100% - 72px), transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 72px, #000 calc(100% - 72px), transparent);
+  }
+}
 .news-mask::-webkit-scrollbar {
   display: none;
 }
@@ -717,7 +723,7 @@ dialog.leave::backdrop {
     overflow: hidden;
   }
   .news-track {
-    animation: news-run 36s linear infinite;
+    animation: news-run 72s linear infinite;
   }
   .news:hover .news-track,
   .news:focus-within .news-track,
