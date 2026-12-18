@@ -867,3 +867,52 @@ export function DevArt({ className = "" }: { className?: string }) {
     </Svg>
   );
 }
+
+/** About: an open notebook with a pencil, a word bubble and a small heart. */
+export function AboutArt({ className = "" }: { className?: string }) {
+  return (
+    <Svg className={className}>
+      <Blob d={0} />
+      {/* notebook */}
+      <g>
+        <path className="fill-paper" {...line} d="M56 92c34-10 70-8 112 8v108c-42-16-78-18-112-8Z" />
+        <path className="fill-paper" {...line} d="M280 92c-34-10-70-8-112 8v108c42-16 78-18 112-8Z" />
+        <path {...pen} className="stroke-line" d="M74 118c22-5 46-4 74 4M74 138c22-5 46-4 74 4M74 158c22-5 46-4 74 4" />
+        <path {...pen} className="stroke-co" d="M190 122c22-8 46-9 72-4" />
+        <path {...pen} className="stroke-line" d="M190 142c22-8 46-9 72-4M190 162c22-8 46-9 56-6" />
+        <circle cx="110" cy="182" r="9" className="fill-hl" {...line} />
+      </g>
+      {/* pencil */}
+      <g className="tb-sway" style={{ transformOrigin: "300px 200px" }}>
+        <path className="fill-hl" {...line} d="M300 214 330 120l14 5-30 94Z" />
+        <path className="fill-paper" {...line} d="m300 214 14 5-12 12Z" />
+        <path {...pen} d="M326 132l14 5" />
+      </g>
+      {/* word bubble */}
+      <g className="tb-bob">
+        <path
+          className="fill-paper"
+          {...line}
+          d="M124 26h96a12 12 0 0 1 12 12v22a12 12 0 0 1-12 12h-56l-16 14v-14h-24a12 12 0 0 1-12-12V38a12 12 0 0 1 12-12Z"
+        />
+        <text x="172" y="56" textAnchor="middle" className="fill-ink font-serif" fontSize="18" fontWeight="700">
+          merhaba
+        </text>
+      </g>
+      {/* heart */}
+      <path
+        className="scribble-draw stroke-co"
+        style={{ animationDelay: "700ms" }}
+        pathLength={1}
+        fill="none"
+        strokeWidth="2.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M268 62c-6-10-22-6-18 6 3 8 18 16 18 16s15-8 18-16c4-12-12-16-18-6Z"
+      />
+      <Spark x={40} y={70} r={7} delay={300} />
+      <Spark x={318} y={92} r={5} className="fill-hl" delay={1000} />
+      <Spark x={96} y={44} r={4} delay={1500} />
+    </Svg>
+  );
+}

@@ -247,10 +247,16 @@ export function MobileMenu({ locks }: { locks: SectionLocks }) {
               </ul>
 
               <div className="mt-2 flex items-center justify-between border-t border-line px-3 pb-1 pt-2.5 text-[13px] text-mute">
-                <Link href="/rehber" onClick={() => close(false)} className="tap inline-flex items-center gap-1.5 rounded-lg py-1 hover:text-ink">
-                  <Icon name="help" size={16} />
-                  How MIMO works
-                </Link>
+                <span className="flex items-center gap-4">
+                  <Link href="/rehber" onClick={() => close(false)} className="tap inline-flex items-center gap-1.5 rounded-lg py-1 hover:text-ink">
+                    <Icon name="help" size={16} />
+                    How MIMO works
+                  </Link>
+                  <Link href="/about" onClick={() => close(false)} className="tap inline-flex items-center gap-1.5 rounded-lg py-1 hover:text-ink">
+                    <Icon name="info" size={16} />
+                    About
+                  </Link>
+                </span>
                 <span>{VERSION ? `version ${VERSION}` : "mimo"}</span>
               </div>
             </nav>

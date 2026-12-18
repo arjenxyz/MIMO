@@ -7,27 +7,49 @@ import { Spark } from "./art/Art";
 
 const heart = "M17 26C6 19 3 13 4 9c1-5 7-6 10-2l3 3 3-3c3-4 9-3 10 2 1 4-2 10-13 17Z";
 
-/** "made with care by Arjen ♥" and a line under it. */
-export function ArjenNote({ big = true, delay = 450 }: { big?: boolean; delay?: number }) {
+function Heart({ className }: { className: string }) {
+  return (
+    <svg viewBox="0 0 34 30" className={`ml-1.5 inline-block rotate-12 text-co ${className}`}>
+      <path d={heart} className="fill-co/20" stroke="currentColor" strokeWidth={2.4} strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+/**
+ * "made with care by Arjen ♥" and a line under it. The phone menu has room for one
+ * line each; the narrow computer sidebar (stack) splits both onto two lines so the
+ * writing can stay big enough to read.
+ */
+export function ArjenNote({ stack = false, delay = 450 }: { stack?: boolean; delay?: number }) {
+  if (stack)
+    return (
+      <div>
+        <p className="mm-note -rotate-3 font-hand text-[26px] leading-[1.05] text-ink" style={{ animationDelay: `${delay}ms` }}>
+          made with care
+          <br />
+          <span className="ml-5">
+            by <span className="font-semibold text-co">Arjen</span>
+            <Heart className="h-[25px] w-[28px] align-[-3px]" />
+          </span>
+        </p>
+        <p className="mm-note ml-1 mt-3 rotate-1 font-hand text-[21px] leading-[1.1] text-mute" style={{ animationDelay: `${delay + 100}ms` }}>
+          keep going,
+          <br />
+          every word counts <span className="text-[22px] text-co">✦</span>
+        </p>
+      </div>
+    );
   return (
     <div>
-      <p
-        className={`mm-note -rotate-2 whitespace-nowrap font-hand leading-none text-ink ${big ? "text-[24px]" : "text-[19px]"}`}
-        style={{ animationDelay: `${delay}ms` }}
-      >
-        made with care by <span className="text-co">Arjen</span>
-        <svg
-          viewBox="0 0 34 30"
-          className={`ml-1.5 inline-block rotate-12 text-co ${big ? "h-[20px] w-[23px] align-[-2px]" : "h-[17px] w-[19px] align-[-1px]"}`}
-        >
-          <path d={heart} className="fill-co/20" stroke="currentColor" strokeWidth={2.4} strokeLinejoin="round" />
-        </svg>
+      <p className="mm-note -rotate-2 whitespace-nowrap font-hand text-[26px] leading-none text-ink" style={{ animationDelay: `${delay}ms` }}>
+        made with care by <span className="font-semibold text-co">Arjen</span>
+        <Heart className="h-[23px] w-[26px] align-[-3px]" />
       </p>
       <p
-        className={`mm-note ml-2 mt-2 rotate-1 whitespace-nowrap font-hand leading-none text-mute ${big ? "text-[20px]" : "text-[15.5px]"}`}
+        className="mm-note ml-2 mt-2.5 rotate-1 whitespace-nowrap font-hand text-[22px] leading-none text-mute"
         style={{ animationDelay: `${delay + 100}ms` }}
       >
-        keep going, every word counts ✦
+        keep going, every word counts <span className="text-co">✦</span>
       </p>
     </div>
   );
@@ -109,7 +131,7 @@ export function SidebarNotes() {
         </p>
       </div>
       <PaperPlane className="mm-note hidden h-[48px] w-[104px] self-end [@media(min-height:900px)]:block" style={{ animationDelay: "380ms" }} />
-      <ArjenNote big={false} />
+      <ArjenNote stack />
     </div>
   );
 }

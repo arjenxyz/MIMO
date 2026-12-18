@@ -131,10 +131,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <SidebarNotes />
         {/* Same footer as the phone menu. Account and Settings sit at the top right. */}
         <div className="mt-auto flex items-center justify-between border-t border-line px-3 pt-2.5 text-[12.5px] text-mute">
-          <Link href="/rehber" className="tap inline-flex items-center gap-1.5 rounded-lg py-1 hover:text-ink">
-            <Icon name="help" size={15} />
-            How MIMO works
-          </Link>
+          <span className="flex items-center gap-3">
+            <Link href="/rehber" className="tap inline-flex items-center gap-1.5 rounded-lg py-1 hover:text-ink">
+              <Icon name="help" size={15} />
+              How it works
+            </Link>
+            <Link
+              href="/about"
+              className="tap inline-flex items-center rounded-lg py-1 hover:text-ink"
+              aria-current={active("/about") ? "page" : undefined}
+            >
+              About
+            </Link>
+          </span>
           {VERSION && <span>v{VERSION}</span>}
         </div>
       </aside>
