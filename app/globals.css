@@ -889,3 +889,33 @@ html[data-bare] .app-top {
     to { transform: rotate(360deg); }
   }
 }
+
+/* The first tour: the page dims around one lit part and a drawn note explains it. */
+@layer components {
+  .tour-hole {
+    box-shadow: 0 0 0 9999px rgb(var(--ink) / 0.58);
+    transition: left 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), top 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), width 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
+      height 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .tour-dim {
+    background: rgb(var(--ink) / 0.58);
+    animation: mm-fade 0.3s ease-out both;
+  }
+  .tour-ring {
+    animation: tour-ring 1.6s ease-in-out 0.3s infinite;
+  }
+  @keyframes tour-ring {
+    0%, 100% { opacity: 1; scale: 1; }
+    50% { opacity: 0.55; scale: 1.025; }
+  }
+  .tour-tip {
+    animation: tour-tip 0.38s cubic-bezier(0.34, 1.4, 0.64, 1) both;
+  }
+  @keyframes tour-tip {
+    from { opacity: 0; translate: 0 8px; scale: 0.96; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .tour-hole { transition: none; }
+    .tour-ring, .tour-tip, .tour-dim { animation: none; }
+  }
+}

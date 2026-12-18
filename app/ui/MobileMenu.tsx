@@ -144,7 +144,7 @@ export function MobileMenu({ locks }: { locks: SectionLocks }) {
     <>
       {/* Left of the menu button: sign in, or your account once signed in. */}
       {user ? (
-        <Link href="/account" aria-label="Your account" className="tap grid h-11 w-11 place-items-center rounded-full hover:bg-soft">
+        <Link href="/account" data-tour="account" aria-label="Your account" className="tap grid h-11 w-11 place-items-center rounded-full hover:bg-soft">
           <Avatar user={user} size={28} />
         </Link>
       ) : (
@@ -152,6 +152,7 @@ export function MobileMenu({ locks }: { locks: SectionLocks }) {
           type="button"
           disabled={!authKnown}
           onClick={() => openLogin(path)}
+          data-tour="account"
           aria-label="Sign in"
           className="tap grid h-11 w-11 place-items-center rounded-full hover:bg-soft disabled:opacity-50"
         >
@@ -167,6 +168,7 @@ export function MobileMenu({ locks }: { locks: SectionLocks }) {
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-label="Menu"
+        data-tour="menu"
         className="tap relative grid h-11 w-11 place-items-center rounded-full hover:bg-soft"
       >
         <Icon name="menu" size={24} />

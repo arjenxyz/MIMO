@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { Pack, PackMeta } from "@/lib/content/types";
 import { useLearner } from "@/lib/store/LearnerProvider";
+import { useLoginModal } from "./LoginModalProvider";
 import * as remote from "@/lib/store/remote";
 import { LEVELS, oxford, type LevelId } from "../drill/source";
 import { Signature } from "./Signature";
@@ -23,7 +24,8 @@ function BackButton({ onClick }: { onClick: () => void }) {
 }
 
 export function Onboarding() {
-  const { updateSettings } = useLearner();
+  const { updateSettings, user, authKnown } = useLearner();
+  const { openLogin } = useLoginModal();
   const [step, setStep] = useState<Step>("welcome");
   const [stage, setStage] = useState<AddStage>("preview");
   const [catalog, setCatalog] = useState<PackMeta[] | null>(null);
@@ -47,14 +49,13 @@ export function Onboarding() {
     };
   }, [retry]);
 
-  // The welcome screen stands alone, without the top bar.
+  // Setup stands alone, without the phone top bar, until the home page opens.
   useEffect(() => {
-    if (step !== "welcome") return;
     document.documentElement.dataset.bare = "1";
     return () => {
       delete document.documentElement.dataset.bare;
     };
-  }, [step]);
+  }, []);
 
   const byLevel = useMemo(() => {
     const map = new Map<LevelId, { meta: PackMeta; part: number }[]>(LEVELS.map((l) => [l.id, []]));
@@ -128,6 +129,14 @@ export function Onboarding() {
                 </button>
               )}
               {err && <p className="text-bad" role="alert">{err}</p>}
+              {authKnown && !user && (
+                <p className="text-[15px] text-mute">
+                  Already have an account?{" "}
+                  <button type="button" onClick={() => openLogin("/")} className="tap min-h-[44px] font-semibold text-co underline-offset-4 hover:underline">
+                    Sign in
+                  </button>
+                </p>
+              )}
             </div>
           </div>
 

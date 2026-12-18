@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useLearner } from "@/lib/store/LearnerProvider";
 import { setSoundOn, soundOn } from "@/lib/taboo/sound";
@@ -10,6 +11,8 @@ import { LinkRow, Section } from "../ui/SettingsParts";
 import { Squiggle } from "../ui/Scribble";
 import { PageHero } from "../ui/PageHero";
 import { SettingsArt } from "../ui/art/Art";
+import { Icon } from "../ui/Icon";
+import { resetTour } from "../ui/tour/Tour";
 
 const BUILD_NUMBER = process.env.NEXT_PUBLIC_BUILD_NUMBER ?? "";
 
@@ -92,6 +95,7 @@ function Switch({ on, label, onClick }: { on: boolean; label: string; onClick: (
 
 export default function SettingsPage() {
   const { ready, settings, updateSettings, packs, reviews } = useLearner();
+  const router = useRouter();
   const [sound, setSound] = useState(true);
   const [savedStudy, showStudy] = useSaved();
   const [savedLook, showLook] = useSaved();
@@ -171,6 +175,23 @@ export default function SettingsPage() {
       <Section title="Help" id="help" delay={280}>
         <div className="card divide-y divide-line overflow-hidden">
           <LinkRow href="/rehber" icon="today" title="How MIMO works" hint="Short help for every page." />
+          <button
+            type="button"
+            onClick={() => {
+              resetTour();
+              router.push("/");
+            }}
+            className="tap flex min-h-[60px] w-full items-center gap-3 px-5 py-3 text-left hover:bg-soft/60"
+          >
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-soft text-co">
+              <Icon name="refresh" size={18} />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold">Show the tour again</span>
+              <span className="block text-[14px] text-mute">A short tour of the app, on the home page.</span>
+            </span>
+            <Icon name="arrow" size={18} className="shrink-0 text-mute" />
+          </button>
           <LinkRow href="/feedback?from=/settings" icon="flag" title="Report a problem or share an idea" hint="It goes straight to the developer." />
           <LinkRow href="/about" icon="info" title="About MIMO" hint="What it is, what it's built with and who makes it." />
           <LinkRow href="/taboo" icon="cards" title="Taboo" hint="A word game for teams in class." />

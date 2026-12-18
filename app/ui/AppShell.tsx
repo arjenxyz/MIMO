@@ -81,6 +81,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <Link
               key={t.href}
               href={t.href}
+              data-tour={`nav-${t.key}`}
               className={`tap flex min-h-[44px] items-center gap-3 rounded-xl px-3 text-[15px] font-medium ${
                 active(t.href) ? "bg-soft text-co" : "text-ink hover:bg-soft"
               }`}
@@ -99,6 +100,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <p className="px-3 pb-1 pt-3 font-hand text-[18px] font-semibold leading-none text-co first:pt-0 [@media(max-height:720px)]:pt-1.5">Play</p>
           <Link
             href="/taboo"
+            data-tour="nav-taboo"
             className={`tap flex min-h-[44px] items-center gap-3 rounded-xl px-3 text-[15px] font-medium ${active("/taboo") ? "bg-soft text-co" : "text-ink hover:bg-soft"}`}
             aria-current={active("/taboo") ? "page" : undefined}
           >
@@ -116,6 +118,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </p>
           <Link
             href="/search"
+            data-tour="nav-search"
             className={`tap flex min-h-[44px] items-center gap-3 rounded-xl px-3 text-[15px] font-medium ${active("/search") ? "bg-soft text-co" : "text-ink hover:bg-soft"}`}
             aria-current={active("/search") ? "page" : undefined}
           >
@@ -147,6 +150,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </span>
           <span className="flex items-center justify-between gap-3">
             <Link
+              data-tour="report"
               href={path.startsWith("/feedback") ? "/feedback" : `/feedback?from=${encodeURIComponent(path)}`}
               className="tap inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg py-1 hover:text-ink"
               aria-current={active("/feedback") ? "page" : undefined}
@@ -170,6 +174,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           ) : user ? (
             <Link
               href="/account"
+              data-tour="account"
               title={user.email ?? "Your account"}
               aria-current={active("/account") ? "page" : undefined}
               className={`tap group flex min-h-[44px] items-center gap-2.5 rounded-xl px-2.5 text-[15px] font-medium ${active("/account") ? "text-co" : "text-ink"}`}
@@ -195,6 +200,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </span>
               <button
                 type="button"
+                data-tour="account"
                 onClick={() => openLogin(path)}
                 className="tap flex min-h-[44px] items-center gap-2 rounded-xl px-2.5 text-[15px] font-semibold text-co"
               >
@@ -206,6 +212,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <span className="mx-1.5 h-6 w-px bg-line" aria-hidden="true" />
           <Link
             href="/settings"
+            data-tour="settings"
             aria-label="Settings"
             title="Settings"
             aria-current={active("/settings") ? "page" : undefined}
@@ -230,7 +237,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </Link>
           </div>
           <div className="flex items-center gap-1">
-            <Link href="/search" aria-label="Dictionary" className="tap grid h-11 w-11 place-items-center rounded-full hover:bg-soft">
+            <Link href="/search" data-tour="search" aria-label="Dictionary" className="tap grid h-11 w-11 place-items-center rounded-full hover:bg-soft">
               <Icon name="search" />
             </Link>
             {path !== "/login" ? (

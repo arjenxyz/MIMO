@@ -14,6 +14,7 @@ import { CountUp } from "./ui/CountUp";
 import { PageHero } from "./ui/PageHero";
 import { Marker } from "./ui/Scribble";
 import { CardsSpot, QuickSpot, TodayArt } from "./ui/art/Art";
+import { TourGate } from "./ui/tour/Tour";
 import { HomeFooter } from "./ui/HomeFooter";
 
 
@@ -82,7 +83,7 @@ export default function TodayPage() {
         </Note>
       )}
 
-      <section className="relative overflow-hidden rounded-3xl bg-co p-5 text-white dark:text-paper md:p-7">
+      <section data-tour="session" className="relative overflow-hidden rounded-3xl bg-co p-5 text-white dark:text-paper md:p-7">
         <div className="relative">
           {total > 0 ? (
             <>
@@ -133,7 +134,7 @@ export default function TodayPage() {
       </section>
 
       {packs.length > 0 && (
-        <Link href={quickReviewHref()} className="press tap card flex min-h-[64px] items-center gap-3 px-4 py-3 hover:border-co">
+        <Link data-tour="quick" href={quickReviewHref()} className="press tap card flex min-h-[64px] items-center gap-3 px-4 py-3 hover:border-co">
           <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-hl/40">
             <QuickSpot className="h-10 w-10" />
           </span>
@@ -157,6 +158,7 @@ export default function TodayPage() {
         </Link>
 
       <HomeFooter />
+      <TourGate />
     </div>
   );
 }
