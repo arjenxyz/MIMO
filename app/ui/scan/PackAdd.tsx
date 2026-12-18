@@ -8,6 +8,8 @@ import { packTitle } from "@/app/drill/source";
 import { PackPreview } from "./PackPreview";
 import { PackScan } from "./PackScan";
 import { ScanSummary } from "./ScanSummary";
+import { Squiggle } from "../Scribble";
+import { DrawnTick } from "../setup/SetupBits";
 import { wordsToScan, type ScanAnswers } from "./shared";
 
 export type AddStage = "preview" | "scan" | "summary";
@@ -50,7 +52,7 @@ export function PackAdd({
     try {
       await addPack({ ...pack, mine: false }, true);
       const events = Object.entries(answers).map(([senseId, choice]) =>
-        makeAssessmentReview(senseId, "recognize", screeningAnswer(choice), deviceId)
+        makeAssessmentReview(senseId, "recognize", screeningAnswer(choice), deviceId),
       );
       if (events.length) await recordMany(events);
       await onAdded();
@@ -91,20 +93,37 @@ export function PackAdd({
 
   return (
     <section className="flex flex-col gap-5">
-      <div>
-        <p className="label">{packTitle(pack)}</p>
-        <h1 className="headword mt-1 text-[30px] leading-tight">All words checked</h1>
-        <p className="mt-1 text-mute">Here&apos;s how your words go from here.</p>
+      <div className="flex items-center gap-4">
+        <DrawnTick className="mm-pop h-16 w-16 shrink-0" />
+        <div className="min-w-0">
+          <p className="label">{packTitle(pack)}</p>
+          <h1 className="rise headword mt-1 text-[30px] leading-tight sm:text-[34px]">
+            All words <Squiggle delay={700}>checked</Squiggle>
+          </h1>
+          <p className="mm-write -rotate-1 font-hand text-[20px] leading-tight text-co" style={{ animationDelay: "300ms" }}>
+            here&apos;s what happens next
+          </p>
+        </div>
       </div>
       <ScanSummary answers={answers} total={words.length} />
       {extra}
-      {err && <p className="text-bad" role="alert">{err}</p>}
+      {err && (
+        <p className="text-bad" role="alert">
+          {err}
+        </p>
+      )}
       <div className="flex flex-col gap-2">
-        <button type="button" className="btn btn-primary w-full" disabled={busy} onClick={() => void commit()}>
+        <button type="button" className="btn btn-primary cta-sheen press w-full gap-2" disabled={busy} onClick={() => void commit()}>
           {busy ? "Adding…" : commitLabel}
+          {!busy && <span aria-hidden="true">→</span>}
         </button>
-        <button type="button" className="tap min-h-[44px] text-[15px] text-mute underline" disabled={busy} onClick={() => setStage("scan")}>
-          Change my answers
+        <button
+          type="button"
+          className="tap min-h-[44px] font-hand text-[19px] text-mute underline decoration-dashed underline-offset-4 hover:text-ink"
+          disabled={busy}
+          onClick={() => setStage("scan")}
+        >
+          change my answers
         </button>
       </div>
     </section>

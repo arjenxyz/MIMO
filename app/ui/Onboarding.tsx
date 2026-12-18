@@ -7,8 +7,9 @@ import * as remote from "@/lib/store/remote";
 import { LEVELS, oxford, type LevelId } from "../drill/source";
 import { Signature } from "./Signature";
 import { PackAdd, type AddStage } from "./scan/PackAdd";
-import { WelcomeArt } from "./art/Art";
-import { Squiggle } from "./Scribble";
+import { PacksArt, WelcomeArt } from "./art/Art";
+import { Marker, Squiggle } from "./Scribble";
+import { LEVEL_NOTE, LEVEL_TINT, SetupSteps, StepHead } from "./setup/SetupBits";
 
 type Step = "welcome" | "level" | "packs" | "add";
 const DAILY = [20, 50, 100];
@@ -136,70 +137,133 @@ export function Onboarding() {
         </section>
       )}
 
+      {step !== "welcome" && <SetupSteps at={step === "level" ? 0 : step === "packs" || stage === "preview" ? 1 : stage === "scan" ? 2 : 3} />}
+
       {step === "level" && (
-        <section className="pop">
+        <section>
           <BackButton onClick={() => go("welcome")} />
-          <h1 className="headword mt-2 text-[32px] leading-tight">Which level do you want to start with?</h1>
-          <p className="mt-2 text-mute">
-            You can add packs from other levels later.
-          </p>
-          <div className="mt-6 grid grid-cols-2 gap-3" role="radiogroup" aria-label="Level">
-            {LEVELS.map((l) => {
+          <StepHead
+            kicker="first, a level"
+            title={
+              <>
+                Where do you want to <Squiggle delay={500}>start</Squiggle>?
+              </>
+            }
+            art={<PacksArt className="w-full" />}
+          >
+            You can add packs from other levels any time.
+          </StepHead>
+
+          <div className="stagger mt-6 grid grid-cols-2 gap-3" role="radiogroup" aria-label="Level">
+            {LEVELS.map((l, i) => {
               const list = byLevel.get(l.id)!;
+              const words = list.reduce((n, x) => n + (x.meta.words || x.meta.count || 0), 0);
+              const on = level === l.id;
               return (
                 <button
                   key={l.id}
                   type="button"
                   role="radio"
-                  aria-checked={level === l.id}
+                  aria-checked={on}
                   disabled={!list.length}
                   onClick={() => setLevel(l.id)}
-                  className={`tap card relative flex min-h-[112px] flex-col items-start justify-between p-4 text-left transition-colors hover:border-co disabled:opacity-40 ${
-                    level === l.id ? "border-co bg-soft" : ""
+                  className={`tap press relative flex min-h-[148px] flex-col items-start rounded-[22px] border-2 bg-paper p-4 text-left transition-[transform,border-color,box-shadow] duration-300 disabled:opacity-40 ${
+                    on
+                      ? `border-ink shadow-[4px_5px_0_0_rgb(var(--ink)/0.9)] ${i % 2 ? "rotate-1" : "-rotate-1"}`
+                      : "border-line hover:-translate-y-0.5 hover:border-ink/40"
                   }`}
                 >
-                  <span>
-                    <span className="headword block text-[30px] leading-none">{l.name}</span>
-                    <span className="mt-1 block text-[14px] text-mute">{l.label}</span>
+                  <span
+                    className={`absolute right-3.5 top-3.5 h-9 w-7 rounded-md border-2 border-ink ${LEVEL_TINT[l.id]} ${i % 2 ? "rotate-6" : "-rotate-6"}`}
+                    aria-hidden="true"
+                  >
+                    <span className="absolute left-1 right-1.5 top-2 h-[2px] rounded bg-ink/40" />
+                    <span className="absolute left-1 right-3 top-3.5 h-[2px] rounded bg-ink/40" />
                   </span>
-                  <span className="text-[13px] text-mute">
-                    {list.length ? `${list.length} ${list.length === 1 ? "pack" : "packs"}` : "coming soon"}
+                  {on && (
+                    <span className="mm-pop absolute -left-2 -top-2 grid h-7 w-7 place-items-center rounded-full bg-co text-[14px] font-bold text-white" aria-hidden="true">
+                      ✓
+                    </span>
+                  )}
+                  <span className="headword text-[34px] leading-none">{l.name}</span>
+                  <span className="mt-1 text-[14px] font-semibold">{l.label}</span>
+                  <span className="mt-0.5 font-hand text-[19px] leading-tight text-mute">{LEVEL_NOTE[l.id]}</span>
+                  <span className="mt-auto pt-2 text-[13px] tabular-nums text-mute">
+                    {list.length ? `${list.length} ${list.length === 1 ? "pack" : "packs"}${words ? ` · ${words} words` : ""}` : "coming soon"}
                   </span>
                 </button>
               );
             })}
           </div>
-          <button type="button" className="btn btn-primary mt-6 w-full" disabled={!level} onClick={() => go("packs")}>
-            {level ? `${LEVELS.find((l) => l.id === level)!.name} packs` : "Choose a level"}
+
+          <p className="mt-5 flex items-start gap-2 font-hand text-[19px] leading-snug text-mute">
+            <span className="mt-0.5 text-co" aria-hidden="true">✎</span>
+            <span>Not sure? A1 is a safe start. You&apos;ll skip the words you already know.</span>
+          </p>
+
+          <button type="button" className="btn btn-primary press mt-5 w-full gap-2" disabled={!level} onClick={() => go("packs")}>
+            {level ? (
+              <>
+                See the {LEVELS.find((l) => l.id === level)!.name} packs <span aria-hidden="true">→</span>
+              </>
+            ) : (
+              "Pick a level"
+            )}
           </button>
         </section>
       )}
 
       {step === "packs" && level && (
-        <section className="pop">
+        <section>
           <BackButton onClick={() => go("level")} />
-          <h1 className="headword mt-2 text-[32px] leading-tight">
-            {LEVELS.find((l) => l.id === level)!.name} packs
-          </h1>
-          <p className="mt-2 text-mute">Tap a pack to look at its words. Starting from the first one is usually best.</p>
-          {err && <p className="mt-3 text-bad" role="alert">{err}</p>}
-          <ul className="mt-5 grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <StepHead
+            kicker="now, a pack"
+            title={
+              <>
+                <Marker delay={400}>{LEVELS.find((l) => l.id === level)!.name}</Marker> packs
+              </>
+            }
+          >
+            Tap a pack to look at its words. Most people start with Part 1.
+          </StepHead>
+          {err && (
+            <p className="mt-3 text-bad" role="alert">
+              {err}
+            </p>
+          )}
+          <ul className="stagger mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
             {byLevel.get(level)!.map(({ meta, part }, i) => (
-              <li key={meta.id}>
+              <li key={meta.id} className="relative">
+                {i === 0 && (
+                  <span className="pointer-events-none absolute -top-3 right-4 z-10 flex rotate-2 items-center gap-1 rounded-full border-2 border-ink bg-hl px-2.5 py-0.5 font-hand text-[17px] leading-tight text-ink">
+                    start here
+                  </span>
+                )}
                 <button
                   type="button"
                   disabled={!!opening}
                   onClick={() => void open(meta)}
-                  className="tap card press flex min-h-[72px] w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:border-co disabled:opacity-60"
+                  className={`tap press group flex min-h-[80px] w-full items-center gap-3.5 rounded-[20px] border-2 bg-paper px-3.5 py-3 text-left transition-[transform,border-color] duration-200 hover:-translate-y-0.5 hover:border-ink/50 disabled:opacity-60 ${
+                    i === 0 ? "border-ink/70" : "border-line"
+                  }`}
                 >
-                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-soft font-bold text-co">{part}</span>
+                  <span
+                    className={`grid h-12 w-12 shrink-0 place-items-center rounded-xl border-2 border-ink ${LEVEL_TINT[level]} headword text-[22px] transition-transform duration-300 group-hover:rotate-0 ${
+                      i % 2 ? "rotate-3" : "-rotate-3"
+                    }`}
+                  >
+                    {part}
+                  </span>
                   <span className="min-w-0 flex-1">
                     <span className="block font-semibold">Part {part}</span>
-                    <span className="block text-[14px] text-mute">
-                      {meta.words || meta.count} words{i === 0 ? " · start here" : ""}
+                    <span className="block text-[14px] text-mute">{meta.words || meta.count} words</span>
+                  </span>
+                  <span className="flex shrink-0 items-center gap-1 text-[14px] font-semibold text-co">
+                    {opening === meta.id ? "Opening…" : "Look inside"}
+                    <span aria-hidden="true" className="transition-transform group-hover:translate-x-0.5">
+                      →
                     </span>
                   </span>
-                  <span className="text-[14px] font-semibold text-co">{opening === meta.id ? "Opening…" : "Look inside"}</span>
                 </button>
               </li>
             ))}
@@ -215,25 +279,28 @@ export function Onboarding() {
             onStage={setStage}
             commitLabel="Get started"
             extra={
-              <div className="card p-4">
+              <div className="rounded-[22px] border-2 border-line p-4">
                 <p className="font-semibold">How many new words a day?</p>
-                <p className="text-[14px] text-mute">If you&apos;re not sure, start with 50. You can change it in Settings later.</p>
-                <div className="mt-3 grid grid-cols-3 gap-2" role="radiogroup" aria-label="New words a day">
-                  {DAILY.map((n) => (
-                    <button
-                      key={n}
-                      type="button"
-                      role="radio"
-                      aria-checked={daily === n}
-                      onClick={() => setDaily(n)}
-                      className={`tap flex min-h-[72px] flex-col items-center justify-center rounded-2xl border transition-colors ${
-                        daily === n ? "border-co bg-soft" : "border-line hover:border-co"
-                      }`}
-                    >
-                      <span className="headword text-[26px]">{n}</span>
-                      <span className="text-[12px] text-mute">≈ {Math.round(n * 1.2)} min</span>
-                    </button>
-                  ))}
+                <p className="font-hand text-[19px] leading-tight text-mute">not sure? 50 is a good start. You can change it in Settings.</p>
+                <div className="mt-3 grid grid-cols-3 gap-2.5" role="radiogroup" aria-label="New words a day">
+                  {DAILY.map((n, i) => {
+                    const on = daily === n;
+                    return (
+                      <button
+                        key={n}
+                        type="button"
+                        role="radio"
+                        aria-checked={on}
+                        onClick={() => setDaily(n)}
+                        className={`tap press relative flex min-h-[78px] flex-col items-center justify-center rounded-2xl border-2 transition-[transform,border-color,background-color] duration-200 ${
+                          on ? `border-ink bg-hl ${i % 2 ? "rotate-1" : "-rotate-1"}` : "border-line hover:border-ink/40"
+                        }`}
+                      >
+                        <span className="headword text-[28px] leading-none">{n}</span>
+                        <span className={`mt-1 font-hand text-[17px] leading-none ${on ? "text-ink" : "text-mute"}`}>≈ {Math.round(n * 1.2)} min</span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             }

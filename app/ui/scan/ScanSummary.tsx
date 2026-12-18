@@ -13,7 +13,7 @@ export function ScanSummary({ answers, total }: { answers: ScanAnswers; total: n
   ];
   const sum = Math.max(1, rows.reduce((a, r) => a + r.n, 0));
   return (
-    <div className="card overflow-hidden">
+    <div className="overflow-hidden rounded-[22px] border-2 border-line bg-paper">
       <div className="px-4 pb-3 pt-4">
         <p className="flex items-baseline gap-2">
           <span className="headword text-[34px] tabular-nums leading-none">

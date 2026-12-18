@@ -145,10 +145,22 @@ export function PackScan({
         ))}
       </p>
 
-      <div className="relative mt-5">
+      <div className="relative mt-6">
+        {index + 2 < words.length && (
+          <span
+            className="pointer-events-none absolute inset-0 translate-y-[18px] rotate-[-1.5deg] scale-[0.96] rounded-[22px] border-2 border-line bg-soft"
+            aria-hidden="true"
+          />
+        )}
+        {index + 1 < words.length && (
+          <span
+            className="pointer-events-none absolute inset-0 translate-y-2.5 rotate-[1.5deg] rounded-[22px] border-2 border-line bg-paper"
+            aria-hidden="true"
+          />
+        )}
         <div
           key={word.senseId}
-          className={`card relative grid min-h-[208px] cursor-grab touch-pan-y select-none place-items-center px-5 py-8 text-center active:cursor-grabbing ${
+          className={`relative grid min-h-[212px] cursor-grab rounded-[22px] border-2 border-ink/80 bg-paper shadow-[3px_4px_0_0_rgb(var(--ink)/0.85)] touch-pan-y select-none place-items-center px-5 py-8 text-center active:cursor-grabbing ${
             drag !== null ? "" : snap ? "scan-back" : "scan-in"
           }`}
           style={drag === null ? undefined : { transform: `translateX(${drag}px) rotate(${drag / 24}deg)` }}
@@ -188,7 +200,7 @@ export function PackScan({
         {leaving && (
           <div
             key={`out-${leaving.word.senseId}`}
-            className={`scan-leave card pointer-events-none absolute inset-0 grid place-items-center px-5 py-8 text-center ${EXIT[leaving.choice]}`}
+            className={`scan-leave pointer-events-none absolute inset-0 rounded-[22px] border-2 border-ink/80 bg-paper grid place-items-center px-5 py-8 text-center ${EXIT[leaving.choice]}`}
             style={{ "--from": `${leaving.from}px`, "--rot": `${leaving.from / 24}deg` } as React.CSSProperties}
             aria-hidden="true"
           >
@@ -197,8 +209,8 @@ export function PackScan({
         )}
       </div>
 
-      <p className="mt-6 text-center text-[17px] font-semibold">Do you know this word?</p>
-      <p className="mt-0.5 text-center text-[13px] text-mute">You can also swipe the card right or left.</p>
+      <p className="mt-6 -rotate-1 text-center font-hand text-[26px] font-semibold leading-none">Do you know this word?</p>
+      <p className="mt-1.5 text-center text-[13px] text-mute">You can also swipe the card right or left.</p>
       <div className="mt-3 grid grid-cols-3 gap-2">
         {ORDER.map((id) => {
           const c = SCAN_CHOICES.find((x) => x.id === id)!;
@@ -212,8 +224,8 @@ export function PackScan({
               aria-keyshortcuts={`${c.key} ${ARROW[id].key}`}
               aria-describedby={`scan-hint-${id}`}
               onClick={() => answer(id)}
-              className={`tap press flex min-h-[64px] flex-col items-center justify-center gap-1 rounded-2xl border px-1 py-2 text-center text-[15px] font-semibold leading-tight transition-colors duration-150 ${
-                strong ? "border-co bg-co text-white hover:bg-co/90 dark:text-paper" : "border-line bg-paper hover:border-co"
+              className={`tap press flex min-h-[64px] flex-col items-center justify-center gap-1 rounded-2xl border-2 px-1 py-2 text-center text-[15px] font-semibold leading-tight transition-colors duration-150 ${
+                strong ? "border-ink bg-co text-white hover:bg-co/90 dark:text-paper" : "border-line bg-paper hover:border-ink/50"
               } ${picked ? "ring-2 ring-co ring-offset-2 ring-offset-paper" : ""} ${flash === id ? "scan-flash" : ""}`}
             >
               {c.title}
