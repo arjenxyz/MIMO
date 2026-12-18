@@ -50,10 +50,9 @@ function Entry({ n, copy }: { n: NewsItem; copy: boolean }) {
 
 /**
  * A strip that moves to the left, like the line under a TV headline: MIMO news, then Arjen's own pages.
- * "bar" is the phone version that sits on the tab bar; "card" is the wider-screen version at the foot of Settings.
  * It stops under a finger or the mouse, and stays still when motion is reduced.
  */
-export function NewsTicker({ variant }: { variant: "bar" | "card" }) {
+export function NewsTicker({ aboveMenu }: { aboveMenu: boolean }) {
   const items = [...NEWS, ...ARJEN];
   const row = (copy: boolean) => (
     <ul className="flex shrink-0 items-center" aria-hidden={copy || undefined}>
@@ -65,17 +64,16 @@ export function NewsTicker({ variant }: { variant: "bar" | "card" }) {
       ))}
     </ul>
   );
+  // It sits in the page, not on the screen: it shows only at the very end of the page.
+  // On phones the negative margin takes up the bottom space of the page and of Settings, so at the end the strip
+  // rests right on the tab bar (or on the screen edge when there is no tab bar).
   return (
     <section
       aria-label="News and links"
-      className={`news flex h-11 items-center bg-paper/95 text-[14px] backdrop-blur ${
-        variant === "bar" ? "border-t border-line" : "sticky bottom-4 z-10 mt-2 hidden overflow-hidden rounded-2xl border border-line shadow-sm md:flex"
+      className={`news -mx-4 flex h-11 items-center border-y border-line bg-paper text-[14px] md:mx-0 md:mb-0 md:mt-2 md:overflow-hidden md:rounded-2xl md:border md:shadow-sm ${
+        aboveMenu ? "-mb-[calc(8rem-59px-env(safe-area-inset-bottom))]" : "-mb-[calc(8rem-env(safe-area-inset-bottom))]"
       }`}
     >
-      <span className="z-[1] ml-3 inline-flex shrink-0 items-center gap-1.5 rounded-full bg-co px-2.5 py-1 text-[12px] font-semibold text-paper">
-        <span className="news-dot h-1.5 w-1.5 rounded-full bg-paper" aria-hidden="true" />
-        News
-      </span>
       <div className="news-mask relative min-w-0 flex-1 overflow-x-auto">
         <div className="news-track flex w-max pl-3">
           {row(false)}
