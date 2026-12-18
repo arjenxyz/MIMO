@@ -34,7 +34,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const here = sectionOf(path);
   const lock = here && !path.startsWith("/dev") ? locks[here] : undefined;
   // A developer still opens a locked section, with a line saying learners can't.
-  const body = lock ? (developer ? <><SectionLockedNote lock={lock} />{children}</> : <SectionLocked lock={lock} home={here === "today"} section={here} />) : children;
+  const body = lock ? (
+    developer ? (
+      <>
+        <SectionLockedNote lock={lock} />
+        {children}
+      </>
+    ) : (
+      <SectionLocked lock={lock} home={here === "today"} section={here} />
+    )
+  ) : (
+    children
+  );
   const { openLogin } = useLoginModal();
   // The account (or sign-in) sits between search and settings once the app is set up.
   const showAccount = authKnown && settings.onboarded && path !== "/login";
@@ -44,11 +55,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-[100dvh] md:flex">
       <aside className="sticky top-0 hidden h-[100dvh] w-[232px] shrink-0 flex-col border-r border-line px-4 py-6 md:flex">
-        <Link href="/" className="tap mb-8 flex items-center gap-2.5 px-3 font-serif text-[28px] font-bold tracking-tight">
+        <Link
+          href="/"
+          className="tap mb-8 flex items-center gap-2.5 px-3 [@media(max-height:720px)]:mb-4 font-serif text-[28px] font-bold tracking-tight"
+        >
           <Mark size={30} className="rounded-[8px]" />
           mimo
         </Link>
-        <nav className="flex flex-col gap-1" aria-label="Main menu">
+        <nav className="flex flex-col gap-1 [@media(max-height:720px)]:gap-0" aria-label="Main menu">
+          {/* The same groups as the phone menu. */}
+          <p className="px-3 pb-1 pt-3 font-hand text-[18px] font-semibold leading-none text-co first:pt-0 [@media(max-height:720px)]:pt-1.5">
+            Learn
+          </p>
           {tabs.map((t) => (
             <Link
               key={t.href}
@@ -60,9 +78,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             >
               <Icon name={t.icon} />
               {t.label}
-              {isLocked(t.key) && <span className="ml-auto text-mute"><Icon name="lock" size={14} /><span className="sr-only">Locked</span></span>}
+              {isLocked(t.key) && (
+                <span className="ml-auto text-mute">
+                  <Icon name="lock" size={14} />
+                  <span className="sr-only">Locked</span>
+                </span>
+              )}
             </Link>
           ))}
+          <p className="px-3 pb-1 pt-3 font-hand text-[18px] font-semibold leading-none text-co first:pt-0 [@media(max-height:720px)]:pt-1.5">Play</p>
           <Link
             href="/taboo"
             className={`tap flex min-h-[44px] items-center gap-3 rounded-xl px-3 text-[15px] font-medium ${active("/taboo") ? "bg-soft text-co" : "text-ink hover:bg-soft"}`}
@@ -70,22 +94,39 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           >
             <Icon name="cards" />
             Taboo
-            {isLocked("taboo") && <span className="ml-auto text-mute"><Icon name="lock" size={14} /><span className="sr-only">Locked</span></span>}
+            {isLocked("taboo") && (
+              <span className="ml-auto text-mute">
+                <Icon name="lock" size={14} />
+                <span className="sr-only">Locked</span>
+              </span>
+            )}
+          </Link>
+          <p className="px-3 pb-1 pt-3 font-hand text-[18px] font-semibold leading-none text-co first:pt-0 [@media(max-height:720px)]:pt-1.5">
+            Look up
+          </p>
+          <Link
+            href="/search"
+            className={`tap flex min-h-[44px] items-center gap-3 rounded-xl px-3 text-[15px] font-medium ${active("/search") ? "bg-soft text-co" : "text-ink hover:bg-soft"}`}
+            aria-current={active("/search") ? "page" : undefined}
+          >
+            <Icon name="search" /> Dictionary
+            {isLocked("search") && (
+              <span className="ml-auto text-mute">
+                <Icon name="lock" size={14} />
+                <span className="sr-only">Locked</span>
+              </span>
+            )}
           </Link>
         </nav>
         <SidebarNotes />
         <div className="mt-auto flex flex-col gap-1">
-          <Link href="/search" className={`tap flex min-h-[44px] items-center gap-3 rounded-xl px-3 text-[15px] ${active("/search") ? "bg-soft text-co" : "hover:bg-soft"}`}>
-            <Icon name="search" /> Dictionary
-            {isLocked("search") && <span className="ml-auto text-mute"><Icon name="lock" size={14} /><span className="sr-only">Locked</span></span>}
-          </Link>
           {showAccount &&
             (user ? (
-              <Link
-                href="/settings#account"
-                className="tap flex min-h-[44px] items-center gap-3 rounded-xl px-3 text-[15px] hover:bg-soft"
-              >
-                <span className="grid h-[22px] w-[22px] shrink-0 place-items-center rounded-full bg-co text-[11px] font-bold uppercase text-white dark:text-paper" aria-hidden="true">
+              <Link href="/settings#account" className="tap flex min-h-[44px] items-center gap-3 rounded-xl px-3 text-[15px] hover:bg-soft">
+                <span
+                  className="grid h-[22px] w-[22px] shrink-0 place-items-center rounded-full bg-co text-[11px] font-bold uppercase text-white dark:text-paper"
+                  aria-hidden="true"
+                >
                   {(user.email ?? "?").charAt(0)}
                 </span>
                 <span className="min-w-0">
@@ -94,11 +135,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 </span>
               </Link>
             ) : (
-              <button type="button" onClick={() => openLogin(path)} className="tap flex min-h-[44px] items-center gap-3 rounded-xl px-3 text-left text-[15px] font-semibold text-co hover:bg-soft">
+              <button
+                type="button"
+                onClick={() => openLogin(path)}
+                className="tap flex min-h-[44px] items-center gap-3 rounded-xl px-3 text-left text-[15px] font-semibold text-co hover:bg-soft"
+              >
                 <Icon name="user" /> Sign in
               </button>
             ))}
-          <Link href="/settings" className={`tap flex min-h-[44px] items-center gap-3 rounded-xl px-3 text-[15px] ${active("/settings") ? "bg-soft text-co" : "hover:bg-soft"}`}>
+          <Link
+            href="/settings"
+            className={`tap flex min-h-[44px] items-center gap-3 rounded-xl px-3 text-[15px] ${active("/settings") ? "bg-soft text-co" : "hover:bg-soft"}`}
+          >
             <Icon name="settings" /> Settings
           </Link>
         </div>
@@ -136,8 +184,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             // Settings' footer pulls itself down into this space; other pages just end with some air.
             onSettings ? "pb-28" : "pb-[calc(2.5rem+env(safe-area-inset-bottom))]"
           }`}
-        >{body}</main>
-
+        >
+          {body}
+        </main>
       </div>
     </div>
   );
