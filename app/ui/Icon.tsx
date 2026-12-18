@@ -1,7 +1,7 @@
 type Name =
   | "today" | "packs" | "practice" | "progress" | "search" | "sound" | "close" | "plus"
   | "check" | "arrow" | "back" | "download" | "upload" | "link" | "trash" | "flag" | "info" | "settings" | "user" | "bolt"
-  | "lock" | "eye" | "eyeOff" | "grid" | "wrench" | "refresh" | "users" | "edit" | "cards" | "pause" | "play";
+  | "lock" | "eye" | "eyeOff" | "grid" | "wrench" | "refresh" | "users" | "edit" | "cards" | "pause" | "play" | "chevron" | "menu" | "help";
 
 const paths: Record<Name, string> = {
   today: "M12 3v2M12 19v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M3 12h2M19 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z",
@@ -16,6 +16,9 @@ const paths: Record<Name, string> = {
   plus: "M12 5v14M5 12h14",
   check: "M5 12.5 10 17 19 7",
   arrow: "M5 12h14M13 6l6 6-6 6",
+  chevron: "M9.5 6l6 6-6 6",
+  menu: "M4 7.5c3.5-.6 11-.9 16 0M4 12.2c4-.5 9.5-.4 13 0M4 16.8c3-.4 11-.6 16 .1",
+  help: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM9.6 9.4a2.5 2.5 0 1 1 3.6 2.3c-.8.4-1.2 1-1.2 1.8v.4M12 17v.3",
   back: "M19 12H5M11 6l-6 6 6 6",
   download: "M12 4v11M7 10l5 5 5-5M5 20h14",
   upload: "M12 20V9M7 14l5-5 5 5M5 4h14",

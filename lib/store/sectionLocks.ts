@@ -40,8 +40,10 @@ export function useSectionLocks(): SectionLocks {
     void load();
     const onFocus = () => void load();
     window.addEventListener("focus", onFocus);
+    // Each user of this hook needs its own channel: the client refuses a second
+    // subscriber on a channel name that is already joined.
     const channel = sb
-      .channel("mimo-section-locks")
+      .channel(`mimo-section-locks-${Math.random().toString(36).slice(2, 10)}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "app_flags", filter: "key=eq.module_locks" }, (payload) => {
         const v = (payload.new as { value?: unknown } | null)?.value;
         if (v !== undefined) remember(v);

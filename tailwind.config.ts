@@ -27,6 +27,7 @@ const config: Config = {
       fontFamily: {
         sans: ["var(--font-sans)", "system-ui", "Segoe UI", "Arial", "sans-serif"],
         serif: ["Iowan Old Style", "Charter", "Georgia", "Cambria", "serif"],
+        hand: ["var(--font-hand)", "Segoe Print", "Bradley Hand", "cursive"],
         mono: ["ui-monospace", "SFMono-Regular", "Menlo", "monospace"],
       },
       borderRadius: { xl: "14px", "2xl": "18px" },

@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
-import { appFont } from "./fonts";
+import { appFont, handFont } from "./fonts";
 import { AppShell } from "./ui/AppShell";
 import { AppGate } from "./ui/AppGate";
 import { LoginModalProvider } from "./ui/LoginModalProvider";
@@ -39,7 +39,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
-      <body className={`${appFont.variable} font-sans antialiased`}>
+      <body className={`${appFont.variable} ${handFont.variable} font-sans antialiased`}>
         <LearnerProvider>
           <LoginModalProvider>
             <AppGate>

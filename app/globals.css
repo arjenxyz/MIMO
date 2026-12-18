@@ -796,7 +796,7 @@ html[data-bare] .app-top {
   }
 }
 
-/* Phone profile menu (ProfileMenu.tsx). */
+/* Phone menu (MobileMenu.tsx). */
 @media (prefers-reduced-motion: no-preference) {
   .pmenu {
     transform-origin: top right;
@@ -804,6 +804,18 @@ html[data-bare] .app-top {
   }
   @keyframes pmenu-in {
     from { opacity: 0; transform: translateY(-4px) scale(0.96); }
+  }
+  .mm-fade {
+    animation: mm-fade 0.2s ease-out both;
+  }
+  @keyframes mm-fade {
+    from { opacity: 0; }
+  }
+  .mm-note {
+    animation: mm-note 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  @keyframes mm-note {
+    from { opacity: 0; translate: 0 6px; }
   }
 }
 

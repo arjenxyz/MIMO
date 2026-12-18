@@ -6,7 +6,7 @@ import { useLearner } from "@/lib/store/LearnerProvider";
 import { Icon } from "./Icon";
 import { Mark } from "./Mark";
 import { useLoginModal } from "./LoginModalProvider";
-import { ProfileMenu } from "./ProfileMenu";
+import { MobileMenu } from "./MobileMenu";
 import { useSectionLocks } from "@/lib/store/sectionLocks";
 import { sectionOf, type SectionKey } from "@/lib/locks";
 import { SectionLocked, SectionLockedNote } from "./SectionLocked";
@@ -120,7 +120,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Icon name="search" />
             </Link>
             {path !== "/login" ? (
-              <ProfileMenu />
+              <MobileMenu locks={locks} />
             ) : (
               <Link href="/settings" aria-label="Settings" className="tap grid h-11 w-11 place-items-center rounded-full hover:bg-soft">
                 <Icon name="settings" />
