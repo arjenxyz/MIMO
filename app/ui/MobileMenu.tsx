@@ -50,6 +50,7 @@ const LEARN: Row[] = [
     key: "progress",
   },
 ];
+// The dictionary is the search icon in the top bar, so it is not listed here.
 const MORE: Row[] = [
   {
     href: "/taboo",
@@ -57,13 +58,6 @@ const MORE: Row[] = [
     note: "Explain the word, don't say it",
     icon: "cards",
     key: "taboo",
-  },
-  {
-    href: "/search",
-    label: "Dictionary",
-    note: "Look up any word",
-    icon: "search",
-    key: "search",
   },
 ];
 
@@ -242,7 +236,7 @@ export function MobileMenu({ locks }: { locks: SectionLocks }) {
 
               <p className="px-3 pb-0.5 pt-1.5 font-hand text-[19px] font-semibold leading-none text-co">Learn</p>
               <ul>{LEARN.map((r, i) => row(r, !user && i === 0))}</ul>
-              <p className="px-3 pb-0.5 pt-2.5 font-hand text-[19px] font-semibold leading-none text-co">Play &amp; look up</p>
+              <p className="px-3 pb-0.5 pt-2.5 font-hand text-[19px] font-semibold leading-none text-co">Play</p>
               <ul>{MORE.map((r) => row(r))}</ul>
               <div className="mx-3 my-1.5 h-px bg-line" aria-hidden="true" />
               <ul>
