@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import deck from "@/lib/content/taboo.json";
 import {
   canPass, currentRound, currentTeam, defaultSettings, endTurn, filterDeck, finishReview, isTabooGame, newGame, nextTurn,
-  play, scores, setOutcome, standings, startTurn, tick, totalTurns, type TabooCard,
+  play, scores, setOutcome, setPaused, standings, startTurn, tick, totalTurns, type TabooCard,
 } from "../taboo";
 
 const cards = deck as TabooCard[];
@@ -63,5 +63,21 @@ describe("taboo game", () => {
   it("gives teams on the same score the same place", () => {
     const g = newGame(defaultSettings(), 10);
     expect(standings(g).map((r) => r.place)).toEqual([1, 1]);
+  });
+  it("skips the card after a pause, with no points and no clock", () => {
+    let g = startTurn(newGame(defaultSettings(), 10));
+    const before = { next: g.next, left: g.left };
+    g = setPaused(g, true);
+    expect(g.next).toBe(before.next);
+    expect(tick(g, 5000).left).toBe(before.left);
+    expect(play(g, "correct").turns.at(-1)!.plays).toHaveLength(0);
+    g = setPaused(g, true);
+    expect(g.next).toBe(before.next);
+    g = setPaused(g, false);
+    expect(g.paused).toBe(false);
+    expect(g.next).toBe(before.next + 1);
+    expect(g.turns.at(-1)!.plays).toHaveLength(0);
+    expect(scores(g).every((n) => n === 0)).toBe(true);
+    expect(setPaused(g, false).next).toBe(g.next);
   });
 });

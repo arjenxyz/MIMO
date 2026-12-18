@@ -137,8 +137,14 @@ export function endTurn(g: TabooGame): TabooGame {
   return g.phase === "turn" ? { ...g, left: 0, phase: "review", next: g.next + 1 } : g;
 }
 
+/**
+ * Pause or go on. The card is hidden while paused, and going on draws a new
+ * card (the old one is skipped with no points), so a pause is a real break
+ * and not extra time to think about the card.
+ */
 export function setPaused(g: TabooGame, paused: boolean): TabooGame {
-  return g.phase === "turn" ? { ...g, paused } : g;
+  if (g.phase !== "turn" || g.paused === paused) return g;
+  return paused ? { ...g, paused } : { ...g, paused, next: g.next + 1 };
 }
 
 /** Change one result during the review, if the class disagrees. */

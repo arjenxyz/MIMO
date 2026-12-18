@@ -249,7 +249,7 @@ function Turn({ game, deck, color, fx, onAct, onPause, onEnd }: {
         {game.paused ? (
           <div className="card flex min-h-[320px] flex-col items-center justify-center gap-4 p-6 text-center">
             <p className="headword text-[28px]">Paused</p>
-            <p className="text-mute">The card is hidden.</p>
+            <p className="text-mute">The card is hidden. When you go on, you get a new card.</p>
             <div className="flex gap-2">
               <button type="button" onClick={onEnd} className="btn btn-ghost">End the turn</button>
               <button type="button" onClick={onPause} className="btn btn-primary">Go on</button>
