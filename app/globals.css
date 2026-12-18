@@ -756,3 +756,22 @@ dialog.leave::backdrop {
 html[data-bare] .app-top {
   display: none;
 }
+
+/* Hand-drawn marks (Scribble.tsx): the pen line draws itself, the marker sweeps in from the left. */
+@media (prefers-reduced-motion: no-preference) {
+  .scribble-draw {
+    stroke-dasharray: 1;
+    animation: scribble-draw 900ms cubic-bezier(0.45, 0, 0.2, 1) 250ms backwards;
+  }
+  @keyframes scribble-draw {
+    from { stroke-dashoffset: 1; }
+    to { stroke-dashoffset: 0; }
+  }
+  .scribble-swipe {
+    animation: scribble-swipe 700ms cubic-bezier(0.45, 0, 0.2, 1) 250ms backwards;
+  }
+  @keyframes scribble-swipe {
+    from { clip-path: inset(0 100% 0 0); }
+    to { clip-path: inset(0 0 0 0); }
+  }
+}

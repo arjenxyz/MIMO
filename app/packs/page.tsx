@@ -10,6 +10,7 @@ import { Icon } from "../ui/Icon";
 import { Loading } from "../ui/Loading";
 import { LockMark } from "../ui/LockMark";
 import { LOCK_LABEL, LOCK_TEXT, lockReason } from "@/lib/locks";
+import { Squiggle } from "@/app/ui/Scribble";
 
 const LEVELS = [
   { id: "a1", name: "A1", label: "Beginner" },
@@ -182,7 +183,7 @@ export default function PacksPage() {
     <div lang="en" className="flex flex-col gap-6">
       <header className="rise">
         <p className="label">Oxford 3000</p>
-        <h1 className="headword text-[34px]">Packs</h1>
+        <h1 className="headword text-[34px]"><Squiggle>Packs</Squiggle></h1>
         <p className="mt-1 text-[15px] text-mute">Add a pack to get its words. Turn a pack off to stop new words.</p>
       </header>
 

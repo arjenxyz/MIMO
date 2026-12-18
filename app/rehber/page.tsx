@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Squiggle } from "@/app/ui/Scribble";
 const DAY = [
   { t: "Open Today.", d: "Press Start. Your reviews and the day's new words come in one session." },
   { t: "Finish the session.", d: "The daily goal is 50 new words. When you reach it, you can carry on with Keep going. Reviews and quick review have no limit." },
@@ -91,7 +92,7 @@ export default function GuidePage() {
     <article className="mx-auto max-w-[640px] rise">
       <header className="border-b border-line pb-6">
         <p className="text-[14px] text-mute">Guide</p>
-        <h1 className="headword mt-1 text-[34px] leading-tight md:text-[40px]">How MIMO works</h1>
+        <h1 className="headword mt-1 text-[34px] leading-tight md:text-[40px]">How MIMO <Squiggle>works</Squiggle></h1>
         <p className={p}>
           MIMO teaches the Oxford 3000 words with their Turkish meanings. It skips the words you know and brings back the rest at the right intervals, so they stay.
         </p>

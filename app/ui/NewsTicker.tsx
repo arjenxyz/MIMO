@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { Marker, Squiggle } from "./Scribble";
 import { ARJEN, type NewsItem } from "@/lib/news";
 
 // Each icon keeps its own colour: GitHub black (white on dark), LinkedIn blue, the site globe teal.
@@ -98,10 +99,15 @@ export function NewsTicker({ aboveMenu, build }: { aboveMenu: boolean; build?: s
         Per aspera ad astra
         <Sparkle />
       </p>
-      <p className="mt-3 max-w-[330px] px-4 text-center text-[11.5px] leading-relaxed text-mute">
-        The word list is The Oxford 3000™, published by Oxford University Press. The Turkish meanings, example sentences and
-        exercises were written for MIMO. MIMO is not connected with Oxford University Press or any exam body.
-      </p>
+      <div className="mt-4 flex max-w-[340px] flex-col gap-1.5 px-4 text-center text-[12px] leading-relaxed text-mute">
+        <p>
+          The word list is <Marker className="font-semibold text-ink">The Oxford 3000™</Marker>, published by Oxford University Press.
+        </p>
+        <p>
+          The Turkish meanings, example sentences and exercises were written for <Squiggle className="font-semibold text-ink">MIMO</Squiggle>.
+        </p>
+        <p>MIMO is not connected with Oxford University Press or any exam body.</p>
+      </div>
       <Image
         src="/imza.png"
         alt="Arjen Esen's signature"

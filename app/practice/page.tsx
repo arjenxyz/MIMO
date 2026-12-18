@@ -10,6 +10,7 @@ import { EXAMPLE_PASSAGES } from "@/lib/content/examples";
 import { Icon } from "../ui/Icon";
 import { Loading } from "../ui/Loading";
 import { usePracticeAccess } from "./access";
+import { Squiggle } from "@/app/ui/Scribble";
 
 function fmtDate(d: string | null) {
   if (!d) return "Ready-made set";
@@ -131,7 +132,7 @@ function PracticeHome({ closed }: { closed: boolean }) {
 
   return (
     <div className="flex flex-col gap-5 pop">
-      <h1 className="headword text-[34px]">Practice</h1>
+      <h1 className="headword text-[34px]"><Squiggle>Practice</Squiggle></h1>
 
       {developer && closed && (
         <Link href="/dev" className="tap flex items-center justify-between gap-3 rounded-2xl bg-warnbg px-5 py-4 text-warn">

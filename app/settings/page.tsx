@@ -11,6 +11,7 @@ import { Icon } from "../ui/Icon";
 import { Loading } from "../ui/Loading";
 import { NewsTicker } from "../ui/NewsTicker";
 import { useLoginModal } from "../ui/LoginModalProvider";
+import { Squiggle } from "../ui/Scribble";
 
 const BUILD_NUMBER = process.env.NEXT_PUBLIC_BUILD_NUMBER ?? "";
 
@@ -194,7 +195,7 @@ export default function SettingsPage() {
 
   return (
     <div lang="en" className="flex flex-col gap-7 pb-4">
-      <h1 className="pop headword text-[34px]">Settings</h1>
+      <h1 className="pop headword text-[34px]"><Squiggle>Settings</Squiggle></h1>
 
       <Section title="Account" id="account" delay={40}>
         {!remote.hasBackend ? (

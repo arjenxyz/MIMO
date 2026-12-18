@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import type { Pack, PackMeta } from "@/lib/content/types";
 import { useLearner } from "@/lib/store/LearnerProvider";
@@ -10,7 +9,7 @@ import { Mark } from "./Mark";
 import { WordCycle } from "./WordCycle";
 import { Signature } from "./Signature";
 import { PackAdd, type AddStage } from "./scan/PackAdd";
-import { useLoginModal } from "./LoginModalProvider";
+import { Squiggle } from "./Scribble";
 
 type Step = "welcome" | "level" | "packs" | "add";
 const DAILY = [20, 50, 100];
@@ -34,8 +33,7 @@ function BackButton({ onClick }: { onClick: () => void }) {
 }
 
 export function Onboarding() {
-  const { updateSettings, user } = useLearner();
-  const { openLogin } = useLoginModal();
+  const { updateSettings } = useLearner();
   const [step, setStep] = useState<Step>(() => (welcomeSeen() ? "level" : "welcome"));
   const [stage, setStage] = useState<AddStage>("preview");
   const [catalog, setCatalog] = useState<PackMeta[] | null>(null);
@@ -131,7 +129,7 @@ export function Onboarding() {
               <h1 className="headword text-[34px] leading-[1.1] md:text-[40px]">
                 Learn the Oxford 3000
                 <br />
-                step by step
+                <Squiggle delay={700}>step by step</Squiggle>
               </h1>
               <p className="mx-auto mt-3 max-w-[340px] text-[16px] text-mute">
                 Skip the words you know. Learn the new words a little every day, and remember them.
@@ -157,16 +155,6 @@ export function Onboarding() {
                 </button>
               )}
               {err && <p className="text-bad" role="alert">{err}</p>}
-              <p className="flex flex-wrap items-center justify-center gap-x-4 text-[15px]">
-                {remote.hasBackend && !user && (
-                  <button type="button" onClick={() => openLogin("/")} className="tap inline-flex min-h-[44px] items-center font-semibold text-co">
-                    Sign in
-                  </button>
-                )}
-                <Link href="/rehber" className="tap inline-flex min-h-[44px] items-center text-mute hover:text-ink">
-                  How it works
-                </Link>
-              </p>
             </div>
           </div>
 

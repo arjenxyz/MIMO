@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { senseLevel } from "@/lib/engine/facets";
 import { useLearner } from "@/lib/store/LearnerProvider";
 import { searchWords, type WordHit } from "@/lib/store/remote";
+import { Marker } from "@/app/ui/Scribble";
 
 type Row = { lemma: string; tr: string; level: string; cefr: string | null };
 
@@ -54,7 +55,7 @@ export default function SearchPage() {
   const asWord = term.toLowerCase();
   return (
     <div className="flex flex-col gap-4 pop">
-      <h1 className="headword text-[34px]">Dictionary</h1>
+      <h1 className="headword text-[34px]"><Marker>Dictionary</Marker></h1>
       <label htmlFor="q" className="sr-only">Search for a word</label>
       <input
         id="q"
