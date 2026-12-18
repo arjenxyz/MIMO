@@ -25,6 +25,8 @@ const FOCUS = [/^\/study/, /^\/practice\/.+/, /^\/drill\/run/, /^\/dev/, /^\/tab
 export function AppShell({ children }: { children: React.ReactNode }) {
   const path = usePathname() || "/";
   const focus = FOCUS.some((re) => re.test(path));
+  // Settings has no tab bar on phones; an arrow in the top bar leads back.
+  const onSettings = path.startsWith("/settings");
   const active = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
   const { authKnown, user, settings, developer } = useLearner();
   const locks = useSectionLocks();
@@ -112,11 +114,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </aside>
 
       <div className="min-w-0 flex-1">
-        <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-line bg-paper/95 px-4 backdrop-blur md:hidden">
-          <Link href="/" className="tap flex items-center gap-2 font-serif text-[24px] font-bold tracking-tight">
-            <Mark size={26} className={`rounded-[7px] ${path === "/" ? "hop" : ""}`} />
-            mimo
-          </Link>
+        <header className="app-top sticky top-0 z-20 flex h-14 items-center justify-between border-b border-line bg-paper/95 px-4 backdrop-blur md:hidden">
+          <div className="flex items-center gap-1">
+            {onSettings && (
+              <Link href="/" aria-label="Back to Today" className="tap -ml-2 grid h-11 w-11 place-items-center rounded-full hover:bg-soft">
+                <Icon name="back" />
+              </Link>
+            )}
+            <Link href="/" className="tap flex items-center gap-2 font-serif text-[24px] font-bold tracking-tight">
+              <Mark size={26} className={`rounded-[7px] ${path === "/" ? "hop" : ""}`} />
+              mimo
+            </Link>
+          </div>
           <div className="flex items-center gap-1">
             <Link href="/search" aria-label="Dictionary" className="tap grid h-11 w-11 place-items-center rounded-full hover:bg-soft">
               <Icon name="search" />
@@ -141,7 +150,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         <main className="mx-auto w-full max-w-[760px] px-4 pb-28 pt-5 md:px-8 md:pb-16 md:pt-10">{body}</main>
 
-        {settings.onboarded && (
+        {settings.onboarded && !onSettings && (
         <nav
           className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-line bg-paper/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
           aria-label="Main menu"

@@ -751,3 +751,8 @@ dialog.leave::backdrop {
     display: none;
   }
 }
+
+/* A screen that stands alone (the welcome screen) hides the phone top bar. */
+html[data-bare] .app-top {
+  display: none;
+}

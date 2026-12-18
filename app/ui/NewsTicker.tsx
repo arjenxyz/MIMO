@@ -43,7 +43,7 @@ function Entry({ n, copy }: { n: NewsItem; copy: boolean }) {
       {n.text}
     </>
   );
-  const cls = `inline-flex items-center gap-1.5 whitespace-nowrap px-1 py-2 text-ink/75`;
+  const cls = `inline-flex items-center gap-1.5 whitespace-nowrap px-1 py-2 text-ink/70`;
   if (!n.href) return <span className={cls}>{body}</span>;
   if (n.external)
     return (
@@ -68,7 +68,7 @@ function Sparkle() {
 }
 
 /**
- * The foot of Settings, top to bottom: Arjen's motto, his links moving to the left, his signature, and the version line.
+ * The foot of Settings, top to bottom: Arjen's motto, the word list note, his signature with the version line, and his links moving to the left.
  * The strip stops under a finger or the mouse, and stays still when motion is reduced.
  */
 export function NewsTicker({ aboveMenu, build }: { aboveMenu: boolean; build?: string }) {
@@ -86,19 +86,33 @@ export function NewsTicker({ aboveMenu, build }: { aboveMenu: boolean; build?: s
   );
   // It sits in the page, not on the screen: it shows only at the very end of the page.
   // On phones the negative margin takes up the bottom space of the page and of Settings, so at the end the block
-  // rests right on the tab bar (or on the screen edge when there is no tab bar). No box: it lies on the page itself.
+  // rests right on the tab bar, or on the screen edge where there is none (Settings has none). No box: it lies on the page itself.
   return (
     <div
       className={`-mx-4 flex flex-col items-center pb-3 md:mx-0 md:mb-0 ${
         aboveMenu ? "-mb-[calc(8rem-59px-env(safe-area-inset-bottom))]" : "-mb-[calc(8rem-env(safe-area-inset-bottom))]"
       }`}
     >
-      <p className="mb-1 mt-6 flex items-center gap-2 font-serif text-[17px] italic tracking-[0.02em] text-ink" lang="la">
+      <p className="mt-6 flex items-center gap-2 font-serif text-[17px] italic tracking-[0.02em] text-ink" lang="la">
         <Sparkle />
         Per aspera ad astra
         <Sparkle />
       </p>
-      <section aria-label="Links from Arjen" className="news flex h-9 w-full items-center text-[13px]">
+      <p className="mt-3 max-w-[330px] px-4 text-center text-[11.5px] leading-relaxed text-mute">
+        The word list is The Oxford 3000™, published by Oxford University Press. The Turkish meanings, example sentences and
+        exercises were written for MIMO. MIMO is not connected with Oxford University Press or any exam body.
+      </p>
+      <Image
+        src="/imza.png"
+        alt="Arjen Esen's signature"
+        width={1536}
+        height={320}
+        className="mt-4 h-auto w-full max-w-[260px] object-contain dark:invert"
+      />
+      <p className="mt-1.5 text-[10px] font-medium lowercase tracking-[0.16em] text-mute">
+        mimo{build ? ` · version ${build}` : ""}
+      </p>
+      <section aria-label="Links from Arjen" className="news mt-3 flex h-9 w-full items-center text-[12.5px]">
         <div className="news-mask relative min-w-0 flex-1 overflow-x-auto">
           <div className="news-track flex w-max pl-3">
             {row(false)}
@@ -106,16 +120,6 @@ export function NewsTicker({ aboveMenu, build }: { aboveMenu: boolean; build?: s
           </div>
         </div>
       </section>
-      <Image
-        src="/imza.png"
-        alt="Arjen Esen's signature"
-        width={1536}
-        height={320}
-        className="mt-1 h-auto w-full max-w-[280px] object-contain dark:invert"
-      />
-      <p className="mt-2 text-[10px] font-medium lowercase tracking-[0.16em] text-mute">
-        mimo{build ? ` · version ${build}` : ""}
-      </p>
     </div>
   );
 }

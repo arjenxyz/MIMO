@@ -59,6 +59,15 @@ export function Onboarding() {
     };
   }, [retry]);
 
+  // The welcome screen stands alone, without the top bar.
+  useEffect(() => {
+    if (step !== "welcome") return;
+    document.documentElement.dataset.bare = "1";
+    return () => {
+      delete document.documentElement.dataset.bare;
+    };
+  }, [step]);
+
   useEffect(() => {
     if (step !== "welcome") return;
     try {
@@ -110,7 +119,7 @@ export function Onboarding() {
   return (
     <div className="mx-auto max-w-[560px]">
       {step === "welcome" && (
-        <section className="relative flex min-h-[calc(100dvh-9.5rem)] flex-col items-center justify-center py-6 text-center md:min-h-[calc(100dvh-8rem)]">
+        <section className="relative flex min-h-[calc(100dvh-8.5rem)] flex-col items-center justify-center py-6 text-center md:min-h-[calc(100dvh-8rem)]">
           <div className="stagger flex w-full flex-col items-center">
             <div className="relative grid place-items-center">
               <span className="halo absolute h-[72px] w-[72px] rounded-[20px] bg-co/25" aria-hidden="true" />
@@ -125,7 +134,7 @@ export function Onboarding() {
                 step by step
               </h1>
               <p className="mx-auto mt-3 max-w-[340px] text-[16px] text-mute">
-                We skip the words you know and teach the rest at the right intervals, so they stay.
+                Skip the words you know. Learn the new words a little every day, and remember them.
               </p>
             </div>
 
@@ -136,14 +145,14 @@ export function Onboarding() {
             <div className="mt-8 flex w-full max-w-[360px] flex-col items-center gap-3">
               {catalogErr ? (
                 <div className="w-full rounded-2xl bg-badbg px-4 py-3 text-bad" role="alert">
-                  <p>The pack list didn&apos;t load. Check your connection.</p>
+                  <p>We can&apos;t load the packs. Check your internet.</p>
                   <button type="button" className="tap mt-1 min-h-[44px] font-semibold underline" onClick={() => setRetry((n) => n + 1)}>
                     Try again
                   </button>
                 </div>
               ) : (
                 <button type="button" className="btn btn-primary cta-sheen press w-full gap-2" disabled={!ready || !!opening} onClick={start}>
-                  {ready ? "Get started" : "Getting ready…"}
+                  {ready ? "Start" : "Loading…"}
                   {ready && <span className="cta-arrow" aria-hidden="true">→</span>}
                 </button>
               )}

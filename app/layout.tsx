@@ -13,6 +13,8 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: "MIMO", statusBarStyle: "default" },
   description: "Learn the Oxford 3000 words with Turkish meanings and example sentences. Skip what you know, review what you don't.",
   manifest: "/manifest.webmanifest",
+  // The app teaches English, so the browser must not translate its pages (it turned "brave" into "cesur").
+  other: { google: "notranslate" },
   icons: {
     icon: [
       { url: "/icons/icon.svg", type: "image/svg+xml" },
@@ -35,7 +37,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" translate="no" className="notranslate" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
