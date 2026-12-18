@@ -43,7 +43,7 @@ function Entry({ n, copy }: { n: NewsItem; copy: boolean }) {
       {n.text}
     </>
   );
-  const cls = `inline-flex items-center gap-1.5 whitespace-nowrap px-1 py-2 font-medium text-ink`;
+  const cls = `inline-flex items-center gap-1.5 whitespace-nowrap px-1 py-2 text-ink/75`;
   if (!n.href) return <span className={cls}>{body}</span>;
   if (n.external)
     return (
@@ -93,12 +93,12 @@ export function NewsTicker({ aboveMenu, build }: { aboveMenu: boolean; build?: s
         aboveMenu ? "-mb-[calc(8rem-59px-env(safe-area-inset-bottom))]" : "-mb-[calc(8rem-env(safe-area-inset-bottom))]"
       }`}
     >
-      <p className="mb-1 mt-4 flex items-center gap-2 font-serif text-[15px] italic tracking-[0.02em] text-ink/80" lang="la">
+      <p className="mb-1 mt-6 flex items-center gap-2 font-serif text-[17px] italic tracking-[0.02em] text-ink" lang="la">
         <Sparkle />
         Per aspera ad astra
         <Sparkle />
       </p>
-      <section aria-label="Links from Arjen" className="news flex h-10 w-full items-center text-[14px]">
+      <section aria-label="Links from Arjen" className="news flex h-9 w-full items-center text-[13px]">
         <div className="news-mask relative min-w-0 flex-1 overflow-x-auto">
           <div className="news-track flex w-max pl-3">
             {row(false)}

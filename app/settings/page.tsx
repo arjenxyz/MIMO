@@ -107,6 +107,38 @@ function LinkRow({ href, icon, title, hint }: { href: string; icon: Parameters<t
   );
 }
 
+/** Where the word list comes from. Folded away so it doesn't crowd the end of the page. */
+function CreditsRow() {
+  const [open, setOpen] = useState(false);
+  return (
+    <div>
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls="credits-text"
+        onClick={() => setOpen((v) => !v)}
+        className="tap flex min-h-[60px] w-full items-center gap-3 px-5 py-3 text-left hover:bg-soft/60"
+      >
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-soft text-co"><Icon name="info" size={18} /></span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-semibold">Word list &amp; credits</span>
+          <span className="block text-[14px] text-mute">Where the words come from.</span>
+        </span>
+        <Icon name="arrow" size={18} className={`shrink-0 text-mute transition-transform duration-200 ${open ? "rotate-90" : ""}`} />
+      </button>
+      {open && (
+        <div id="credits-text" className="rise flex flex-col gap-1.5 px-5 pb-4 pl-[68px] text-[13px] leading-relaxed text-mute">
+          <p>
+            The word list is <span className="font-medium text-ink">The Oxford 3000™</span>, published by Oxford University Press.
+          </p>
+          <p>The Turkish meanings, example sentences and exercises were written for MIMO.</p>
+          <p>MIMO is not connected with Oxford University Press or any exam body.</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function Switch({ on, label, onClick }: { on: boolean; label: string; onClick: () => void }) {
   return (
     <button
@@ -301,12 +333,8 @@ export default function SettingsPage() {
         <div className="card divide-y divide-line overflow-hidden">
           <LinkRow href="/rehber" icon="today" title="How MIMO works" hint="Short help for every page." />
           <LinkRow href="/taboo" icon="cards" title="Taboo" hint="A word game for teams in class." />
+          <CreditsRow />
         </div>
-        {/* Source note, kept small so it doesn't crowd the motto at the end of the page. */}
-        <p className="mt-3 px-1 text-[12px] leading-relaxed text-mute">
-          The word list is The Oxford 3000™, published by Oxford University Press. The Turkish meanings, example sentences
-          and exercises were written for MIMO. MIMO is not connected with Oxford University Press or any exam body.
-        </p>
       </Section>
 
       <NewsTicker aboveMenu={settings.onboarded} build={BUILD_NUMBER} />
