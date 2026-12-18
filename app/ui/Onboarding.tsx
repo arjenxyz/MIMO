@@ -5,7 +5,6 @@ import type { Pack, PackMeta } from "@/lib/content/types";
 import { useLearner } from "@/lib/store/LearnerProvider";
 import * as remote from "@/lib/store/remote";
 import { LEVELS, oxford, type LevelId } from "../drill/source";
-import { WordCycle } from "./WordCycle";
 import { Signature } from "./Signature";
 import { PackAdd, type AddStage } from "./scan/PackAdd";
 import { WelcomeArt } from "./art/Art";
@@ -119,7 +118,7 @@ export function Onboarding() {
       {step === "welcome" && (
         <section className="relative flex min-h-[calc(100dvh-8.5rem)] flex-col items-center justify-center py-6 text-center md:min-h-[calc(100dvh-8rem)]">
           <div className="stagger flex w-full flex-col items-center">
-            <WelcomeArt className="w-[240px] md:w-[280px]" />
+            <WelcomeArt className="w-[260px] md:w-[300px]" />
 
             <div className="mt-4">
               <h1 className="headword text-[34px] leading-[1.1] md:text-[40px]">
@@ -132,11 +131,7 @@ export function Onboarding() {
               </p>
             </div>
 
-            <div className="mt-7 flex w-full justify-center">
-              <WordCycle />
-            </div>
-
-            <div className="mt-8 flex w-full max-w-[360px] flex-col items-center gap-3">
+            <div className="mt-9 flex w-full max-w-[360px] flex-col items-center gap-3">
               {catalogErr ? (
                 <div className="w-full rounded-2xl bg-badbg px-4 py-3 text-bad" role="alert">
                   <p>We can&apos;t load the packs. Check your internet.</p>
@@ -154,7 +149,7 @@ export function Onboarding() {
             </div>
           </div>
 
-          <div className="mt-6">
+          <div className="mt-8">
             <Signature />
           </div>
         </section>
