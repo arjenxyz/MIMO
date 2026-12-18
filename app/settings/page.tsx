@@ -3,27 +3,15 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useLearner } from "@/lib/store/LearnerProvider";
-import * as local from "@/lib/store/local";
-import * as remote from "@/lib/store/remote";
 import { setSoundOn, soundOn } from "@/lib/taboo/sound";
-import { Icon } from "../ui/Icon";
 import { Loading } from "../ui/Loading";
 import { NewsTicker } from "../ui/NewsTicker";
-import { useLoginModal } from "../ui/LoginModalProvider";
+import { LinkRow, Section } from "../ui/SettingsParts";
 import { Squiggle } from "../ui/Scribble";
 import { PageHero } from "../ui/PageHero";
 import { SettingsArt } from "../ui/art/Art";
 
 const BUILD_NUMBER = process.env.NEXT_PUBLIC_BUILD_NUMBER ?? "";
-
-function ago(iso: string | null) {
-  if (!iso) return null;
-  const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
-  if (s < 60) return "just now";
-  if (s < 3600) return `${Math.round(s / 60)} min ago`;
-  if (s < 86400) return `${Math.round(s / 3600)} h ago`;
-  return new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
-}
 
 /** A short "Saved" mark that shows after a change. */
 function useSaved() {
@@ -37,27 +25,24 @@ function useSaved() {
   return [on, show] as const;
 }
 
-function Section({ title, id, delay, saved, children }: { title: string; id: string; delay: number; saved?: number; children: React.ReactNode }) {
-  return (
-    <section id={id} className="rise flex scroll-mt-20 flex-col gap-2" style={{ animationDelay: `${delay}ms` }} aria-labelledby={`${id}-h`}>
-      <div className="flex min-h-[20px] items-center justify-between px-1">
-        <h2 id={`${id}-h`} className="label">{title}</h2>
-        <span className="text-[13px] font-medium text-ok" aria-live="polite">
-          {saved ? (
-            <span key={saved} className="set-saved inline-flex items-center gap-1"><Icon name="check" size={14} /> Saved</span>
-          ) : null}
-        </span>
-      </div>
-      {children}
-    </section>
-  );
-}
-
-function Segments<T extends string | number>({ label, value, options, onChange }: {
-  label: string; value: T; options: { value: T; label: string; hint?: string }[]; onChange: (v: T) => void;
+function Segments<T extends string | number>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: T;
+  options: { value: T; label: string; hint?: string }[];
+  onChange: (v: T) => void;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="grid gap-1 rounded-xl bg-soft p-1" style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
+    <div
+      role="radiogroup"
+      aria-label={label}
+      className="grid gap-1 rounded-xl bg-soft p-1"
+      style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}
+    >
       {options.map((o) => {
         const on = value === o.value;
         return (
@@ -90,19 +75,6 @@ function Row({ title, hint, children }: { title: string; hint?: string; children
   );
 }
 
-function LinkRow({ href, icon, title, hint }: { href: string; icon: Parameters<typeof Icon>[0]["name"]; title: string; hint?: string }) {
-  return (
-    <Link href={href} className="tap flex min-h-[60px] items-center gap-3 px-5 py-3 hover:bg-soft/60">
-      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-soft text-co"><Icon name={icon} size={18} /></span>
-      <span className="min-w-0 flex-1">
-        <span className="block font-semibold">{title}</span>
-        {hint && <span className="block text-[14px] text-mute">{hint}</span>}
-      </span>
-      <Icon name="arrow" size={18} className="shrink-0 text-mute" />
-    </Link>
-  );
-}
-
 function Switch({ on, label, onClick }: { on: boolean; label: string; onClick: () => void }) {
   return (
     <button
@@ -118,26 +90,14 @@ function Switch({ on, label, onClick }: { on: boolean; label: string; onClick: (
   );
 }
 
-const DATA_LINES = [
-  "Your answers are saved on this device.",
-  "When you sign in, they are saved to your account too.",
-  "We use your email only to sign you in.",
-  "MIMO has no ads and no tracking tools.",
-];
-
 export default function SettingsPage() {
-  const { ready, settings, updateSettings, user, sync, developer, packs, reviews } = useLearner();
-  const { openLogin } = useLoginModal();
-  const [syncing, setSyncing] = useState<"idle" | "busy" | "failed">("idle");
-  const [lastSync, setLastSync] = useState<string | null>(null);
+  const { ready, settings, updateSettings, packs, reviews } = useLearner();
   const [sound, setSound] = useState(true);
-  const [exporting, setExporting] = useState(false);
   const [savedStudy, showStudy] = useSaved();
   const [savedLook, showLook] = useSaved();
 
   useEffect(() => {
     setSound(soundOn());
-    local.lastPulledAt().then(setLastSync).catch(() => {});
   }, []);
 
   if (!ready) return <Loading />;
@@ -145,96 +105,15 @@ export default function SettingsPage() {
   const activePacks = packs.filter((p) => settings.activePackIds.includes(p.id)).length;
   const words = new Set(reviews.map((r) => r.senseId)).size;
 
-  const signOut = async () => {
-    await remote.supabase()?.auth.signOut();
-    window.location.href = "/";
-  };
-
-  const doSync = async () => {
-    setSyncing("busy");
-    try {
-      await sync();
-      setLastSync(new Date().toISOString());
-      setSyncing("idle");
-    } catch {
-      setSyncing("failed");
-    }
-  };
-
-  // A copy of what this device keeps, as a file to keep. Nothing is changed or sent.
-  const exportData = async () => {
-    setExporting(true);
-    try {
-      const [s, answers, practice, saved] = await Promise.all([local.getSettings(), local.allReviews(), local.detAnswers(), local.localPacks()]);
-      const data = {
-        app: "MIMO",
-        exportedAt: new Date().toISOString(),
-        account: user?.email ?? null,
-        settings: s,
-        packs: saved.map((p) => ({ id: p.id, name: p.name, words: p.count })),
-        answers,
-        practice,
-      };
-      const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `mimo-data-${new Date().toISOString().slice(0, 10)}.json`;
-      a.click();
-      window.setTimeout(() => URL.revokeObjectURL(url), 2000);
-    } finally {
-      setExporting(false);
-    }
-  };
-
   return (
     <div lang="en" className="flex flex-col gap-7 pb-4">
       <PageHero label="Make it yours" title={<Squiggle>Settings</Squiggle>} art={<SettingsArt className="w-full" />}>
-        Study, sound and your data.
+        Study and sound. Your profile, sync and data are on the{" "}
+        <Link href="/account" className="font-semibold text-co underline decoration-co/30 underline-offset-4 hover:decoration-co">
+          Account page
+        </Link>
+        .
       </PageHero>
-
-      <Section title="Account" id="account" delay={40}>
-        {!remote.hasBackend ? (
-          <div className="card px-5 py-4 text-[15px] text-mute">Your progress is saved on this device.</div>
-        ) : user ? (
-          <div className="card divide-y divide-line overflow-hidden">
-            <div className="flex items-center gap-3 px-5 py-4">
-              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-co text-[19px] font-bold uppercase text-white dark:text-paper">
-                {(user.email ?? "?").charAt(0)}
-              </span>
-              <div className="min-w-0">
-                <p className="truncate font-semibold">{user.email}</p>
-                <p className="text-[14px] text-mute">Your progress is on all your devices.</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-3 px-5 py-3">
-              <span className="min-w-0 flex-1 text-[14px] text-mute" aria-live="polite">
-                {syncing === "busy" ? "Syncing…" : syncing === "failed" ? "Sync did not work. Try again." : lastSync ? `Last sync ${ago(lastSync)}` : "Not synced yet on this device"}
-              </span>
-              <button type="button" onClick={() => void doSync()} disabled={syncing === "busy"} className="btn btn-ghost min-h-[40px] shrink-0 px-4 text-[15px]">
-                <span className={syncing === "busy" ? "set-spin" : ""}><Icon name="refresh" size={17} /></span>
-                Sync now
-              </button>
-            </div>
-            {developer && (
-              <Link href="/dev" className="tap flex min-h-[52px] items-center justify-between px-5 font-semibold hover:bg-soft/60">
-                Developer panel
-                <Icon name="arrow" size={18} className="text-mute" />
-              </Link>
-            )}
-            <button type="button" onClick={() => void signOut()} className="tap flex min-h-[52px] w-full items-center px-5 text-left font-semibold text-bad hover:bg-badbg/60">
-              Sign out
-            </button>
-          </div>
-        ) : (
-          <div className="card flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center">
-            <span className="flex min-w-0 flex-1 items-center gap-3">
-              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-soft text-co"><Icon name="user" /></span>
-              <span className="text-[15px] text-mute">Sign in to keep your progress on all your devices.</span>
-            </span>
-            <button type="button" onClick={() => openLogin("/settings")} className="btn btn-primary shrink-0">Sign in</button>
-          </div>
-        )}
-      </Section>
 
       <Section title="Study" id="study" delay={100} saved={savedStudy}>
         <div className="card divide-y divide-line overflow-hidden">
@@ -243,7 +122,10 @@ export default function SettingsPage() {
               label="New words a day"
               value={settings.dailyNew}
               options={[10, 20, 30, 50, 75, 100].map((n) => ({ value: n, label: String(n) }))}
-              onChange={(n) => { void updateSettings({ dailyNew: n }); showStudy(); }}
+              onChange={(n) => {
+                void updateSettings({ dailyNew: n });
+                showStudy();
+              }}
             />
           </Row>
           <Row title="Reviews a day" hint="The most reviews in one day.">
@@ -251,10 +133,18 @@ export default function SettingsPage() {
               label="Reviews a day"
               value={settings.reviewCap}
               options={[60, 120, 200, 300].map((n) => ({ value: n, label: String(n) }))}
-              onChange={(n) => { void updateSettings({ reviewCap: n }); showStudy(); }}
+              onChange={(n) => {
+                void updateSettings({ reviewCap: n });
+                showStudy();
+              }}
             />
           </Row>
-          <LinkRow href="/packs" icon="packs" title="Your packs" hint={`${activePacks} ${activePacks === 1 ? "pack" : "packs"} on · ${words} words studied`} />
+          <LinkRow
+            href="/packs"
+            icon="packs"
+            title="Your packs"
+            hint={`${activePacks} ${activePacks === 1 ? "pack" : "packs"} on · ${words} words studied`}
+          />
         </div>
       </Section>
 
@@ -265,28 +155,16 @@ export default function SettingsPage() {
               <p className="font-semibold">Game sounds</p>
               <p className="text-[14px] text-mute">Sounds in Taboo.</p>
             </div>
-            <Switch on={sound} label="Game sounds" onClick={() => { setSoundOn(!sound); setSound(!sound); showLook(); }} />
+            <Switch
+              on={sound}
+              label="Game sounds"
+              onClick={() => {
+                setSoundOn(!sound);
+                setSound(!sound);
+                showLook();
+              }}
+            />
           </div>
-        </div>
-      </Section>
-
-      <Section title="Your data" id="data" delay={220}>
-        <div className="card divide-y divide-line overflow-hidden">
-          <ul className="flex flex-col gap-2 px-5 py-4 text-[15px] leading-relaxed">
-            {DATA_LINES.map((t) => (
-              <li key={t} className="flex gap-2.5">
-                <span className="mt-[10px] h-1.5 w-1.5 shrink-0 rounded-full bg-co" aria-hidden="true" />
-                {t}
-              </li>
-            ))}
-          </ul>
-          <button type="button" onClick={() => void exportData()} disabled={exporting} className="tap flex min-h-[60px] w-full items-center gap-3 px-5 py-3 text-left hover:bg-soft/60 disabled:opacity-60">
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-soft text-co"><Icon name="download" size={18} /></span>
-            <span className="min-w-0 flex-1">
-              <span className="block font-semibold">{exporting ? "Preparing…" : "Download my data"}</span>
-              <span className="block text-[14px] text-mute">A file with your answers and settings from this device.</span>
-            </span>
-          </button>
         </div>
       </Section>
 

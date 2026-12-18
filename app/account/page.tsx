@@ -1,0 +1,215 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { useLearner } from "@/lib/store/LearnerProvider";
+import * as local from "@/lib/store/local";
+import * as remote from "@/lib/store/remote";
+import { Avatar, userName } from "../ui/Avatar";
+import { Icon } from "../ui/Icon";
+import { Loading } from "../ui/Loading";
+import { useLoginModal } from "../ui/LoginModalProvider";
+import { PageHero } from "../ui/PageHero";
+import { Squiggle } from "../ui/Scribble";
+import { LinkRow, Section, ago } from "../ui/SettingsParts";
+import { AccountArt } from "../ui/art/Art";
+
+const DATA_LINES = [
+  "Your answers are saved on this device.",
+  "When you sign in, they are saved to your account too.",
+  "We use your email only to sign you in.",
+  "MIMO has no ads and no tracking tools.",
+];
+
+/** ArjenHub signs in by email link, so an email identity in MIMO is an ArjenHub sign-in. */
+const METHOD: Record<string, string> = { google: "Google", email: "ArjenHub" };
+
+export default function AccountPage() {
+  const { ready, authKnown, user, sync, developer } = useLearner();
+  const { openLogin } = useLoginModal();
+  const [syncing, setSyncing] = useState<"idle" | "busy" | "failed">("idle");
+  const [lastSync, setLastSync] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+
+  useEffect(() => {
+    local
+      .lastPulledAt()
+      .then(setLastSync)
+      .catch(() => {});
+  }, []);
+
+  if (!ready || (remote.hasBackend && !authKnown)) return <Loading />;
+
+  const name = userName(user);
+  const methods = [...new Set((user?.identities ?? []).map((i) => METHOD[i.provider] ?? i.provider))];
+
+  const signOut = async () => {
+    setLeaving(true);
+    await remote.supabase()?.auth.signOut();
+    window.location.href = "/";
+  };
+
+  const doSync = async () => {
+    setSyncing("busy");
+    try {
+      await sync();
+      setLastSync(new Date().toISOString());
+      setSyncing("idle");
+    } catch {
+      setSyncing("failed");
+    }
+  };
+
+  // A copy of what this device keeps, as a file to keep. Nothing is changed or sent.
+  const exportData = async () => {
+    setExporting(true);
+    try {
+      const [s, answers, practice, saved] = await Promise.all([local.getSettings(), local.allReviews(), local.detAnswers(), local.localPacks()]);
+      const data = {
+        app: "MIMO",
+        exportedAt: new Date().toISOString(),
+        account: user?.email ?? null,
+        settings: s,
+        packs: saved.map((p) => ({ id: p.id, name: p.name, words: p.count })),
+        answers,
+        practice,
+      };
+      const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `mimo-data-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 2000);
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  return (
+    <div lang="en" className="flex flex-col gap-7 pb-4">
+      <PageHero label={user ? "Signed in" : "Not signed in"} title={<Squiggle>Account</Squiggle>} art={<AccountArt className="w-full" />}>
+        {user ? "Who you are in MIMO, syncing, and your data." : "Sign in to keep your words on all your devices."}
+      </PageHero>
+
+      <Section title="Profile" id="profile" delay={40}>
+        {!remote.hasBackend ? (
+          <div className="card px-5 py-4 text-[15px] text-mute">Your progress is saved on this device.</div>
+        ) : user ? (
+          <div className="card divide-y divide-line overflow-hidden">
+            <div className="flex items-center gap-4 px-5 py-5">
+              <Avatar user={user} size={64} />
+              <div className="min-w-0">
+                {name && <p className="truncate text-[19px] font-semibold leading-tight">{name}</p>}
+                <p className={`truncate ${name ? "text-[15px] text-mute" : "text-[17px] font-semibold"}`}>{user.email}</p>
+                {methods.length > 0 && (
+                  <p className="mt-2 flex flex-wrap items-center gap-1.5 text-[13px] text-mute">
+                    Signed in with
+                    {methods.map((m) => (
+                      <span key={m} className="rounded-full bg-soft px-2.5 py-0.5 font-semibold text-ink">
+                        {m}
+                      </span>
+                    ))}
+                  </p>
+                )}
+              </div>
+            </div>
+            <div className="flex items-center gap-3 px-5 py-3">
+              <span className="min-w-0 flex-1 text-[14px] text-mute" aria-live="polite">
+                {syncing === "busy"
+                  ? "Syncing…"
+                  : syncing === "failed"
+                    ? "Sync did not work. Try again."
+                    : lastSync
+                      ? `Your progress is on all your devices. Last sync ${ago(lastSync)}.`
+                      : "Not synced yet on this device."}
+              </span>
+              <button
+                type="button"
+                onClick={() => void doSync()}
+                disabled={syncing === "busy"}
+                className="btn btn-ghost min-h-[40px] shrink-0 px-4 text-[15px]"
+              >
+                <span className={syncing === "busy" ? "set-spin" : ""}>
+                  <Icon name="refresh" size={17} />
+                </span>
+                Sync now
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="card flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center">
+            <span className="flex min-w-0 flex-1 items-center gap-3">
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-soft text-co">
+                <Icon name="user" />
+              </span>
+              <span className="text-[15px] text-mute">Sign in with Google or ArjenHub. You can keep studying without an account.</span>
+            </span>
+            <button type="button" onClick={() => openLogin("/account")} className="btn btn-primary shrink-0">
+              Sign in
+            </button>
+          </div>
+        )}
+      </Section>
+
+      {developer && (
+        <Section title="Developer" id="developer" delay={80}>
+          <div className="card overflow-hidden">
+            <LinkRow href="/dev" icon="bolt" title="Developer panel" hint="Packs, locks and what learners see." />
+          </div>
+        </Section>
+      )}
+
+      <Section title="Your data" id="data" delay={120}>
+        <div className="card divide-y divide-line overflow-hidden">
+          <ul className="flex flex-col gap-2 px-5 py-4 text-[15px] leading-relaxed">
+            {DATA_LINES.map((t) => (
+              <li key={t} className="flex gap-2.5">
+                <span className="mt-[10px] h-1.5 w-1.5 shrink-0 rounded-full bg-co" aria-hidden="true" />
+                {t}
+              </li>
+            ))}
+          </ul>
+          <button
+            type="button"
+            onClick={() => void exportData()}
+            disabled={exporting}
+            className="tap flex min-h-[60px] w-full items-center gap-3 px-5 py-3 text-left hover:bg-soft/60 disabled:opacity-60"
+          >
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-soft text-co">
+              <Icon name="download" size={18} />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold">{exporting ? "Preparing…" : "Download my data"}</span>
+              <span className="block text-[14px] text-mute">A file with your answers and settings from this device.</span>
+            </span>
+          </button>
+        </div>
+      </Section>
+
+      {user && (
+        <Section title="Sign out" id="signout" delay={160}>
+          <div className="card overflow-hidden">
+            <button
+              type="button"
+              onClick={() => void signOut()}
+              disabled={leaving}
+              className="tap flex min-h-[56px] w-full items-center gap-3 px-5 text-left font-semibold text-bad hover:bg-badbg/60 disabled:opacity-60"
+            >
+              {leaving ? "Signing out…" : "Sign out of MIMO"}
+            </button>
+            <p className="border-t border-line px-5 py-3 text-[14px] text-mute">Your words stay on this device after you sign out.</p>
+          </div>
+        </Section>
+      )}
+
+      <p className="px-1 text-[14px] text-mute">
+        Study and sound are in{" "}
+        <Link href="/settings" className="font-semibold text-co underline decoration-co/30 underline-offset-4 hover:decoration-co">
+          Settings
+        </Link>
+        .
+      </p>
+    </div>
+  );
+}

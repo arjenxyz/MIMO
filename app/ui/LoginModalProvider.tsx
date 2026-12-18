@@ -16,6 +16,8 @@ const LoginModalContext = createContext<LoginModalContextValue | null>(null);
 /** Google returns through /auth/callback, which adds this to the page it sends you back to. */
 const SIGNED_IN_PARAM = "signed_in";
 const CHECK_LIMIT_MS = 20_000;
+/** "Signing you in" shows only when the check really takes a while. */
+const SHOW_CHECKING_AFTER_MS = 900;
 
 function safeNext(value: string | undefined) {
   return value?.startsWith("/") && !value.startsWith("//") ? value : "/";
@@ -60,6 +62,11 @@ export function LoginModalProvider({ children }: { children: React.ReactNode }) 
     else setStatus((s) => (s ? { ...s, phase: "failed", message: "Google sent you back, but MIMO couldn't open your account." } : s));
   }, [waitingForGoogle, authKnown, user, signIn]);
 
+  // Once an account is open, the sign-in window has nothing left to do.
+  useEffect(() => {
+    if (user) setNext(null);
+  }, [user]);
+
   // Never leave someone looking at "Signing you in" for good.
   useEffect(() => {
     if (status?.phase !== "checking") return;
@@ -73,6 +80,15 @@ export function LoginModalProvider({ children }: { children: React.ReactNode }) 
     return () => window.clearTimeout(t);
   }, [status?.phase]);
 
+  // A quick check shows nothing at all; a slow one shows the waiting window.
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    setSlow(false);
+    if (status?.phase !== "checking") return;
+    const t = window.setTimeout(() => setSlow(true), SHOW_CHECKING_AFTER_MS);
+    return () => window.clearTimeout(t);
+  }, [status?.phase]);
+
   const retry = useCallback(() => {
     const to = status?.next ?? "/";
     setStatus(null);
@@ -83,7 +99,8 @@ export function LoginModalProvider({ children }: { children: React.ReactNode }) 
     <LoginModalContext.Provider value={{ openLogin, signIn }}>
       {children}
       {next !== null && <LoginModal next={next} onClose={close} />}
-      {status && <SignInStatus state={status} onClose={closeStatus} onRetry={retry} />}
+      {/* A quick check goes straight to "You're signed in"; a slow one shows the waiting window first. */}
+      {status && (status.phase !== "checking" || slow) && <SignInStatus state={status} onClose={closeStatus} onRetry={retry} />}
     </LoginModalContext.Provider>
   );
 }

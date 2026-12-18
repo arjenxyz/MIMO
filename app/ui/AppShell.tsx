@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useLearner } from "@/lib/store/LearnerProvider";
+import { Avatar } from "./Avatar";
 import { Icon } from "./Icon";
 import { Mark } from "./Mark";
 import { useLoginModal } from "./LoginModalProvider";
@@ -27,8 +28,8 @@ const FOCUS = [/^\/study/, /^\/practice\/.+/, /^\/drill\/run/, /^\/dev/, /^\/tab
 export function AppShell({ children }: { children: React.ReactNode }) {
   const path = usePathname() || "/";
   const focus = FOCUS.some((re) => re.test(path));
-  // On phones Settings shows an arrow in the top bar that leads back.
-  const onSettings = path.startsWith("/settings");
+  // On phones Settings and Account show an arrow in the top bar that leads back.
+  const onSettings = path.startsWith("/settings") || path.startsWith("/account");
   const active = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
   const { authKnown, user, developer } = useLearner();
   const locks = useSectionLocks();
@@ -49,7 +50,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     children
   );
   const { openLogin } = useLoginModal();
-  // The account (or sign-in) sits above Settings, shown as soon as sign-in is known, like the phone top bar.
+  // The account (or sign-in) at the top right shows as soon as sign-in is known, like the phone top bar.
   const showAccount = authKnown && path !== "/login";
 
   if (focus) return <main className="min-h-[100dvh]">{lock && !developer ? <div className="px-4 pt-10">{body}</div> : body}</main>;
@@ -121,52 +122,52 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </Link>
         </nav>
         <SidebarNotes />
-        <div className="mt-auto flex flex-col gap-1">
-          {showAccount &&
-            (user ? (
-              <Link
-                href="/settings#account"
-                className="tap flex min-h-[44px] items-center gap-3 rounded-xl px-3 text-[15px] font-medium text-ink hover:bg-soft"
-              >
-                <span
-                  className="grid h-[22px] w-[22px] shrink-0 place-items-center rounded-full bg-co text-[11px] font-bold uppercase text-white dark:text-paper"
-                  aria-hidden="true"
-                >
-                  {(user.email ?? "?").charAt(0)}
-                </span>
-                <span className="min-w-0">
-                  <span className="block leading-tight">Your account</span>
-                  {user.email && <span className="block truncate text-[12px] font-normal leading-tight text-mute">{user.email}</span>}
-                </span>
-              </Link>
-            ) : (
-              <button
-                type="button"
-                onClick={() => openLogin(path)}
-                className="tap flex min-h-[44px] items-center gap-3 rounded-xl px-3 text-left text-[15px] font-semibold text-co hover:bg-soft"
-              >
-                <Icon name="user" /> Sign in
-              </button>
-            ))}
-          <Link
-            href="/settings"
-            className={`tap flex min-h-[44px] items-center gap-3 rounded-xl px-3 text-[15px] font-medium ${active("/settings") ? "bg-soft text-co" : "text-ink hover:bg-soft"}`}
-            aria-current={active("/settings") ? "page" : undefined}
-          >
-            <Icon name="settings" /> Settings
+        {/* Same footer as the phone menu. Account and Settings sit at the top right. */}
+        <div className="mt-auto flex items-center justify-between border-t border-line px-3 pt-2.5 text-[12.5px] text-mute">
+          <Link href="/rehber" className="tap inline-flex items-center gap-1.5 rounded-lg py-1 hover:text-ink">
+            <Icon name="help" size={15} />
+            How MIMO works
           </Link>
-          {/* Same footer as the phone menu; dropped on short screens so the notes keep their room. */}
-          <div className="mt-1 flex items-center justify-between border-t border-line px-3 pt-2.5 text-[12.5px] text-mute [@media(max-height:760px)]:hidden">
-            <Link href="/rehber" className="tap inline-flex items-center gap-1.5 rounded-lg py-1 hover:text-ink">
-              <Icon name="help" size={15} />
-              How MIMO works
-            </Link>
-            {VERSION && <span>v{VERSION}</span>}
-          </div>
+          {VERSION && <span>v{VERSION}</span>}
         </div>
       </aside>
 
       <div className="min-w-0 flex-1">
+        <header
+          className="sticky top-0 z-20 hidden h-16 items-center justify-end gap-1.5 bg-paper/90 px-6 backdrop-blur md:flex"
+          aria-label="Account and settings"
+        >
+          <Link
+            href="/settings"
+            aria-label="Settings"
+            title="Settings"
+            aria-current={active("/settings") ? "page" : undefined}
+            className={`tap grid h-10 w-10 place-items-center rounded-full ${active("/settings") ? "bg-soft text-co" : "text-ink hover:bg-soft"}`}
+          >
+            <Icon name="settings" />
+          </Link>
+          {!showAccount ? (
+            <span className="h-10 w-10" aria-hidden="true" />
+          ) : user ? (
+            <Link
+              href="/account"
+              aria-label="Your account"
+              title={user.email ?? "Your account"}
+              aria-current={active("/account") ? "page" : undefined}
+              className={`tap grid h-10 w-10 place-items-center rounded-full ${active("/account") ? "bg-soft ring-2 ring-co" : "hover:bg-soft"}`}
+            >
+              <Avatar user={user} size={32} />
+            </Link>
+          ) : (
+            <button
+              type="button"
+              onClick={() => openLogin(path)}
+              className="tap ml-1 inline-flex h-10 items-center gap-2 rounded-full border border-line bg-card px-4 text-[15px] font-semibold text-co hover:bg-soft"
+            >
+              <Icon name="user" size={18} /> Sign in
+            </button>
+          )}
+        </header>
         <header className="app-top sticky top-0 z-20 flex h-14 items-center justify-between border-b border-line bg-paper/95 px-4 backdrop-blur md:hidden">
           <div className="flex items-center gap-1">
             {onSettings && (
@@ -194,7 +195,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </header>
 
         <main
-          className={`mx-auto w-full max-w-[760px] px-4 pt-5 md:px-8 md:pb-16 md:pt-10 ${
+          className={`mx-auto w-full max-w-[760px] px-4 pt-5 md:px-8 md:pb-16 md:pt-2 ${
             // Settings' footer pulls itself down into this space; other pages just end with some air.
             onSettings ? "pb-28" : "pb-[calc(2.5rem+env(safe-area-inset-bottom))]"
           }`}

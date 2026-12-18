@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
 import { useLearner } from "@/lib/store/LearnerProvider";
 import type { SectionKey, SectionLocks } from "@/lib/locks";
+import { Avatar } from "./Avatar";
 import { Icon } from "./Icon";
 import { Mark } from "./Mark";
 import { useLoginModal } from "./LoginModalProvider";
@@ -114,7 +115,6 @@ export function MobileMenu({ locks }: { locks: SectionLocks }) {
   }, [open]);
 
   const active = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
-  const letter = user ? (user.email ?? "?").charAt(0) : "";
 
   const row = (r: Row, first = false) => {
     const on = active(r.href);
@@ -156,8 +156,8 @@ export function MobileMenu({ locks }: { locks: SectionLocks }) {
     <>
       {/* Left of the menu button: sign in, or your account once signed in. */}
       {user ? (
-        <Link href="/settings#account" aria-label="Your account" className="tap grid h-11 w-11 place-items-center rounded-full hover:bg-soft">
-          <span className="grid h-7 w-7 place-items-center rounded-full bg-co text-[13px] font-bold uppercase text-white">{letter}</span>
+        <Link href="/account" aria-label="Your account" className="tap grid h-11 w-11 place-items-center rounded-full hover:bg-soft">
+          <Avatar user={user} size={28} />
         </Link>
       ) : (
         <button
@@ -216,14 +216,12 @@ export function MobileMenu({ locks }: { locks: SectionLocks }) {
               {user && (
                 <>
                   <Link
-                    href="/settings#account"
+                    href="/account"
                     data-first=""
                     onClick={() => close(false)}
                     className="tap group flex min-h-[60px] items-center gap-3 rounded-2xl px-2.5 py-2 hover:bg-soft focus-visible:bg-soft"
                   >
-                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-co text-[16px] font-bold uppercase text-white">
-                      {letter}
-                    </span>
+                    <Avatar user={user} size={40} className="shrink-0" />
                     <span className="min-w-0 flex-1">
                       <span className="block font-semibold leading-tight">Your account</span>
                       <span className="block truncate text-[13px] leading-tight text-mute">{user.email}</span>
@@ -243,7 +241,7 @@ export function MobileMenu({ locks }: { locks: SectionLocks }) {
                 {row({
                   href: "/settings",
                   label: "Settings",
-                  note: "Study, sound, data",
+                  note: "Study and sound",
                   icon: "settings",
                 })}
               </ul>

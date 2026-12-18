@@ -44,22 +44,22 @@ export function TodayArt({ night = false, className = "" }: { night?: boolean; c
       <Blob />
       {/* sun or moon */}
       <g transform="translate(-14 6)">
-      <g className="tb-bob" style={{ animationDelay: "300ms" }}>
-        {night ? (
-          <>
-            <path className="fill-hl" {...line} d="M300 28a30 30 0 1 0 26 44 24 24 0 0 1-26-44Z" />
-            <Spark x={258} y={30} r={6} className="fill-hl" delay={200} />
-            <Spark x={334} y={100} r={5} className="fill-co" delay={1100} />
-          </>
-        ) : (
-          <>
-            <circle cx="300" cy="54" r="22" className="fill-hl" {...line} />
-            <g className="tb-twinkle" style={{ transformOrigin: "300px 54px" }}>
-              <path {...pen} d="M300 18v-8M300 98v-8M264 54h-8M344 54h-8M274 28l-6-6M332 86l-6-6M326 28l6-6M268 86l6-6" />
-            </g>
-          </>
-        )}
-      </g>
+        <g className="tb-bob" style={{ animationDelay: "300ms" }}>
+          {night ? (
+            <>
+              <path className="fill-hl" {...line} d="M300 28a30 30 0 1 0 26 44 24 24 0 0 1-26-44Z" />
+              <Spark x={258} y={30} r={6} className="fill-hl" delay={200} />
+              <Spark x={334} y={100} r={5} className="fill-co" delay={1100} />
+            </>
+          ) : (
+            <>
+              <circle cx="300" cy="54" r="22" className="fill-hl" {...line} />
+              <g className="tb-twinkle" style={{ transformOrigin: "300px 54px" }}>
+                <path {...pen} d="M300 18v-8M300 98v-8M264 54h-8M344 54h-8M274 28l-6-6M332 86l-6-6M326 28l6-6M268 86l6-6" />
+              </g>
+            </>
+          )}
+        </g>
       </g>
 
       {/* desk */}
@@ -70,9 +70,28 @@ export function TodayArt({ night = false, className = "" }: { night?: boolean; c
         <path className="fill-paper" {...line} d="M60 120c30-8 60-6 88 6v86c-28-12-58-14-88-6Z" />
         <path className="fill-paper" {...line} d="M236 120c-30-8-60-6-88 6v86c28-12 58-14 88-6Z" />
         <path {...pen} className="stroke-line" d="M74 144c20-4 40-3 60 3M74 164c20-4 40-3 60 3M74 184c14-3 26-3 38 0" />
-        <text x="192" y="160" textAnchor="middle" className="fill-ink font-serif" fontSize="24" fontWeight="700">hello</text>
-        <path className="scribble-draw stroke-co" style={{ animationDelay: "600ms" }} pathLength={1} fill="none" strokeWidth="2.6" strokeLinecap="round" d="M166 168c8-3 16 2 26-1s18-2 26 1" />
-        <path className="scribble-draw stroke-ok" style={{ animationDelay: "1100ms" }} pathLength={1} fill="none" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" d="M178 186l8 8 16-18" />
+        <text x="192" y="160" textAnchor="middle" className="fill-ink font-serif" fontSize="24" fontWeight="700">
+          hello
+        </text>
+        <path
+          className="scribble-draw stroke-co"
+          style={{ animationDelay: "600ms" }}
+          pathLength={1}
+          fill="none"
+          strokeWidth="2.6"
+          strokeLinecap="round"
+          d="M166 168c8-3 16 2 26-1s18-2 26 1"
+        />
+        <path
+          className="scribble-draw stroke-ok"
+          style={{ animationDelay: "1100ms" }}
+          pathLength={1}
+          fill="none"
+          strokeWidth="3"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          d="M178 186l8 8 16-18"
+        />
       </g>
 
       {/* pencil */}
@@ -114,7 +133,9 @@ export function PacksArt({ className = "" }: { className?: string }) {
         <g key={b.label} className="tb-bob" style={{ animationDelay: `${i * 300}ms` }}>
           <rect x={b.x} y={214 - b.h} width="50" height={b.h} rx="8" className={b.c} {...line} />
           <path {...pen} className="stroke-ink/40" d={`M${b.x + 12} ${214 - b.h + 18}h26M${b.x + 12} ${214 - b.h + 28}h18`} />
-          <text x={b.x + 25} y={204} textAnchor="middle" className="fill-ink" fontSize="17" fontWeight="700">{b.label}</text>
+          <text x={b.x + 25} y={204} textAnchor="middle" className="fill-ink" fontSize="17" fontWeight="700">
+            {b.label}
+          </text>
         </g>
       ))}
       {/* B2 box leaning out, with a word card popping up */}
@@ -122,14 +143,18 @@ export function PacksArt({ className = "" }: { className?: string }) {
         <g transform="rotate(8 252 214)">
           <rect x="222" y="66" width="56" height="148" rx="8" className="fill-bad/25" {...line} />
           <path {...pen} className="stroke-ink/40" d="M234 86h30M234 96h20" />
-          <text x="250" y="204" textAnchor="middle" className="fill-ink" fontSize="17" fontWeight="700">B2</text>
+          <text x="250" y="204" textAnchor="middle" className="fill-ink" fontSize="17" fontWeight="700">
+            B2
+          </text>
         </g>
       </g>
       <g className="tb-bob" style={{ animationDelay: "600ms" }}>
         <g transform="rotate(-10 300 60)">
           <rect x="262" y="30" width="78" height="52" rx="9" className="fill-paper" {...line} />
           <path className="fill-co" d="M262 39c0-5 4-9 9-9h60c5 0 9 4 9 9v3h-78Z" />
-          <text x="301" y="68" textAnchor="middle" className="fill-ink font-serif" fontSize="17" fontWeight="700">3000</text>
+          <text x="301" y="68" textAnchor="middle" className="fill-ink font-serif" fontSize="17" fontWeight="700">
+            3000
+          </text>
         </g>
       </g>
       <Spark x={128} y={66} r={7} delay={400} />
@@ -149,10 +174,14 @@ export function PracticeArt({ className = "" }: { className?: string }) {
         <g transform="rotate(-4 196 150)">
           <rect x="112" y="92" width="176" height="112" rx="14" className="fill-paper" {...line} />
           <path className="fill-co" d="M112 106c0-7.7 6.3-14 14-14h148c7.7 0 14 6.3 14 14v4H112Z" />
-          <text x="130" y="146" className="fill-ink font-serif" fontSize="21" fontWeight="700">I l</text>
+          <text x="130" y="146" className="fill-ink font-serif" fontSize="21" fontWeight="700">
+            I l
+          </text>
           <rect x="160" y="128" width="54" height="24" rx="6" className="fill-hl/60" />
           <path {...pen} className="stroke-co" d="M164 150h46" />
-          <text x="222" y="146" className="fill-ink font-serif" fontSize="21" fontWeight="700">it</text>
+          <text x="222" y="146" className="fill-ink font-serif" fontSize="21" fontWeight="700">
+            it
+          </text>
           <path {...pen} className="stroke-line" d="M130 176h120M130 190h80" />
         </g>
       </g>
@@ -163,8 +192,24 @@ export function PracticeArt({ className = "" }: { className?: string }) {
         <rect x="146" y="108" width="28" height="46" rx="12" className="fill-co" {...line} />
       </g>
       {/* sound waves */}
-      <path className="scribble-draw stroke-co" style={{ animationDelay: "500ms" }} pathLength={1} fill="none" strokeWidth="2.6" strokeLinecap="round" d="M186 52c8 6 8 18 0 24" />
-      <path className="scribble-draw stroke-co" style={{ animationDelay: "750ms" }} pathLength={1} fill="none" strokeWidth="2.6" strokeLinecap="round" d="M198 42c14 10 14 34 0 44" />
+      <path
+        className="scribble-draw stroke-co"
+        style={{ animationDelay: "500ms" }}
+        pathLength={1}
+        fill="none"
+        strokeWidth="2.6"
+        strokeLinecap="round"
+        d="M186 52c8 6 8 18 0 24"
+      />
+      <path
+        className="scribble-draw stroke-co"
+        style={{ animationDelay: "750ms" }}
+        pathLength={1}
+        fill="none"
+        strokeWidth="2.6"
+        strokeLinecap="round"
+        d="M198 42c14 10 14 34 0 44"
+      />
       {/* pencil */}
       <g className="tb-write" style={{ transformOrigin: "300px 210px" }}>
         <g transform="rotate(28 306 170)">
@@ -192,7 +237,17 @@ export function ProgressArt({ className = "" }: { className?: string }) {
       <Blob />
       <path {...pen} d="M20 214h320" />
       {bars.map((b, i) => (
-        <rect key={b.x} x={b.x} y={214 - b.h} width="30" height={b.h} rx="6" className={`art-grow ${b.c}`} style={{ animationDelay: `${150 + i * 120}ms` }} {...line} />
+        <rect
+          key={b.x}
+          x={b.x}
+          y={214 - b.h}
+          width="30"
+          height={b.h}
+          rx="6"
+          className={`art-grow ${b.c}`}
+          style={{ animationDelay: `${150 + i * 120}ms` }}
+          {...line}
+        />
       ))}
       {/* flag on the tallest bar */}
       <g className="tb-sway" style={{ transformOrigin: "305px 66px" }}>
@@ -225,8 +280,12 @@ export function DictionaryArt({ className = "" }: { className?: string }) {
       <path className="fill-co/25" {...line} d="M34 206c48-14 96-14 146 4 50-18 98-18 146-4v12c-48-12-96-12-146 6-50-18-98-18-146-6Z" />
       <path className="fill-paper" {...line} d="M40 96c46-14 94-12 140 8v104c-46-20-94-22-140-8Z" />
       <path className="fill-paper" {...line} d="M320 96c-46-14-94-12-140 8v104c46-20 94-22 140-8Z" />
-      <text x="62" y="134" className="fill-ink font-serif" fontSize="19" fontWeight="700">learn</text>
-      <text x="62" y="152" className="fill-mute" fontSize="12" fontStyle="italic">verb</text>
+      <text x="62" y="134" className="fill-ink font-serif" fontSize="19" fontWeight="700">
+        learn
+      </text>
+      <text x="62" y="152" className="fill-mute" fontSize="12" fontStyle="italic">
+        verb
+      </text>
       <path {...pen} className="stroke-line" d="M62 170c30-6 62-4 92 4M62 186c22-5 44-4 66 2" />
       <path {...pen} className="stroke-line" d="M200 128c30-8 62-8 96-2M200 146c30-8 62-8 96-2M200 164c30-8 62-8 96-2M200 182c22-6 44-6 64-2" />
       {/* magnifier */}
@@ -234,7 +293,9 @@ export function DictionaryArt({ className = "" }: { className?: string }) {
         <g className="tb-bob" style={{ animationDelay: "400ms" }}>
           <circle cx="236" cy="92" r="38" className="fill-paper/70" {...line} strokeWidth={4} />
           <circle cx="236" cy="92" r="38" className="fill-hl/30" />
-          <text x="236" y="100" textAnchor="middle" className="fill-ink font-serif" fontSize="22" fontWeight="700">word</text>
+          <text x="236" y="100" textAnchor="middle" className="fill-ink font-serif" fontSize="22" fontWeight="700">
+            word
+          </text>
           <path {...pen} strokeWidth={8} d="M264 120l34 34" />
           <path className="stroke-paper" fill="none" strokeWidth="3" strokeLinecap="round" d="M216 72c6-6 14-9 22-8" />
         </g>
@@ -276,11 +337,67 @@ export function SettingsArt({ className = "" }: { className?: string }) {
       {/* sound */}
       <g transform="translate(274 140)">
         <path className="fill-co/30" {...line} d="M0 14v18h12l14 12V2L12 14Z" />
-        <path className="scribble-draw stroke-co" style={{ animationDelay: "600ms" }} pathLength={1} fill="none" strokeWidth="2.6" strokeLinecap="round" d="M34 12c6 6 6 16 0 22" />
-        <path className="scribble-draw stroke-co" style={{ animationDelay: "850ms" }} pathLength={1} fill="none" strokeWidth="2.6" strokeLinecap="round" d="M42 4c11 10 11 28 0 38" />
+        <path
+          className="scribble-draw stroke-co"
+          style={{ animationDelay: "600ms" }}
+          pathLength={1}
+          fill="none"
+          strokeWidth="2.6"
+          strokeLinecap="round"
+          d="M34 12c6 6 6 16 0 22"
+        />
+        <path
+          className="scribble-draw stroke-co"
+          style={{ animationDelay: "850ms" }}
+          pathLength={1}
+          fill="none"
+          strokeWidth="2.6"
+          strokeLinecap="round"
+          d="M42 4c11 10 11 28 0 38"
+        />
       </g>
       <Spark x={46} y={78} r={7} delay={400} />
       <Spark x={326} y={214} r={5} className="fill-hl" delay={1300} />
+    </Svg>
+  );
+}
+
+/** Account: a name card with a face, a key on a ring and a little cloud for syncing. */
+export function AccountArt({ className = "" }: { className?: string }) {
+  return (
+    <Svg className={className}>
+      <Blob d={1} />
+      {/* card */}
+      <g className="tb-bob">
+        <rect x="64" y="70" width="200" height="128" rx="18" className="fill-paper" {...line} />
+        <rect x="64" y="70" width="200" height="30" rx="18" className="fill-co" {...line} />
+        <path {...pen} className="stroke-paper" d="M86 85h40" />
+        <circle cx="114" cy="146" r="26" className="fill-hl" {...line} />
+        <circle cx="114" cy="140" r="9" className="fill-paper" {...line} />
+        <path {...pen} d="M98 164c4-9 10-13 16-13s12 4 16 13" />
+        <path {...pen} className="stroke-line" d="M156 130h84M156 146h62M156 162h72" />
+      </g>
+      {/* key */}
+      <g className="tb-sway" style={{ transformOrigin: "290px 60px" }}>
+        <circle cx="290" cy="60" r="16" className="fill-paper" {...line} />
+        <circle cx="290" cy="60" r="5" className="fill-soft" {...line} />
+        <path {...pen} d="M290 76v62M290 112h12M290 126h9" />
+      </g>
+      {/* sync cloud */}
+      <g transform="translate(270 168)">
+        <path className="fill-soft" {...line} d="M10 40h44a14 14 0 0 0 0-28 20 20 0 0 0-38-4A16 16 0 0 0 10 40Z" />
+        <path
+          className="scribble-draw stroke-co"
+          style={{ animationDelay: "600ms" }}
+          pathLength={1}
+          fill="none"
+          strokeWidth="2.6"
+          strokeLinecap="round"
+          d="M24 26a10 10 0 0 1 18-3m2 9a10 10 0 0 1-18 3"
+        />
+      </g>
+      <Spark x={44} y={64} r={7} delay={400} />
+      <Spark x={240} y={42} r={5} className="fill-hl" delay={1100} />
     </Svg>
   );
 }
@@ -290,7 +407,16 @@ export function HowArt({ className = "" }: { className?: string }) {
   return (
     <Svg className={className}>
       <Blob />
-      <path className="scribble-draw stroke-mute" style={{ animationDelay: "200ms" }} pathLength={1} fill="none" strokeWidth="3" strokeLinecap="round" strokeDasharray="0.02 0.025" d="M40 208c40 0 60-30 80-50s50-10 70-34 30-60 70-70 50 0 60-10" />
+      <path
+        className="scribble-draw stroke-mute"
+        style={{ animationDelay: "200ms" }}
+        pathLength={1}
+        fill="none"
+        strokeWidth="3"
+        strokeLinecap="round"
+        strokeDasharray="0.02 0.025"
+        d="M40 208c40 0 60-30 80-50s50-10 70-34 30-60 70-70 50 0 60-10"
+      />
       {[
         { x: 60, y: 198, n: "1", c: "fill-hl" },
         { x: 150, y: 140, n: "2", c: "fill-co/40" },
@@ -298,7 +424,9 @@ export function HowArt({ className = "" }: { className?: string }) {
       ].map((s, i) => (
         <g key={s.n} className="tb-bob" style={{ animationDelay: `${i * 350}ms` }}>
           <circle cx={s.x} cy={s.y} r="20" className={s.c} {...line} />
-          <text x={s.x} y={s.y + 7} textAnchor="middle" className="fill-ink font-serif" fontSize="20" fontWeight="700">{s.n}</text>
+          <text x={s.x} y={s.y + 7} textAnchor="middle" className="fill-ink font-serif" fontSize="20" fontWeight="700">
+            {s.n}
+          </text>
         </g>
       ))}
       {/* flag */}
@@ -311,7 +439,9 @@ export function HowArt({ className = "" }: { className?: string }) {
       <g transform="rotate(-8 100 214)">
         <rect x="84" y="196" width="70" height="40" rx="8" className="fill-paper" {...line} />
         <path className="fill-co" d="M84 204c0-4.4 3.6-8 8-8h54c4.4 0 8 3.6 8 8v2H84Z" />
-        <text x="119" y="228" textAnchor="middle" className="fill-ink font-serif" fontSize="14" fontWeight="700">word</text>
+        <text x="119" y="228" textAnchor="middle" className="fill-ink font-serif" fontSize="14" fontWeight="700">
+          word
+        </text>
       </g>
       <Spark x={196} y={40} r={7} delay={300} />
       <Spark x={290} y={150} r={6} className="fill-hl" delay={1100} />
@@ -327,11 +457,15 @@ export function WelcomeArt({ className = "" }: { className?: string }) {
       <Blob d={2} />
       <g className="tb-bob">
         <path className="fill-paper" {...line} d="M20 40c0-10 8-18 18-18h82c10 0 18 8 18 18v22c0 10-8 18-18 18H64l-14 14 2-14H38c-10 0-18-8-18-18Z" />
-        <text x="79" y="60" textAnchor="middle" className="fill-ink font-serif" fontSize="22" fontWeight="700">hello</text>
+        <text x="79" y="60" textAnchor="middle" className="fill-ink font-serif" fontSize="22" fontWeight="700">
+          hello
+        </text>
       </g>
       <g className="tb-bob" style={{ animationDelay: "900ms" }}>
         <path className="fill-co" {...line} d="M216 36c0-10 8-18 18-18h90c10 0 18 8 18 18v22c0 10-8 18-18 18h-14l2 14-14-14h-64c-10 0-18-8-18-18Z" />
-        <text x="279" y="56" textAnchor="middle" className="fill-paper font-serif" fontSize="20" fontWeight="700">merhaba</text>
+        <text x="279" y="56" textAnchor="middle" className="fill-paper font-serif" fontSize="20" fontWeight="700">
+          merhaba
+        </text>
       </g>
       {/* friend */}
       <path className="fill-co/25" {...line} d="M126 240c2-34 22-52 54-52s52 18 54 52" />
@@ -419,9 +553,13 @@ export function VerbSpot({ className = "" }: { className?: string }) {
   return (
     <Small className={className}>
       <rect x="6" y="12" width="52" height="40" rx="8" className="fill-paper" {...sm} />
-      <text x="32" y="29" textAnchor="middle" className="fill-ink font-serif" fontSize="12" fontWeight="700">go</text>
+      <text x="32" y="29" textAnchor="middle" className="fill-ink font-serif" fontSize="12" fontWeight="700">
+        go
+      </text>
       <path {...smPen} className="stroke-co" d="M32 32v6M28 35l4 4 4-4" />
-      <text x="32" y="49" textAnchor="middle" className="fill-co font-serif" fontSize="12" fontWeight="700">went</text>
+      <text x="32" y="49" textAnchor="middle" className="fill-co font-serif" fontSize="12" fontWeight="700">
+        went
+      </text>
     </Small>
   );
 }
@@ -464,7 +602,9 @@ export function ClosedArt({ kind, className = "" }: { kind: ClosedKind; classNam
         <g className="tb-sway" style={{ transformOrigin: "180px 44px" }}>
           <path {...pen} d="M162 74l18-28 18 28" />
           <rect x="146" y="72" width="68" height="30" rx="6" className="fill-bad" {...line} />
-          <text x="180" y="93" textAnchor="middle" className="fill-paper" fontSize="14" fontWeight="700">CLOSED</text>
+          <text x="180" y="93" textAnchor="middle" className="fill-paper" fontSize="14" fontWeight="700">
+            CLOSED
+          </text>
         </g>
       )}
       {/* padlock */}
@@ -489,7 +629,9 @@ export function ClosedArt({ kind, className = "" }: { kind: ClosedKind; classNam
             <rect x="258" y="112" width="76" height="80" rx="10" className="fill-paper" {...line} />
             <path className="fill-bad" d="M258 122c0-5.5 4.5-10 10-10h56c5.5 0 10 4.5 10 10v8h-76Z" />
             <path {...pen} d="M276 104v16M316 104v16" />
-            <text x="296" y="170" textAnchor="middle" className="fill-ink font-serif" fontSize="22" fontWeight="700">soon</text>
+            <text x="296" y="170" textAnchor="middle" className="fill-ink font-serif" fontSize="22" fontWeight="700">
+              soon
+            </text>
           </g>
           <Spark x={110} y={110} r={8} delay={200} />
           <Spark x={250} y={70} r={6} className="fill-hl" delay={900} />
@@ -501,7 +643,11 @@ export function ClosedArt({ kind, className = "" }: { kind: ClosedKind; classNam
         <>
           {/* gear */}
           <g className="art-spin" style={{ transformOrigin: "72px 150px" }}>
-            <path className="fill-co/40" {...line} d="M66 110h12l3 10 9 4 9-5 8 8-5 9 4 9 10 3v12l-10 3-4 9 5 9-8 8-9-5-9 4-3 10H66l-3-10-9-4-9 5-8-8 5-9-4-9-10-3v-12l10-3 4-9-5-9 8-8 9 5 9-4Z" />
+            <path
+              className="fill-co/40"
+              {...line}
+              d="M66 110h12l3 10 9 4 9-5 8 8-5 9 4 9 10 3v12l-10 3-4 9 5 9-8 8-9-5-9 4-3 10H66l-3-10-9-4-9 5-8-8 5-9-4-9-10-3v-12l10-3 4-9-5-9 8-8 9 5 9-4Z"
+            />
             <circle cx="72" cy="150" r="13" className="fill-paper" {...line} />
           </g>
           {/* paint roller */}
@@ -510,7 +656,15 @@ export function ClosedArt({ kind, className = "" }: { kind: ClosedKind; classNam
             <path {...pen} d="M332 117h8v24h-44v14" />
             <rect x="289" y="154" width="14" height="52" rx="6" className="fill-bad/40" {...line} />
           </g>
-          <path className="scribble-draw stroke-hl" style={{ animationDelay: "600ms" }} pathLength={1} fill="none" strokeWidth="12" strokeLinecap="round" d="M250 80c18-4 40-4 82 0" />
+          <path
+            className="scribble-draw stroke-hl"
+            style={{ animationDelay: "600ms" }}
+            pathLength={1}
+            fill="none"
+            strokeWidth="12"
+            strokeLinecap="round"
+            d="M250 80c18-4 40-4 82 0"
+          />
           <Spark x={110} y={76} r={7} delay={400} />
         </>
       )}
@@ -559,9 +713,15 @@ export function ClosedArt({ kind, className = "" }: { kind: ClosedKind; classNam
           <g className="tb-bob">
             <path className="fill-hl" {...line} d={moon} />
           </g>
-          <text x="70" y="96" className="fill-co font-serif" fontSize="26" fontWeight="700">z</text>
-          <text x="90" y="74" className="fill-co font-serif" fontSize="20" fontWeight="700">z</text>
-          <text x="106" y="56" className="fill-co font-serif" fontSize="15" fontWeight="700">z</text>
+          <text x="70" y="96" className="fill-co font-serif" fontSize="26" fontWeight="700">
+            z
+          </text>
+          <text x="90" y="74" className="fill-co font-serif" fontSize="20" fontWeight="700">
+            z
+          </text>
+          <text x="106" y="56" className="fill-co font-serif" fontSize="15" fontWeight="700">
+            z
+          </text>
           {/* plant */}
           <path className="fill-bad/30" {...line} d="M50 186h44l-6 36H56Z" />
           <path {...pen} className="stroke-ok" d="M72 186v-34" />
@@ -601,7 +761,9 @@ export function PracticeSoonArt({ className = "" }: { className?: string }) {
         <path {...pen} d="M100 170l-30 10" />
         <path className="fill-hl" {...line} d="M24 172l22-16h46v34H46Z" />
         <circle cx="38" cy="173" r="4" className="fill-paper" {...line} strokeWidth={2} />
-        <text x="68" y="179" textAnchor="middle" className="fill-ink" fontSize="12" fontWeight="700">soon</text>
+        <text x="68" y="179" textAnchor="middle" className="fill-ink" fontSize="12" fontWeight="700">
+          soon
+        </text>
       </g>
       <Spark x={290} y={64} r={8} delay={200} />
       <Spark x={60} y={92} r={6} className="fill-hl" delay={900} />
@@ -645,7 +807,9 @@ export function DevArt({ className = "" }: { className?: string }) {
       <circle cx="88" cy="61" r="3.5" className="fill-paper" />
       <circle cx="100" cy="61" r="3.5" className="fill-paper" />
       <circle cx="112" cy="61" r="3.5" className="fill-paper" />
-      <text x="96" y="114" className="fill-co font-mono" fontSize="26" fontWeight="700">&lt;/&gt;</text>
+      <text x="96" y="114" className="fill-co font-mono" fontSize="26" fontWeight="700">
+        &lt;/&gt;
+      </text>
       <path {...pen} className="stroke-line" d="M96 138h120M96 156h80M96 174h100" />
       <rect x="200" y="96" width="8" height="22" className="fill-ink tb-twinkle" />
       {/* key */}

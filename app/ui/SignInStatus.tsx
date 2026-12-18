@@ -12,6 +12,9 @@ export type SignInState = {
   message?: string | null;
 };
 
+/** How long "You're signed in" stays before it closes by itself. */
+const DONE_MS = 2400;
+
 const NAME: Record<SignInVia, string> = { google: "Google", arjenhub: "ArjenHub" };
 
 /** The window that follows a sign-in: checking, signed in, or not signed in with a way to try again. */
@@ -32,7 +35,7 @@ export function SignInStatus({ state, onClose, onRetry }: { state: SignInState; 
   // A success needs no answer; it steps aside on its own after a moment.
   useEffect(() => {
     if (phase !== "done") return;
-    const t = window.setTimeout(onClose, 3500);
+    const t = window.setTimeout(onClose, DONE_MS);
     return () => window.clearTimeout(t);
   }, [phase, onClose]);
 
@@ -86,10 +89,11 @@ export function SignInStatus({ state, onClose, onRetry }: { state: SignInState; 
             </p>
           )}
 
+          {/* No button: the window closes by itself, and this line shows how soon. */}
           {phase === "done" && (
-            <button ref={action} type="button" onClick={onClose} className="press btn btn-primary mt-6 min-h-[50px] w-full">
-              Continue
-            </button>
+            <span className="mt-6 block h-1 w-24 overflow-hidden rounded-full bg-soft" aria-hidden="true">
+              <span className="signin-left block h-full w-full origin-left rounded-full bg-ok" style={{ animationDuration: `${DONE_MS}ms` }} />
+            </span>
           )}
 
           {phase === "failed" && (
