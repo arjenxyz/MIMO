@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { Mark } from "./Mark";
+import { SheetTop } from "./SheetTop";
 
 export type SignInVia = "google" | "arjenhub";
 export type SignInState = {
@@ -52,21 +53,19 @@ export function SignInStatus({ state, onClose, onRetry }: { state: SignInState; 
         aria-labelledby="signin-status-title"
         aria-describedby="signin-status-text"
         aria-busy={phase === "checking"}
-        className="gate-card relative w-full max-w-[380px] overflow-hidden rounded-[28px] border border-line bg-paper px-6 pb-6 pt-8 text-center shadow-[0_30px_80px_-20px_rgb(15_18_32/0.45)]"
+        className="gate-card relative w-full max-w-[380px] overflow-hidden rounded-[28px] border border-line bg-paper shadow-[0_30px_80px_-20px_rgb(15_18_32/0.45)]"
       >
-        <span className="pointer-events-none absolute inset-0" aria-hidden="true">
-          <span className="drift absolute -left-16 -top-12 h-40 w-40 rounded-full bg-co/15 blur-3xl" />
-          <span className="drift-slow absolute -bottom-16 -right-16 h-40 w-40 rounded-full bg-hl/25 blur-3xl" />
-        </span>
+        <SheetTop className="h-[132px]">
+          <Picture key={phase} phase={phase} />
+        </SheetTop>
 
-        <div key={phase} className="stagger relative flex flex-col items-center">
-          <Picture phase={phase} />
-
-          <h2 id="signin-status-title" className="headword mt-4 text-[26px] leading-tight">
+        <div key={phase} className="stagger relative flex flex-col items-start px-6 pb-6 pt-5">
+          <p className="label">{NAME[via]} sign-in</p>
+          <h2 id="signin-status-title" className="headword mt-1 text-[26px] leading-tight">
             {phase === "checking" ? "Signing you in" : phase === "done" ? "You're signed in" : "Sign-in didn't go through"}
           </h2>
 
-          <p id="signin-status-text" className="mt-2 max-w-[300px] text-[15px] leading-relaxed text-mute" aria-live="polite">
+          <p id="signin-status-text" className="mt-2 text-[15px] leading-relaxed text-mute" aria-live="polite">
             {phase === "checking" && <>Checking your {NAME[via]} account with MIMO…</>}
             {phase === "done" && (
               <>
@@ -91,7 +90,7 @@ export function SignInStatus({ state, onClose, onRetry }: { state: SignInState; 
 
           {/* No button: the window closes by itself, and this line shows how soon. */}
           {phase === "done" && (
-            <span className="mt-6 block h-1 w-24 overflow-hidden rounded-full bg-soft" aria-hidden="true">
+            <span className="mt-5 block h-1 w-full overflow-hidden rounded-full bg-soft" aria-hidden="true">
               <span className="signin-left block h-full w-full origin-left rounded-full bg-ok" style={{ animationDuration: `${DONE_MS}ms` }} />
             </span>
           )}
@@ -107,7 +106,7 @@ export function SignInStatus({ state, onClose, onRetry }: { state: SignInState; 
             </div>
           )}
 
-          <p className="mt-3 font-hand text-[19px] leading-none text-co" aria-hidden="true">
+          <p className="mt-4 -rotate-2 self-end font-hand text-[19px] leading-none text-co" aria-hidden="true">
             {phase === "checking" ? "one moment…" : phase === "done" ? "welcome back!" : "no harm done"}
           </p>
         </div>

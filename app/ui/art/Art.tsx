@@ -402,6 +402,48 @@ export function AccountArt({ className = "" }: { className?: string }) {
   );
 }
 
+/** Sign in: a phone and a laptop, with a word card flying from one to the other. */
+export function SignInArt({ className = "" }: { className?: string }) {
+  return (
+    <Svg className={className}>
+      <Blob d={2} />
+      {/* laptop */}
+      <g>
+        <rect x="196" y="92" width="126" height="84" rx="10" className="fill-paper" {...line} />
+        <rect x="208" y="104" width="102" height="60" rx="5" className="fill-soft" {...line} />
+        <path {...line} className="fill-paper" d="M180 176h162l-10 16H190Z" />
+        <path {...pen} className="stroke-co" d="M220 122h46" />
+        <path {...pen} className="stroke-line" d="M220 136h70M220 148h54" />
+      </g>
+      {/* phone */}
+      <g className="tb-bob">
+        <rect x="52" y="90" width="66" height="112" rx="14" className="fill-paper" {...line} />
+        <path {...pen} d="M76 102h18" />
+        <rect x="62" y="116" width="46" height="34" rx="7" className="fill-hl" {...line} />
+        <path {...pen} className="stroke-line" d="M64 166h42M64 180h30" />
+      </g>
+      {/* the word on its way */}
+      <path
+        d="M104 84C128 34 182 26 214 74"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeDasharray="2 8"
+        className="text-mute"
+      />
+      <g className="tb-sway" style={{ transformOrigin: "158px 40px" }}>
+        <rect x="118" y="22" width="84" height="38" rx="9" className="fill-paper" {...line} transform="rotate(-6 160 41)" />
+        <path {...pen} className="stroke-co" d="M132 40h22" transform="rotate(-6 160 41)" />
+        <path {...pen} d="M162 40h8m-3-4 4 4-4 4M176 40h14" transform="rotate(-6 160 41)" />
+      </g>
+      <Spark x={36} y={70} r={7} delay={300} />
+      <Spark x={318} y={64} r={6} className="fill-hl" delay={900} />
+      <Spark x={240} y={42} r={4} delay={1400} />
+    </Svg>
+  );
+}
+
 /** How MIMO works: a winding path through three steps to a flag. */
 export function HowArt({ className = "" }: { className?: string }) {
   return (

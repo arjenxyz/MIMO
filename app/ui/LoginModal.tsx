@@ -4,7 +4,10 @@ import Script from "next/script";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as remote from "@/lib/store/remote";
-import { Mark } from "./Mark";
+import { Icon } from "./Icon";
+import { Squiggle } from "./Scribble";
+import { SheetTop } from "./SheetTop";
+import { SignInArt } from "./art/Art";
 import { useLoginModal } from "./LoginModalProvider";
 
 const ARJENHUB_SSO_URL = (process.env.NEXT_PUBLIC_ARJENHUB_SSO_URL ?? "").replace(/\/+$/, "");
@@ -101,86 +104,93 @@ export function LoginContent({ next, onClose }: { next: string; onClose: () => v
         />
       )}
 
-      <div lang="en" className="relative text-center">
-        <div className="stagger relative flex flex-col items-center">
-          <div className="relative grid h-[104px] w-[104px] place-items-center" aria-hidden="true">
-            <span className="ripple absolute inset-1 rounded-full border-2 border-co/30" />
-            <span className="ripple ripple-2 absolute inset-1 rounded-full border-2 border-co/20" />
-            <span className="float-up relative">
-              <Mark size={64} className="hop rounded-[16px] shadow-[0_14px_30px_-10px_rgb(43_68_214/0.55)]" />
-            </span>
-          </div>
+      <div lang="en" className="relative">
+        <SheetTop className="h-[150px] sm:h-[164px]">
+          <SignInArt className="rise h-full w-auto max-w-full py-2" />
+        </SheetTop>
 
-          <h1 id="login-title" className="headword mt-3 text-[30px] leading-tight">
-            Keep your progress
+        <div className="stagger px-6 pb-6 pt-5 sm:px-7">
+          <p className="label">Your account</p>
+          <h1 id="login-title" className="headword mt-1 text-[30px] leading-[1.1]">
+            Keep your <Squiggle>progress</Squiggle>
           </h1>
-          <p id="login-description" className="mt-2 max-w-[330px] text-[15px] leading-relaxed text-mute">
+          <p id="login-description" className="mt-2.5 text-[15px] leading-relaxed text-mute">
             Sign in to save your words on all your devices.
           </p>
 
-          <div className="mt-6 flex w-full flex-col gap-3">
+          <div className="card mt-5 divide-y divide-line overflow-hidden">
             <button
               type="button"
               onClick={() => void google()}
               disabled={busy !== null}
-              className="press btn btn-ghost min-h-[52px] w-full hover:border-co hover:bg-soft"
+              className="tap group flex min-h-[64px] w-full items-center gap-3 px-4 py-3 text-left hover:bg-soft/60 disabled:opacity-60"
             >
-              <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true">
-                <path
-                  fill="#EA4335"
-                  d="M24 9.5c3.5 0 6.6 1.2 9 3.5l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.6 5.4 2.6 13.3l7.8 6C12.3 13.6 17.7 9.5 24 9.5z"
-                />
-                <path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 7l7.2 5.6c4.2-3.9 7.1-9.6 7.1-17.1z" />
-                <path fill="#FBBC05" d="M10.4 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.2.8-4.7l-7.8-6C.9 16.6 0 20.2 0 24s.9 7.4 2.6 10.7l7.8-6z" />
-                <path
-                  fill="#34A853"
-                  d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.2-5.6c-2 1.4-4.7 2.3-8.7 2.3-6.3 0-11.7-4.1-13.6-9.8l-7.8 6C6.6 42.6 14.6 48 24 48z"
-                />
-              </svg>
-              {busy === "google" ? "Google is opening…" : "Continue with Google"}
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-line bg-paper" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 48 48">
+                  <path
+                    fill="#EA4335"
+                    d="M24 9.5c3.5 0 6.6 1.2 9 3.5l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.6 5.4 2.6 13.3l7.8 6C12.3 13.6 17.7 9.5 24 9.5z"
+                  />
+                  <path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 7l7.2 5.6c4.2-3.9 7.1-9.6 7.1-17.1z" />
+                  <path fill="#FBBC05" d="M10.4 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.2.8-4.7l-7.8-6C.9 16.6 0 20.2 0 24s.9 7.4 2.6 10.7l7.8-6z" />
+                  <path
+                    fill="#34A853"
+                    d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.2-5.6c-2 1.4-4.7 2.3-8.7 2.3-6.3 0-11.7-4.1-13.6-9.8l-7.8 6C6.6 42.6 14.6 48 24 48z"
+                  />
+                </svg>
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-semibold">{busy === "google" ? "Google is opening…" : "Continue with Google"}</span>
+                <span className="block text-[14px] text-mute">The quickest way in.</span>
+              </span>
+              <Icon name="chevron" size={18} className="text-mute transition-transform group-hover:translate-x-0.5" />
             </button>
 
-            <div className="flex items-center gap-3 text-[13px] text-mute">
-              <span aria-hidden="true" className="h-px flex-1 bg-current opacity-20" />
-              <span>or</span>
-              <span aria-hidden="true" className="h-px flex-1 bg-current opacity-20" />
-            </div>
-
-            <div className="space-y-2">
-              <button
-                type="button"
-                onClick={() => void arjenHub()}
-                disabled={busy !== null || (arjenHubConfigured && !sdkReady)}
-                className="press btn btn-ghost min-h-[52px] w-full hover:border-co hover:bg-soft"
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src="/arjenhub-mark.png"
-                  width={30}
-                  height={30}
-                  alt=""
-                  aria-hidden="true"
-                  className="h-[30px] w-[30px] shrink-0 rounded-lg object-cover dark:bg-white dark:p-0.5"
-                />
-                {busy === "arjenhub" ? "Opening ArjenHub…" : arjenHubConfigured && !sdkReady ? "Loading ArjenHub…" : "Continue with ArjenHub"}
-              </button>
-              <p className="text-[13px] text-mute">For developers only</p>
-            </div>
+            <button
+              type="button"
+              onClick={() => void arjenHub()}
+              disabled={busy !== null || (arjenHubConfigured && !sdkReady)}
+              className="tap group flex min-h-[64px] w-full items-center gap-3 px-4 py-3 text-left hover:bg-soft/60 disabled:opacity-60"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/arjenhub-mark.png"
+                width={40}
+                height={40}
+                alt=""
+                aria-hidden="true"
+                className="h-10 w-10 shrink-0 rounded-xl border border-line object-cover"
+              />
+              <span className="min-w-0 flex-1">
+                <span className="block font-semibold">
+                  {busy === "arjenhub" ? "Opening ArjenHub…" : arjenHubConfigured && !sdkReady ? "Loading ArjenHub…" : "Continue with ArjenHub"}
+                </span>
+                <span className="block text-[14px] text-mute">For developers only.</span>
+              </span>
+              <Icon name="chevron" size={18} className="text-mute transition-transform group-hover:translate-x-0.5" />
+            </button>
           </div>
 
           {error && (
-            <p className="mt-4 w-full rounded-xl border border-bad/20 bg-badbg px-4 py-3 text-left text-[14px] text-bad" role="alert">
+            <p className="mt-4 w-full rounded-xl border border-bad/20 bg-badbg px-4 py-3 text-[14px] text-bad" role="alert">
               {error}
             </p>
           )}
-          <p className="mt-5 text-[13px] text-mute">You can study without an account.</p>
-          <button
-            type="button"
-            onClick={onClose}
-            className="tap mt-1 inline-flex min-h-[40px] items-center justify-center px-3 text-[14px] font-semibold text-co hover:underline"
-          >
-            Back to MIMO
-          </button>
+
+          <div className="mt-5 flex items-end justify-between gap-3">
+            <p className="-rotate-2 font-hand text-[19px] leading-tight text-co">
+              no account?
+              <br />
+              <span className="text-mute">you can still study ✦</span>
+            </p>
+            <button
+              type="button"
+              onClick={onClose}
+              className="tap inline-flex min-h-[44px] shrink-0 items-center rounded-full px-4 text-[15px] font-semibold text-co hover:bg-soft"
+            >
+              Back to MIMO
+            </button>
+          </div>
         </div>
       </div>
     </>
@@ -306,21 +316,17 @@ export function LoginModal({ next, onClose }: { next: string; onClose: () => voi
         aria-labelledby="login-title"
         aria-describedby="login-description"
         tabIndex={-1}
-        className="gate-card relative max-h-[calc(100dvh-2rem)] w-full max-w-[420px] overflow-y-auto overflow-x-hidden overscroll-contain rounded-[28px] border border-line bg-paper p-6 pt-8 shadow-[0_30px_80px_-20px_rgb(15_18_32/0.45)] outline-none sm:p-7"
+        className="gate-card relative max-h-[calc(100dvh-2rem)] w-full max-w-[420px] overflow-y-auto overflow-x-hidden overscroll-contain rounded-[28px] border border-line bg-paper shadow-[0_30px_80px_-20px_rgb(15_18_32/0.45)] outline-none"
       >
-        <span className="pointer-events-none absolute inset-0 overflow-hidden rounded-[28px]" aria-hidden="true">
-          <span className="drift absolute -left-16 -top-12 h-40 w-40 rounded-full bg-co/15 blur-3xl" />
-          <span className="drift-slow absolute -bottom-16 -right-16 h-40 w-40 rounded-full bg-hl/25 blur-3xl" />
-        </span>
+        <LoginContent next={next} onClose={onClose} />
         <button
           type="button"
           onClick={onClose}
           aria-label="Close sign-in"
-          className="tap absolute right-3 top-3 grid h-10 w-10 place-items-center rounded-full text-[25px] leading-none text-mute hover:bg-soft hover:text-ink"
+          className="tap absolute right-3 top-3 z-10 grid h-10 w-10 place-items-center rounded-full border border-line bg-paper text-[24px] leading-none text-mute hover:text-ink"
         >
           ×
         </button>
-        <LoginContent next={next} onClose={onClose} />
       </div>
     </div>
   );

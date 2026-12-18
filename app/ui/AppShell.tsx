@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useLearner } from "@/lib/store/LearnerProvider";
-import { Avatar } from "./Avatar";
+import { Avatar, userName } from "./Avatar";
+import { Squiggle } from "./Scribble";
 import { Icon } from "./Icon";
 import { Mark } from "./Mark";
 import { useLoginModal } from "./LoginModalProvider";
@@ -24,6 +25,12 @@ const tabs = [
 
 /** Focus screens (a study session, a practice run) hide the navigation. */
 const FOCUS = [/^\/study/, /^\/practice\/.+/, /^\/drill\/run/, /^\/dev/, /^\/taboo\/play/];
+
+/** A first name to show next to the picture: Google's name, or the start of the email. */
+function shortName(user: Parameters<typeof userName>[0]) {
+  const name = userName(user)?.split(/\s+/)[0];
+  return name || (user?.email ?? "Account").split("@")[0];
+}
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const path = usePathname() || "/";
@@ -133,40 +140,62 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </aside>
 
       <div className="min-w-0 flex-1">
+        {/* Account first, Settings at the far right; level with the logo, in the sidebar's own type. */}
         <header
-          className="sticky top-0 z-20 hidden h-16 items-center justify-end gap-1.5 bg-paper/90 px-6 backdrop-blur md:flex"
+          className="sticky top-0 z-20 hidden h-[78px] items-center justify-end gap-1 bg-paper/90 px-6 backdrop-blur md:flex"
           aria-label="Account and settings"
         >
+          {!showAccount ? (
+            <span className="h-10 w-24" aria-hidden="true" />
+          ) : user ? (
+            <Link
+              href="/account"
+              title={user.email ?? "Your account"}
+              aria-current={active("/account") ? "page" : undefined}
+              className={`tap group flex min-h-[44px] items-center gap-2.5 rounded-xl px-2.5 text-[15px] font-medium ${active("/account") ? "text-co" : "text-ink"}`}
+            >
+              <Avatar user={user} size={30} />
+              <span className="sr-only">Your account: </span>
+              {active("/account") ? <Squiggle delay={0}>{shortName(user)}</Squiggle> : <span className="group-hover:text-co">{shortName(user)}</span>}
+            </Link>
+          ) : (
+            <>
+              <span className="mr-1 hidden -rotate-3 items-center gap-1 font-hand text-[18px] leading-none text-mute lg:flex" aria-hidden="true">
+                keep your words
+                <svg viewBox="0 0 34 16" className="h-[14px] w-[30px] text-co">
+                  <path
+                    d="M2 10c8-6 18-7 28-2M24 3l6 5-7 4"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={2}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </span>
+              <button
+                type="button"
+                onClick={() => openLogin(path)}
+                className="tap flex min-h-[44px] items-center gap-2 rounded-xl px-2.5 text-[15px] font-semibold text-co"
+              >
+                <Icon name="user" size={20} />
+                <Squiggle delay={300}>Sign in</Squiggle>
+              </button>
+            </>
+          )}
+          <span className="mx-1.5 h-6 w-px bg-line" aria-hidden="true" />
           <Link
             href="/settings"
             aria-label="Settings"
             title="Settings"
             aria-current={active("/settings") ? "page" : undefined}
-            className={`tap grid h-10 w-10 place-items-center rounded-full ${active("/settings") ? "bg-soft text-co" : "text-ink hover:bg-soft"}`}
+            className={`tap group relative grid h-11 w-11 place-items-center rounded-xl ${active("/settings") ? "text-co" : "text-ink hover:text-co"}`}
           >
-            <Icon name="settings" />
+            <span className="transition-transform duration-500 group-hover:rotate-90">
+              <Icon name="settings" />
+            </span>
+            {active("/settings") && <span className="absolute bottom-1 h-1 w-1 rounded-full bg-co" aria-hidden="true" />}
           </Link>
-          {!showAccount ? (
-            <span className="h-10 w-10" aria-hidden="true" />
-          ) : user ? (
-            <Link
-              href="/account"
-              aria-label="Your account"
-              title={user.email ?? "Your account"}
-              aria-current={active("/account") ? "page" : undefined}
-              className={`tap grid h-10 w-10 place-items-center rounded-full ${active("/account") ? "bg-soft ring-2 ring-co" : "hover:bg-soft"}`}
-            >
-              <Avatar user={user} size={32} />
-            </Link>
-          ) : (
-            <button
-              type="button"
-              onClick={() => openLogin(path)}
-              className="tap ml-1 inline-flex h-10 items-center gap-2 rounded-full border border-line bg-card px-4 text-[15px] font-semibold text-co hover:bg-soft"
-            >
-              <Icon name="user" size={18} /> Sign in
-            </button>
-          )}
         </header>
         <header className="app-top sticky top-0 z-20 flex h-14 items-center justify-between border-b border-line bg-paper/95 px-4 backdrop-blur md:hidden">
           <div className="flex items-center gap-1">
