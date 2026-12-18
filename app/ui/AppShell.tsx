@@ -12,6 +12,8 @@ import { useSectionLocks } from "@/lib/store/sectionLocks";
 import { sectionOf, type SectionKey } from "@/lib/locks";
 import { SectionLocked, SectionLockedNote } from "./SectionLocked";
 
+const VERSION = process.env.NEXT_PUBLIC_BUILD_NUMBER ?? "";
+
 const tabs = [
   { href: "/", label: "Today", icon: "today", key: "today" },
   { href: "/packs", label: "Packs", icon: "packs", key: "packs" },
@@ -28,7 +30,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   // On phones Settings shows an arrow in the top bar that leads back.
   const onSettings = path.startsWith("/settings");
   const active = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
-  const { authKnown, user, settings, developer } = useLearner();
+  const { authKnown, user, developer } = useLearner();
   const locks = useSectionLocks();
   const isLocked = (k: SectionKey) => Boolean(locks[k]);
   const here = sectionOf(path);
@@ -47,8 +49,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     children
   );
   const { openLogin } = useLoginModal();
-  // The account (or sign-in) sits between search and settings once the app is set up.
-  const showAccount = authKnown && settings.onboarded && path !== "/login";
+  // The account (or sign-in) sits above Settings, shown as soon as sign-in is known, like the phone top bar.
+  const showAccount = authKnown && path !== "/login";
 
   if (focus) return <main className="min-h-[100dvh]">{lock && !developer ? <div className="px-4 pt-10">{body}</div> : body}</main>;
 
@@ -122,7 +124,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className="mt-auto flex flex-col gap-1">
           {showAccount &&
             (user ? (
-              <Link href="/settings#account" className="tap flex min-h-[44px] items-center gap-3 rounded-xl px-3 text-[15px] hover:bg-soft">
+              <Link
+                href="/settings#account"
+                className="tap flex min-h-[44px] items-center gap-3 rounded-xl px-3 text-[15px] font-medium text-ink hover:bg-soft"
+              >
                 <span
                   className="grid h-[22px] w-[22px] shrink-0 place-items-center rounded-full bg-co text-[11px] font-bold uppercase text-white dark:text-paper"
                   aria-hidden="true"
@@ -131,7 +136,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 </span>
                 <span className="min-w-0">
                   <span className="block leading-tight">Your account</span>
-                  {user.email && <span className="block truncate text-[12px] leading-tight text-mute">{user.email}</span>}
+                  {user.email && <span className="block truncate text-[12px] font-normal leading-tight text-mute">{user.email}</span>}
                 </span>
               </Link>
             ) : (
@@ -145,10 +150,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             ))}
           <Link
             href="/settings"
-            className={`tap flex min-h-[44px] items-center gap-3 rounded-xl px-3 text-[15px] ${active("/settings") ? "bg-soft text-co" : "hover:bg-soft"}`}
+            className={`tap flex min-h-[44px] items-center gap-3 rounded-xl px-3 text-[15px] font-medium ${active("/settings") ? "bg-soft text-co" : "text-ink hover:bg-soft"}`}
+            aria-current={active("/settings") ? "page" : undefined}
           >
             <Icon name="settings" /> Settings
           </Link>
+          {/* Same footer as the phone menu; dropped on short screens so the notes keep their room. */}
+          <div className="mt-1 flex items-center justify-between border-t border-line px-3 pt-2.5 text-[12.5px] text-mute [@media(max-height:760px)]:hidden">
+            <Link href="/rehber" className="tap inline-flex items-center gap-1.5 rounded-lg py-1 hover:text-ink">
+              <Icon name="help" size={15} />
+              How MIMO works
+            </Link>
+            {VERSION && <span>v{VERSION}</span>}
+          </div>
         </div>
       </aside>
 

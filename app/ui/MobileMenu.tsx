@@ -190,7 +190,7 @@ export function MobileMenu({ locks }: { locks: SectionLocks }) {
         createPortal(
           <div ref={dialog} role="dialog" aria-modal="true" aria-label="Menu" className="fixed inset-0 z-50 md:hidden">
             {/* The blurred page behind. Only the cross closes the menu (or picking a page). */}
-            <div className="mm-fade absolute inset-0 bg-paper/60 backdrop-blur-[7px]" aria-hidden="true" />
+            <div className="mm-fade absolute inset-0 bg-paper/70 backdrop-blur-[8px]" aria-hidden="true" />
             <MenuNotes />
 
             {/* Same spot as the top bar, so the logo stays put and the button turns into a cross. */}
@@ -275,7 +275,7 @@ function MenuNotes() {
       >
         per aspera ad astra ✦
       </p>
-      <svg viewBox="0 0 40 90" className="mm-note absolute left-2 top-[440px] h-[90px] w-[40px]" style={{ animationDelay: "200ms" }}>
+      <svg viewBox="0 0 40 90" className="mm-note absolute left-[2px] top-[330px] h-[72px] w-[32px]" style={{ animationDelay: "200ms" }}>
         <Spark x={18} y={14} r={8} className="fill-hl" delay={300} />
         <Spark x={26} y={46} r={5} className="fill-co" delay={900} />
         <path d="M12 66c6 4 12 4 16 0s8-4 10 0" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" />

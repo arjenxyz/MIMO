@@ -86,14 +86,17 @@ export function Sparks({ className = "", style }: { className?: string; style?: 
  */
 export function SidebarNotes() {
   return (
-    <div className="pointer-events-none flex min-h-0 flex-1 flex-col justify-end gap-3 overflow-hidden px-3 pb-5 pt-6" aria-hidden="true">
-      <div className="hidden items-center gap-1 [@media(min-height:940px)]:flex">
+    <div
+      className="pointer-events-none flex min-h-0 flex-1 flex-col justify-end gap-3 overflow-hidden px-3 pb-5 pt-6 [&>*]:shrink-0 [@media(max-height:640px)]:invisible"
+      aria-hidden="true"
+    >
+      <div className="hidden items-center gap-1 [@media(min-height:960px)]:flex">
         <p className="mm-note -rotate-3 whitespace-nowrap font-hand text-[19px] leading-none text-co" style={{ animationDelay: "100ms" }}>
           per aspera ad astra
         </p>
         <Sparks className="mm-note h-[28px] w-[28px]" style={{ animationDelay: "160ms" }} />
       </div>
-      <div className="hidden [@media(min-height:760px)]:block">
+      <div className="hidden [@media(min-height:840px)]:block">
         <p
           className="mm-note -rotate-3 whitespace-nowrap font-hand text-[23px] font-semibold leading-none text-ink"
           style={{ animationDelay: "220ms" }}
@@ -105,7 +108,7 @@ export function SidebarNotes() {
           hello → merhaba
         </p>
       </div>
-      <PaperPlane className="mm-note hidden h-[48px] w-[104px] self-end [@media(min-height:860px)]:block" style={{ animationDelay: "380ms" }} />
+      <PaperPlane className="mm-note hidden h-[48px] w-[104px] self-end [@media(min-height:900px)]:block" style={{ animationDelay: "380ms" }} />
       <ArjenNote big={false} />
     </div>
   );
