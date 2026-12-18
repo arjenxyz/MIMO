@@ -828,3 +828,14 @@ html[data-bare] .app-top {
     to { clip-path: inset(0 0 0 0); }
   }
 }
+
+/* Phone profile menu (ProfileMenu.tsx). */
+@media (prefers-reduced-motion: no-preference) {
+  .pmenu {
+    transform-origin: top right;
+    animation: pmenu-in 0.16s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  @keyframes pmenu-in {
+    from { opacity: 0; transform: translateY(-4px) scale(0.96); }
+  }
+}

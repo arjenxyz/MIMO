@@ -7,6 +7,7 @@ import { useLearner } from "@/lib/store/LearnerProvider";
 import { Icon } from "./Icon";
 import { Mark } from "./Mark";
 import { useLoginModal } from "./LoginModalProvider";
+import { ProfileMenu } from "./ProfileMenu";
 import { applyTheme, readTheme, THEME_KEY } from "@/lib/theme";
 import { useSectionLocks } from "@/lib/store/sectionLocks";
 import { sectionOf, type SectionKey } from "@/lib/locks";
@@ -130,21 +131,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <Link href="/search" aria-label="Dictionary" className="tap grid h-11 w-11 place-items-center rounded-full hover:bg-soft">
               <Icon name="search" />
             </Link>
-            {showAccount &&
-              (user ? (
-                <Link href="/settings#account" aria-label="Your account" className="tap grid h-11 w-11 place-items-center rounded-full hover:bg-soft">
-                  <span className="grid h-7 w-7 place-items-center rounded-full bg-co text-[13px] font-bold uppercase text-white dark:text-paper">
-                    {(user.email ?? "?").charAt(0)}
-                  </span>
-                </Link>
-              ) : (
-                <button type="button" onClick={() => openLogin(path)} aria-label="Sign in" className="tap grid h-11 w-11 place-items-center rounded-full text-co hover:bg-soft">
-                  <Icon name="user" />
-                </button>
-              ))}
-            <Link href="/settings" aria-label="Settings" className="tap grid h-11 w-11 place-items-center rounded-full hover:bg-soft">
-              <Icon name="settings" />
-            </Link>
+            {path !== "/login" ? (
+              <ProfileMenu />
+            ) : (
+              <Link href="/settings" aria-label="Settings" className="tap grid h-11 w-11 place-items-center rounded-full hover:bg-soft">
+                <Icon name="settings" />
+              </Link>
+            )}
           </div>
         </header>
 
