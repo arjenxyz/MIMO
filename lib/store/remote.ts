@@ -394,6 +394,27 @@ export async function devStatus(): Promise<DevStatus> {
   return data as DevStatus;
 }
 
+export type Heartbeat = { id: number; checked_at: string; ok: boolean; ms: number | null; error: string | null; discord: number | null; source: string };
+
+/** The last daily database checks (developers only). */
+export async function devHeartbeat(limit = 7): Promise<Heartbeat[]> {
+  const sb = supabase();
+  if (!sb) return [];
+  const { data, error } = await sb.rpc("dev_heartbeat", { p_limit: limit });
+  if (error) throw error;
+  return (data ?? []) as Heartbeat[];
+}
+
+/** Runs the daily check now: the server asks the database, tells Discord and saves the result. */
+export async function runHeartbeat(): Promise<{ ok: boolean; ms: number | null; error: string | null; discord: number | null; saved: boolean }> {
+  const sb = supabase();
+  if (!sb) throw new Error("This copy of MIMO has no server.");
+  const { data } = await sb.auth.getSession();
+  const res = await fetch("/api/cron/keepalive", { method: "POST", headers: { Authorization: `Bearer ${data.session?.access_token ?? ""}` } });
+  if (res.status === 401) throw new Error("Only a developer can run the check.");
+  return res.json();
+}
+
 export async function setPracticeOpen(open: boolean): Promise<boolean> {
   const sb = supabase();
   if (!sb) throw new Error("This copy of MIMO has no server.");

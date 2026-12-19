@@ -6,6 +6,7 @@ import type { SectionLocks } from "@/lib/locks";
 import { Icon } from "../../ui/Icon";
 import { ModuleHeader, Panel, Tile, ago, day } from "../ui";
 import type { ModuleId } from "../modules";
+import { StatusBox } from "./StatusBox";
 
 export function Overview({
   status,
@@ -63,6 +64,8 @@ export function Overview({
   return (
     <div className="flex flex-col gap-4">
       <ModuleHeader title="Overview" lead="Where MIMO stands right now. Each card opens its module." />
+
+      <StatusBox />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Tile value={status.learners.accounts} label="accounts" delay={40} />
