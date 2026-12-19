@@ -10,6 +10,8 @@ import { DayScene } from "./Scenes";
 /** Anything on the page can start the minute this way (the developer's preview and broadcast do). */
 export const RESPECT_EVENT = "mimo:respect-minute";
 export const RESPECT_SECONDS = 60;
+/** The developer's "Close for everyone" ends it early. */
+export const RESPECT_END_EVENT = "mimo:respect-minute-end";
 
 /**
  * 10 Kasım, 09.05: the whole page stops for the minute, on every screen, lessons and games too.
@@ -51,8 +53,13 @@ export function RespectMinute() {
     const q = new URLSearchParams(window.location.search);
     if (developer && q.get("ozel-gun") === "10-kasim" && q.has("an")) start(RESPECT_SECONDS);
     const on = (e: Event) => start((e as CustomEvent<number>).detail || RESPECT_SECONDS);
+    const end = () => setUntil(null);
     window.addEventListener(RESPECT_EVENT, on);
-    return () => window.removeEventListener(RESPECT_EVENT, on);
+    window.addEventListener(RESPECT_END_EVENT, end);
+    return () => {
+      window.removeEventListener(RESPECT_EVENT, on);
+      window.removeEventListener(RESPECT_END_EVENT, end);
+    };
   }, [developer, start]);
 
   const active = until !== null;

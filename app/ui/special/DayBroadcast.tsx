@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { istanbulDate, specialDayById, yearsSince, type SpecialDay } from "@/lib/specialDays";
 import { DayWindow } from "./SpecialDayModal";
-import { RESPECT_EVENT, RESPECT_SECONDS } from "./RespectMinute";
+import { RESPECT_END_EVENT, RESPECT_EVENT, RESPECT_SECONDS } from "./RespectMinute";
 
 /** Only what arrives while the page is open counts; a late or replayed message is ignored. */
 const FRESH_MS = 30_000;
@@ -35,6 +35,11 @@ export function DayBroadcast() {
           return;
         }
         if (!sent || Math.abs(Date.now() - sent) > FRESH_MS) return;
+        if (row.day_id === "close") {
+          setShown(null);
+          window.dispatchEvent(new Event(RESPECT_END_EVENT));
+          return;
+        }
         if (row.moment) {
           const left = Math.max(5, RESPECT_SECONDS - Math.round((Date.now() - sent) / 1000));
           window.dispatchEvent(new CustomEvent(RESPECT_EVENT, { detail: left }));
