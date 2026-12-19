@@ -24,7 +24,7 @@ export async function openTestRoom(): Promise<string> {
   return `/live/host?room=${r.room}#${r.key}`;
 }
 
-/** The test room in the developer panel: code 123456, twelve bots, opened (and reset) from here. */
+/** The test room in the developer panel: code 123456, forty bots, opened (and reset) from here. */
 export function TestRoom() {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -52,7 +52,7 @@ export function TestRoom() {
             <h2 id="testroom-title" className="font-semibold">
               Live game test room
             </h2>
-            <p className="text-[13px] text-mute">12 bots play along. Join with code 123456 on any phone. Opening it again starts it fresh.</p>
+            <p className="text-[13px] text-mute">40 bots play along. Join with code 123456 on any phone. Opening it again starts it fresh.</p>
           </div>
         </div>
         <button

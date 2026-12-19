@@ -811,7 +811,7 @@ function Podium({ view }: { view: LiveView }) {
   const rest = view.players.slice(3);
   const speedy = (view.speedy ?? []).slice(0, 3);
   // Spread everyone else over as many columns as it takes to show them all at once.
-  const cols = rest.length <= 6 ? 1 : rest.length <= 14 ? 2 : rest.length <= 27 ? 3 : 4;
+  const cols = rest.length <= 5 ? 1 : rest.length <= 12 ? 2 : rest.length <= 24 ? 3 : rest.length <= 40 ? 4 : 5;
   const rows = Math.max(1, Math.ceil(rest.length / cols));
 
   return (
@@ -833,12 +833,11 @@ function Podium({ view }: { view: LiveView }) {
               steps.length === 1 ? "max-w-[240px] grid-cols-1" : steps.length === 2 ? "max-w-[440px] grid-cols-2" : "max-w-[600px] grid-cols-3"
             }`}
           >
-            {steps.map((s, i) => (
+            {steps.map((s) => (
               <div key={s.place} className="mm-pop flex min-w-0 flex-col items-center" style={{ animationDelay: `${300 + (3 - s.place) * 180}ms` }}>
                 {s.place === 1 && <Crown />}
-                <span className="flex max-w-full items-center gap-2">
-                  <Initial nick={s.p!.nick} tilt={i} />
-                  <span className="truncate text-[clamp(17px,1.9vw,26px)] font-bold leading-tight">{s.p!.nick}</span>
+                <span className="max-w-full truncate text-[clamp(16px,1.7vw,24px)] font-bold leading-tight" title={s.p!.nick}>
+                  {s.p!.nick}
                 </span>
                 <span className="text-[clamp(13px,1.1vw,16px)] font-semibold tabular-nums text-mute">{s.p!.score} points</span>
                 <div className={`mt-1.5 grid w-full place-items-center rounded-t-[18px] border-2 border-b-0 border-ink ${s.h} ${s.tint}`}>
@@ -886,8 +885,9 @@ function Podium({ view }: { view: LiveView }) {
             className="mt-1.5 grid min-h-0 flex-1 grid-flow-col gap-x-3 gap-y-1"
             style={{
               gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
-              gridTemplateRows: `repeat(${rows}, minmax(0, 52px))`,
-              alignContent: "start",
+              gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))`,
+              // Rows are at most 52px; with many players they shrink to fit the screen.
+              maxHeight: rows * 56,
             }}
           >
             {rest.map((p, i) => (
