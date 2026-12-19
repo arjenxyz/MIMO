@@ -3,7 +3,7 @@ import { cardKey, FACETS, type CardKey, type CardState, type Facet } from "./typ
 /** A facet opens once the previous one is remembered for this many days. */
 export const UNLOCK_STABILITY: Record<Facet, number> = {
   recognize: 0,
-  recall: 2,
+  recall: 1,
   context: 5,
   listen: 10,
 };

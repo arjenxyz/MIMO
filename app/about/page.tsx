@@ -16,7 +16,7 @@ const FEATURES: { icon: Parameters<typeof Icon>[0]["name"]; t: string; d: string
   },
   { icon: "bolt", t: "Quick review", d: "A short round on the words you find hardest, with no intro cards." },
   { icon: "practice", t: "Practice", d: "Reading passages and listening sentences written with Oxford 3000 words, plus irregular verbs." },
-  { icon: "users", t: "Taboo", d: "A word game for teams in class: explain the word without saying it." },
+  { icon: "users", t: "Taboo", d: "A word game for teams: explain the word without saying it." },
   { icon: "search", t: "Dictionary", d: "Look up a word to see its meanings, examples and how it sounds." },
   { icon: "user", t: "No account needed", d: "Your progress stays on this device. Sign in to keep it on your other devices too." },
 ];

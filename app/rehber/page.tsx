@@ -103,7 +103,7 @@ export default function GuidePage() {
         <ol className="mt-2 columns-1 gap-8 text-[15px] sm:columns-2">
           {TOC.map((s, i) => (
             <li key={s.id} className="break-inside-avoid">
-              <a href={`#${s.id}`} className="tap inline-flex min-h-[36px] items-center gap-2 text-ink hover:text-co">
+              <a href={`#${s.id}`} className="tap inline-flex min-h-[44px] items-center gap-2 text-ink hover:text-co">
                 <span className="w-5 tabular-nums text-mute">{i + 1}.</span>
                 {s.t}
               </a>
@@ -133,7 +133,7 @@ export default function GuidePage() {
           ))}
           {s.href && (
             <p className="mt-3">
-              <Link href={s.href} className="font-semibold text-co underline decoration-co/30 underline-offset-4 hover:decoration-co">
+              <Link href={s.href} className="tap inline-flex min-h-[44px] items-center font-semibold text-co underline decoration-co/30 underline-offset-4 hover:decoration-co">
                 {s.link}
               </Link>
             </p>
@@ -146,7 +146,7 @@ export default function GuidePage() {
         <p className="mt-3 text-[16px] font-semibold">Do I need an account?</p>
         <p className="mt-1 text-[16px] leading-7">
           No. Your progress is saved on this device. Sign in to have it on your other devices too. You can change how many new words you get a day in{" "}
-          <Link href="/settings" className="font-semibold text-co underline decoration-co/30 underline-offset-4 hover:decoration-co">
+          <Link href="/settings" className="tap inline-flex min-h-[44px] items-center font-semibold text-co underline decoration-co/30 underline-offset-4 hover:decoration-co">
             Settings
           </Link>
           .

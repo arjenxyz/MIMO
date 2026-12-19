@@ -109,7 +109,8 @@ function Study() {
 
   const question: Question | null = useMemo(() => {
     if (!item || (item.kind !== "question" && item.kind !== "verification") || !info) return null;
-    const facet = item.kind === "verification" ? "recognize" : item.facet;
+    // A word marked "I know it" is checked with choices first; the last two checks ask for it in writing.
+    const facet = item.kind === "verification" ? (item.confirmation >= 3 && info.sense.hasRecall ? "recall" : "recognize") : item.facet;
     const key = `${item.senseId}::${facet}`;
     return buildQuestion(facet, info.entry, info.sense, pool, attempts.current.get(key) ?? 0);
   }, [item, info, pool]);
@@ -170,6 +171,8 @@ function Study() {
 
   async function finish(result: GradeResult, typed: string, picked?: string) {
     if (!item || item.kind !== "question" || result.grade === null) return;
+    // The first answer about a word just taught comes seconds after its card: it is never Easy.
+    if (item.isNew && result.grade === 4) result = { ...result, grade: 3 };
     const ms = Date.now() - started.current;
     await record({ senseId: item.senseId, facet: item.facet, grade: result.grade as Grade, correct: result.correct, answer: typed || picked, ms });
     const key = `${item.senseId}::${item.facet}`;
@@ -183,10 +186,11 @@ function Study() {
     setOutcome({ ...result, input: typed, picked });
   }
 
-  async function finishVerification(picked: string) {
-    if (!item || item.kind !== "verification" || !question || question.facet !== "recognize") return;
+  async function finishVerification(picked: string, typed?: GradeResult) {
+    if (!item || item.kind !== "verification" || !question) return;
+    if (!typed && question.facet !== "recognize") return;
     const ms = Date.now() - started.current;
-    const result = gradeChoice(picked === question.answer, ms, question.answer);
+    const result = typed ?? gradeChoice(question.facet === "recognize" && picked === question.answer, ms, question.facet === "recognize" ? question.answer : "");
     if (result.grade === null) return;
     await record({
       senseId: item.senseId,
@@ -199,7 +203,7 @@ function Study() {
     const key = `${item.senseId}::recognize`;
     attempts.current.set(key, (attempts.current.get(key) ?? 0) + 1);
     setStats((s) => ({ ...s, answered: s.answered + 1, correct: s.correct + (result.correct ? 1 : 0) }));
-    setOutcome({ ...result, input: "", picked });
+    setOutcome({ ...result, input: typed ? picked : "", picked: typed ? undefined : picked });
   }
 
   function submitTyped(dontKnow = false) {
@@ -227,10 +231,13 @@ function Study() {
         setInput("");
         return;
       }
-      void finish({ ...result, verdict: "wrong", grade: 1, correct: false }, input);
+      const missed = { ...result, verdict: "wrong", grade: 1, correct: false } as GradeResult;
+      if (item?.kind === "verification") void finishVerification(input, missed);
+      else void finish(missed, input);
       return;
     }
-    void finish(result, input);
+    if (item?.kind === "verification") void finishVerification(input, result);
+    else void finish(result, input);
   }
 
   if (done) {
@@ -327,7 +334,7 @@ function Study() {
             <p className="mm-write -rotate-1 font-hand text-[22px] leading-none text-co">a new word ✦</p>
             <div className="flex-1">
               <div className={PROMPT}>
-                <EntryView entry={info.entry} focus={info.sense} only page />
+                <EntryView entry={info.entry} focus={info.sense} only page examples={1} />
               </div>
               <div className="mt-4">
                 <ReportButton senseId={info.sense.id} />
@@ -351,7 +358,9 @@ function Study() {
                 </span>
               </p>
             ) : (
-              <p className="mm-write -rotate-1 font-hand text-[22px] leading-none text-co">{FACET_LABEL[question.facet].toLowerCase()}</p>
+              <p className="mm-write -rotate-1 font-hand text-[22px] leading-none text-co">
+                {item.kind === "question" && item.recap ? "write it · today's new words" : FACET_LABEL[question.facet].toLowerCase()}
+              </p>
             )}
 
             {question.facet === "recognize" && (
@@ -392,7 +401,7 @@ function Study() {
                       <span className="mx-1 inline-block min-w-[88px] border-b-[3px] border-co align-baseline" aria-label="blank">&nbsp;</span>
                       {question.after}
                     </p>
-                    {question.tr && <p lang="tr" className="mt-2 text-[15px] text-mute">{question.tr}</p>}
+                    {question.tr && outcome && <p lang="tr" className="mt-2 text-[15px] text-mute">{question.tr}</p>}
                   </div>
                 )}
                 {question.facet === "listen" && (

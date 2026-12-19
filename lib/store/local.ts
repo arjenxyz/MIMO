@@ -32,7 +32,7 @@ export type LocalSettings = {
 export const DEFAULT_SETTINGS: LocalSettings = {
   onboarded: false,
   goal: null,
-  dailyNew: 50,
+  dailyNew: 15,
   reviewCap: 120,
   catchUpActive: false,
   activePackIds: [],

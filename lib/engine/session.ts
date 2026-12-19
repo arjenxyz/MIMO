@@ -6,7 +6,7 @@ import { cardKey, FACETS, type CardKey, type CardState, type Facet } from "./typ
 
 export type SessionItem =
   | { kind: "intro"; senseId: string }
-  | { kind: "question"; senseId: string; facet: Facet; isNew: boolean }
+  | { kind: "question"; senseId: string; facet: Facet; isNew: boolean; recap?: boolean }
   | { kind: "verification"; senseId: string; confirmation: number };
 
 export type SenseRef = { senseId: string; hasRecall: boolean };
@@ -28,6 +28,8 @@ export const SESSION_LENGTH = { full: 40, short: 12 } as const;
 export const BACKLOG_PAUSE = 150;
 export const BACKLOG_RESUME = 30;
 export const UNLOCK_DELAY_MS = 20 * 3600 * 1000;
+/** Other items between a new word's card and its first question. */
+export const FIRST_QUESTION_GAP = 3;
 
 export type Plan = {
   items: SessionItem[];
@@ -160,20 +162,45 @@ export function planSession(opts: {
     }
     fresh.push({ ...s, isNew: true });
   }
-  const newSlots = Math.max(0, Math.min(fresh.length, Math.floor((limit - reviewItems.length) / 2)));
-  const picked = fresh.slice(0, newSlots);
+  // A new sense takes three places: its card, its first question and, at the end, a written recall.
+  const perNew = (s: SenseRef & { isNew: boolean }) => (s.isNew ? 2 : 1) + (s.hasRecall ? 1 : 0);
+  const picked: (SenseRef & { isNew: boolean })[] = [];
+  let room = limit - reviewItems.length;
+  for (const s of fresh) {
+    if (perNew(s) > room) break;
+    picked.push(s);
+    room -= perNew(s);
+  }
 
-  // 3. Interleave: one new sense after every three reviews.
+  // 3. Interleave: one new sense after every three reviews. The first question about a new
+  // word waits a few places after its card, so it is answered from memory, not from the card.
   const items: SessionItem[] = [];
+  const waiting: { at: number; item: SessionItem }[] = [];
+  const push = (item: SessionItem) => {
+    items.push(item);
+    for (let w = waiting.findIndex((x) => x.at <= items.length); w >= 0; w = waiting.findIndex((x) => x.at <= items.length)) {
+      items.push(waiting[w].item);
+      waiting.splice(w, 1);
+    }
+  };
   let ri = 0;
   let ni = 0;
   while (ri < reviewItems.length || ni < picked.length) {
-    for (let k = 0; k < 3 && ri < reviewItems.length; k++) items.push(reviewItems[ri++]);
+    for (let k = 0; k < 3 && ri < reviewItems.length; k++) push(reviewItems[ri++]);
     if (ni < picked.length) {
       const s = picked[ni++];
-      if (s.isNew) items.push({ kind: "intro", senseId: s.senseId });
-      items.push({ kind: "question", senseId: s.senseId, facet: facetsFor(s.hasRecall)[0], isNew: s.isNew });
+      const question: SessionItem = { kind: "question", senseId: s.senseId, facet: facetsFor(s.hasRecall)[0], isNew: s.isNew };
+      if (s.isNew) {
+        push({ kind: "intro", senseId: s.senseId });
+        waiting.push({ at: items.length + FIRST_QUESTION_GAP, item: question });
+      } else push(question);
     }
+  }
+  for (const w of waiting) items.push(w.item);
+
+  // 4. To close the session, today's new words once more, written this time (Turkish to English).
+  for (const s of picked) {
+    if (s.isNew && s.hasRecall) items.push({ kind: "question", senseId: s.senseId, facet: "recall", isNew: false, recap: true });
   }
 
   return {
@@ -191,10 +218,14 @@ export function planSession(opts: {
 
 /** Wrong answers come back after this many other questions. */
 export const RETRY_GAP = 4;
+/** A question is asked at most this many times in one session, so a hard word can't keep the session going. */
+export const MAX_TRIES = 3;
 
 export function requeueAfterMiss(items: SessionItem[], index: number): SessionItem[] {
   const item = items[index];
   if (!item || item.kind !== "question") return items;
+  const same = items.filter((x) => x.kind === "question" && x.senseId === item.senseId && x.facet === item.facet).length;
+  if (same >= MAX_TRIES) return items;
   const copy = [...items];
   const at = Math.min(copy.length, index + 1 + RETRY_GAP);
   copy.splice(at, 0, { ...item, isNew: false });

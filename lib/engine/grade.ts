@@ -84,6 +84,9 @@ export const SPEED = {
 
 function speedGrade(facet: Facet, ms: number): Grade {
   const limits = facet === "recognize" ? SPEED.recognize : SPEED.typed;
+  // A quick tap on one of four choices shows the word is familiar, not that it is well learned:
+  // a right choice is at most Good, so a word is not pushed a week away by one fast click.
+  if (facet === "recognize") return ms > limits.slow ? 2 : 3;
   if (ms > 0 && ms < limits.easy) return 4;
   if (ms > limits.slow) return 2;
   return 3;

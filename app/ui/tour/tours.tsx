@@ -52,7 +52,7 @@ export function MenuTour() {
         targets: ["menu-taboo"],
         kicker: "play",
         title: "Taboo",
-        text: "A word game for teams in class.",
+        text: "A word game for teams.",
       },
       {
         id: "settings",

@@ -15,7 +15,7 @@ import { Marker, Squiggle } from "./Scribble";
 import { LEVEL_NOTE, LEVEL_TINT, SetupSteps, StepHead } from "./setup/SetupBits";
 
 type Step = "welcome" | "level" | "packs" | "add";
-const DAILY = [20, 50, 100];
+const DAILY = [10, 15, 25];
 
 function BackButton({ onClick }: { onClick: () => void }) {
   return (
@@ -38,7 +38,7 @@ export function Onboarding() {
   const [pack, setPack] = useState<Pack | null>(null);
   const [opening, setOpening] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  const [daily, setDaily] = useState(50);
+  const [daily, setDaily] = useState(15);
 
   useEffect(() => {
     let live = true;
@@ -304,7 +304,7 @@ export function Onboarding() {
             extra={
               <div className="rounded-[22px] border-2 border-line p-4">
                 <p className="font-semibold">How many new words a day?</p>
-                <p className="font-hand text-[19px] leading-tight text-mute">not sure? 50 is a good start. You can change it in Settings.</p>
+                <p className="font-hand text-[19px] leading-tight text-mute">not sure? 15 is a good start. You can change it in Settings.</p>
                 <div className="mt-3 grid grid-cols-3 gap-2.5" role="radiogroup" aria-label="New words a day">
                   {DAILY.map((n, i) => {
                     const on = daily === n;
@@ -321,6 +321,7 @@ export function Onboarding() {
                       >
                         <span className="headword text-[28px] leading-none">{n}</span>
                         <span className={`mt-1 font-hand text-[17px] leading-none ${on ? "text-ink" : "text-mute"}`}>≈ {Math.round(n * 1.2)} min</span>
+                        <span className={`mt-1 text-[12px] leading-tight ${on ? "text-ink/80" : "text-mute"}`}>later ≈ {n * 4} reviews a day</span>
                       </button>
                     );
                   })}

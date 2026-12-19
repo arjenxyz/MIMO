@@ -140,7 +140,10 @@ export function buildQuestion(
     return { facet, tr: sense.tr, en: sense.en, pos: entry.pos, hint: letterHint(entry.lemma), expected: entry.lemma };
   }
   if (facet === "context") {
-    const examples = sense.examples.filter((e) => blankOut(e.en, e.form));
+    // The lesson card shows only the first example, so a later sentence is new to the learner.
+    const usable = sense.examples.filter((e) => blankOut(e.en, e.form));
+    const unseen = sense.examples.slice(1).filter((e) => blankOut(e.en, e.form));
+    const examples = unseen.length ? unseen : usable;
     if (examples.length) {
       const ex = examples[Math.abs(attempt) % examples.length];
       const cut = blankOut(ex.en, ex.form)!;

@@ -202,10 +202,11 @@ export default function PacksPage() {
           <div className="min-w-0 flex-1">
             <p className="font-semibold">{plural(activeCount, "pack")} in your study</p>
             <ul className="mt-2 flex flex-col gap-1 text-[14px]">
-              <li className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full bg-co" aria-hidden="true" /><span className="tabular-nums font-semibold">{total.mastered}</span><span className="text-mute">learned</span></li>
-              <li className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full bg-co/40" aria-hidden="true" /><span className="tabular-nums font-semibold">{total.learning}</span><span className="text-mute">learning</span></li>
-              <li className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full bg-line" aria-hidden="true" /><span className="tabular-nums font-semibold">{total.total - total.mastered - total.learning}</span><span className="text-mute">new</span></li>
+              <li className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full bg-co" aria-hidden="true" /><span className="tabular-nums font-semibold">{total.mastered}</span><span className="text-mute">meanings learned</span></li>
+              <li className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full bg-co/40" aria-hidden="true" /><span className="tabular-nums font-semibold">{total.learning}</span><span className="text-mute">meanings learning</span></li>
+              <li className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full bg-line" aria-hidden="true" /><span className="tabular-nums font-semibold">{total.total - total.mastered - total.learning}</span><span className="text-mute">meanings new</span></li>
             </ul>
+            <p className="mt-2 text-[12px] text-mute">Many words have more than one meaning, so there are more meanings than words.</p>
           </div>
         </section>
       )}

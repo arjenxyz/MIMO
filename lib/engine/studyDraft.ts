@@ -29,7 +29,8 @@ const VERDICTS = new Set(["correct", "typo", "wrong_form", "synonym", "wrong"]);
 function isItem(x: unknown): x is SessionItem {
   if (!isObj(x) || !isStr(x.senseId) || !x.senseId) return false;
   if (x.kind === "intro") return true;
-  if (x.kind === "question") return isStr(x.facet) && FACET_SET.has(x.facet) && typeof x.isNew === "boolean";
+  if (x.kind === "question")
+    return isStr(x.facet) && FACET_SET.has(x.facet) && typeof x.isNew === "boolean" && (x.recap === undefined || typeof x.recap === "boolean");
   if (x.kind === "verification") return isInt(x.confirmation);
   return false;
 }

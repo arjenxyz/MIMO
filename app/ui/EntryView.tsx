@@ -28,8 +28,8 @@ function Marked({ text, words }: { text: string; words: string[] }) {
   return <>{parts}</>;
 }
 
-function Examples({ sense, lemma }: { sense: Sense; lemma: string }) {
-  const list = sense.examples.slice(0, 2);
+function Examples({ sense, lemma, max = 2 }: { sense: Sense; lemma: string; max?: number }) {
+  const list = sense.examples.slice(0, max);
   if (!list.length) return null;
   return (
     <div className="mt-4 rounded-xl bg-soft/60 px-4">
@@ -50,7 +50,22 @@ function Examples({ sense, lemma }: { sense: Sense; lemma: string }) {
  * `only` too, the other senses are left out, so a word with several meanings
  * is taught one meaning at a time.
  */
-export function EntryView({ entry, focus, only = false, compact = false, page = false }: { entry: Entry; focus?: Sense; only?: boolean; compact?: boolean; page?: boolean }) {
+export function EntryView({
+  entry,
+  focus,
+  only = false,
+  compact = false,
+  page = false,
+  examples = 2,
+}: {
+  entry: Entry;
+  focus?: Sense;
+  only?: boolean;
+  compact?: boolean;
+  page?: boolean;
+  /** How many example sentences to show for the main meaning. A lesson keeps one back for a later question. */
+  examples?: number;
+}) {
   const Heading = page ? "h1" : "h2";
   const Sub = page ? "h2" : "h3";
   const main = focus ?? entry.senses[0];
@@ -81,7 +96,7 @@ export function EntryView({ entry, focus, only = false, compact = false, page = 
           <p lang="tr" className={`${nth > 0 ? "mt-1" : ""} text-[22px] font-semibold leading-snug`}>{main.tr}</p>
           {main.en && <p className="mt-1 text-[15px] leading-relaxed text-mute">{main.en}</p>}
 
-          <Examples sense={main} lemma={entry.lemma} />
+          <Examples sense={main} lemma={entry.lemma} max={examples} />
 
           {main.hintTr && (
             <Note title="Note" className="mt-3">

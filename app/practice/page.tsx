@@ -188,7 +188,7 @@ function PracticeHome({ closed }: { closed: boolean }) {
         </Link>
         <Link href="/taboo" className="tap card flex min-h-[118px] items-center gap-4 p-5 hover:border-co">
           <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-soft"><CardsSpot className="h-11 w-11" /></span>
-          <div className="min-w-0 flex-1"><h2 className="font-semibold">Taboo</h2><p className="mt-1 text-[14px] text-mute">A word game for teams in class</p></div>
+          <div className="min-w-0 flex-1"><h2 className="font-semibold">Taboo</h2><p className="mt-1 text-[14px] text-mute">A word game for teams</p></div>
           <Icon name="arrow" className="shrink-0 text-co" />
         </Link>
       </section>

@@ -109,7 +109,7 @@ export default function TodayPage() {
         }}
       />
 
-      <HomeCards quickHref={quickReviewHref()} roundSize={roundSize} showQuick={packs.length > 0} />
+      <HomeCards quickHref={quickReviewHref()} roundSize={roundSize} showQuick={packs.length > 0 && reviews.some((r) => !isScreeningReview(r))} />
 
       <HomeFooter />
       <HomeTour />

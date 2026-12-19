@@ -25,7 +25,16 @@ describe("planSession", () => {
     const plan = planSession({ cards: new Map(), queue, now, settings, today: { newDone: 0, reviewsDone: 0 } });
     expect(plan.newToday).toBe(10);
     expect(plan.items[0]).toEqual({ kind: "intro", senseId: "s0" });
-    expect(plan.items[1]).toMatchObject({ kind: "question", facet: "recognize", isNew: true });
+    // The first question about s0 comes a few places later, answered from memory.
+    const first = plan.items.findIndex((i) => i.kind === "question" && i.senseId === "s0");
+    expect(first).toBeGreaterThanOrEqual(4);
+    expect(plan.items[first]).toMatchObject({ kind: "question", facet: "recognize", isNew: true });
+    // The session ends with today's new words written once (Turkish to English).
+    const recaps = plan.items.filter((i) => i.kind === "question" && i.recap);
+    expect(recaps.length).toBe(10);
+    expect(recaps.every((i) => i.kind === "question" && i.facet === "recall")).toBe(true);
+    expect(plan.items.slice(-10).every((i) => i.kind === "question" && i.recap)).toBe(true);
+    expect(plan.items.length).toBeLessThanOrEqual(40);
   });
 
   it("stops at the daily goal without locking, and goes on when asked", () => {
@@ -55,13 +64,13 @@ describe("planSession", () => {
   it("respects the daily review cap", () => {
     const cards = replay(seenLongAgo(60));
     const plan = planSession({ cards, queue, now, settings, today: { newDone: 0, reviewsDone: 110 } });
-    expect(plan.items.filter((i) => i.kind === "question" && !i.isNew).length).toBeLessThanOrEqual(10);
+    expect(plan.items.filter((i) => i.kind === "question" && !i.isNew && !i.recap).length).toBeLessThanOrEqual(10);
   });
 
   it("leaves out cards whose pack is no longer on the device, keeping them", () => {
     const cards = replay(seenLongAgo(20));
     const plan = planSession({ cards, queue, now, settings, today: { newDone: 0, reviewsDone: 0 }, available: (id) => Number(id.slice(1)) >= 10 });
-    const asked = plan.items.filter((i) => i.kind === "question" && !i.isNew).map((i) => i.senseId);
+    const asked = plan.items.filter((i) => i.kind === "question" && !i.isNew && !i.recap).map((i) => i.senseId);
     expect(asked.length).toBe(10);
     expect(asked.every((id) => Number(id.slice(1)) >= 10)).toBe(true);
     // Two facets (recognize and the unlocked recall) for each of the 10 senses still on the device.
@@ -94,6 +103,14 @@ describe("planSession", () => {
     const next = requeueAfterMiss(items, 0);
     expect(next.length).toBe(7);
     expect(next[5]).toMatchObject({ senseId: "s0" });
+  });
+
+  it("stops putting a question back after three tries", () => {
+    let items = [0, 1, 2, 3, 4, 5].map((i) => ({ kind: "question" as const, senseId: `s${i}`, facet: "recognize" as const, isNew: false })) as ReturnType<typeof requeueAfterMiss>;
+    items = requeueAfterMiss(items, 0);
+    items = requeueAfterMiss(items, 5);
+    const again = requeueAfterMiss(items, 9);
+    expect(again.filter((i) => i.senseId === "s0").length).toBe(3);
   });
 });
 

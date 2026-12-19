@@ -45,7 +45,7 @@ describe("helpers", () => {
     expect([3, 4, 5, 7, 8, 12].map(typoAllowance)).toEqual([0, 0, 1, 1, 2, 2]);
   });
   it("grades multiple choice by speed", () => {
-    expect(gradeChoice(true, 1500, "x").grade).toBe(4);
+    expect(gradeChoice(true, 1500, "x").grade).toBe(3);
     expect(gradeChoice(true, 8000, "x").grade).toBe(3);
     expect(gradeChoice(true, 20000, "x").grade).toBe(2);
     expect(gradeChoice(false, 1000, "x").grade).toBe(1);

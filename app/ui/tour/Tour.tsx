@@ -112,7 +112,7 @@ export function useHomeSteps() {
         targets: ["nav-taboo"],
         kicker: "play",
         title: "Taboo",
-        text: "A word game for teams. Play it in class on one phone or computer.",
+        text: "A word game for teams. Play it together on one phone or computer.",
       },
       {
         id: "search",

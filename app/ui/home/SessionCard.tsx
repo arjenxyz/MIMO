@@ -147,7 +147,7 @@ export function HomeCards({ quickHref, roundSize, showQuick }: { quickHref: stri
       href: "/taboo",
       tour: undefined,
       title: "Taboo",
-      note: "a word game for your class",
+      note: "a word game for teams",
       art: <CardsSpot className="h-12 w-12" />,
       tile: "bg-soft rotate-3",
     },
