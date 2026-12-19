@@ -12,14 +12,16 @@ function count(n: number, one: string, many = `${one}s`) {
 function Doodles({ line = true }: { line?: boolean }) {
   return (
     <svg viewBox="0 0 120 90" className="pointer-events-none absolute -right-2 -top-1 h-[90px] w-[120px] text-white/30" aria-hidden="true">
-      <path
-        d="M18 64c10-22 32-30 52-22s30 26 46 18"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2.2"
-        strokeLinecap="round"
-        strokeDasharray="4 7"
-      />
+      {line && (
+        <path
+          d="M18 64c10-22 32-30 52-22s30 26 46 18"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.2"
+          strokeLinecap="round"
+          strokeDasharray="4 7"
+        />
+      )}
       <path
         className="mm-twinkle fill-hl"
         style={{ transformBox: "fill-box", transformOrigin: "center" }}
