@@ -781,9 +781,12 @@ dialog.arjen::backdrop {
   }
 }
 
-/* A screen that stands alone (the welcome screen) hides the phone top bar. */
-html[data-bare] .app-top {
-  display: none;
+/* A screen that stands alone (the welcome screen and setup) hides the menus: the phone top bar,
+   and on a big screen the side menu and the top right. */
+html[data-bare] .app-top,
+html[data-bare] .app-side,
+html[data-bare] .app-head {
+  display: none !important;
 }
 
 /* Hand-drawn marks (Scribble.tsx): the pen line draws itself, the marker sweeps in from the left. */

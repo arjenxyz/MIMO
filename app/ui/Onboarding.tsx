@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import type { Pack, PackMeta } from "@/lib/content/types";
 import { useLearner } from "@/lib/store/LearnerProvider";
-import { useLoginModal } from "./LoginModalProvider";
+import { userName } from "./Avatar";
+import { NameModal } from "./setup/NameModal";
 import * as remote from "@/lib/store/remote";
 import { LEVELS, oxford, type LevelId } from "../drill/source";
 import { Signature } from "./Signature";
@@ -24,8 +25,8 @@ function BackButton({ onClick }: { onClick: () => void }) {
 }
 
 export function Onboarding() {
-  const { updateSettings, user, authKnown } = useLearner();
-  const { openLogin } = useLoginModal();
+  const { updateSettings, user, settings } = useLearner();
+  const [asking, setAsking] = useState(false);
   const [step, setStep] = useState<Step>("welcome");
   const [stage, setStage] = useState<AddStage>("preview");
   const [catalog, setCatalog] = useState<PackMeta[] | null>(null);
@@ -88,6 +89,13 @@ export function Onboarding() {
     }
   }
 
+  // The name comes first, once. A signed-in account keeps the name it already has.
+  const needsName = !settings.name && !userName(user);
+  function begin() {
+    if (needsName) setAsking(true);
+    else start();
+  }
+
   // Before the Oxford packs exist the server offers one sample pack; skip the level steps then.
   function start() {
     if (catalog && !hasOxford && catalog[0]) return void open(catalog[0]);
@@ -123,26 +131,28 @@ export function Onboarding() {
                   </button>
                 </div>
               ) : (
-                <button type="button" className="btn btn-primary cta-sheen press w-full gap-2" disabled={!ready || !!opening} onClick={start}>
+                <button type="button" className="btn btn-primary cta-sheen press w-full gap-2" disabled={!ready || !!opening} onClick={begin}>
                   {ready ? "Start" : "Loading…"}
                   {ready && <span className="cta-arrow" aria-hidden="true">→</span>}
                 </button>
               )}
               {err && <p className="text-bad" role="alert">{err}</p>}
-              {authKnown && !user && (
-                <p className="text-[15px] text-mute">
-                  Already have an account?{" "}
-                  <button type="button" onClick={() => openLogin("/")} className="tap min-h-[44px] font-semibold text-co underline-offset-4 hover:underline">
-                    Sign in
-                  </button>
-                </p>
-              )}
             </div>
           </div>
 
           <div className="mt-8">
             <Signature />
           </div>
+          {asking && (
+            <NameModal
+              onClose={() => setAsking(false)}
+              onSave={async (name) => {
+                await updateSettings({ name });
+                setAsking(false);
+                start();
+              }}
+            />
+          )}
         </section>
       )}
 

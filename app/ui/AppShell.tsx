@@ -63,7 +63,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-[100dvh] md:flex">
-      <aside className="sticky top-0 hidden h-[100dvh] w-[232px] shrink-0 flex-col border-r border-line px-4 py-6 md:flex">
+      <aside className="app-side sticky top-0 hidden h-[100dvh] w-[232px] shrink-0 flex-col border-r border-line px-4 py-6 md:flex">
         <Link
           href="/"
           className="tap mb-8 flex items-center gap-2.5 px-3 [@media(max-height:720px)]:mb-4 font-serif text-[28px] font-bold tracking-tight"
@@ -161,7 +161,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div className="flex min-h-[100dvh] min-w-0 flex-1 flex-col">
         {/* Account first, Settings at the far right; level with the logo, in the sidebar's own type. */}
         <header
-          className="sticky top-0 z-20 hidden h-[78px] items-center justify-end gap-1 bg-paper/90 px-6 backdrop-blur md:flex"
+          className="app-head sticky top-0 z-20 hidden h-[78px] items-center justify-end gap-1 bg-paper/90 px-6 backdrop-blur md:flex"
           aria-label="Account and settings"
         >
           {!showAccount ? (

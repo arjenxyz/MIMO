@@ -6,6 +6,7 @@ import { isScreeningReview } from "@/lib/engine/assessment";
 import { useLearner } from "@/lib/store/LearnerProvider";
 import { Icon } from "./ui/Icon";
 import { Onboarding } from "./ui/Onboarding";
+import { userName } from "./ui/Avatar";
 import { Loading } from "./ui/Loading";
 import { Note } from "./ui/Note";
 import { quickReviewHref, useRoundSize } from "./drill/source";
@@ -27,7 +28,7 @@ function dayKey(d: Date) {
 }
 
 export default function TodayPage() {
-  const { ready, settings, plan, reviews, packs, today, error, keepGoing, setupChecked } = useLearner();
+  const { ready, settings, plan, reviews, packs, today, error, keepGoing, setupChecked, user } = useLearner();
   const router = useRouter();
   const [going, setGoing] = useState(false);
   const roundSize = useRoundSize();
@@ -54,6 +55,7 @@ export default function TodayPage() {
   const total = full.items.filter((i) => i.kind === "question" || i.kind === "verification").length;
   const doneToday = today.reviewsDone + today.newDone;
   const hour = new Date().getHours();
+  const name = settings.name ?? userName(user)?.split(/\s+/)[0];
   const hello = hour >= 5 && hour < 12 ? "Good morning" : hour >= 12 && hour < 18 ? "Good afternoon" : "Good evening";
 
   const reviewsLeft = full.items.filter((i) => i.kind === "verification" || (i.kind === "question" && !i.isNew)).length;
@@ -63,7 +65,12 @@ export default function TodayPage() {
     <div lang="en" className="stagger flex flex-col gap-4">
       <PageHero
         label={new Date().toLocaleDateString("en-US", { weekday: "long", day: "numeric", month: "long" })}
-        title={<>{hello.split(" ")[0]} <Marker delay={400}>{hello.split(" ")[1]}</Marker></>}
+        title={
+          <>
+            {hello.split(" ")[0]} <Marker delay={400}>{hello.split(" ")[1]}</Marker>
+            {name && <span className="break-words">, {name}</span>}
+          </>
+        }
         art={<TodayArt night={hour < 6 || hour >= 19} className="w-full" />}
       >
         {week.streak > 0 ? (

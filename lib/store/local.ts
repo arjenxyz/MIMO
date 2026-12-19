@@ -25,6 +25,8 @@ export type LocalSettings = {
   /** Extra new words the learner asked for on one day (Istanbul time). */
   extraDay?: string;
   extraNew?: number;
+  /** The learner's first name, asked once at setup. It isn't changed after that. */
+  name?: string;
 };
 
 export const DEFAULT_SETTINGS: LocalSettings = {

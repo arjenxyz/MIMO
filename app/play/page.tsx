@@ -5,6 +5,7 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { CHOICE_STYLE, joinRoom, LiveError, secondsLeft, secs, sendAnswer, useLiveRoom } from "@/lib/live/client";
 import { NICK_MESSAGE, nickProblem } from "@/lib/live/nick";
+import { useLearner } from "@/lib/store/LearnerProvider";
 import { Icon } from "../ui/Icon";
 import { Marker } from "../ui/Scribble";
 import { Mark } from "../ui/Mark";
@@ -115,6 +116,12 @@ function Play() {
 function Join({ code: start, onJoined }: { code: string; onJoined: (s: Seat) => void }) {
   const [code, setCode] = useState(start.replace(/\D/g, "").slice(0, 6));
   const [nick, setNick] = useState("");
+  // The name from setup fills the box; it can still be changed for this game.
+  const { settings } = useLearner();
+  const mine = settings.name;
+  useEffect(() => {
+    if (mine) setNick((n) => n || mine);
+  }, [mine]);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
