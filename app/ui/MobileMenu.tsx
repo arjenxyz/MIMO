@@ -11,12 +11,15 @@ import { Icon } from "./Icon";
 import { Mark } from "./Mark";
 import { useLoginModal } from "./LoginModalProvider";
 import { ArjenNote, PaperPlane, PenLine, Sparks } from "./HandNotes";
+import { MenuTour } from "./tour/tours";
 
 type Row = {
   href: string;
   label: string;
   icon: Parameters<typeof Icon>[0]["name"];
   key?: SectionKey;
+  /** Its name in the menu tour. */
+  tour?: string;
 };
 
 const LEARN: Row[] = [
@@ -115,6 +118,7 @@ export function MobileMenu({ locks }: { locks: SectionLocks }) {
         <Link
           href={r.href}
           data-first={first ? "" : undefined}
+          data-tour={`menu-${r.tour ?? r.key}`}
           aria-current={on ? "page" : undefined}
           onClick={() => close(false)}
           className={`tap group flex min-h-[46px] items-center gap-3 rounded-2xl px-2.5 py-1 [@media(max-height:700px)]:min-h-[44px] ${on ? "bg-co/10" : "hover:bg-soft focus-visible:bg-soft"}`}
@@ -192,6 +196,7 @@ export function MobileMenu({ locks }: { locks: SectionLocks }) {
                 type="button"
                 onClick={() => close()}
                 aria-label="Close menu"
+                data-tour="menu-close"
                 className="tap grid h-11 w-11 place-items-center rounded-full border border-line bg-paper shadow-sm hover:bg-soft"
               >
                 <Icon name="close" size={20} />
@@ -209,6 +214,7 @@ export function MobileMenu({ locks }: { locks: SectionLocks }) {
                     <Link
                       href="/account"
                       data-first=""
+                      data-tour="menu-account"
                       onClick={() => close(false)}
                       className="tap group flex min-h-[54px] items-center gap-3 rounded-2xl px-2.5 py-1.5 hover:bg-soft focus-visible:bg-soft"
                     >
@@ -233,16 +239,19 @@ export function MobileMenu({ locks }: { locks: SectionLocks }) {
                     href: "/settings",
                     label: "Settings",
                     icon: "settings",
+                    tour: "settings",
                   })}
                   {row({
                     href: path.startsWith("/feedback") ? "/feedback" : `/feedback?from=${encodeURIComponent(path)}`,
                     label: "Report or idea",
                     icon: "flag",
+                    tour: "report",
                   })}
                 </ul>
               </nav>
               <MenuNotes />
             </div>
+            <MenuTour />
           </div>,
           document.body,
         )}

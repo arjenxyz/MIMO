@@ -192,7 +192,7 @@ export default function PacksPage() {
       </PageHero>
 
       {mine.length > 0 && (
-        <section className="rise card flex items-center gap-5 p-5" style={{ animationDelay: "60ms" }}>
+        <section data-tour="pk-summary" className="rise card flex items-center gap-5 p-5" style={{ animationDelay: "60ms" }}>
           <Ring p={total}>
             <span className="text-center leading-none">
               <span className="block font-serif text-[22px] font-bold tabular-nums">{pct(total.mastered, total.total)}%</span>
@@ -216,7 +216,7 @@ export default function PacksPage() {
         <p className="text-mute">The Oxford packs aren’t ready yet. They’ll show up here as words are added to the dictionary.</p>
       ) : (
         <section className="flex flex-col gap-4">
-          <div role="tablist" aria-label="Level" className="rise relative grid grid-cols-4 rounded-2xl bg-soft p-1" style={{ animationDelay: "120ms" }}>
+          <div data-tour="pk-levels" role="tablist" aria-label="Level" className="rise relative grid grid-cols-4 rounded-2xl bg-soft p-1" style={{ animationDelay: "120ms" }}>
             <span
               className="pk-ind absolute inset-y-1 left-1 rounded-xl bg-paper shadow-sm"
               style={{ width: "calc((100% - 0.5rem) / 4)", transform: `translateX(${shownIndex * 100}%)` }}
@@ -289,6 +289,7 @@ export default function PacksPage() {
               return (
                 <li
                   key={i.meta.id}
+                  data-tour={n === 0 ? "pk-card" : undefined}
                   className={`pk-in pk-card card flex flex-col gap-3 p-4 ${lock ? "border-warn/40" : on ? "border-co/50" : ""}`}
                   style={{ animationDelay: `${delay}ms` }}
                 >

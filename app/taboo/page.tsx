@@ -49,7 +49,7 @@ export default function TabooHome() {
       )}
 
       <nav aria-label="Taboo" className="stagger grid gap-3 sm:grid-cols-2">
-        <Link href="/taboo/setup" className="press tap group relative flex min-h-[148px] items-center gap-3 overflow-hidden rounded-2xl bg-co p-5 text-white dark:text-paper">
+        <Link href="/taboo/setup" data-tour="tb-new" className="press tap group relative flex min-h-[148px] items-center gap-3 overflow-hidden rounded-2xl bg-co p-5 text-white dark:text-paper">
           <span className="min-w-0 flex-1">
             <span className="block text-[22px] font-bold leading-tight">New game</span>
             <span className="mt-1 block text-[15px] font-medium leading-snug opacity-90">Make teams, pick words and time.</span>
@@ -70,7 +70,7 @@ export default function TabooHome() {
           </span>
         </Link>
 
-        <Link href="/taboo/how" className="press tap card group flex min-h-[148px] items-center gap-3 p-5 hover:border-co">
+        <Link href="/taboo/how" data-tour="tb-how" className="press tap card group flex min-h-[148px] items-center gap-3 p-5 hover:border-co">
           <span className="min-w-0 flex-1">
             <span className="block text-[22px] font-bold leading-tight">How to play</span>
             <span className="mt-1 block text-[15px] leading-snug text-mute">Three steps, the points and a few tips.</span>

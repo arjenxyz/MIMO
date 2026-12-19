@@ -7,37 +7,38 @@ import { useSectionLocks } from "@/lib/store/sectionLocks";
 import { Mark } from "../Mark";
 import { Squiggle } from "../Scribble";
 
-/** Set once the tour is finished or skipped on this device. */
+/** The home tour's flag; the other tours use mimo.tour.<id>. */
 export const TOUR_DONE = "mimo.tour.done";
+const keyOf = (id: string) => (id === "home" ? TOUR_DONE : `mimo.tour.${id}`);
 
-export function tourDone() {
+export function tourDone(id = "home") {
   try {
-    return localStorage.getItem(TOUR_DONE) === "1";
+    return localStorage.getItem(keyOf(id)) === "1";
   } catch {
     return true;
   }
 }
 
-/** Lets Settings bring the tour back. */
+/** Lets Settings bring every tour back: the home page, the menu and each page. */
 export function resetTour() {
   try {
-    localStorage.removeItem(TOUR_DONE);
+    for (const k of Object.keys(localStorage)) if (k.startsWith("mimo.tour")) localStorage.removeItem(k);
   } catch {
-    // Private mode: nothing was saved, so it shows again anyway.
+    // Private mode: nothing was saved, so they show again anyway.
   }
 }
 
-function markDone() {
+function markDone(id: string) {
   try {
-    localStorage.setItem(TOUR_DONE, "1");
+    localStorage.setItem(keyOf(id), "1");
   } catch {
     // Private mode: it may show again next time.
   }
 }
 
-type Step = {
+export type TourStep = {
   id: string;
-  /** data-tour names; the first one on screen is used. No targets: a card in the middle. */
+  /** data-tour names (or #ids); the first one on screen is used. No targets: a card in the middle. */
   targets?: string[];
   kicker: string;
   title: string;
@@ -45,9 +46,9 @@ type Step = {
 };
 
 /** The first visible element with one of these data-tour names. */
-function find(targets?: string[]): HTMLElement | null {
+export function find(targets?: string[]): HTMLElement | null {
   for (const t of targets ?? []) {
-    for (const el of document.querySelectorAll<HTMLElement>(`[data-tour="${t}"]`)) {
+    for (const el of document.querySelectorAll<HTMLElement>(t.startsWith("#") ? t : `[data-tour="${t}"]`)) {
       const r = el.getBoundingClientRect();
       if (r.width > 0 && r.height > 0) return el;
     }
@@ -59,14 +60,11 @@ const PAD = 8;
 const GAP = 14;
 const EDGE = 12;
 
-/**
- * A game-style first tour of the app: the page dims, one part at a time is lit up,
- * and a drawn note explains it. Shown once per device, on the home page.
- */
-export function Tour({ onEnd }: { onEnd?: () => void }) {
+/** The home page tour. Parts that aren't on this screen are left out when it starts. */
+export function useHomeSteps() {
   const { user } = useLearner();
   const locks = useSectionLocks();
-  const steps = useMemo<Step[]>(
+  return useMemo<TourStep[]>(
     () => [
       {
         id: "hi",
@@ -162,9 +160,15 @@ export function Tour({ onEnd }: { onEnd?: () => void }) {
     ],
     [user, locks.practice],
   );
+}
 
+/**
+ * A game-style tour: the page dims, one part at a time is lit up and a drawn note
+ * explains it. Each tour (the home page, the menu, a page) shows once per device.
+ */
+export function Tour({ id, steps, onEnd }: { id: string; steps: TourStep[]; onEnd?: () => void }) {
   // Steps whose part isn't on this screen (the sidebar on a phone, the menu button on a computer) are left out.
-  const [shown, setShown] = useState<Step[] | null>(null);
+  const [shown, setShown] = useState<TourStep[] | null>(null);
   useEffect(() => {
     setShown(steps.filter((s) => !s.targets || find(s.targets)));
   }, [steps]);
@@ -179,11 +183,11 @@ export function Tour({ onEnd }: { onEnd?: () => void }) {
   const last = shown ? i === shown.length - 1 : false;
 
   const end = useCallback(() => {
-    markDone();
-    // Back to the top of the home page, where the tour began.
-    window.scrollTo({ top: 0 });
+    markDone(id);
+    // Back to the top of the page, where the tour began. The menu has its own scroll.
+    if (id !== "menu") window.scrollTo({ top: 0 });
     onEnd?.();
-  }, [onEnd]);
+  }, [id, onEnd]);
 
   // Find the lit part, bring it into view, and follow it while the page moves.
   useLayoutEffect(() => {
@@ -339,7 +343,7 @@ export function Tour({ onEnd }: { onEnd?: () => void }) {
           <div className="min-w-0 flex-1">
             <p className="mm-write -rotate-1 font-hand text-[20px] leading-none text-co">{step.kicker}</p>
             <h2 id="tour-title" className="headword mt-1.5 text-[24px] leading-tight">
-              {step.id === "hi" ? (
+              {id === "home" && step.id === "hi" ? (
                 <>
                   Welcome to <Squiggle delay={400}>MIMO</Squiggle>!
                 </>
@@ -387,7 +391,7 @@ export function Tour({ onEnd }: { onEnd?: () => void }) {
             onClick={() => (last ? end() : setI(i + 1))}
             className="btn btn-primary press min-h-[44px] gap-1.5 px-5"
           >
-            {i === 0 ? "Start" : last ? "Start learning" : "Next"}
+            {id === "home" && i === 0 ? "Start" : last ? (id === "home" ? "Start learning" : "Got it") : "Next"}
             {!last && <span aria-hidden="true">→</span>}
           </button>
         </div>
@@ -397,20 +401,36 @@ export function Tour({ onEnd }: { onEnd?: () => void }) {
   );
 }
 
-/** Starts the tour on the home page the first time, once nothing else is open on top. */
-export function TourGate() {
+/**
+ * Starts a tour the first time, once its parts are on screen and nothing else is open on top.
+ * `after` names tours that must be finished first; `inMenu` lets it start over the open menu.
+ */
+export function TourGate({ id, steps, after = [], inMenu = false }: { id: string; steps: TourStep[]; after?: string[]; inMenu?: boolean }) {
   const [on, setOn] = useState(false);
+  const stepsRef = useRef(steps);
+  stepsRef.current = steps;
   useEffect(() => {
-    if (tourDone()) return;
+    if (tourDone(id) || after.some((a) => !tourDone(a))) return;
     let t: ReturnType<typeof setTimeout>;
     const tryStart = (tries: number) => {
-      // Wait for update or sign-in windows to close first; give up after a minute.
-      const busy = document.querySelector("dialog[open], [role='dialog'][aria-modal='true']");
-      if (!busy) setOn(true);
+      // Wait for update, sign-in or menu windows to close, and for the page's parts to load; give up after a minute.
+      const busy = [...document.querySelectorAll<HTMLElement>("dialog[open], [role='dialog'][aria-modal='true']")].some(
+        (d) => !(inMenu && d.getAttribute("aria-label") === "Menu") && !d.classList.contains("tour"),
+      );
+      const ready = stepsRef.current.some((s) => s.targets && find(s.targets));
+      if (!busy && ready) setOn(true);
       else if (tries < 60) t = setTimeout(() => tryStart(tries + 1), 1000);
     };
-    t = setTimeout(() => tryStart(0), 900);
+    t = setTimeout(() => tryStart(0), inMenu ? 650 : 900);
     return () => clearTimeout(t);
-  }, []);
-  return on ? <Tour onEnd={() => setOn(false)} /> : null;
+    // The names in after don't change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, inMenu]);
+  return on ? <Tour id={id} steps={steps} onEnd={() => setOn(false)} /> : null;
+}
+
+/** The home page tour, the first time the home page opens after setup. */
+export function HomeTour() {
+  const steps = useHomeSteps();
+  return <TourGate id="home" steps={steps} />;
 }

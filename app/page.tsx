@@ -14,7 +14,7 @@ import { CountUp } from "./ui/CountUp";
 import { PageHero } from "./ui/PageHero";
 import { Marker } from "./ui/Scribble";
 import { CardsSpot, QuickSpot, TodayArt } from "./ui/art/Art";
-import { TourGate } from "./ui/tour/Tour";
+import { HomeTour } from "./ui/tour/Tour";
 import { HomeFooter } from "./ui/HomeFooter";
 
 
@@ -158,7 +158,7 @@ export default function TodayPage() {
         </Link>
 
       <HomeFooter />
-      <TourGate />
+      <HomeTour />
     </div>
   );
 }

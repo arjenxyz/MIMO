@@ -188,7 +188,7 @@ export default function ProgressPage() {
         How many words you know and how your packs are going.
       </PageHero>
 
-      <section className="rounded-2xl bg-co p-5 text-white dark:text-paper">
+      <section data-tour="pr-known" className="rounded-2xl bg-co p-5 text-white dark:text-paper">
         <p className="text-[15px] opacity-90">Words you know</p>
         <p className="mt-1 font-serif text-[64px] font-bold leading-none tabular-nums">{c.known}</p>
         <p className="mt-2 text-[15px] opacity-90">
@@ -209,7 +209,7 @@ export default function ProgressPage() {
         )}
       </section>
 
-      <section className="card p-5">
+      <section data-tour="pr-where" className="card p-5">
         <h2 className="font-semibold">Where your words are</h2>
         <ul className="mt-3 flex flex-col divide-y divide-line">
           {STATES.map((st) => (
@@ -243,7 +243,7 @@ export default function ProgressPage() {
         <p className="-mt-1 px-1 text-[14px] text-mute">{data.dueTomorrow} {data.dueTomorrow === 1 ? "word is" : "words are"} due for review tomorrow.</p>
       )}
 
-      <section className="card p-5">
+      <section data-tour="pr-days" className="card p-5">
         <div className="flex items-baseline justify-between gap-3">
           <h2 className="font-semibold">Last 14 days</h2>
           <span className="text-[13px] text-mute">questions answered each day</span>

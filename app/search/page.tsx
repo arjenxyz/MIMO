@@ -62,6 +62,7 @@ export default function SearchPage() {
       </PageHero>
       <label htmlFor="q" className="sr-only">Search for a word</label>
       <input
+        data-tour="dict-input"
         id="q"
         type="search"
         className="input text-[18px]"

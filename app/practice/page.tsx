@@ -83,7 +83,7 @@ function PracticeLocked({ progress }: { progress: remote.PracticeProgress | null
         </div>
       </section>
 
-      <section className="flex flex-col gap-3">
+      <section data-tour="pc-try" className="flex flex-col gap-3">
         <div className="rise" style={{ animationDelay: "120ms" }}>
           <h2 className="text-[22px] font-bold">Try while you wait</h2>
           <p className="text-[15px] text-mute">{EXAMPLE_PASSAGES.length} example passages at A1–A2. Fill in the missing letters.</p>
@@ -165,7 +165,7 @@ function PracticeHome({ closed }: { closed: boolean }) {
         <Link href="/practice/read-complete?set=today" className="btn btn-hl mt-4 w-full">Start</Link>
       </section>
 
-      <section className="grid gap-3 sm:grid-cols-2" aria-label="Kinds of practice">
+      <section data-tour="pc-kinds" className="grid gap-3 sm:grid-cols-2" aria-label="Kinds of practice">
         <Link href="/practice/listen-type" className="tap card flex min-h-[118px] items-center gap-4 p-5 hover:border-co">
           <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-soft"><ListenSpot className="h-11 w-11" /></span>
           <div className="min-w-0 flex-1"><h2 className="font-semibold">Listening</h2><p className="mt-1 text-[14px] text-mute">Listen and type{avg("listen_type") !== null ? ` · your average ${avg("listen_type")}%` : ""}</p></div>
