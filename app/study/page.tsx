@@ -20,6 +20,8 @@ import { Loading } from "../ui/Loading";
 import { Note } from "../ui/Note";
 import { ReportButton } from "../ui/ReportButton";
 import { SpeakButton } from "../ui/SpeakButton";
+import { Squiggle } from "../ui/Scribble";
+import { DrawnTick } from "../ui/setup/SetupBits";
 
 const FACET_LABEL = {
   recognize: "Recognize",
@@ -29,6 +31,10 @@ const FACET_LABEL = {
 } as const;
 
 type Outcome = GradeResult & { input: string; picked?: string };
+
+/** The drawn card that holds the word or the sentence of a question. */
+const PROMPT = "mt-3 rounded-[24px] border-2 border-ink bg-paper p-5 shadow-[4px_5px_0_0_rgb(var(--ink)/0.9)]";
+const DONT_KNOW = "tap press min-h-[48px] w-full rounded-2xl border-2 border-dashed border-line text-[16px] font-semibold text-mute hover:border-ink/40 hover:text-ink";
 
 export default function StudyPage() {
   return (
@@ -230,13 +236,33 @@ function Study() {
     const pct = stats.answered ? Math.round((stats.correct / stats.answered) * 100) : 0;
     return (
       <div className="mx-auto flex min-h-[100dvh] max-w-[560px] flex-col justify-center px-5 py-10 pop">
-        <p className="label">Session done</p>
-        <h1 className="headword mt-2 text-[40px] leading-tight">{stats.answered ? "Nice work." : "There's nothing to study right now."}</h1>
         {stats.answered > 0 && (
-          <dl className="mt-8 grid grid-cols-3 gap-3">
-            <div className="card p-4"><dt className="label">Questions</dt><dd className="headword text-[30px]">{stats.answered}</dd></div>
-            <div className="card p-4"><dt className="label">Right</dt><dd className="headword text-[30px]">{pct}%</dd></div>
-            <div className="card p-4"><dt className="label">New words</dt><dd className="headword text-[30px]">{stats.fresh}</dd></div>
+          <>
+            <DrawnTick className="mm-pop h-20 w-20" />
+            <p className="mm-write mt-4 -rotate-1 font-hand text-[24px] leading-none text-co">session done</p>
+          </>
+        )}
+        <h1 className="headword mt-2 text-[40px] leading-tight">
+          {stats.answered ? (
+            <>
+              Nice <Squiggle delay={500}>work.</Squiggle>
+            </>
+          ) : (
+            "There's nothing to study right now."
+          )}
+        </h1>
+        {stats.answered > 0 && (
+          <dl className="stagger mt-8 grid grid-cols-3 gap-3">
+            {[
+              { k: "Questions", v: String(stats.answered), tint: "bg-co/15", tilt: "-rotate-2" },
+              { k: "Right", v: `${pct}%`, tint: "bg-ok/25", tilt: "rotate-1" },
+              { k: "New words", v: String(stats.fresh), tint: "bg-hl", tilt: "-rotate-1" },
+            ].map((d) => (
+              <div key={d.k} className={`rounded-[20px] border-2 border-ink p-3.5 shadow-[3px_4px_0_0_rgb(var(--ink)/0.9)] ${d.tint} ${d.tilt}`}>
+                <dt className="text-[13px] font-semibold">{d.k}</dt>
+                <dd className="headword mt-1 text-[30px] leading-none tabular-nums">{d.v}</dd>
+              </div>
+            ))}
           </dl>
         )}
         {limitReached && (
@@ -244,7 +270,7 @@ function Study() {
             <p className="mt-8 text-[16px] text-mute">You&apos;ve reached today&apos;s goal. If you like, you can keep going with a few more new words.</p>
             <button
               type="button"
-              className="btn btn-ghost mt-4"
+              className="btn btn-ghost press mt-4"
               onClick={async () => {
                 await keepGoing();
                 setStats({ answered: 0, correct: 0, fresh: 0 });
@@ -257,7 +283,7 @@ function Study() {
             </button>
           </>
         )}
-        <Link href="/" className={`btn btn-primary ${limitReached ? "mt-3" : "mt-8"}`} onClick={() => void sync()}>
+        <Link href="/" className={`btn btn-primary press ${limitReached ? "mt-3" : "mt-8"}`} onClick={() => void sync()}>
           Back to Today
         </Link>
       </div>
@@ -270,7 +296,7 @@ function Study() {
         <Link
           href="/"
           aria-label="End session"
-          className="tap grid h-11 w-11 place-items-center rounded-full hover:bg-soft"
+          className="tap grid h-11 w-11 shrink-0 place-items-center rounded-full border-2 border-line bg-paper hover:border-ink/50"
           onClick={() => {
             clearDraft(DRAFT);
             void sync();
@@ -278,24 +304,35 @@ function Study() {
         >
           <Icon name="close" />
         </Link>
-        <div className="h-2 flex-1 overflow-hidden rounded-full bg-soft" role="progressbar" aria-label="Progress" aria-valuemin={0} aria-valuemax={total} aria-valuenow={index}>
-          <div className="h-full rounded-full bg-co transition-[width]" style={{ width: `${(index / total) * 100}%` }} />
+        <div
+          className="h-4 flex-1 overflow-hidden rounded-full border-2 border-ink bg-paper p-[2px]"
+          role="progressbar"
+          aria-label="Progress"
+          aria-valuemin={0}
+          aria-valuemax={total}
+          aria-valuenow={index}
+        >
+          <div className="h-full min-w-[8px] rounded-full bg-co transition-[width] duration-500 ease-out" style={{ width: `${(index / total) * 100}%` }} />
         </div>
-        <span className="w-14 text-right text-[14px] tabular-nums text-mute">
-          {index + 1}/{total}
+        <span className="shrink-0 -rotate-2 rounded-lg border-2 border-ink bg-hl px-2 py-0.5 text-[13px] font-bold tabular-nums">
+          {index + 1} / {total}
         </span>
       </header>
 
       <div className="flex flex-1 flex-col pt-6" key={index}>
         {item?.kind === "intro" && info && (
           <div className="flex flex-1 flex-col pop">
-            <p className="label">New word</p>
-            <div className="mt-3 flex-1">
-              <EntryView entry={info.entry} focus={info.sense} only page />
-              <div className="mt-4"><ReportButton senseId={info.sense.id} /></div>
+            <p className="mm-write -rotate-1 font-hand text-[22px] leading-none text-co">a new word ✦</p>
+            <div className="flex-1">
+              <div className={PROMPT}>
+                <EntryView entry={info.entry} focus={info.sense} only page />
+              </div>
+              <div className="mt-4">
+                <ReportButton senseId={info.sense.id} />
+              </div>
             </div>
-            <button type="button" autoFocus className="btn btn-primary mt-6 w-full" onClick={next}>
-              Got it, next
+            <button type="button" autoFocus className="btn btn-primary press mt-6 w-full gap-2" onClick={next}>
+              Got it, next <Icon name="arrow" size={18} />
             </button>
           </div>
         )}
@@ -303,16 +340,16 @@ function Study() {
         {(item?.kind === "question" || item?.kind === "verification") && question && info && (
           <div className="flex flex-1 flex-col pop">
             {item.kind === "verification" ? (
-              <p className="label flex items-center gap-2">
-                <span>A word you know · check</span>
+              <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                <span className="mm-write -rotate-1 font-hand text-[22px] leading-none text-co">a word you know · check</span>
                 <span className="flex gap-1" role="img" aria-label={`Check ${item.confirmation} of 4`}>
                   {[1, 2, 3, 4].map((n) => (
-                    <span key={n} className={`h-1.5 w-4 rounded-full ${n <= item.confirmation ? "bg-co" : "bg-line"}`} />
+                    <span key={n} className={`h-2.5 w-5 rounded-full border-2 ${n <= item.confirmation ? "border-ink bg-co" : "border-line bg-paper"}`} />
                   ))}
                 </span>
               </p>
             ) : (
-              <p className="label">{FACET_LABEL[question.facet]}</p>
+              <p className="mm-write -rotate-1 font-hand text-[22px] leading-none text-co">{FACET_LABEL[question.facet].toLowerCase()}</p>
             )}
 
             {question.facet === "recognize" && (
@@ -338,7 +375,7 @@ function Study() {
                 }}
               >
                 {question.facet === "recall" && (
-                  <div className="mt-3">
+                  <div className={PROMPT}>
                     <h1 lang="tr" className="headword text-[32px] leading-tight">{question.tr}</h1>
                     <p className="mt-1 text-[15px] text-mute">
                       {POS_LABEL[question.pos] ?? question.pos}
@@ -347,7 +384,7 @@ function Study() {
                   </div>
                 )}
                 {question.facet === "context" && (
-                  <div className="mt-3">
+                  <div className={PROMPT}>
                     <p className="font-serif text-[22px] leading-relaxed">
                       {question.before}
                       <span className="mx-1 inline-block min-w-[88px] border-b-[3px] border-co align-baseline" aria-label="blank">&nbsp;</span>
@@ -357,19 +394,23 @@ function Study() {
                   </div>
                 )}
                 {question.facet === "listen" && (
-                  <div className="mt-6 flex flex-col items-center gap-3">
+                  <div className={`${PROMPT} flex flex-col items-center gap-3 py-7`}>
                     <SpeakButton text={question.say} big label="Listen again" />
                     <p className="text-[15px] text-mute">Type the word you hear · {question.letters} letters</p>
                   </div>
                 )}
                 {question.facet !== "listen" && (
-                  <p className="mt-5 font-mono text-[20px] tracking-[0.2em] text-co" aria-label="hint">{question.hint}</p>
+                  <p className="mt-5 self-start -rotate-1 rounded-xl border-2 border-dashed border-co/50 bg-co/5 px-3 py-1.5 font-mono text-[20px] tracking-[0.2em] text-co" aria-label="hint">
+                    {question.hint}
+                  </p>
                 )}
 
                 <label htmlFor="answer" className="sr-only">Your answer</label>
                 <input
                   id="answer"
-                  className={`input mt-5 text-[20px] ${outcome ? (outcome.correct ? "border-ok" : "border-bad") : ""}`}
+                  className={`mt-5 min-h-[58px] w-full rounded-[18px] border-2 bg-paper px-4 text-[20px] text-ink shadow-[3px_4px_0_0_rgb(var(--ink)/0.9)] outline-none placeholder:text-mute focus:ring-4 focus:ring-co/20 ${
+                    outcome ? (outcome.correct ? "border-ok bg-okbg" : "border-bad bg-badbg") : "border-ink"
+                  }`}
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
                   autoFocus
@@ -387,11 +428,17 @@ function Study() {
 
                 <div className="mt-auto flex flex-col gap-2 pt-6">
                   {outcome ? (
-                    <button type="submit" autoFocus className="btn btn-primary w-full">Next</button>
+                    <button type="submit" autoFocus className="btn btn-primary press w-full gap-2">
+                      Next <Icon name="arrow" size={18} />
+                    </button>
                   ) : (
                     <>
-                      <button type="submit" className="btn btn-primary w-full" disabled={!input.trim()}>Check</button>
-                      <button type="button" className="btn btn-ghost w-full" onClick={() => submitTyped(true)}>I don&apos;t know</button>
+                      <button type="submit" className="btn btn-primary press w-full" disabled={!input.trim()}>
+                        Check
+                      </button>
+                      <button type="button" className={DONT_KNOW} onClick={() => submitTyped(true)}>
+                        I don&apos;t know
+                      </button>
                     </>
                   )}
                 </div>
@@ -403,12 +450,14 @@ function Study() {
                 {outcome ? (
                   <>
                     <Feedback outcome={outcome} info={info} facet="recognize" />
-                    <button type="button" autoFocus className="btn btn-primary mt-4 w-full" onClick={next}>Next</button>
+                    <button type="button" autoFocus className="btn btn-primary press mt-4 w-full gap-2" onClick={next}>
+                      Next <Icon name="arrow" size={18} />
+                    </button>
                   </>
                 ) : (
                   <button
                     type="button"
-                    className="btn btn-ghost w-full"
+                    className={DONT_KNOW}
                     onClick={() =>
                       item.kind === "verification"
                         ? void finishVerification("")
@@ -449,15 +498,15 @@ function Recognize({
   }, [q, outcome, onPick, started]);
 
   return (
-    <div className="mt-3">
-      <div className="flex items-center justify-between gap-3">
+    <div>
+      <div className={`${PROMPT} flex items-center justify-between gap-3`}>
         <div className="min-w-0">
           <h1 className="headword break-words text-[42px] leading-tight">{q.lemma}</h1>
           {q.ipa && <p className="text-mute">{q.ipa}</p>}
         </div>
         <SpeakButton text={q.lemma} />
       </div>
-      <p className="mt-5 text-[15px] text-mute">Which is the Turkish meaning?</p>
+      <p className="mt-5 -rotate-1 font-hand text-[23px] leading-none">Which is the Turkish meaning?</p>
       <div className="mt-3 flex flex-col gap-2.5">
         {q.options.map((opt, i) => {
           const isAnswer = opt === q.answer;
@@ -467,18 +516,26 @@ function Recognize({
               ? "border-ok bg-okbg"
               : isPicked
                 ? "border-bad bg-badbg"
-                : "opacity-60"
-            : "hover:border-co";
+                : "border-line opacity-50"
+            : "border-line hover:-translate-y-0.5 hover:border-ink/50";
           return (
             <button
               key={opt}
               type="button"
               disabled={!!outcome}
               onClick={() => onPick(opt, Date.now() - started)}
-              className={`tap card flex min-h-[56px] items-center gap-3 px-4 text-left text-[17px] font-medium ${tone}`}
+              className={`tap press flex min-h-[60px] items-center gap-3 rounded-[18px] border-2 bg-paper px-3.5 text-left text-[17px] font-medium transition-[transform,border-color,opacity] duration-200 ${tone}`}
             >
-              <span className="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-soft text-[13px] text-mute">{i + 1}</span>
-              <span lang="tr">{opt}</span>
+              <span
+                className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg border-2 text-[13px] font-bold ${
+                  outcome && isAnswer ? "border-ok bg-ok text-white" : outcome && isPicked ? "border-bad bg-bad text-white" : "border-ink bg-hl/60 text-ink"
+                } ${i % 2 ? "rotate-3" : "-rotate-3"}`}
+              >
+                {outcome && isAnswer ? "✓" : outcome && isPicked ? "✕" : i + 1}
+              </span>
+              <span lang="tr" className="min-w-0 flex-1">
+                {opt}
+              </span>
             </button>
           );
         })}
@@ -491,7 +548,7 @@ function Feedback({ outcome, info, facet }: { outcome: Outcome; info: { entry: i
   const ex = info.sense.examples[0];
   const good = outcome.verdict === "correct";
   const near = outcome.verdict === "typo" || outcome.verdict === "wrong_form";
-  const tone = good ? "border-ok/30 bg-okbg text-ok" : near ? "border-warn/30 bg-warnbg text-warn" : "border-bad/30 bg-badbg text-bad";
+  const tone = good ? "border-ok/60 bg-okbg text-ok" : near ? "border-warn/60 bg-warnbg text-warn" : "border-bad/60 bg-badbg text-bad";
   const title = good
     ? "Right"
     : outcome.verdict === "typo"
@@ -500,12 +557,12 @@ function Feedback({ outcome, info, facet }: { outcome: Outcome; info: { entry: i
         ? "Right word, wrong form"
         : "The answer";
   return (
-    <div className={`mt-4 overflow-hidden rounded-2xl border pop ${tone}`} role="status">
-      <p className="flex items-center gap-2 px-4 pt-3 font-semibold">
-        <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-paper/70" aria-hidden="true">
-          <Icon name={good ? "check" : "close"} size={14} />
+    <div className={`mt-4 overflow-hidden rounded-[22px] border-2 pop ${tone}`} role="status">
+      <p className="flex items-center gap-2.5 px-4 pt-3.5">
+        <span className="mm-pop grid h-8 w-8 shrink-0 -rotate-6 place-items-center rounded-full border-2 border-current bg-paper" aria-hidden="true">
+          <Icon name={good ? "check" : "close"} size={16} />
         </span>
-        {title}
+        <span className="mm-write font-hand text-[25px] font-semibold leading-none">{title}</span>
       </p>
       <div className="px-4 pb-3 pt-2 text-ink">
         {facet !== "recognize" && !good && (
