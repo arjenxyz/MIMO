@@ -99,7 +99,7 @@ export function Onboarding() {
   return (
     <div className="mx-auto max-w-[560px]">
       {step === "welcome" && (
-        <section className="relative flex min-h-[calc(100dvh-8.5rem)] flex-col items-center justify-center py-6 text-center md:min-h-[calc(100dvh-12rem)]">
+        <section className="relative flex min-h-[calc(100dvh-8.5rem)] flex-col items-center justify-center py-6 text-center md:min-h-[calc(100dvh-8rem)]">
           <div className="stagger flex w-full flex-col items-center">
             <WelcomeArt className="w-[260px] md:w-[300px]" />
 

@@ -205,6 +205,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </>
           )}
           <span className="mx-1.5 h-6 w-px bg-line" aria-hidden="true" />
+          <ReportLink path={path} tour="report" />
           <Link
             href="/settings"
             data-tour="settings"
@@ -235,6 +236,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <Link href="/search" data-tour="search" aria-label="Dictionary" className="tap grid h-11 w-11 place-items-center rounded-full hover:bg-soft">
               <Icon name="search" />
             </Link>
+            {path !== "/login" && <ReportLink path={path} round />}
             {path !== "/login" ? (
               <MobileMenu locks={locks} />
             ) : (
@@ -246,7 +248,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </header>
 
         <main
-          className={`mx-auto w-full max-w-[760px] flex-1 px-4 pt-5 md:px-8 md:pb-8 md:pt-2 ${
+          className={`mx-auto w-full max-w-[760px] flex-1 px-4 pt-5 md:px-8 md:pb-16 md:pt-2 ${
             // Settings' footer pulls itself down into this space; other pages just end with some air.
             onSettings ? "pb-28" : "pb-[calc(2.5rem+env(safe-area-inset-bottom))]"
           }`}
@@ -254,26 +256,27 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {body}
           <PageTours />
         </main>
-        {/* Report or idea: a handwritten note at the bottom right of the page on a big screen (the phone menu has its own). */}
-        {!path.startsWith("/feedback") && (
-          <footer className="hidden items-center justify-end gap-1 px-6 pb-5 md:flex">
-            <span className="mr-1 flex -rotate-3 items-center gap-1 font-hand text-[18px] leading-none text-mute" aria-hidden="true">
-              found a bug? an idea?
-              <svg viewBox="0 0 34 16" className="h-[14px] w-[30px] text-co">
-                <path d="M2 10c8-6 18-7 28-2M24 3l6 5-7 4" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            </span>
-            <Link
-              data-tour="report"
-              href={`/feedback?from=${encodeURIComponent(path)}`}
-              className="tap flex min-h-[44px] items-center gap-2 rounded-xl px-2.5 text-[15px] font-semibold text-co"
-            >
-              <Icon name="flag" size={18} />
-              <Squiggle delay={300}>Report or idea</Squiggle>
-            </Link>
-          </footer>
-        )}
       </div>
     </div>
+  );
+}
+
+/** Report a problem or share an idea: a flag next to Settings at the top, with its name on hover. */
+function ReportLink({ path, tour, round = false }: { path: string; tour?: string; round?: boolean }) {
+  const here = path.startsWith("/feedback");
+  return (
+    <Link
+      href={here ? "/feedback" : `/feedback?from=${encodeURIComponent(path)}`}
+      data-tour={tour}
+      aria-label="Report a problem or share an idea"
+      title="Found a bug? An idea? Tell the developer."
+      aria-current={here ? "page" : undefined}
+      className={`tap group relative grid h-11 w-11 place-items-center ${round ? "rounded-full hover:bg-soft" : "rounded-xl"} ${here ? "text-co" : "text-ink hover:text-co"}`}
+    >
+      <span className="transition-transform duration-300 group-hover:-rotate-12">
+        <Icon name="flag" />
+      </span>
+      {here && <span className="absolute bottom-1 h-1 w-1 rounded-full bg-co" aria-hidden="true" />}
+    </Link>
   );
 }
