@@ -259,7 +259,7 @@ export default function LiveSetup() {
         <div className="mt-3 grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="How hard">
           {(
             [
-              { id: "hard", name: "Hard", note: "Wrong answers look like the word or mean something close. Good for older students." },
+              { id: "hard", name: "Hard", note: "Wrong answers look like the word or mean something close. Good for strong players." },
               { id: "normal", name: "Normal", note: "Wrong answers are other words from the same parts." },
             ] as const
           ).map((o) => (

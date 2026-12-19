@@ -6,10 +6,10 @@ import { BookArt } from "../../taboo/Art";
 import { LiveSubTop } from "../parts";
 
 const STEPS = [
-  { title: "Open", text: "The teacher opens a game on the board. The board shows a code and a QR code." },
-  { title: "Join", text: "Students scan the QR code or go to the play page, type the code and a nickname." },
-  { title: "Answer", text: "A word comes on the board. Tap its Turkish meaning on your phone before the time ends." },
-  { title: "See", text: "The board shows the answer, the fastest players and the top 5." },
+  { title: "Open", text: "Someone opens a game on a big screen. It shows a code and a QR code." },
+  { title: "Join", text: "Players scan the QR code, or type the code and a nickname on the play page." },
+  { title: "Answer", text: "A word comes on the screen. Tap its Turkish meaning on your phone before the time ends." },
+  { title: "See", text: "The screen shows the answer, the fastest players and the top 5." },
 ];
 
 const POINTS = [
@@ -23,8 +23,9 @@ const TIPS = [
   "Points go down a little every second, so be quick, but be right first.",
   "No word comes twice in one game.",
   "If your phone goes off line, open the page again. You come back with your points.",
-  "The teacher can remove a bad nickname. That phone can't come back to this game.",
+  "The game screen can remove a bad nickname. That phone can't come back to this game.",
   "Up to 60 players can join one game.",
+  "The game needs its big screen. If that screen closes, the game ends for everyone.",
 ];
 
 export default function LiveHow() {
@@ -80,8 +81,8 @@ export default function LiveHow() {
           At the end
         </h2>
         <p className="max-w-[560px] text-[16px] leading-relaxed text-mute">
-          The board shows the winners on a podium, the full list and the fastest hands of the game. Every phone shows its own place and points. The
-          teacher can play again with the same words or start a new game.
+          The screen shows the winners on a podium, the full list and the fastest hands of the game. Every phone shows its own place and points. Then
+          you can play again with the same words or start a new game.
         </p>
       </section>
 

@@ -11,6 +11,7 @@ import {
   LIVE_MAX_PLAYERS,
   createRoom,
   hostAction,
+  hostAway,
   secs,
   secondsLeft,
   useLiveRoom,
@@ -71,6 +72,19 @@ function LiveHost() {
       // Nothing saved.
     }
   }, [view, room]);
+
+  // When this screen goes (tab closed, reload, another page), the game ends for everyone
+  // unless it comes back within a few seconds.
+  const running = !!view && view.state !== "done";
+  useEffect(() => {
+    if (!room || !key || !running) return;
+    const away = () => hostAway(room, key);
+    window.addEventListener("pagehide", away);
+    return () => {
+      window.removeEventListener("pagehide", away);
+      away();
+    };
+  }, [room, key, running]);
 
   const exit = useCallback(() => {
     if (!view || view.state === "done") router.push("/live");
@@ -156,7 +170,6 @@ function LiveHost() {
       {leaving && (
         <LeaveDialog
           onStay={() => setLeaving(false)}
-          onLeave={() => router.push("/live")}
           onEnd={async () => {
             setLeaving(false);
             await act("end");
@@ -219,8 +232,8 @@ function TopBar({ view, busy, onExit, onLock, onEnd }: { view: LiveView; busy: b
   );
 }
 
-/** Leaving the board in the middle of a game: keep it open, end it, or stay. */
-function LeaveDialog({ onStay, onLeave, onEnd }: { onStay: () => void; onLeave: () => void; onEnd: () => void }) {
+/** Leaving the game screen in the middle of a game ends it for everyone, so it asks first. */
+function LeaveDialog({ onStay, onEnd }: { onStay: () => void; onEnd: () => void }) {
   const stay = useRef<HTMLButtonElement>(null);
   useEffect(() => stay.current?.focus(), []);
   return (
@@ -233,17 +246,14 @@ function LeaveDialog({ onStay, onLeave, onEnd }: { onStay: () => void; onLeave: 
         onClick={(e) => e.stopPropagation()}
       >
         <h2 id="leave-title" className="headword text-[28px] leading-tight">
-          Leave the game?
+          End the game?
         </h2>
         <p className="mt-2 text-[16px] leading-relaxed text-mute">
-          You can end it now, or leave it open and come back from Live game on this screen. The students stay in it.
+          The game needs this screen. If you leave it, the game ends for everyone and the phones show why.
         </p>
         <div className="mt-5 flex flex-col gap-2">
           <button type="button" onClick={onEnd} className="btn min-h-[50px] border-2 border-bad text-[16px] font-semibold text-bad hover:bg-badbg">
             End the game and show the winners
-          </button>
-          <button type="button" onClick={onLeave} className="btn btn-ghost min-h-[50px] text-[16px]">
-            Leave, keep it open
           </button>
           <button ref={stay} type="button" onClick={onStay} className="btn btn-primary min-h-[50px] text-[16px]">
             Stay in the game

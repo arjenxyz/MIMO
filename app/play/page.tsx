@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { CHOICE_STYLE, joinRoom, LiveError, secondsLeft, secs, sendAnswer, useLiveRoom } from "@/lib/live/client";
 import { NICK_MESSAGE, nickProblem } from "@/lib/live/nick";
@@ -13,11 +13,11 @@ type Seat = { room: string; player: string; token: string; nick: string; code?: 
 const SEAT = "mimo.live.seat";
 
 const ERRORS: Record<string, string> = {
-  no_room: "There is no game with this code. Check the board.",
-  ended: "This game has ended. Ask the teacher for the new code.",
-  locked: "The teacher closed this game for new players.",
-  full: "This game is full (60 players). Ask the teacher to open a second game.",
-  banned: "The teacher removed you from this game.",
+  no_room: "There is no game with this code. Check the screen.",
+  ended: "This game has ended. Look for the new code on the screen.",
+  locked: "This game is closed to new players.",
+  full: "This game is full (60 players). A second game is needed.",
+  banned: "You were removed from this game.",
   nick_taken: "Someone has this name. Choose another one.",
   nick_length: NICK_MESSAGE.length,
   nick_chars: NICK_MESSAGE.chars,
@@ -139,7 +139,7 @@ function Join({ code: start, onJoined }: { code: string; onJoined: (s: Seat) => 
         Join the <Marker>game</Marker>
       </h1>
       <label className="flex flex-col gap-1.5">
-        <span className="font-hand text-[21px] text-co">the code on the board</span>
+        <span className="font-hand text-[21px] text-co">the code on the screen</span>
         <input
           value={code}
           onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
@@ -160,7 +160,7 @@ function Join({ code: start, onJoined }: { code: string; onJoined: (s: Seat) => 
           placeholder="e.g. Ayşe"
           className="min-h-[60px] rounded-[20px] border-2 border-ink bg-paper px-4 text-[22px] font-semibold shadow-[3px_4px_0_0_rgb(var(--ink)/0.9)] outline-none placeholder:font-normal placeholder:text-mute focus:ring-4 focus:ring-co/20"
         />
-        <span className="text-[13px] text-mute">Everyone sees this name on the board. Please be kind.</span>
+        <span className="text-[13px] text-mute">Everyone sees this name on the big screen. Please be kind.</span>
       </label>
       {err && (
         <p className="rounded-2xl border-2 border-bad/50 bg-badbg px-4 py-3 font-semibold text-bad" role="alert">
@@ -224,7 +224,7 @@ function InGame({
         <p className="text-[48px]" aria-hidden="true">
           ✋
         </p>
-        <p className="mt-2 text-[22px] font-bold">The teacher removed you from this game.</p>
+        <p className="mt-2 text-[22px] font-bold">You were removed from this game.</p>
         <Link href="/" className="btn btn-ghost mt-6">
           Go to MIMO
         </Link>
@@ -265,7 +265,7 @@ function InGame({
       {asking && (
         <div role="alertdialog" aria-labelledby="leave-q" className="mt-2 rounded-2xl border-2 border-ink bg-paper p-3">
           <p id="leave-q" className="font-semibold">
-            Leave this game? Your points stay on the board, but you can’t answer any more.
+            Leave this game? Your points stay in the game, but you can’t answer any more.
           </p>
           <div className="mt-2 flex gap-2">
             <button type="button" onClick={onLeave} className="btn min-h-[44px] flex-1 border-2 border-bad text-[15px] text-bad">
@@ -281,7 +281,7 @@ function InGame({
       {view.state === "lobby" && (
         <Middle>
           <p className="mm-write -rotate-1 font-hand text-[30px] text-co">you’re in!</p>
-          <p className="mt-2 text-[22px] font-bold">Look at the board.</p>
+          <p className="mt-2 text-[22px] font-bold">Look at the big screen.</p>
           <p className="mt-1 text-mute">The game starts soon.</p>
           <span className="mm-float mt-6 text-[44px]" aria-hidden="true">
             ✦
@@ -365,6 +365,8 @@ function InGame({
         </Middle>
       )}
 
+      {view.state === "done" && view.ended === "host_left" && <ScreenGone me={me} onLeave={onLeave} />}
+
       {view.state === "done" && (
         <Middle>
           <p className="mm-write -rotate-1 font-hand text-[30px] text-co">game over</p>
@@ -385,6 +387,57 @@ function InGame({
         </Middle>
       )}
     </main>
+  );
+}
+
+/** The game screen went away, so the game ended: say why, show where this phone finished, and offer the way out. */
+function ScreenGone({ me, onLeave }: { me: { rank: number; score: number } | null; onLeave: () => void }) {
+  const ok = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    ok.current?.focus();
+    // Nothing to come back to: a reload starts at the join screen.
+    try {
+      localStorage.removeItem(SEAT);
+    } catch {
+      // Nothing saved.
+    }
+  }, []);
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-center bg-ink/40 p-4">
+      <div
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="gone-title"
+        aria-describedby="gone-text"
+        className="pop w-full max-w-[400px] -rotate-[0.6deg] rounded-[26px] border-2 border-ink bg-paper p-6 text-center shadow-[5px_6px_0_0_rgb(var(--ink)/0.9)]"
+      >
+        <svg viewBox="0 0 120 80" className="mx-auto h-20 w-28 text-ink" aria-hidden="true">
+          <rect x="18" y="8" width="84" height="54" rx="8" className="fill-soft" stroke="currentColor" strokeWidth="2.5" />
+          <path d="M44 22l32 26M76 22L44 48" className="stroke-bad" fill="none" strokeWidth="4" strokeLinecap="round" />
+          <path d="M52 62l-5 12M68 62l5 12M40 74h40" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+        </svg>
+        <p className="mt-2 -rotate-1 font-hand text-[26px] text-co">game over</p>
+        <h2 id="gone-title" className="headword mt-1 text-[28px] leading-tight">
+          The game screen closed
+        </h2>
+        <p id="gone-text" className="mt-2 text-[16px] leading-relaxed text-mute">
+          The game can’t go on without its screen, so it ended for everyone.
+        </p>
+        {me && (
+          <p className="mt-4 rounded-2xl border-2 border-ink bg-hl px-4 py-2 text-[18px] font-bold">
+            You finished number {me.rank} with {me.score} points
+          </p>
+        )}
+        <div className="mt-5 flex flex-col gap-2">
+          <button ref={ok} type="button" onClick={onLeave} className="btn btn-primary min-h-[50px] text-[16px]">
+            Join another game
+          </button>
+          <Link href="/" className="btn btn-ghost min-h-[46px] text-[15px]">
+            Go to MIMO
+          </Link>
+        </div>
+      </div>
+    </div>
   );
 }
 

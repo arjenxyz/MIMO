@@ -12,6 +12,8 @@ export type LiveView = {
   code: string;
   title: string;
   locked: boolean;
+  /** Why a finished game ended: host_left when the game screen went away. */
+  ended?: string | null;
   index: number;
   total: number;
   seconds: number;
@@ -36,7 +38,7 @@ export type LiveView = {
   banned?: { id: string; nick: string }[];
 };
 
-export type HostAction = "start" | "next" | "reveal" | "board" | "end" | "kick" | "unban" | "lock" | "unlock";
+export type HostAction = "start" | "next" | "reveal" | "board" | "end" | "kick" | "unban" | "lock" | "unlock" | "away";
 
 /** What went wrong, as a code the screens turn into words. */
 export class LiveError extends Error {}
@@ -212,3 +214,24 @@ export function secs(ms: number) {
 /** What the board keeps in this tab: the room it runs and the last game's questions, for "Play again". */
 export const LIVE_CURRENT = "mimo.live.current";
 export const LIVE_LAST = "mimo.live.last";
+
+/**
+ * The game screen is going (tab closed, reload, left the page). Sent so that it still
+ * arrives while the page unloads. Unless the screen comes back within a few seconds,
+ * the game ends for everyone.
+ */
+export function hostAway(room: string, key: string) {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!url || !anon) return;
+  try {
+    void fetch(`${url}/rest/v1/rpc/live_host`, {
+      method: "POST",
+      keepalive: true,
+      headers: { "content-type": "application/json", apikey: anon, Authorization: `Bearer ${anon}` },
+      body: JSON.stringify({ p_room: room, p_key: key, p_action: "away", p_player: null }),
+    }).catch(() => {});
+  } catch {
+    // The 90-second rule ends the game anyway.
+  }
+}
