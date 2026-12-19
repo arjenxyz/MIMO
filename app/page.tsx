@@ -7,6 +7,7 @@ import { useLearner } from "@/lib/store/LearnerProvider";
 import { Icon } from "./ui/Icon";
 import { Onboarding } from "./ui/Onboarding";
 import { userName } from "./ui/Avatar";
+import { NameModal } from "./ui/setup/NameModal";
 import { Loading } from "./ui/Loading";
 import { Note } from "./ui/Note";
 import { quickReviewHref, useRoundSize } from "./drill/source";
@@ -28,7 +29,8 @@ function dayKey(d: Date) {
 }
 
 export default function TodayPage() {
-  const { ready, settings, plan, reviews, packs, today, error, keepGoing, setupChecked, user } = useLearner();
+  const { ready, settings, plan, reviews, packs, today, error, keepGoing, setupChecked, user, nameChecked, saveName } = useLearner();
+  const [askLater, setAskLater] = useState(false);
   const router = useRouter();
   const [going, setGoing] = useState(false);
   const roundSize = useRoundSize();
@@ -50,7 +52,9 @@ export default function TodayPage() {
   if (!ready) return <Loading label="Loading" />;
   if (error) return <p className="text-bad">{error}</p>;
   if (!settings.onboarded) return setupChecked ? <Onboarding /> : <Loading label="Loading" />;
-  if (!full) return null;
+  // Someone set up before names were asked, or an account without a name: ask once.
+  const ask = nameChecked && !settings.name && !askLater ? <NameModal onSave={(n) => void saveName(n)} onClose={() => setAskLater(true)} /> : null;
+  if (!full) return ask;
 
   const total = full.items.filter((i) => i.kind === "question" || i.kind === "verification").length;
   const doneToday = today.reviewsDone + today.newDone;
@@ -63,6 +67,7 @@ export default function TodayPage() {
 
   return (
     <div lang="en" className="stagger flex flex-col gap-4">
+      {ask}
       <PageHero
         label={new Date().toLocaleDateString("en-US", { weekday: "long", day: "numeric", month: "long" })}
         title={

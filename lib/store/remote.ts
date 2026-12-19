@@ -507,3 +507,22 @@ export async function packsForSenses(senseIds: string[]): Promise<string[]> {
   }
   return [...found];
 }
+
+/** The name on the signed-in account, if it has one. */
+export async function myName(userId: string): Promise<string | null> {
+  const sb = supabase();
+  if (!sb) return null;
+  const { data, error } = await sb.from("learners").select("display_name").eq("id", userId).maybeSingle();
+  if (error) throw error;
+  const name = (data?.display_name as string | null | undefined)?.trim();
+  return name || null;
+}
+
+/** Give the account its name, once. An account that already has one keeps it, and that name comes back. */
+export async function setMyName(name: string): Promise<string> {
+  const sb = supabase();
+  if (!sb) return name;
+  const { data, error } = await sb.rpc("set_my_name", { p_name: name });
+  if (error) throw error;
+  return (data as string) || name;
+}

@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useState } from "react";
 import type { Pack, PackMeta } from "@/lib/content/types";
 import { useLearner } from "@/lib/store/LearnerProvider";
-import { userName } from "./Avatar";
 import { NameModal } from "./setup/NameModal";
 import { WelcomeAside, WelcomeTop } from "./setup/WelcomeAside";
 import { useLoginModal } from "./LoginModalProvider";
@@ -27,7 +26,7 @@ function BackButton({ onClick }: { onClick: () => void }) {
 }
 
 export function Onboarding() {
-  const { updateSettings, user, settings, authKnown } = useLearner();
+  const { updateSettings, user, settings, authKnown, saveName } = useLearner();
   const { openLogin } = useLoginModal();
   const [asking, setAsking] = useState(false);
   const [step, setStep] = useState<Step>("welcome");
@@ -92,8 +91,8 @@ export function Onboarding() {
     }
   }
 
-  // The name comes first, once. A signed-in account keeps the name it already has.
-  const needsName = !settings.name && !userName(user);
+  // The name comes first, once. A signed-in account's name is already filled in by now.
+  const needsName = !settings.name;
   function begin() {
     if (needsName) setAsking(true);
     else start();
@@ -152,7 +151,7 @@ export function Onboarding() {
             <NameModal
               onClose={() => setAsking(false)}
               onSave={async (name) => {
-                await updateSettings({ name });
+                await saveName(name);
                 setAsking(false);
                 start();
               }}

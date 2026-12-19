@@ -13,6 +13,7 @@ import { cardKey, type CardKey, type CardState, type Facet, type Grade, type Rev
 import { RETIRED_SAMPLES, SAMPLE_PACK } from "@/lib/content/sample";
 import * as local from "./local";
 import * as remote from "./remote";
+import { nickProblem } from "@/lib/live/nick";
 
 export const LEVEL_CHECK = LEGACY_LEVEL_CHECK;
 
@@ -48,6 +49,10 @@ type Ctx = {
   deviceId: string;
   /** Packs the developer has locked for now: not studied until they open again. */
   lockedPacks: Map<string, PackLock>;
+  /** True once we know the learner's name, or know there is none to find (then it is asked). */
+  nameChecked: boolean;
+  /** Set the learner's name once, on this device and on the account when signed in. */
+  saveName: (name: string) => Promise<void>;
 };
 
 export type PackLock = { reason: string | null; note: string | null };
@@ -101,6 +106,7 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
   // False until we know whether a signed-in account already has a setup to bring to this device.
   const [setupChecked, setSetupChecked] = useState(!remote.hasBackend);
   const userId = useRef<string | null>(null);
+  const [nameChecked, setNameChecked] = useState(!remote.hasBackend);
   const [settings, setSettings] = useState<local.LocalSettings>(local.DEFAULT_SETTINGS);
   const [packs, setPacks] = useState<Pack[]>([]);
   const [reviews, setReviews] = useState<ReviewEntry[]>([]);
@@ -163,6 +169,43 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  // The account's name comes first. An account with no name takes the one chosen on this
+  // device, or else the first name its Google sign-in gave. With none of these, the app asks.
+  const syncName = useCallback(async (u: User) => {
+    const s = await local.getSettings();
+    let name = await remote.myName(u.id);
+    if (!name) {
+      const meta = (u.user_metadata ?? {}) as Record<string, unknown>;
+      const google = [meta.full_name, meta.name].find((v) => typeof v === "string" && v.trim()) as string | undefined;
+      const first = google?.trim().split(/\s+/)[0]?.slice(0, 16);
+      const pick = s.name ?? (first && !nickProblem(first) ? first : undefined);
+      if (pick) name = await remote.setMyName(pick);
+    }
+    if (name && name !== s.name) {
+      const next = { ...(await local.getSettings()), name };
+      await local.saveSettings(next);
+      setSettings(next);
+    }
+  }, []);
+
+  const saveName = useCallback(async (name: string) => {
+    const next = { ...(await local.getSettings()), name };
+    await local.saveSettings(next);
+    setSettings(next);
+    if (userId.current) {
+      try {
+        const kept = await remote.setMyName(name);
+        if (kept !== name) {
+          const fixed = { ...(await local.getSettings()), name: kept };
+          await local.saveSettings(fixed);
+          setSettings(fixed);
+        }
+      } catch {
+        // Offline: the next sync gives the account this device's name.
+      }
+    }
+  }, []);
+
   const sync = useCallback(async () => {
     if (!remote.hasBackend) return;
     // A sign-in can land while an earlier sync is still running; run once more after it.
@@ -178,7 +221,16 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
       setDeveloper(u ? await remote.isDeveloper() : false);
       setUser(u);
       setAuthKnown(true);
-      if (!u) return;
+      if (!u) {
+        setNameChecked(true);
+        return;
+      }
+      try {
+        await syncName(u);
+      } catch {
+        // Offline: the device's name, if any, stays in use.
+      }
+      setNameChecked(true);
       const outgoing = await local.unsyncedReviews();
       const pushed = await remote.pushReviews(u.id, outgoing);
       await local.markSynced(pushed);
@@ -201,12 +253,13 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
     } finally {
       syncing.current = false;
       setSetupChecked(true);
+      setNameChecked(true);
       if (syncAgain.current) {
         syncAgain.current = false;
         void syncRef.current();
       }
     }
-  }, [scheduler, restoreSetup, pushSetup]);
+  }, [scheduler, restoreSetup, pushSetup, syncName]);
   syncRef.current = sync;
 
   // Official packs grow as new words go live. Download a newer version once
@@ -432,6 +485,8 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
     sync,
     deviceId: device,
     lockedPacks,
+    nameChecked,
+    saveName,
   };
 
   return <LearnerContext.Provider value={value}>{children}</LearnerContext.Provider>;

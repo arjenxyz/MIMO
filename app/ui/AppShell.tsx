@@ -37,7 +37,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   // On phones Settings and Account show an arrow in the top bar that leads back.
   const onSettings = path.startsWith("/settings") || path.startsWith("/account");
   const active = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
-  const { authKnown, user, developer } = useLearner();
+  const { authKnown, user, developer, settings } = useLearner();
+  // The name the learner chose (the account keeps the same one), else the start of the Google name.
+  const shown = settings.name ?? shortName(user);
   const locks = useSectionLocks();
   const isLocked = (k: SectionKey) => Boolean(locks[k]);
   const here = sectionOf(path);
@@ -181,7 +183,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             >
               <Avatar user={user} size={30} />
               <span className="sr-only">Your account: </span>
-              {active("/account") ? <Squiggle delay={0}>{shortName(user)}</Squiggle> : <span className="group-hover:text-co">{shortName(user)}</span>}
+              {active("/account") ? <Squiggle delay={0}>{shown}</Squiggle> : <span className="group-hover:text-co">{shown}</span>}
             </Link>
           ) : (
             <>
