@@ -12,6 +12,8 @@ import { MobileMenu } from "./MobileMenu";
 import { SidebarNotes } from "./HandNotes";
 import { PageTours } from "./tour/tours";
 import { InstallPrompt } from "./InstallPrompt";
+import { DayWordmark } from "./special/DayWordmark";
+import { SpecialDayModal } from "./special/SpecialDayModal";
 import { useSectionLocks } from "@/lib/store/sectionLocks";
 import { sectionOf, type SectionKey } from "@/lib/locks";
 import { SectionLocked, SectionLockedNote } from "./SectionLocked";
@@ -72,7 +74,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           className="tap mb-8 flex items-center gap-2.5 px-3 [@media(max-height:720px)]:mb-4 font-serif text-[28px] font-bold tracking-tight"
         >
           <Mark size={30} className="rounded-[8px]" />
-          mimo
+          <DayWordmark />
         </Link>
         <nav className="flex flex-col gap-1 [@media(max-height:720px)]:gap-0" aria-label="Main menu">
           {/* The same groups as the phone menu. */}
@@ -229,15 +231,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </Link>
         </header>
         <header className="app-top sticky top-0 z-20 flex h-14 items-center justify-between border-b border-line bg-paper/95 px-4 backdrop-blur md:hidden">
-          <div className="flex items-center gap-1">
+          <div className="flex min-w-0 items-center gap-1">
             {onSettings && (
               <Link href="/" aria-label="Back to Today" className="tap -ml-2 grid h-11 w-11 place-items-center rounded-full hover:bg-soft">
                 <Icon name="back" />
               </Link>
             )}
-            <Link href="/" className="tap flex items-center gap-2 font-serif text-[24px] font-bold tracking-tight">
-              <Mark size={26} className={`rounded-[7px] ${path === "/" ? "hop" : ""}`} />
-              mimo
+            <Link href="/" className="tap flex min-w-0 items-center gap-2 font-serif text-[24px] font-bold tracking-tight">
+              <Mark size={26} className={`shrink-0 rounded-[7px] ${path === "/" ? "hop" : ""}`} />
+              <DayWordmark />
             </Link>
           </div>
           <div className="flex items-center gap-1">
@@ -264,6 +266,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {body}
           <PageTours />
           <InstallPrompt />
+          <SpecialDayModal />
         </main>
       </div>
     </div>

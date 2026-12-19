@@ -7,6 +7,7 @@ export const MODULES = [
   { id: "practice", label: "Practice", icon: "practice" },
   { id: "maintenance", label: "Maintenance", icon: "wrench" },
   { id: "production", label: "Content production", icon: "bolt" },
+  { id: "days", label: "National days", icon: "flag" },
 ] as const;
 
 export type ModuleId = (typeof MODULES)[number]["id"];

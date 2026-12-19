@@ -972,3 +972,72 @@ html[data-bare] .app-head {
     }
   }
 }
+
+/* National days: the flag in the top bar and the day's window. Calm, and still when motion is off. */
+@media (prefers-reduced-motion: no-preference) {
+  .flag-wave {
+    transform-origin: 0 50%;
+    animation: flag-wave 3.2s ease-in-out infinite;
+  }
+  @keyframes flag-wave {
+    0%,
+    100% {
+      transform: skewY(0deg) scaleX(1);
+    }
+    50% {
+      transform: skewY(-3deg) scaleX(0.97);
+    }
+  }
+  .day-mark-text {
+    background: linear-gradient(90deg, rgb(var(--ink)) 0%, rgb(var(--ink)) 40%, #e30a17 50%, rgb(var(--ink)) 60%, rgb(var(--ink)) 100%);
+    background-size: 300% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: day-shine 6s ease-in-out infinite;
+  }
+  @keyframes day-shine {
+    0% {
+      background-position: 100% 0;
+    }
+    60%,
+    100% {
+      background-position: 0 0;
+    }
+  }
+  .day-confetti span {
+    position: absolute;
+    top: -12px;
+    width: 7px;
+    height: 11px;
+    border-radius: 2px;
+    opacity: 0;
+    animation-name: day-fall;
+    animation-timing-function: cubic-bezier(0.3, 0.6, 0.5, 1);
+    animation-fill-mode: forwards;
+  }
+  @keyframes day-fall {
+    0% {
+      opacity: 1;
+      translate: 0 0;
+    }
+    85% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+      translate: 14px 170px;
+    }
+  }
+  .day-rise {
+    animation: rise 700ms cubic-bezier(0.2, 0.8, 0.2, 1) 120ms both;
+  }
+  .day-moment {
+    animation: day-moment-in 1.2s ease-out both;
+  }
+  @keyframes day-moment-in {
+    from {
+      opacity: 0;
+    }
+  }
+}

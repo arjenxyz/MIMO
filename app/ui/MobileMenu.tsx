@@ -8,6 +8,7 @@ import { useLearner } from "@/lib/store/LearnerProvider";
 import type { SectionKey, SectionLocks } from "@/lib/locks";
 import { Avatar } from "./Avatar";
 import { Icon } from "./Icon";
+import { DayWordmark } from "./special/DayWordmark";
 import { Mark } from "./Mark";
 import { useLoginModal } from "./LoginModalProvider";
 import { ArjenNote, PaperPlane, PenLine, Sparks } from "./HandNotes";
@@ -194,9 +195,9 @@ export function MobileMenu({ locks }: { locks: SectionLocks }) {
 
             {/* Same spot as the top bar, so the logo stays put and the button turns into a cross. */}
             <div className="relative flex h-14 items-center justify-between px-4">
-              <Link href="/" onClick={() => close(false)} className="tap flex items-center gap-2 font-serif text-[24px] font-bold tracking-tight">
-                <Mark size={26} className="rounded-[7px]" />
-                mimo
+              <Link href="/" onClick={() => close(false)} className="tap flex min-w-0 items-center gap-2 font-serif text-[24px] font-bold tracking-tight">
+                <Mark size={26} className="shrink-0 rounded-[7px]" />
+                <DayWordmark />
               </Link>
               <button
                 type="button"

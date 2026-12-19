@@ -19,6 +19,7 @@ import { Sections } from "./modules/Sections";
 import { Packs } from "./modules/Packs";
 import { Practice } from "./modules/Practice";
 import { Maintenance } from "./modules/Maintenance";
+import { SpecialDays } from "./modules/SpecialDays";
 import { Production } from "./modules/Production";
 import { Reports } from "./modules/Reports";
 import type { FeedbackItem } from "@/lib/feedback";
@@ -351,6 +352,8 @@ function Console({ email }: { email: string | null }) {
               <Packs packs={packs} setPacks={setPacks} reload={() => void loadStatus()} />
             ) : active === "maintenance" ? (
               <Maintenance />
+            ) : active === "days" ? (
+              <SpecialDays />
             ) : !status ? (
               <Loading />
             ) : active === "practice" ? (
