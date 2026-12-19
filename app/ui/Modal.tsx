@@ -59,6 +59,20 @@ export function Modal({
   const close = useRef(onClose);
   close.current = onClose;
   const [mounted, setMounted] = useState(false);
+  // With the phone keyboard open the window stays in the part of the screen that can still be seen.
+  const [view, setView] = useState<{ top: number; height: number } | null>(null);
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const fit = () => setView(vv.height < window.innerHeight - 40 ? { top: vv.offsetTop, height: vv.height } : null);
+    fit();
+    vv.addEventListener("resize", fit);
+    vv.addEventListener("scroll", fit);
+    return () => {
+      vv.removeEventListener("resize", fit);
+      vv.removeEventListener("scroll", fit);
+    };
+  }, []);
 
   useEffect(() => {
     setMounted(true);
@@ -138,11 +152,12 @@ export function Modal({
   if (!mounted) return null;
   return createPortal(
     <div
-      className={`fixed inset-0 z-[70] flex items-end justify-center ${
-        place === "corner" ? "sm:items-start sm:justify-end sm:px-6 sm:pt-[70px]" : "sm:items-center sm:p-6"
+      style={view ?? undefined}
+      className={`fixed inset-x-0 top-0 z-[70] flex h-[100dvh] items-center justify-center p-4 ${
+        place === "corner" ? "sm:items-start sm:justify-end sm:px-6 sm:pt-[70px]" : "sm:p-6"
       }`}
     >
-      <div className="modal-fade absolute inset-0 bg-ink/35 backdrop-blur-[3px]" aria-hidden="true" onClick={dismissible ? onClose : undefined} />
+      <div className="modal-fade absolute inset-0 bg-ink/40 backdrop-blur-[3px]" aria-hidden="true" onClick={dismissible ? onClose : undefined} />
       <div
         ref={panel}
         role={role}
@@ -152,12 +167,11 @@ export function Modal({
         aria-describedby={describedBy}
         tabIndex={-1}
         style={{ ["--modal-w" as string]: `${width}px` }}
-        className={`modal-panel relative flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-[28px] border-2 border-b-0 border-ink bg-paper outline-none sm:max-h-[86dvh] sm:max-w-[var(--modal-w)] sm:rounded-[26px] sm:border-b-2 sm:shadow-[5px_6px_0_0_rgb(var(--ink)/0.9)] ${
+        className={`modal-panel relative flex max-h-full w-full max-w-[min(var(--modal-w),100%)] flex-col overflow-hidden rounded-[24px] border-2 border-ink bg-paper shadow-[4px_5px_0_0_rgb(var(--ink)/0.9)] outline-none sm:max-h-[86dvh] sm:rounded-[26px] sm:shadow-[5px_6px_0_0_rgb(var(--ink)/0.9)] ${
           place === "corner" ? "modal-corner" : ""
         }`}
       >
-        <span className="mx-auto mt-2.5 h-1.5 w-11 shrink-0 rounded-full bg-line sm:hidden" aria-hidden="true" />
-        <div className={`overflow-y-auto px-5 pb-[max(20px,env(safe-area-inset-bottom))] pt-3 sm:px-6 sm:pb-6 sm:pt-5 ${className}`}>{children}</div>
+        <div className={`overflow-y-auto px-5 pb-5 pt-5 sm:px-6 sm:pb-6 ${className}`}>{children}</div>
       </div>
     </div>,
     document.body,

@@ -4,6 +4,7 @@ import { useId, useRef, useState } from "react";
 import { NICK_MESSAGE, nickProblem } from "@/lib/live/nick";
 import { Icon } from "../Icon";
 import { Modal } from "../Modal";
+import { Squiggle } from "../Scribble";
 
 /** First step of setup: the learner's name. It is asked once and can't be changed, so the window says so. */
 export function NameModal({ onSave, onClose }: { onSave: (name: string) => void; onClose: () => void }) {
@@ -13,6 +14,7 @@ export function NameModal({ onSave, onClose }: { onSave: (name: string) => void;
   const [tried, setTried] = useState(false);
   const clean = name.trim().replace(/\s+/g, " ");
   const problem = clean ? nickProblem(clean) : "length";
+  const ok = !problem;
 
   function save(e: React.FormEvent) {
     e.preventDefault();
@@ -22,65 +24,76 @@ export function NameModal({ onSave, onClose }: { onSave: (name: string) => void;
   }
 
   return (
-    <Modal onClose={onClose} labelledBy={`${id}-t`} describedBy={`${id}-d`} initialFocus={input} width={440}>
+    <Modal onClose={onClose} labelledBy={`${id}-t`} describedBy={`${id}-d`} initialFocus={input} width={460} className="sm:px-8 sm:pb-8 sm:pt-7">
       <form onSubmit={save} noValidate>
-        <NameTag name={clean} />
-        <h2 id={`${id}-t`} className="headword mt-3 text-center text-[28px] leading-tight">
-          What’s your name?
-        </h2>
-        <p id={`${id}-d`} className="mt-1 text-center text-[16px] text-mute">
-          MIMO says hello with it every day.
+        <div className="flex items-start gap-3">
+          <div className="min-w-0 flex-1">
+            <p className="font-hand text-[20px] leading-none text-co">before we start</p>
+            <h2 id={`${id}-t`} className="headword mt-1.5 text-[30px] leading-[1.1]">
+              What’s your name?
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="tap -mr-2 -mt-1 grid h-10 w-10 shrink-0 place-items-center rounded-xl text-mute hover:bg-soft hover:text-ink"
+          >
+            <Icon name="close" size={18} />
+          </button>
+        </div>
+        <p id={`${id}-d`} className="mt-2 text-[16px] leading-relaxed text-mute">
+          MIMO greets you with it on the home page.
         </p>
-        <label className="mt-5 flex flex-col gap-1.5">
-          <span className="font-hand text-[20px] leading-none text-co">your first name</span>
-          <input
-            ref={input}
-            value={name}
-            onChange={(e) => setName(e.target.value.slice(0, 16))}
-            autoComplete="given-name"
-            autoCapitalize="words"
-            enterKeyHint="done"
-            maxLength={16}
-            placeholder="e.g. Ayşe"
-            aria-invalid={tried && !!problem}
-            className="min-h-[60px] rounded-[20px] border-2 border-ink bg-paper px-4 text-[22px] font-semibold shadow-[3px_4px_0_0_rgb(var(--ink)/0.9)] outline-none placeholder:font-normal placeholder:text-mute focus:ring-4 focus:ring-co/20"
-          />
+
+        <label className="mt-7 flex items-end gap-4">
+          <span
+            className={`grid h-14 w-14 shrink-0 place-items-center rounded-2xl border-2 font-serif text-[24px] font-bold uppercase transition-colors duration-200 ${
+              clean ? "border-ink bg-hl text-ink" : "border-line bg-soft text-mute"
+            }`}
+            aria-hidden="true"
+          >
+            {Array.from(clean)[0] ?? "?"}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="sr-only">Your first name</span>
+            <input
+              ref={input}
+              value={name}
+              onChange={(e) => setName(e.target.value.slice(0, 16))}
+              autoComplete="given-name"
+              autoCapitalize="words"
+              enterKeyHint="done"
+              maxLength={16}
+              placeholder="Your first name"
+              aria-invalid={tried && !!problem}
+              aria-describedby={`${id}-lock`}
+              className={`w-full border-b-2 bg-transparent pb-2 font-serif text-[28px] font-bold leading-tight outline-none transition-colors placeholder:font-sans placeholder:text-[20px] placeholder:font-normal placeholder:text-mute ${
+                tried && problem ? "border-bad" : "border-ink focus:border-co"
+              }`}
+            />
+          </span>
         </label>
-        {tried && problem && (
-          <p className="mt-2 text-[15px] font-semibold text-bad" role="alert">
-            {NICK_MESSAGE[problem]}
-          </p>
-        )}
-        <p className="mt-4 flex items-start gap-3 rounded-2xl border-2 border-dashed border-warn/60 bg-hl/25 px-3.5 py-3 text-[15px] leading-snug">
-          <span className="mt-0.5 shrink-0 text-warn" aria-hidden="true">
-            <Icon name="lock" size={18} />
+        <p
+          className={`mt-2 min-h-[20px] pl-[72px] text-[14px] ${tried && problem ? "font-semibold text-bad" : "text-mute"}`}
+          role={tried && problem ? "alert" : undefined}
+        >
+          {tried && problem ? NICK_MESSAGE[problem] : `${[...clean].length} / 16`}
+        </p>
+
+        <p id={`${id}-lock`} className="mt-5 flex items-center gap-2.5 border-t border-line pt-4 text-[15px] font-medium leading-snug">
+          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-warnbg text-warn" aria-hidden="true">
+            <Icon name="lock" size={16} />
           </span>
           <span>
-            <b>You can’t change it later.</b> Check the spelling before you go on.
+            You <Squiggle delay={400}>can’t change</Squiggle> your name later.
           </span>
         </p>
-        <button type="submit" className="btn btn-primary cta-sheen press mt-5 min-h-[56px] w-full gap-2 text-[18px]">
-          {clean && !problem ? `I’m ${clean}` : "Save my name"} <span aria-hidden="true">→</span>
+
+        <button type="submit" disabled={tried && !ok} className="btn btn-primary press mt-5 min-h-[54px] w-full gap-2 text-[17px]">
+          {ok ? `Continue as ${clean}` : "Continue"} <span aria-hidden="true">→</span>
         </button>
       </form>
     </Modal>
-  );
-}
-
-/** A drawn "hello, my name is" sticker that fills in while the learner types. */
-function NameTag({ name }: { name: string }) {
-  return (
-    <div
-      className="mx-auto w-[220px] -rotate-2 overflow-hidden rounded-[18px] border-2 border-ink bg-paper shadow-[3px_4px_0_0_rgb(var(--ink)/0.9)]"
-      aria-hidden="true"
-    >
-      <div className="bg-co px-3 py-1.5 text-center text-white">
-        <span className="block text-[15px] font-bold uppercase tracking-[0.18em]">hello</span>
-        <span className="block text-[11px] font-semibold uppercase tracking-[0.16em] opacity-85">my name is</span>
-      </div>
-      <div className="grid h-[58px] place-items-center px-3">
-        <span className={`max-w-full truncate font-hand text-[30px] leading-none ${name ? "text-ink" : "text-line"}`}>{name || "…"}</span>
-      </div>
-    </div>
   );
 }

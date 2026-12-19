@@ -923,35 +923,25 @@ html[data-bare] .app-head {
   }
 }
 
-/* Shared windows (app/ui/Modal): the page dims, a sheet rises on a phone, a card pops on a big screen. */
+/* Shared windows (app/ui/Modal): the page dims and a drawn card pops up in the middle. */
 @media (prefers-reduced-motion: no-preference) {
   .modal-fade {
     animation: modal-fade 180ms ease-out;
   }
   .modal-panel {
-    animation: sheet-up 260ms cubic-bezier(0.2, 0.9, 0.25, 1);
+    animation: modal-in 220ms cubic-bezier(0.2, 0.9, 0.25, 1.15);
   }
-  @media (min-width: 640px) {
-    .modal-panel {
-      animation: modal-in 190ms cubic-bezier(0.2, 0.9, 0.25, 1);
-    }
-    .modal-panel.modal-corner {
-      transform-origin: top right;
-    }
+  .modal-panel.modal-corner {
+    transform-origin: top right;
   }
   @keyframes modal-fade {
     from {
       opacity: 0;
     }
   }
-  @keyframes sheet-up {
-    from {
-      transform: translateY(100%);
-    }
-  }
   @keyframes modal-in {
     from {
-      transform: translateY(8px) scale(0.96) rotate(-0.4deg);
+      transform: translateY(10px) scale(0.94) rotate(-0.6deg);
       opacity: 0;
     }
   }
