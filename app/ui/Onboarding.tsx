@@ -5,6 +5,8 @@ import type { Pack, PackMeta } from "@/lib/content/types";
 import { useLearner } from "@/lib/store/LearnerProvider";
 import { userName } from "./Avatar";
 import { NameModal } from "./setup/NameModal";
+import { WelcomeAside, WelcomeTop } from "./setup/WelcomeAside";
+import { useLoginModal } from "./LoginModalProvider";
 import * as remote from "@/lib/store/remote";
 import { LEVELS, oxford, type LevelId } from "../drill/source";
 import { Signature } from "./Signature";
@@ -25,7 +27,8 @@ function BackButton({ onClick }: { onClick: () => void }) {
 }
 
 export function Onboarding() {
-  const { updateSettings, user, settings } = useLearner();
+  const { updateSettings, user, settings, authKnown } = useLearner();
+  const { openLogin } = useLoginModal();
   const [asking, setAsking] = useState(false);
   const [step, setStep] = useState<Step>("welcome");
   const [stage, setStage] = useState<AddStage>("preview");
@@ -107,17 +110,19 @@ export function Onboarding() {
   return (
     <div className="mx-auto max-w-[560px]">
       {step === "welcome" && (
-        <section className="relative flex min-h-[calc(100dvh-8.5rem)] flex-col items-center justify-center py-6 text-center md:min-h-[calc(100dvh-8rem)]">
-          <div className="stagger flex w-full flex-col items-center">
-            <WelcomeArt className="w-[260px] md:w-[300px]" />
+        <section className="relative z-10 flex min-h-[calc(100dvh-8.5rem)] flex-col items-center justify-center pb-6 pt-14 text-center sm:pt-16 md:min-h-[calc(100dvh-8rem)]">
+          <WelcomeTop showSignIn={authKnown && !user} onSignIn={() => openLogin("/")} />
+          <WelcomeAside />
+          <div className="stagger relative z-10 flex w-full flex-col items-center">
+            <WelcomeArt className="w-[260px] md:w-[300px] 2xl:w-[360px]" />
 
             <div className="mt-4">
-              <h1 className="headword text-[34px] leading-[1.1] md:text-[40px]">
+              <h1 className="headword text-[34px] leading-[1.1] md:text-[40px] 2xl:text-[50px]">
                 Learn the Oxford 3000
                 <br />
                 <Squiggle delay={700}>step by step</Squiggle>
               </h1>
-              <p className="mx-auto mt-3 max-w-[340px] text-[16px] text-mute">
+              <p className="mx-auto mt-3 max-w-[340px] text-[16px] text-mute 2xl:max-w-[400px] 2xl:text-[18px]">
                 Skip the words you know. Learn the new words a little every day, and remember them.
               </p>
             </div>

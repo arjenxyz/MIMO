@@ -956,3 +956,19 @@ html[data-bare] .app-head {
     }
   }
 }
+
+/* Welcome screen side drawings (app/ui/setup/WelcomeAside): a slow float that keeps each card's tilt. */
+@media (prefers-reduced-motion: no-preference) {
+  .wa-float {
+    animation: wa-float 4s ease-in-out infinite;
+  }
+  @keyframes wa-float {
+    0%,
+    100% {
+      translate: 0 0;
+    }
+    50% {
+      translate: 0 -7px;
+    }
+  }
+}

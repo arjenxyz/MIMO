@@ -158,7 +158,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </aside>
 
-      <div className="flex min-h-[100dvh] min-w-0 flex-1 flex-col">
+      <div className="relative flex min-h-[100dvh] min-w-0 flex-1 flex-col">
+        {/* On a wide screen the empty sides get the dotted notebook paper, fading out toward the page. */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 hidden [background-image:radial-gradient(rgb(var(--line))_1.2px,transparent_1.2px)] [background-size:22px_22px] [mask-image:linear-gradient(90deg,#000_0%,transparent_26%,transparent_74%,#000_100%)] xl:block"
+        />
         {/* Account first, Settings at the far right; level with the logo, in the sidebar's own type. */}
         <header
           className="app-head sticky top-0 z-20 hidden h-[78px] items-center justify-end gap-1 bg-paper/90 px-6 backdrop-blur md:flex"
@@ -248,7 +253,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </header>
 
         <main
-          className={`mx-auto w-full max-w-[760px] flex-1 px-4 pt-5 md:px-8 md:pb-16 md:pt-2 ${
+          className={`mx-auto w-full relative max-w-[760px] flex-1 px-4 pt-5 md:px-8 md:pb-16 md:pt-2 xl:max-w-[860px] 2xl:max-w-[960px] ${
             // Settings' footer pulls itself down into this space; other pages just end with some air.
             onSettings ? "pb-28" : "pb-[calc(2.5rem+env(safe-area-inset-bottom))]"
           }`}
