@@ -203,9 +203,13 @@ export function secondsLeft(view: LiveView, now: number) {
 /** The countdown before the first question, in seconds (the server sets the same). */
 export const LIVE_COUNTDOWN = 4;
 
-/** Seconds until the first question opens. Every screen counts down from the server's clock. */
+/**
+ * Seconds until the first question opens. Every screen counts down from the server's clock.
+ * Only the first question has a countdown: later questions open at once, and a screen whose
+ * clock runs a little behind the server must not flash "get ready" between them.
+ */
 export function startsIn(view: LiveView, now: number) {
-  if (view.state !== "question" || !view.startedAt) return 0;
+  if (view.state !== "question" || !view.startedAt || view.index !== 0) return 0;
   return Math.max(0, (view.startedAt - now) / 1000);
 }
 
