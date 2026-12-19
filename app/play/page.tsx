@@ -9,7 +9,7 @@ import { Icon } from "../ui/Icon";
 import { Marker } from "../ui/Scribble";
 import { Mark } from "../ui/Mark";
 
-type Seat = { room: string; player: string; token: string; nick: string };
+type Seat = { room: string; player: string; token: string; nick: string; code?: string };
 const SEAT = "mimo.live.seat";
 
 const ERRORS: Record<string, string> = {
@@ -40,8 +40,11 @@ function Play() {
 
   useEffect(() => {
     try {
-      const s = JSON.parse(sessionStorage.getItem(SEAT) ?? "null");
-      if (s?.room && s?.player && s?.token) setSeat(s);
+      // Kept on the device (not just the tab), so a closed tab or a restarted phone comes back with its points.
+      const s = JSON.parse(localStorage.getItem(SEAT) ?? "null");
+      // A QR code for another game wins over the saved seat.
+      const wanted = new URLSearchParams(window.location.search).get("code");
+      if (s?.room && s?.player && s?.token && Date.now() - (s.at ?? 0) < 8 * 3600000 && (!wanted || !s.code || s.code === wanted)) setSeat(s);
     } catch {
       // Start fresh.
     }
@@ -50,7 +53,7 @@ function Play() {
 
   const leave = () => {
     try {
-      sessionStorage.removeItem(SEAT);
+      localStorage.removeItem(SEAT);
     } catch {
       // Nothing saved.
     }
@@ -72,7 +75,7 @@ function Play() {
           code={params.get("code") ?? ""}
           onJoined={(s) => {
             try {
-              sessionStorage.setItem(SEAT, JSON.stringify(s));
+              localStorage.setItem(SEAT, JSON.stringify({ ...s, at: Date.now() }));
             } catch {
               // Works for this page only.
             }
@@ -98,7 +101,7 @@ function Join({ code: start, onJoined }: { code: string; onJoined: (s: Seat) => 
     setBusy(true);
     setErr(null);
     try {
-      onJoined(await joinRoom(code, nick.trim()));
+      onJoined({ ...(await joinRoom(code, nick.trim())), code: code.trim() });
     } catch (x) {
       setErr(ERRORS[x instanceof LiveError ? x.message : "error"] ?? "Something went wrong. Try again.");
     } finally {
