@@ -1,0 +1,315 @@
+"use client";
+
+import Link from "next/link";
+import { Suspense, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { CHOICE_STYLE, joinRoom, LiveError, secondsLeft, sendAnswer, useLiveRoom } from "@/lib/live/client";
+import { NICK_MESSAGE, nickProblem } from "@/lib/live/nick";
+import { Icon } from "../ui/Icon";
+import { Marker } from "../ui/Scribble";
+import { Mark } from "../ui/Mark";
+
+type Seat = { room: string; player: string; token: string; nick: string };
+const SEAT = "mimo.live.seat";
+
+const ERRORS: Record<string, string> = {
+  no_room: "There is no game with this code. Check the board.",
+  locked: "The teacher closed this game for new players.",
+  full: "This game is full.",
+  banned: "The teacher removed you from this game.",
+  nick_taken: "Someone has this name. Choose another one.",
+  nick_length: NICK_MESSAGE.length,
+  nick_chars: NICK_MESSAGE.chars,
+  nick_bad: NICK_MESSAGE.bad,
+  offline: "No internet. Try again.",
+};
+
+export default function PlayPage() {
+  return (
+    <Suspense fallback={null}>
+      <Play />
+    </Suspense>
+  );
+}
+
+/** A student's phone: join with the code and a nickname, then tap the answers. */
+function Play() {
+  const params = useSearchParams();
+  const [seat, setSeat] = useState<Seat | null>(null);
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    try {
+      const s = JSON.parse(sessionStorage.getItem(SEAT) ?? "null");
+      if (s?.room && s?.player && s?.token) setSeat(s);
+    } catch {
+      // Start fresh.
+    }
+    setReady(true);
+  }, []);
+
+  const leave = () => {
+    try {
+      sessionStorage.removeItem(SEAT);
+    } catch {
+      // Nothing saved.
+    }
+    setSeat(null);
+  };
+
+  return (
+    <div lang="en" className="mx-auto flex min-h-[100dvh] max-w-[520px] flex-col px-4 py-4">
+      <header className="flex items-center justify-between">
+        <span className="flex items-center gap-2 font-serif text-[22px] font-bold">
+          <Mark size={26} className="rounded-[7px]" /> mimo
+        </span>
+        <span className="-rotate-1 font-hand text-[20px] text-co">live game</span>
+      </header>
+      {!ready ? null : seat ? (
+        <InGame seat={seat} onLeave={leave} />
+      ) : (
+        <Join
+          code={params.get("code") ?? ""}
+          onJoined={(s) => {
+            try {
+              sessionStorage.setItem(SEAT, JSON.stringify(s));
+            } catch {
+              // Works for this page only.
+            }
+            setSeat(s);
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+function Join({ code: start, onJoined }: { code: string; onJoined: (s: Seat) => void }) {
+  const [code, setCode] = useState(start.replace(/\D/g, "").slice(0, 6));
+  const [nick, setNick] = useState("");
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function go(e: React.FormEvent) {
+    e.preventDefault();
+    const problem = nickProblem(nick);
+    if (code.length !== 6) return setErr("The code has 6 numbers.");
+    if (problem) return setErr(NICK_MESSAGE[problem]);
+    setBusy(true);
+    setErr(null);
+    try {
+      onJoined(await joinRoom(code, nick.trim()));
+    } catch (x) {
+      setErr(ERRORS[x instanceof LiveError ? x.message : "error"] ?? "Something went wrong. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form onSubmit={(e) => void go(e)} className="my-auto flex flex-col gap-4 py-8">
+      <h1 className="headword text-center text-[38px] leading-tight">
+        Join the <Marker>game</Marker>
+      </h1>
+      <label className="flex flex-col gap-1.5">
+        <span className="font-hand text-[21px] text-co">the code on the board</span>
+        <input
+          value={code}
+          onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+          inputMode="numeric"
+          autoComplete="off"
+          placeholder="123 456"
+          className="min-h-[64px] rounded-[20px] border-2 border-ink bg-paper px-4 text-center font-mono text-[32px] font-bold tracking-[0.25em] shadow-[3px_4px_0_0_rgb(var(--ink)/0.9)] outline-none placeholder:text-line focus:ring-4 focus:ring-co/20"
+        />
+      </label>
+      <label className="flex flex-col gap-1.5">
+        <span className="font-hand text-[21px] text-co">your nickname</span>
+        <input
+          value={nick}
+          onChange={(e) => setNick(e.target.value.slice(0, 16))}
+          autoComplete="off"
+          autoCapitalize="words"
+          maxLength={16}
+          placeholder="e.g. Ayşe"
+          className="min-h-[60px] rounded-[20px] border-2 border-ink bg-paper px-4 text-[22px] font-semibold shadow-[3px_4px_0_0_rgb(var(--ink)/0.9)] outline-none placeholder:font-normal placeholder:text-mute focus:ring-4 focus:ring-co/20"
+        />
+        <span className="text-[13px] text-mute">Everyone sees this name on the board. Please be kind.</span>
+      </label>
+      {err && (
+        <p className="rounded-2xl border-2 border-bad/50 bg-badbg px-4 py-3 font-semibold text-bad" role="alert">
+          {err}
+        </p>
+      )}
+      <button type="submit" disabled={busy} className="btn btn-primary cta-sheen press min-h-[60px] w-full gap-2 text-[20px]">
+        {busy ? "Joining…" : "Join"} {!busy && <Icon name="arrow" size={20} />}
+      </button>
+    </form>
+  );
+}
+
+function InGame({ seat, onLeave }: { seat: Seat; onLeave: () => void }) {
+  const { view, refresh, ping, clock } = useLiveRoom(seat.room, { player: seat.player, token: seat.token }, 2000);
+  const [now, setNow] = useState(() => Date.now());
+  const [picked, setPicked] = useState<{ q: number; choice: number } | null>(null);
+  const [sendErr, setSendErr] = useState(false);
+
+  useEffect(() => {
+    const t = setInterval(() => setNow(clock()), 250);
+    return () => clearInterval(t);
+  }, [clock]);
+
+  if (view === undefined)
+    return (
+      <Middle>
+        <p className="font-hand text-[24px] text-mute">joining…</p>
+      </Middle>
+    );
+  if (view === null || (view.me === null && view.state !== "done"))
+    return (
+      <Middle>
+        <p className="font-hand text-[26px]">This game has ended.</p>
+        <button type="button" onClick={onLeave} className="btn btn-primary mt-6">
+          Join another game
+        </button>
+      </Middle>
+    );
+  const me = view.me;
+  if (me?.kicked)
+    return (
+      <Middle>
+        <p className="text-[48px]" aria-hidden="true">
+          ✋
+        </p>
+        <p className="mt-2 text-[22px] font-bold">The teacher removed you from this game.</p>
+        <Link href="/" className="btn btn-ghost mt-6">
+          Go to MIMO
+        </Link>
+      </Middle>
+    );
+
+  const q = view.question;
+  const mine = me?.answer ?? (picked && picked.q === view.index ? { choice: picked.choice, correct: null, points: null } : null);
+
+  async function answer(i: number) {
+    if (!q || mine) return;
+    setPicked({ q: view!.index, choice: i });
+    setSendErr(false);
+    try {
+      await sendAnswer(seat.player, seat.token, view!.index, i);
+      ping();
+      void refresh();
+    } catch {
+      setPicked(null);
+      setSendErr(true);
+    }
+  }
+
+  return (
+    <main className="flex flex-1 flex-col pt-4">
+      <div className="flex items-center justify-between gap-3 rounded-2xl border-2 border-line px-3 py-2">
+        <span className="truncate font-bold">{me?.nick ?? seat.nick}</span>
+        <span className="font-serif text-[20px] font-bold tabular-nums">{me?.score ?? 0}</span>
+      </div>
+
+      {view.state === "lobby" && (
+        <Middle>
+          <p className="mm-write -rotate-1 font-hand text-[30px] text-co">you’re in!</p>
+          <p className="mt-2 text-[22px] font-bold">Look at the board.</p>
+          <p className="mt-1 text-mute">The game starts soon.</p>
+          <span className="mm-float mt-6 text-[44px]" aria-hidden="true">
+            ✦
+          </span>
+        </Middle>
+      )}
+
+      {view.state === "question" && q && (
+        <div className="flex flex-1 flex-col">
+          <div className="mt-4 flex items-center justify-between gap-3">
+            <p className="font-hand text-[21px] text-co">
+              question {view.index + 1} / {view.total}
+            </p>
+            <span className="grid h-11 w-11 place-items-center rounded-full border-2 border-ink bg-hl font-bold tabular-nums">
+              {Math.ceil(secondsLeft(view, now))}
+            </span>
+          </div>
+          <h1 className="headword mt-1 break-words text-[40px] leading-tight">{q.p}</h1>
+          {mine ? (
+            <Middle>
+              <span
+                className={`grid h-20 w-20 place-items-center rounded-3xl border-2 border-ink text-[40px] ${CHOICE_STYLE[mine.choice].bg}`}
+                aria-hidden="true"
+              >
+                {CHOICE_STYLE[mine.choice].shape}
+              </span>
+              <p className="mt-4 text-[22px] font-bold">Answer sent!</p>
+              <p className="text-mute">Wait for the others.</p>
+            </Middle>
+          ) : (
+            <div className="mt-4 grid flex-1 grid-cols-1 gap-3 pb-2">
+              {q.o.map((opt, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  onClick={() => void answer(i)}
+                  className={`tap press flex min-h-[72px] items-center gap-3 rounded-[22px] border-2 border-ink px-4 text-left shadow-[3px_4px_0_0_rgb(var(--ink)/0.9)] ${CHOICE_STYLE[i].bg}`}
+                >
+                  <span className="text-[26px]" aria-hidden="true">
+                    {CHOICE_STYLE[i].shape}
+                  </span>
+                  <span lang="tr" className="min-w-0 flex-1 text-[20px] font-bold leading-tight">
+                    {opt}
+                  </span>
+                </button>
+              ))}
+              {sendErr && <p className="text-center font-semibold text-bad">That didn’t send. Tap again.</p>}
+            </div>
+          )}
+        </div>
+      )}
+
+      {(view.state === "reveal" || view.state === "board") && q && (
+        <Middle>
+          {mine?.correct ? (
+            <>
+              <p className="mm-pop text-[56px]" aria-hidden="true">
+                🎉
+              </p>
+              <p className="text-[30px] font-bold text-ok">Right!</p>
+              <p className="font-serif text-[26px] font-bold tabular-nums">+{mine.points}</p>
+            </>
+          ) : (
+            <>
+              <p className="text-[30px] font-bold text-bad">{mine ? "Not this time" : "Too late"}</p>
+              <p className="mt-2 text-mute">
+                The answer:{" "}
+                <b lang="tr" className="text-ink">
+                  {q.a !== null ? q.o[q.a] : ""}
+                </b>
+              </p>
+            </>
+          )}
+          {me && <p className="mt-6 rounded-2xl border-2 border-ink bg-hl px-4 py-2 text-[20px] font-bold">You are number {me.rank}</p>}
+        </Middle>
+      )}
+
+      {view.state === "done" && (
+        <Middle>
+          <p className="mm-write -rotate-1 font-hand text-[30px] text-co">game over</p>
+          {me && (
+            <>
+              <p className="mt-2 text-[24px] font-bold">You are number {me.rank}!</p>
+              <p className="font-serif text-[30px] font-bold tabular-nums">{me.score} points</p>
+            </>
+          )}
+          <button type="button" onClick={onLeave} className="btn btn-primary mt-8">
+            Join another game
+          </button>
+        </Middle>
+      )}
+    </main>
+  );
+}
+
+function Middle({ children }: { children: React.ReactNode }) {
+  return <div className="my-auto flex flex-col items-center py-10 text-center">{children}</div>;
+}

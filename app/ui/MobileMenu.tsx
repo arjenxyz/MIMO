@@ -56,6 +56,12 @@ const MORE: Row[] = [
     icon: "cards",
     key: "taboo",
   },
+  {
+    href: "/live",
+    label: "Live game",
+    icon: "users",
+    tour: "live",
+  },
 ];
 
 /**
