@@ -15,3 +15,26 @@ describe("buildLiveQuestions", () => {
     expect(new Set(qs.map((q) => q.p)).size).toBe(5);
   });
 });
+
+describe("buildLiveQuestions with several packs", () => {
+  const half = (n: number) => ({
+    ...SAMPLE_PACK,
+    id: `p${n}`,
+    entries: SAMPLE_PACK.entries.filter((_, i) => i % 2 === n),
+  });
+
+  it("shares the questions between the packs and keeps four options", () => {
+    const a = half(0);
+    const b = half(1);
+    const qs = buildLiveQuestions([a, b], 6);
+    expect(qs.length).toBe(6);
+    const fromA = qs.filter((q) => a.entries.some((e) => e.lemma === q.p)).length;
+    expect(fromA).toBe(3);
+    for (const q of qs) expect(new Set(q.o).size).toBe(4);
+  });
+
+  it("never asks for more questions than there are words", () => {
+    const qs = buildLiveQuestions([SAMPLE_PACK, SAMPLE_PACK], 500);
+    expect(qs.length).toBe(new Set(SAMPLE_PACK.entries.filter((e) => e.senses[0]?.tr).map((e) => e.lemma.toLowerCase())).size);
+  });
+});
