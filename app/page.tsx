@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { checkDue } from "@/lib/store/checks";
 import { useEffect, useMemo, useState } from "react";
@@ -13,8 +12,12 @@ import { NameModal } from "./ui/setup/NameModal";
 import { Loading } from "./ui/Loading";
 import { Note } from "./ui/Note";
 import { quickReviewHref, useRoundSize } from "./drill/source";
+import { PageHero } from "./ui/PageHero";
+import { Marker } from "./ui/Scribble";
+import { TodayArt } from "./ui/art/Art";
 import { HomeCards, SessionCard } from "./ui/home/SessionCard";
 import { HomeTour } from "./ui/tour/Tour";
+import { HomeFooter } from "./ui/HomeFooter";
 
 
 /** "1 day", "3 days": the home page is in English. */
@@ -70,25 +73,27 @@ export default function TodayPage() {
   const newLeft = full.items.filter((i) => i.kind === "intro").length;
 
   return (
-    <div lang="en" className="mx-auto flex w-full max-w-[640px] flex-col gap-4">
+    <div lang="en" className="stagger flex flex-col gap-4">
       {ask}
-      <header className="pt-1">
-        <p className="text-[14px] text-mute">{new Date().toLocaleDateString("en-US", { weekday: "long", day: "numeric", month: "long" })}</p>
-        <h1 className="mt-1 break-words font-serif text-[30px] font-normal leading-tight text-ink md:text-[36px]">
-          {hello}
-          {name && <>, {name}</>}
-        </h1>
-        <p className="mt-1 flex items-center gap-1.5 text-[14px] text-mute">
-          {week.streak > 0 ? (
-            <>
-              <Icon name="bolt" size={14} className="text-co" />
-              {count(week.streak, "day")} in a row
-            </>
-          ) : (
-            "A few words a day adds up."
-          )}
-        </p>
-      </header>
+      <PageHero
+        label={new Date().toLocaleDateString("en-US", { weekday: "long", day: "numeric", month: "long" })}
+        title={
+          <>
+            {hello.split(" ")[0]} <Marker delay={400}>{hello.split(" ")[1]}</Marker>
+            {name && <span className="break-words">, {name}</span>}
+          </>
+        }
+        art={<TodayArt night={hour < 6 || hour >= 19} className="w-full" />}
+      >
+        {week.streak > 0 ? (
+          <span className="chip gap-1 font-semibold text-ink" role="img" aria-label={`${count(week.streak, "day")} in a row`}>
+            <Icon name="bolt" size={15} className="text-co" />
+            {count(week.streak, "day")} in a row
+          </span>
+        ) : (
+          "A few words a day adds up."
+        )}
+      </PageHero>
 
       {full.catchUpActive && (
         <Note tone="warn" title="Welcome back">
@@ -113,15 +118,7 @@ export default function TodayPage() {
 
       <HomeCards quickHref={quickReviewHref()} roundSize={roundSize} showQuick={packs.length > 0 && reviews.some((r) => !isScreeningReview(r))} showCheck={showCheck} />
 
-      <p className="mt-6 flex items-center justify-center gap-4 text-[14px] text-mute">
-        <Link href="/rehber" className="tap inline-flex min-h-[44px] items-center hover:text-ink">
-          How MIMO works
-        </Link>
-        <span aria-hidden="true">·</span>
-        <Link href="/about" className="tap inline-flex min-h-[44px] items-center hover:text-ink">
-          About
-        </Link>
-      </p>
+      <HomeFooter />
       <HomeTour />
     </div>
   );
