@@ -21,6 +21,7 @@ import {
 import { Icon } from "../../ui/Icon";
 import { Marker, Squiggle } from "../../ui/Scribble";
 import { Mark } from "../../ui/Mark";
+import { openTestRoom } from "../../dev/modules/TestRoom";
 
 export default function LiveHostPage() {
   return (
@@ -613,7 +614,7 @@ function Fastest({ view }: { view: LiveView }) {
 /** The end of a game: the same words once more (new order), a new game, or back to the live game home. */
 function PlayAgain() {
   const router = useRouter();
-  const [last, setLast] = useState<{ title: string; qs: { p: string; o: string[]; a: number }[]; seconds: number } | null>(null);
+  const [last, setLast] = useState<{ title: string; qs: { p: string; o: string[]; a: number }[]; seconds: number; test?: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(false);
   useEffect(() => {
@@ -630,6 +631,11 @@ function PlayAgain() {
     setBusy(true);
     setErr(false);
     try {
+      if (last.test) {
+        // The test room starts fresh with new words and its bots.
+        router.push(await openTestRoom());
+        return;
+      }
       const qs = [...last.qs].sort(() => Math.random() - 0.5);
       const r = await createRoom(last.title, qs, last.seconds);
       sessionStorage.setItem(`mimo.live.host.${r.room}`, r.key);

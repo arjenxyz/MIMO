@@ -14,6 +14,8 @@ export type LiveView = {
   locked: boolean;
   /** Why a finished game ended: host_left when the game screen went away. */
   ended?: string | null;
+  /** The lasting test room (code 123456) with bots. */
+  test?: boolean;
   index: number;
   total: number;
   seconds: number;
@@ -234,4 +236,11 @@ export function hostAway(room: string, key: string) {
   } catch {
     // The 90-second rule ends the game anyway.
   }
+}
+
+/** Opens (or resets) the test room 123456 with bots. Developers only; the server checks. */
+export async function devTestRoom(questions: LiveQuestion[], seconds: number) {
+  const { data, error } = await sb().rpc("dev_test_room", { p_questions: questions, p_seconds: seconds });
+  if (error) throw new LiveError(error.message?.includes("not allowed") ? "not allowed" : codeOf(error));
+  return data as { room: string; code: string; key: string };
 }

@@ -7,6 +7,7 @@ import { Icon } from "../../ui/Icon";
 import { ModuleHeader, Panel, Tile, ago, day } from "../ui";
 import type { ModuleId } from "../modules";
 import { StatusBox } from "./StatusBox";
+import { TestRoom } from "./TestRoom";
 
 export function Overview({
   status,
@@ -66,6 +67,7 @@ export function Overview({
       <ModuleHeader title="Overview" lead="Where MIMO stands right now. Each card opens its module." />
 
       <StatusBox />
+      <TestRoom />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Tile value={status.learners.accounts} label="accounts" delay={40} />
