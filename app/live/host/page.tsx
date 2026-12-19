@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import QRCode from "qrcode";
-import { CHOICE_STYLE, hostAction, secondsLeft, useLiveRoom, type HostAction, type LiveView } from "@/lib/live/client";
+import { CHOICE_STYLE, LIVE_MAX_PLAYERS, hostAction, secondsLeft, useLiveRoom, type HostAction, type LiveView } from "@/lib/live/client";
 import { Icon } from "../../ui/Icon";
 import { Marker, Squiggle } from "../../ui/Scribble";
 import { Mark } from "../../ui/Mark";
@@ -165,6 +165,7 @@ function Lobby({ view, busy, onStart, onKick }: { view: LiveView; busy: boolean;
       .then(setQr)
       .catch(() => setQr(null));
   }, [view.code]);
+  const many = view.players.length > 24;
 
   return (
     <main className="mt-6 grid flex-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
@@ -188,22 +189,27 @@ function Lobby({ view, busy, onStart, onKick }: { view: LiveView; busy: boolean;
         <div className="flex items-baseline justify-between gap-3">
           <h2 className="headword text-[clamp(28px,3vw,40px)]">
             <Marker>{view.players.length}</Marker> {view.players.length === 1 ? "player" : "players"}
+            <span className="ml-2 text-[0.55em] font-semibold text-mute">of {LIVE_MAX_PLAYERS}</span>
           </h2>
-          <span className="font-hand text-[20px] text-mute">tap × to remove a name</span>
+          <span className="font-hand text-[20px] text-mute">
+            {view.players.length >= LIVE_MAX_PLAYERS ? "the room is full" : "tap × to remove a name"}
+          </span>
         </div>
-        <ul className="mt-4 flex flex-wrap content-start gap-2.5">
+        <ul className={`mt-4 flex max-h-[56vh] flex-wrap content-start overflow-y-auto pb-2 ${many ? "gap-1.5" : "gap-2.5"}`}>
           {view.players.length === 0 && <li className="font-hand text-[24px] text-mute">waiting for players…</li>}
           {view.players.map((p, i) => (
             <li
               key={p.id}
-              className={`pop flex items-center gap-1 rounded-2xl border-2 border-ink bg-paper py-1.5 pl-3.5 pr-1 text-[clamp(17px,1.8vw,22px)] font-bold ${i % 2 ? "rotate-1" : "-rotate-1"}`}
+              className={`pop flex items-center gap-1 rounded-2xl border-2 border-ink bg-paper font-bold ${
+                many ? "py-0.5 pl-2.5 pr-0.5 text-[clamp(14px,1.3vw,17px)]" : "py-1.5 pl-3.5 pr-1 text-[clamp(17px,1.8vw,22px)]"
+              } ${i % 2 ? "rotate-1" : "-rotate-1"}`}
             >
               {p.nick}
               <button
                 type="button"
                 onClick={() => onKick(p.id)}
                 aria-label={`Remove ${p.nick}`}
-                className="tap grid h-9 w-9 place-items-center rounded-xl text-mute hover:bg-badbg hover:text-bad"
+                className={`tap grid place-items-center rounded-xl text-mute hover:bg-badbg hover:text-bad ${many ? "h-7 w-7" : "h-9 w-9"}`}
               >
                 <Icon name="close" size={16} />
               </button>

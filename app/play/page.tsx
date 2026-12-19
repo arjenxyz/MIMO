@@ -15,7 +15,7 @@ const SEAT = "mimo.live.seat";
 const ERRORS: Record<string, string> = {
   no_room: "There is no game with this code. Check the board.",
   locked: "The teacher closed this game for new players.",
-  full: "This game is full.",
+  full: "This game is full (60 players). Ask the teacher to open a second game.",
   banned: "The teacher removed you from this game.",
   nick_taken: "Someone has this name. Choose another one.",
   nick_length: NICK_MESSAGE.length,
@@ -148,7 +148,7 @@ function Join({ code: start, onJoined }: { code: string; onJoined: (s: Seat) => 
 }
 
 function InGame({ seat, onLeave }: { seat: Seat; onLeave: () => void }) {
-  const { view, refresh, ping, clock } = useLiveRoom(seat.room, { player: seat.player, token: seat.token }, 2000);
+  const { view, refresh, clock } = useLiveRoom(seat.room, { player: seat.player, token: seat.token }, 1500, undefined, 3000);
   const [now, setNow] = useState(() => Date.now());
   const [picked, setPicked] = useState<{ q: number; choice: number } | null>(null);
   const [sendErr, setSendErr] = useState(false);
@@ -196,7 +196,6 @@ function InGame({ seat, onLeave }: { seat: Seat; onLeave: () => void }) {
     setSendErr(false);
     try {
       await sendAnswer(seat.player, seat.token, view!.index, i);
-      ping();
       void refresh();
     } catch {
       setPicked(null);

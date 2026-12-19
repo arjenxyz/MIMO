@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { PackMeta } from "@/lib/content/types";
 import * as remote from "@/lib/store/remote";
 import { createRoom } from "@/lib/live/client";
-import { LIVE_LIMITS, buildLiveQuestions } from "@/lib/live/questions";
+import { LIVE_LIMITS, buildLiveQuestions, recentLiveWords, rememberLiveWords, type LiveLevel } from "@/lib/live/questions";
 import { LEVELS, oxford, type LevelId } from "../drill/source";
 import { Marker } from "../ui/Scribble";
 import { Icon } from "../ui/Icon";
@@ -40,6 +40,7 @@ export default function LiveSetup() {
   const [picked, setPicked] = useState<string[]>([]);
   const [count, setCount] = useState(10);
   const [seconds, setSeconds] = useState(20);
+  const [hardness, setHardness] = useState<LiveLevel>("hard");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
@@ -81,9 +82,17 @@ export default function LiveSetup() {
     setErr(null);
     try {
       const packs = await Promise.all(chosen.map((p) => remote.downloadPack(p.meta)));
-      const qs = buildLiveQuestions(packs, questions);
+      // Hard options come from the whole Oxford list, so there are more look-alikes to choose from.
+      const extra =
+        hardness === "hard"
+          ? (await Promise.all(all.filter((p) => !picked.includes(p.meta.id)).map((p) => remote.downloadPack(p.meta).catch(() => null)))).filter(
+              (p) => p !== null,
+            )
+          : [];
+      const qs = buildLiveQuestions(packs, questions, { level: hardness, extra, recent: recentLiveWords() });
       if (qs.length < 1) throw new Error("empty");
       const r = await createRoom(gameTitle(chosen), qs, seconds);
+      rememberLiveWords(qs.map((q) => q.p));
       try {
         sessionStorage.setItem(`mimo.live.host.${r.room}`, r.key);
       } catch {
@@ -246,6 +255,33 @@ export default function LiveSetup() {
         />
       </section>
 
+      <section>
+        <h2 className="-rotate-1 font-hand text-[23px] font-semibold leading-none text-co">4. how hard</h2>
+        <div className="mt-3 grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="How hard">
+          {(
+            [
+              { id: "hard", name: "Hard", note: "Wrong answers look like the word or mean something close. Good for older students." },
+              { id: "normal", name: "Normal", note: "Wrong answers are other words from the same parts." },
+            ] as const
+          ).map((o) => (
+            <button
+              key={o.id}
+              type="button"
+              role="radio"
+              aria-checked={hardness === o.id}
+              onClick={() => setHardness(o.id)}
+              className={`tap press flex flex-col items-start gap-1 rounded-2xl border-2 p-4 text-left ${
+                hardness === o.id ? "border-ink bg-hl shadow-[3px_4px_0_0_rgb(var(--ink)/0.9)]" : "border-line bg-paper hover:border-ink/40"
+              }`}
+            >
+              <span className="text-[18px] font-bold">{o.name}</span>
+              <span className="text-[14px] leading-snug text-mute">{o.note}</span>
+            </button>
+          ))}
+        </div>
+        <p className="mt-2 font-hand text-[17px] text-mute">no word comes twice in a game, and words from your last games on this screen come last</p>
+      </section>
+
       {err && (
         <p className="text-bad" role="alert">
           {err}
@@ -257,7 +293,13 @@ export default function LiveSetup() {
         disabled={!chosen.length || busy}
         onClick={() => void open()}
       >
-        {busy ? "Opening…" : chosen.length ? `Open the game · ${questions} questions` : "Choose a part first"}
+        {busy
+          ? hardness === "hard"
+            ? "Getting the words…"
+            : "Opening…"
+          : chosen.length
+            ? `Open the game · ${questions} questions`
+            : "Choose a part first"}
         {!busy && chosen.length > 0 && <Icon name="arrow" size={20} />}
       </button>
       <p className="text-center text-[14px] text-mute">

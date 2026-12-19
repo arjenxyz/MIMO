@@ -107,16 +107,25 @@ async function fetchView(room: string, player?: string, token?: string, hostKey?
   return data as LiveView | null;
 }
 
+/** The server lets this many players into one room. */
+export const LIVE_MAX_PLAYERS = 60;
+
 /**
- * Follows a room: asks for its state now and then, and at once whenever another
- * screen in the room says something changed. `clock()` is the server's time.
+ * Follows a room: asks for its state now and then, and at once whenever the board
+ * says something changed. Only the board sends that signal, once per step of the
+ * game, so a full room costs one message per phone per step, not one per answer.
+ * While the signal works, the asking slows to `whenLive` ms; if it stops (a busy
+ * network or a full realtime quota), the room is still followed every `every` ms.
+ * `clock()` is the server's time.
  */
-export function useLiveRoom(room: string | null, who?: { player: string; token: string }, every = 2000, hostKey?: string) {
+export function useLiveRoom(room: string | null, who?: { player: string; token: string }, every = 2000, hostKey?: string, whenLive = every) {
   const [view, setView] = useState<LiveView | null | undefined>(undefined);
   const offset = useRef(0);
   const channel = useRef<RealtimeChannel | null>(null);
   const busy = useRef(false);
   const again = useRef(false);
+  const live = useRef(false);
+  const last = useRef(0);
   const player = who?.player;
   const token = who?.token;
 
@@ -127,6 +136,7 @@ export function useLiveRoom(room: string | null, who?: { player: string; token: 
       return;
     }
     busy.current = true;
+    last.current = Date.now();
     try {
       const v = await fetchView(room, player, token, hostKey);
       if (v) offset.current = v.now - Date.now();
@@ -145,22 +155,27 @@ export function useLiveRoom(room: string | null, who?: { player: string; token: 
   useEffect(() => {
     if (!room) return;
     void refresh();
-    const t = setInterval(() => void refresh(), every);
+    const t = setInterval(() => {
+      if (!live.current || Date.now() - last.current >= whenLive - 50) void refresh();
+    }, every);
     const c = supabase();
     if (c) {
       channel.current = c
         .channel(`live-${room}`, { config: { broadcast: { self: false } } })
         .on("broadcast", { event: "sync" }, () => void refresh())
-        .subscribe();
+        .subscribe((status) => {
+          live.current = status === "SUBSCRIBED";
+        });
     }
     return () => {
       clearInterval(t);
       if (channel.current && c) void c.removeChannel(channel.current);
       channel.current = null;
+      live.current = false;
     };
-  }, [room, refresh, every]);
+  }, [room, refresh, every, whenLive]);
 
-  /** Tell the other screens in the room to look again. */
+  /** Tell the phones in the room to look again. Only the board calls this. */
   const ping = useCallback(() => {
     void channel.current?.send({ type: "broadcast", event: "sync", payload: {} });
   }, []);
