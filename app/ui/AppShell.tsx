@@ -11,6 +11,7 @@ import { useLoginModal } from "./LoginModalProvider";
 import { MobileMenu } from "./MobileMenu";
 import { SidebarNotes } from "./HandNotes";
 import { PageTours } from "./tour/tours";
+import { InstallPrompt } from "./InstallPrompt";
 import { useSectionLocks } from "@/lib/store/sectionLocks";
 import { sectionOf, type SectionKey } from "@/lib/locks";
 import { SectionLocked, SectionLockedNote } from "./SectionLocked";
@@ -262,6 +263,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         >
           {body}
           <PageTours />
+          <InstallPrompt />
         </main>
       </div>
     </div>
