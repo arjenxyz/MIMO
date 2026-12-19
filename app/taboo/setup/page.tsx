@@ -14,6 +14,7 @@ import { unlockSound } from "@/lib/taboo/sound";
 import { Icon } from "../../ui/Icon";
 import { FanArt } from "../Art";
 import { SubTop, useSavedGame } from "../parts";
+import { NO_FILL } from "@/lib/noFill";
 
 /** A game needs enough cards that no team sees the same word twice. */
 const MIN_CARDS = 30;
@@ -93,14 +94,13 @@ export default function TabooNewGame() {
             {s.teams.map((t, i) => (
               <li key={i} className="tb-row flex items-center gap-2">
                 <span className="h-10 w-1.5 shrink-0 rounded-full" style={{ background: TEAM_COLORS[t.color] }} aria-hidden="true" />
-                <input
+                <input {...NO_FILL}
                   className="input"
                   value={t.name}
                   onChange={(e) => setTeam(i, e.target.value)}
                   placeholder={`Team ${i + 1}`}
                   aria-label={`Team ${i + 1} name`}
                   maxLength={24}
-                  autoComplete="off"
                 />
                 <button
                   type="button"

@@ -6,6 +6,7 @@ import { LOCK_LABEL, lockReason } from "@/lib/locks";
 import { Icon } from "../../ui/Icon";
 import { ConfirmModal } from "../../ui/Modal";
 import { ErrorNote, LockForm, ModuleHeader, ago } from "../ui";
+import { NO_FILL } from "@/lib/noFill";
 
 const FILTERS = [
   { id: "all", label: "All" },
@@ -60,7 +61,7 @@ export function Packs({ packs, setPacks, reload }: { packs: admin.AdminPack[] | 
         <label className="relative flex-1">
           <span className="sr-only">Search packs</span>
           <Icon name="search" size={18} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-mute" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search packs" className="input pl-10" />
+          <input {...NO_FILL} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search packs" className="input pl-10" />
         </label>
         <div role="radiogroup" aria-label="Show" className="flex gap-1 overflow-x-auto rounded-xl bg-soft p-1">
           {FILTERS.map((f) => (
@@ -132,11 +133,11 @@ function NewPack({ onCancel, onCreated }: { onCancel: () => void; onCreated: (p:
       <p className="-mt-2 text-[14px] text-mute">It starts hidden, so nobody sees it until you add words and show it.</p>
       <label className="flex flex-col gap-1.5">
         <span className="label">Name</span>
-        <input value={name} onChange={(e) => setName(e.target.value.slice(0, 80))} placeholder="For example: Travel words" className="input" autoFocus />
+        <input {...NO_FILL} value={name} onChange={(e) => setName(e.target.value.slice(0, 80))} placeholder="For example: Travel words" className="input" autoFocus />
       </label>
       <label className="flex flex-col gap-1.5">
         <span className="label">Description (optional)</span>
-        <input value={desc} onChange={(e) => setDesc(e.target.value.slice(0, 280))} className="input" />
+        <input {...NO_FILL} value={desc} onChange={(e) => setDesc(e.target.value.slice(0, 280))} className="input" />
       </label>
       <ErrorNote>{err}</ErrorNote>
       <div className="flex gap-2">
@@ -279,11 +280,11 @@ function PackDetail({
         <h2 className="font-semibold">Details</h2>
         <label className="flex flex-col gap-1.5">
           <span className="label">Name</span>
-          <input value={name} onChange={(e) => setName(e.target.value.slice(0, 80))} className="input" />
+          <input {...NO_FILL} value={name} onChange={(e) => setName(e.target.value.slice(0, 80))} className="input" />
         </label>
         <label className="flex flex-col gap-1.5">
           <span className="label">Description</span>
-          <textarea value={desc} onChange={(e) => setDesc(e.target.value.slice(0, 280))} rows={2} className="input min-h-[72px] resize-none py-3" />
+          <textarea {...NO_FILL} value={desc} onChange={(e) => setDesc(e.target.value.slice(0, 280))} rows={2} className="input min-h-[72px] resize-none py-3" />
         </label>
         <div className="flex gap-2">
           <button type="button" disabled={!dirty || !name.trim() || busy === "details"} onClick={() => void save({ name: name.trim(), description: desc.trim() }, "details")} className="press btn btn-primary">
@@ -372,7 +373,7 @@ function Words({
 
       <label className="relative">
         <span className="label mb-1.5 block">Add a word</span>
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Type an English word" className="input" />
+        <input {...NO_FILL} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Type an English word" className="input" />
       </label>
       {hits && (
         <ul className="pop flex max-h-[320px] flex-col overflow-y-auto rounded-xl border border-line">
@@ -403,7 +404,7 @@ function Words({
       {items && items.length > 12 && (
         <label>
           <span className="sr-only">Filter words in this pack</span>
-          <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Filter words in this pack" className="input min-h-[42px]" />
+          <input {...NO_FILL} value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Filter words in this pack" className="input min-h-[42px]" />
         </label>
       )}
 

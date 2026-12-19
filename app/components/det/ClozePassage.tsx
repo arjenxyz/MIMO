@@ -2,6 +2,7 @@
 
 import { KeyboardEvent, useEffect, useMemo, useRef } from "react";
 import { extractGaps, isClozeAnswerCorrect, normalizeClozeLetter, parseClozePassage, type ClozeGap } from "@/lib/detCloze";
+import { NO_FILL } from "@/lib/noFill";
 
 type Props = {
   questionText: string;
@@ -170,14 +171,13 @@ export function ClozePassage({
                       : "border-co/60";
                 return (
                   <span key={`${gap.id}-${letterIndex}`} className="relative inline-block align-baseline">
-                    <input
+                    <input {...NO_FILL}
                       ref={(el) => {
                         if (!inputRefs.current[gap.id]) inputRefs.current[gap.id] = [];
                         inputRefs.current[gap.id][letterIndex] = el;
                       }}
                       type="text"
                       inputMode="text"
-                      autoComplete="off"
                       autoCapitalize="none"
                       autoCorrect="off"
                       spellCheck={false}

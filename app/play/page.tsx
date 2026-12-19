@@ -10,6 +10,7 @@ import { Icon } from "../ui/Icon";
 import { Marker } from "../ui/Scribble";
 import { Mark } from "../ui/Mark";
 import { ConfirmModal, Modal } from "../ui/Modal";
+import { NO_FILL } from "@/lib/noFill";
 
 type Seat = { room: string; player: string; token: string; nick: string; code?: string };
 const SEAT = "mimo.live.seat";
@@ -142,17 +143,17 @@ function Join({ code: start, onJoined }: { code: string; onJoined: (s: Seat) => 
   }
 
   return (
-    <form onSubmit={(e) => void go(e)} className="my-auto flex flex-col gap-4 py-8">
+    <form autoComplete="off" onSubmit={(e) => void go(e)} className="my-auto flex flex-col gap-4 py-8">
       <h1 className="headword text-center text-[38px] leading-tight">
         Join the <Marker>game</Marker>
       </h1>
       <label className="flex flex-col gap-1.5">
         <span className="font-hand text-[21px] text-co">the code on the screen</span>
         <input
+          {...NO_FILL}
           value={code}
           onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
           inputMode="numeric"
-          autoComplete="off"
           placeholder="123 456"
           className="min-h-[64px] rounded-[20px] border-2 border-ink bg-paper px-4 text-center font-mono text-[32px] font-bold tracking-[0.25em] shadow-[3px_4px_0_0_rgb(var(--ink)/0.9)] outline-none placeholder:text-line focus:ring-4 focus:ring-co/20"
         />
@@ -160,9 +161,9 @@ function Join({ code: start, onJoined }: { code: string; onJoined: (s: Seat) => 
       <label className="flex flex-col gap-1.5">
         <span className="font-hand text-[21px] text-co">your nickname</span>
         <input
+          {...NO_FILL}
           value={nick}
           onChange={(e) => setNick(e.target.value.slice(0, 16))}
-          autoComplete="off"
           autoCapitalize="words"
           maxLength={16}
           placeholder="e.g. Ayşe"

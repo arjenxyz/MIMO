@@ -10,6 +10,7 @@ import { DictionaryArt } from "@/app/ui/art/Art";
 import { Icon } from "@/app/ui/Icon";
 import { LEVEL_TINT } from "@/app/ui/setup/SetupBits";
 import type { LevelId } from "@/app/drill/source";
+import { NO_FILL } from "@/lib/noFill";
 
 type Row = { lemma: string; tr: string; level: string; cefr: string | null };
 
@@ -110,7 +111,7 @@ export default function SearchPage() {
         </label>
         <div className="flex min-h-[56px] items-center gap-2.5 rounded-[20px] border-2 border-ink bg-paper px-4 shadow-[3px_4px_0_0_rgb(var(--ink)/0.9)] focus-within:ring-4 focus-within:ring-co/20">
           <Icon name="search" size={22} className="shrink-0 text-co" />
-          <input
+          <input {...NO_FILL}
             data-tour="dict-input"
             id="q"
             type="search"

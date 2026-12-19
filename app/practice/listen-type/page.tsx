@@ -14,6 +14,7 @@ import { Loading } from "../../ui/Loading";
 import { RunHeader } from "../../ui/RunHeader";
 import { SpeakButton } from "../../ui/SpeakButton";
 import { usePracticeAccess } from "../access";
+import { NO_FILL } from "@/lib/noFill";
 
 function compare(input: string, target: string) {
   const want = normalize(target).split(" ");
@@ -104,7 +105,7 @@ export default function ListenTypePage() {
     <div className="mx-auto flex min-h-[100dvh] max-w-[640px] flex-col px-4 pb-6 pt-3 md:pt-8">
       <RunHeader index={i} total={items.length} title="Listen and Type" />
       <h1 className="sr-only">Type the sentence you hear</h1>
-      <form
+      <form autoComplete="off"
         key={item.id}
         className="mt-8 flex flex-1 flex-col"
         onSubmit={(e) => {
@@ -118,7 +119,7 @@ export default function ListenTypePage() {
           <button type="button" className="tap text-[14px] text-mute underline" onClick={() => void speak(item.body, 0.7)}>Listen slowly</button>
         </div>
         <label htmlFor="lt" className="label mt-8">The sentence you hear</label>
-        <textarea id="lt" rows={3} className="input mt-2 py-3 text-[18px]" value={input} onChange={(e) => setInput(e.target.value)} readOnly={!!result} autoCapitalize="sentences" autoCorrect="off" spellCheck={false} />
+        <textarea {...NO_FILL} id="lt" rows={3} className="input mt-2 py-3 text-[18px]" value={input} onChange={(e) => setInput(e.target.value)} readOnly={!!result} autoCapitalize="sentences" autoCorrect="off" spellCheck={false} />
         {result && (
           <p className="mt-4 rounded-2xl bg-soft px-4 py-3 text-[18px] leading-relaxed pop">
             {result.map((w, k) => (

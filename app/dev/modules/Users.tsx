@@ -5,6 +5,7 @@ import type { AdminUser } from "@/lib/admin";
 import { Icon } from "../../ui/Icon";
 import { ModuleHeader, ago, day } from "../ui";
 import { Avatar } from "./Overview";
+import { NO_FILL } from "@/lib/noFill";
 
 const SORTS = [
   { id: "new", label: "Newest" },
@@ -54,7 +55,7 @@ export function Users({ users, reload }: { users: AdminUser[] | null; reload: ()
         <label className="relative flex-1">
           <span className="sr-only">Search by name or email</span>
           <Icon name="search" size={18} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-mute" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by name or email" className="input pl-10" />
+          <input {...NO_FILL} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by name or email" className="input pl-10" />
         </label>
         <div role="radiogroup" aria-label="Sort" className="flex gap-1 rounded-xl bg-soft p-1">
           {SORTS.map((s) => (

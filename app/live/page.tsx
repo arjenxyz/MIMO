@@ -7,6 +7,7 @@ import { Icon } from "../ui/Icon";
 import { Marker } from "../ui/Scribble";
 import { BookArt } from "../taboo/Art";
 import { BoardArt, JoinArt, LiveHeroArt } from "./Art";
+import { NO_FILL } from "@/lib/noFill";
 
 /** The live game home: students join first (there are more of them), then the teacher's two ways in. */
 export default function LiveHome() {
@@ -30,7 +31,7 @@ export default function LiveHome() {
         <LiveHeroArt className="rise w-[120px] sm:w-[220px]" />
       </header>
 
-      <form
+      <form autoComplete="off"
         className="rise relative -rotate-[0.6deg] rounded-[26px] border-2 border-ink bg-hl p-4 shadow-[5px_6px_0_0_rgb(var(--ink)/0.9)] sm:p-5"
         style={{ animationDelay: "160ms" }}
         aria-labelledby="join-title"
@@ -52,10 +53,9 @@ export default function LiveHome() {
           <label htmlFor="join-code" className="sr-only">
             Game code
           </label>
-          <input
+          <input {...NO_FILL}
             id="join-code"
             inputMode="numeric"
-            autoComplete="off"
             placeholder="000000"
             value={code}
             onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}

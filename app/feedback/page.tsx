@@ -11,6 +11,7 @@ import { Icon } from "../ui/Icon";
 import { PageHero } from "../ui/PageHero";
 import { Squiggle } from "../ui/Scribble";
 import { FeedbackArt } from "../ui/art/Art";
+import { NO_FILL } from "@/lib/noFill";
 
 const VERSION = process.env.NEXT_PUBLIC_BUILD_NUMBER ?? "";
 const MAX = 2000;
@@ -119,7 +120,7 @@ function FeedbackForm() {
       {!hasBackend ? (
         <p className="mt-8 text-mute">This copy of MIMO has no server, so it can&apos;t send reports.</p>
       ) : (
-        <form onSubmit={send} className="rise mt-8 flex flex-col gap-7" style={{ animationDelay: "150ms" }}>
+        <form autoComplete="off" onSubmit={send} className="rise mt-8 flex flex-col gap-7" style={{ animationDelay: "150ms" }}>
           <div>
             <p id="fb-kind" className="font-hand text-[19px] font-semibold text-co">
               what is it about?
@@ -131,7 +132,7 @@ function FeedbackForm() {
             <label htmlFor="fb-message" className="font-hand text-[19px] font-semibold text-co">
               tell us more
             </label>
-            <textarea
+            <textarea {...NO_FILL}
               id="fb-message"
               required
               minLength={3}

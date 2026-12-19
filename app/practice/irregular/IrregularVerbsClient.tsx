@@ -27,6 +27,7 @@ import { buildIrregularQuestions, validateIrregularAnswer, type IrregularQuestio
 import { clearDraft, isInt, isObj, isStr, loadDraft, saveDraft } from "@/lib/store/draft";
 import { useLearner } from "@/lib/store/LearnerProvider";
 import { flushIrregularLearning, readIrregularLearning, saveIrregularLearning } from "@/lib/store/irregularLearning";
+import { NO_FILL } from "@/lib/noFill";
 
 // ---------------------------------------------------------------------------
 // Words on screen
@@ -707,14 +708,13 @@ function Home({
           <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-mute">
             <Icon name="search" size={18} />
           </span>
-          <input
+          <input {...NO_FILL}
             className="input pl-10"
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search in English or Turkish"
             aria-label="Search verbs"
-            autoComplete="off"
             autoCapitalize="none"
             spellCheck={false}
           />
@@ -1128,7 +1128,7 @@ function Question({
   }
 
   return (
-    <form
+    <form autoComplete="off"
       className="flex flex-1 flex-col pop"
       onSubmit={(e: FormEvent) => {
         e.preventDefault();
@@ -1149,14 +1149,13 @@ function Question({
                 <span className="sr-only"> · {FORM_NAME[form]}</span>
               </label>
               {open ? (
-                <input
+                <input {...NO_FILL}
                   id={`f-${form}`}
                   className={`input mt-1 px-3 text-[18px] ${answered ? (mark ? "border-ok" : "border-bad") : ""}`}
                   value={typed[key] ?? ""}
                   onChange={(e) => setTyped((old) => ({ ...old, [key]: e.target.value }))}
                   autoFocus={allThree ? i === 0 : true}
                   readOnly={answered}
-                  autoComplete="off"
                   autoCapitalize="none"
                   autoCorrect="off"
                   spellCheck={false}
@@ -1241,7 +1240,7 @@ function Passage({
   const ready = questions.every((q) => typed[q.id]?.trim());
   const right = questions.filter((q) => checked[q.id]).length;
   return (
-    <form
+    <form autoComplete="off"
       className="flex flex-1 flex-col pop"
       onSubmit={(e) => {
         e.preventDefault();
@@ -1279,14 +1278,13 @@ function Passage({
                 ) : (
                   <span className="whitespace-nowrap">
                     {lead}
-                    <input
+                    <input {...NO_FILL}
                       className="mx-0.5 inline-block rounded-md border-b-2 border-co bg-soft px-1 text-center font-serif text-[20px] outline-none focus:ring-2 focus:ring-co/30"
                       style={{ width: `${Math.max(2, q.answer.length) + 1.5}ch` }}
                       value={typed[q.id] ?? ""}
                       onChange={(e) => setTyped((old) => ({ ...old, [q.id]: e.target.value }))}
                       maxLength={q.answer.length + 3}
                       autoFocus={i === 0}
-                      autoComplete="off"
                       autoCapitalize="none"
                       autoCorrect="off"
                       spellCheck={false}

@@ -6,6 +6,7 @@ import { Icon } from "../Icon";
 import { Modal } from "../Modal";
 import { Squiggle } from "../Scribble";
 import { HoldToConfirm } from "./HoldToConfirm";
+import { NO_FILL } from "@/lib/noFill";
 
 /**
  * The learner's name, asked once. It can't be changed later, so it is confirmed by holding a
@@ -24,6 +25,7 @@ export function NameModal({ onSave, onClose }: { onSave: (name: string) => void;
   return (
     <Modal onClose={onClose} labelledBy={`${id}-t`} describedBy={`${id}-d`} initialFocus={input} width={460} className="sm:px-8 sm:pb-7 sm:pt-7">
       <form
+        autoComplete="off"
         noValidate
         onSubmit={(e) => {
           // Enter in the box moves on to the hold pad; the name is only saved by holding.
@@ -63,16 +65,16 @@ export function NameModal({ onSave, onClose }: { onSave: (name: string) => void;
             {Array.from(clean)[0] ?? "?"}
           </span>
           <span className="min-w-0 flex-1">
-            <span className="sr-only">Your first name</span>
+            <span className="sr-only">What should we call you?</span>
             <input
+              {...NO_FILL}
               ref={input}
               value={name}
               onChange={(e) => setName(onlyLetters(e.target.value))}
-              autoComplete="given-name"
               autoCapitalize="words"
               enterKeyHint="next"
               maxLength={16}
-              placeholder="Your first name"
+              placeholder="e.g. Ayşe"
               aria-invalid={tried && !!problem}
               className={`w-full border-b-2 bg-transparent pb-2 font-serif text-[28px] font-bold leading-tight outline-none transition-colors placeholder:font-sans placeholder:text-[20px] placeholder:font-normal placeholder:text-mute ${
                 tried && problem ? "border-bad" : "border-ink focus:border-co"

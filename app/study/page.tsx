@@ -22,6 +22,7 @@ import { ReportButton } from "../ui/ReportButton";
 import { SpeakButton } from "../ui/SpeakButton";
 import { Squiggle } from "../ui/Scribble";
 import { DrawnTick } from "../ui/setup/SetupBits";
+import { NO_FILL } from "@/lib/noFill";
 
 const FACET_LABEL = {
   recognize: "Recognize",
@@ -366,7 +367,7 @@ function Study() {
             )}
 
             {question.facet !== "recognize" && (
-              <form
+              <form autoComplete="off"
                 className="flex flex-1 flex-col"
                 onSubmit={(e) => {
                   e.preventDefault();
@@ -406,7 +407,7 @@ function Study() {
                 )}
 
                 <label htmlFor="answer" className="sr-only">Your answer</label>
-                <input
+                <input {...NO_FILL}
                   id="answer"
                   className={`mt-5 min-h-[58px] w-full rounded-[18px] border-2 bg-paper px-4 text-[20px] text-ink shadow-[3px_4px_0_0_rgb(var(--ink)/0.9)] outline-none placeholder:text-mute focus:ring-4 focus:ring-co/20 ${
                     outcome ? (outcome.correct ? "border-ok bg-okbg" : "border-bad bg-badbg") : "border-ink"
@@ -414,7 +415,6 @@ function Study() {
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
                   autoFocus
-                  autoComplete="off"
                   autoCapitalize="off"
                   autoCorrect="off"
                   spellCheck={false}

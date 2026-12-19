@@ -6,6 +6,7 @@ import * as remote from "@/lib/store/remote";
 import { Icon } from "../../ui/Icon";
 import { useAppStatus } from "../../ui/AppGate";
 import { ModuleHeader, Switch, clock } from "../ui";
+import { NO_FILL } from "@/lib/noFill";
 
 /** Maintenance switch: on shows everyone else the maintenance page, with an optional note. */
 export function Maintenance() {
@@ -65,7 +66,7 @@ export function Maintenance() {
           <div className="pop relative mt-4 flex flex-col gap-3">
             <label className="flex flex-col gap-1.5">
               <span className="label">Note for learners (optional)</span>
-              <textarea
+              <textarea {...NO_FILL}
                 value={note}
                 onChange={(e) => setNote(e.target.value.slice(0, 280))}
                 rows={2}

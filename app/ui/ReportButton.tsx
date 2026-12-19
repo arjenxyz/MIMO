@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useLearner } from "@/lib/store/LearnerProvider";
 import { reportEntry } from "@/lib/store/remote";
 import { Icon } from "./Icon";
+import { NO_FILL } from "@/lib/noFill";
 
 const FIELDS = [
   ["tr", "Turkish meaning"],
@@ -30,7 +31,7 @@ export function ReportButton({ senseId }: { senseId: string }) {
     );
 
   return (
-    <form
+    <form autoComplete="off"
       className="card mt-2 flex flex-col gap-3 p-4"
       onSubmit={async (e) => {
         e.preventDefault();
@@ -45,7 +46,7 @@ export function ReportButton({ senseId }: { senseId: string }) {
         ))}
       </select>
       <label className="label" htmlFor={`rr-${senseId}`}>Tell us briefly (optional)</label>
-      <input id={`rr-${senseId}`} className="input" maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} />
+      <input {...NO_FILL} id={`rr-${senseId}`} className="input" maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} />
       <div className="flex gap-2">
         <button type="submit" className="btn btn-primary flex-1">Send</button>
         <button type="button" className="btn btn-ghost" onClick={() => setOpen(false)}>Cancel</button>

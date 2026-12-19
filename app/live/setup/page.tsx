@@ -11,6 +11,7 @@ import { Icon } from "../../ui/Icon";
 import { LEVEL_TINT } from "../../ui/setup/SetupBits";
 import { CardsSpot } from "../../ui/art/Art";
 import { LiveSubTop } from "../parts";
+import { NO_FILL } from "@/lib/noFill";
 
 const COUNT_QUICK = [5, 10, 20, 30];
 const SECOND_QUICK = [10, 20, 30, 45];
@@ -336,7 +337,7 @@ function Stepper(props: {
           −
         </button>
         <div className="flex min-w-0 flex-1 items-baseline justify-center rounded-2xl border-2 border-ink bg-hl/40 px-2 py-1">
-          <input
+          <input {...NO_FILL}
             id={id}
             type="number"
             inputMode="numeric"

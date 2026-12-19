@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { LOCK_LABEL, LOCK_REASONS, type LockReason } from "@/lib/locks";
+import { NO_FILL } from "@/lib/noFill";
 
 export function ago(iso: string | null | undefined) {
   if (!iso) return "never";
@@ -119,7 +120,7 @@ export function LockForm({
       </fieldset>
       <label className="flex flex-col gap-1.5">
         <span className="label">Note for learners{reason === "other" ? "" : " (optional)"}</span>
-        <textarea
+        <textarea {...NO_FILL}
           value={note}
           onChange={(e) => setNote(e.target.value.slice(0, 280))}
           rows={2}

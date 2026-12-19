@@ -5,6 +5,7 @@ import * as admin from "@/lib/admin";
 import { KIND_LABEL, STATUS_LABEL, type FeedbackItem, type FeedbackStatus } from "@/lib/feedback";
 import { Icon } from "../../ui/Icon";
 import { ErrorNote, ModuleHeader, ago, day } from "../ui";
+import { NO_FILL } from "@/lib/noFill";
 
 const FILTERS = [
   { id: "new", label: "New" },
@@ -223,7 +224,7 @@ function ReportCard({ item, delay, onChange }: { item: FeedbackItem; delay: numb
           <label className="sr-only" htmlFor={`note-${item.id}`}>
             Note
           </label>
-          <textarea
+          <textarea {...NO_FILL}
             id={`note-${item.id}`}
             rows={2}
             maxLength={1000}
