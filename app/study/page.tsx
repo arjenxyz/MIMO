@@ -454,7 +454,7 @@ function Study() {
 
                 <div className="mt-auto flex flex-col gap-2 pt-6">
                   {outcome ? (
-                    <NextButton submit auto={outcome.correct} onNext={next} />
+                    <NextButton submit auto={outcome.verdict === "correct"} onNext={next} />
                   ) : (
                     <>
                       <button type="submit" className="btn btn-primary press w-full" disabled={!input.trim()}>
@@ -475,7 +475,7 @@ function Study() {
                   <>
                     <Feedback outcome={outcome} info={info} facet="recognize" contrast={contrast} />
                     <div className="mt-4">
-                      <NextButton auto={outcome.correct} onNext={next} />
+                      <NextButton auto={outcome.verdict === "correct"} onNext={next} />
                     </div>
                   </>
                 ) : (
