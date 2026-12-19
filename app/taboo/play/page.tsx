@@ -14,6 +14,7 @@ import { DECK, DRAFT_KEY, DRAFT_NAME, TEAM_COLORS, teamName } from "@/lib/taboo/
 import { playSound, setSoundOn, soundOn, unlockSound } from "@/lib/taboo/sound";
 import { Icon } from "../../ui/Icon";
 import { Loading } from "../../ui/Loading";
+import { Marker } from "../../ui/Scribble";
 
 const OUTCOME_LABEL: Record<TabooOutcome, string> = { correct: "Correct", taboo: "Taboo", pass: "Pass" };
 
@@ -129,6 +130,7 @@ export default function TabooPlay() {
   if (state === "none" || !game) {
     return (
       <div lang="en" className="mx-auto flex min-h-[70dvh] max-w-[420px] flex-col items-center justify-center gap-4 px-4 text-center">
+        <span className="tb-hand">nothing here yet</span>
         <h1 className="headword text-[28px]">No game is open</h1>
         <p className="text-mute">Make teams and start a new game.</p>
         <Link href="/taboo/setup" className="btn btn-primary">Set up a game</Link>
@@ -191,9 +193,18 @@ export default function TabooPlay() {
 function TeamName({ game, team, className = "" }: { game: TabooGame; team: number; className?: string }) {
   return (
     <span className={`inline-flex items-center gap-2 ${className}`}>
-      <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: TEAM_COLORS[game.settings.teams[team].color] }} aria-hidden="true" />
+      <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: TEAM_COLORS[game.settings.teams[team].color] }} aria-hidden="true" />
       {teamName(game.settings, team)}
     </span>
+  );
+}
+
+/** A short wavy pen line in the team's colour. */
+function TeamLine({ color }: { color: string }) {
+  return (
+    <svg viewBox="0 0 80 10" className="h-2.5 w-20" aria-hidden="true">
+      <path d="M2 6c7-4 12-4 18 0s12 4 19 0 12-4 19 0 12 4 20-1" fill="none" stroke={color} strokeWidth="2.6" strokeLinecap="round" />
+    </svg>
   );
 }
 
@@ -201,22 +212,24 @@ function Ready({ game, color, onStart }: { game: TabooGame; color: string; onSta
   const team = currentTeam(game);
   const total = scores(game);
   return (
-    <section className="flex flex-1 flex-col items-center justify-center gap-6 py-8 text-center" aria-live="polite">
-      <div className="pop flex flex-col items-center gap-3">
-        <span className="label">Pass the device to</span>
-        <span className="h-1.5 w-16 rounded-full" style={{ background: color }} aria-hidden="true" />
-        <h1 className="headword text-[40px] leading-tight sm:text-[52px]">{teamName(game.settings, team)}</h1>
-        <p className="max-w-[360px] text-[16px] leading-relaxed text-mute">
+    <section className="flex flex-1 flex-col items-center justify-center gap-7 py-8 text-center" aria-live="polite">
+      <div className="pop flex flex-col items-center gap-2">
+        <span className="tb-hand -rotate-2 text-[26px]">pass the phone to</span>
+        <h1 className="headword mt-1 text-[42px] leading-tight sm:text-[54px]">{teamName(game.settings, team)}</h1>
+        <TeamLine color={color} />
+        <p className="mt-2 max-w-[360px] text-[16px] leading-relaxed text-mute">
           One player talks. The team guesses. You have {game.settings.seconds} seconds.
         </p>
       </div>
-      <button type="button" onClick={onStart} className="rise sheen btn btn-primary w-full max-w-[360px] min-h-[56px] text-[18px]" style={{ animationDelay: "120ms" }}>
+      <button type="button" onClick={onStart} className="rise sheen btn btn-primary min-h-[56px] w-full max-w-[360px] text-[18px]" style={{ animationDelay: "120ms" }}>
         Start the turn
       </button>
       {game.turns.length > 0 && (
-        <ul className="rise flex flex-wrap justify-center gap-x-5 gap-y-1 text-[14px]" style={{ animationDelay: "200ms" }} aria-label="Scores">
+        <ul className="rise flex flex-wrap justify-center gap-2 text-[14px]" style={{ animationDelay: "200ms" }} aria-label="Scores">
           {game.settings.teams.map((_, i) => (
-            <li key={i}><TeamName game={game} team={i} className="text-mute" /> <b className="tabular-nums">{total[i]}</b></li>
+            <li key={i} className="inline-flex items-center gap-2 rounded-full border border-line px-3 py-1.5">
+              <TeamName game={game} team={i} className="text-mute" /> <span className="font-semibold tabular-nums">{total[i]}</span>
+            </li>
           ))}
         </ul>
       )}
@@ -241,38 +254,43 @@ function Turn({ game, deck, color, fx, onAct, onPause, onEnd }: {
     <section className="flex flex-1 flex-col gap-4 pt-2">
       <h1 className="sr-only">{teamName(game.settings, turn.team)}&apos;s turn</h1>
       <div className="flex items-center gap-3">
-        <TeamName game={game} team={turn.team} className="min-w-0 flex-1 truncate text-[17px] font-semibold" />
-        <span className="text-[14px] text-mute">This turn <b className="tabular-nums text-ink">{signed(pts)}</b></span>
+        <TeamName game={game} team={turn.team} className="min-w-0 flex-1 truncate text-[17px] font-medium" />
+        <span className="text-[14px] text-mute">This turn <span className="font-semibold tabular-nums text-ink">{signed(pts)}</span></span>
       </div>
 
       <div className="flex items-center gap-3">
-        <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-soft" role="progressbar" aria-label="Time left" aria-valuemin={0} aria-valuemax={game.settings.seconds} aria-valuenow={secs}>
+        <div className="h-2 flex-1 overflow-hidden rounded-full bg-soft" role="progressbar" aria-label="Time left" aria-valuemin={0} aria-valuemax={game.settings.seconds} aria-valuenow={secs}>
           <div
             className="tb-timer h-full rounded-full"
             style={{ width: `${(game.left / total) * 100}%`, background: low ? "rgb(var(--bad))" : color }}
           />
         </div>
-        <span className={`w-12 text-right font-serif text-[26px] font-bold tabular-nums ${low ? "tb-low text-bad" : ""}`} aria-hidden="true">{secs}</span>
+        <span className={`w-12 text-right font-serif text-[26px] font-semibold tabular-nums ${low ? "tb-low text-bad" : ""}`} aria-hidden="true">{secs}</span>
       </div>
 
       <div className="relative flex flex-1 flex-col justify-center">
         {game.paused ? (
-          <div className="card flex min-h-[320px] flex-col items-center justify-center gap-4 p-6 text-center">
-            <p className="headword text-[28px]">Paused</p>
+          <div className="tb-soft flex min-h-[320px] flex-col items-center justify-center gap-4 border-dashed p-6 text-center">
+            <p className="tb-hand text-[30px]">paused</p>
             <p className="text-mute">The card is hidden. When you go on, you get a new card.</p>
             <div className="flex gap-2">
-              <button type="button" onClick={onEnd} className="btn btn-ghost">End the turn</button>
+              <button type="button" onClick={onEnd} className="btn border border-line bg-paper font-medium">End the turn</button>
               <button type="button" onClick={onPause} className="btn btn-primary">Go on</button>
             </div>
           </div>
         ) : (
-          <div key={`card-${game.next}`} className={`tb-card card relative flex min-h-[320px] flex-col items-center overflow-hidden px-6 pb-6 pt-7 text-center ${fx?.kind === "taboo" ? "tb-after-taboo" : ""}`}>
-            <span className="absolute inset-x-0 top-0 h-1.5" style={{ background: color }} aria-hidden="true" />
-            <span className="label">{card.l} · say this</span>
-            <h2 className="headword mt-2 break-words text-[44px] leading-[1.05] sm:text-[56px]" aria-live="polite">{card.w}</h2>
-            <div className="my-5 h-px w-full bg-line" aria-hidden="true" />
-            <span className="label text-bad">Don&apos;t say</span>
-            <ul className="mt-2 flex flex-col gap-1.5 text-[21px] font-medium leading-snug sm:text-[24px]">
+          <div
+            key={`card-${game.next}`}
+            className={`tb-card tb-panel relative flex min-h-[320px] flex-col items-center px-6 pb-6 pt-6 text-center ${fx?.kind === "taboo" ? "tb-after-taboo" : ""}`}
+          >
+            <span className="absolute right-4 top-4 rounded-full border border-line px-2 py-0.5 text-[12px] text-mute">{card.l}</span>
+            <span className="font-hand text-[21px] leading-none text-co">say this</span>
+            <h2 className="headword mt-2 break-words text-[44px] leading-[1.05] sm:text-[56px]" aria-live="polite">
+              {card.w}
+            </h2>
+            <div className="my-5 w-full border-t border-dashed border-line" aria-hidden="true" />
+            <span className="font-hand text-[21px] leading-none text-bad">don&apos;t say</span>
+            <ul className="mt-2 flex flex-col gap-1.5 text-[21px] leading-snug sm:text-[24px]">
               {card.t.map((t, i) => (
                 <li key={t} className="tb-word" style={{ animationDelay: `${60 + i * 35}ms` }}>{t}</li>
               ))}
@@ -282,7 +300,7 @@ function Turn({ game, deck, color, fx, onAct, onPause, onEnd }: {
         {fx && !game.paused && (
           <span
             key={`fx-${fx.n}`}
-            className={`tb-float pointer-events-none absolute left-1/2 top-3 -translate-x-1/2 rounded-full px-3 py-1 text-[15px] font-bold ${
+            className={`tb-float pointer-events-none absolute left-1/2 top-3 -translate-x-1/2 rounded-full px-3 py-1 text-[15px] font-semibold ${
               fx.kind === "correct" ? "bg-okbg text-ok" : fx.kind === "taboo" ? "bg-badbg text-bad" : "bg-soft text-mute"
             }`}
             aria-hidden="true"
@@ -293,17 +311,17 @@ function Turn({ game, deck, color, fx, onAct, onPause, onEnd }: {
       </div>
 
       <div className="grid grid-cols-3 gap-2">
-        <button type="button" onClick={() => onAct("taboo")} disabled={game.paused} className="press btn min-h-[64px] flex-col gap-0 bg-badbg px-2 text-bad">
+        <button type="button" onClick={() => onAct("taboo")} disabled={game.paused} className="press btn min-h-[64px] flex-col gap-0 rounded-[18px] border border-bad/35 bg-badbg px-2 text-bad">
           <span className="text-[17px]">Taboo</span>
-          <span className="text-[12px] font-semibold">−1</span>
+          <span className="text-[12px] font-medium">−1</span>
         </button>
-        <button type="button" onClick={() => onAct("pass")} disabled={game.paused || !passOk} className="press btn btn-ghost min-h-[64px] flex-col gap-0 px-2">
+        <button type="button" onClick={() => onAct("pass")} disabled={game.paused || !passOk} className="press btn min-h-[64px] flex-col gap-0 rounded-[18px] border border-line bg-paper px-2">
           <span className="text-[17px]">Pass</span>
-          <span className="text-[12px] font-medium text-mute">{passesLeft === null ? "any" : `${passesLeft} left`}</span>
+          <span className="text-[12px] font-normal text-mute">{passesLeft === null ? "any" : `${passesLeft} left`}</span>
         </button>
-        <button type="button" onClick={() => onAct("correct")} disabled={game.paused} className="press btn min-h-[64px] flex-col gap-0 bg-okbg px-2 text-ok">
+        <button type="button" onClick={() => onAct("correct")} disabled={game.paused} className="press btn min-h-[64px] flex-col gap-0 rounded-[18px] border border-ok/35 bg-okbg px-2 text-ok">
           <span className="text-[17px]">Correct</span>
-          <span className="text-[12px] font-semibold">+1</span>
+          <span className="text-[12px] font-medium">+1</span>
         </button>
       </div>
     </section>
@@ -317,31 +335,37 @@ function Review({ game, deck, color, onSet, onDone }: {
   const pts = turnScore(turn);
   return (
     <section className="flex flex-1 flex-col gap-4 py-4" aria-labelledby="review-h">
-      <div className="pop text-center">
-        <span className="mx-auto block h-1.5 w-16 rounded-full" style={{ background: color }} aria-hidden="true" />
-        <h1 id="review-h" className="headword mt-3 text-[30px]">Time&apos;s up</h1>
-        <p className="mt-1 text-mute">
-          {teamName(game.settings, turn.team)} scored <b className="text-ink tabular-nums">{signed(pts)}</b> this turn.
-        </p>
+      <div className="pop flex flex-col items-center text-center">
+        <span className="tb-hand -rotate-2">time&apos;s up!</span>
+        <h1 id="review-h" className="headword mt-2 text-[32px] leading-tight">
+          {teamName(game.settings, turn.team)} {signed(pts)}
+        </h1>
+        <TeamLine color={color} />
       </div>
       {turn.plays.length === 0 ? (
-        <p className="card p-5 text-center text-mute">No cards were played in this turn.</p>
+        <p className="tb-soft border-dashed p-5 text-center text-mute">No cards were played in this turn.</p>
       ) : (
         <>
           <p className="text-[14px] text-mute">Is a result wrong? Change it here.</p>
           <ul className="flex flex-col gap-2">
             {turn.plays.map((p, i) => (
-              <li key={i} className="rise card flex flex-wrap items-center gap-2 px-4 py-2.5" style={{ animationDelay: `${Math.min(i, 12) * 30}ms` }}>
-                <span className="min-w-0 flex-1 truncate text-[17px] font-semibold">{deck[p.card]?.w}</span>
-                <span className="flex gap-1 rounded-xl bg-soft p-1" role="group" aria-label={`Result for ${deck[p.card]?.w}`}>
+              <li key={i} className="rise tb-soft flex flex-wrap items-center gap-2 rounded-[18px] px-4 py-2.5" style={{ animationDelay: `${Math.min(i, 12) * 30}ms` }}>
+                <span className="min-w-0 flex-1 truncate font-serif text-[19px]">{deck[p.card]?.w}</span>
+                <span className="flex gap-1" role="group" aria-label={`Result for ${deck[p.card]?.w}`}>
                   {(["correct", "taboo", "pass"] as TabooOutcome[]).map((o) => (
                     <button
                       key={o}
                       type="button"
                       aria-pressed={p.outcome === o}
                       onClick={() => onSet(i, o)}
-                      className={`tap min-h-[36px] rounded-lg px-2.5 text-[13px] font-semibold transition-colors ${
-                        p.outcome === o ? (o === "correct" ? "bg-okbg text-ok" : o === "taboo" ? "bg-badbg text-bad" : "bg-paper text-ink") : "text-mute hover:text-ink"
+                      className={`tap min-h-[36px] rounded-full border px-3 text-[13px] font-medium transition-colors ${
+                        p.outcome === o
+                          ? o === "correct"
+                            ? "border-ok/40 bg-okbg text-ok"
+                            : o === "taboo"
+                              ? "border-bad/40 bg-badbg text-bad"
+                              : "border-ink/60 bg-soft text-ink"
+                          : "border-transparent text-mute hover:text-ink"
                       }`}
                     >
                       {OUTCOME_LABEL[o]}
@@ -367,17 +391,21 @@ function Board({ game, onNext }: { game: TabooGame; onNext: () => void }) {
   return (
     <section className="flex flex-1 flex-col gap-5 py-4" aria-labelledby="board-h">
       <div className="pop">
-        <h1 id="board-h" className="headword text-[30px]">Scores</h1>
-        <p className="text-mute">After turn {game.turns.length} of {totalTurns(game)}</p>
+        <span className="tb-hand">after turn {game.turns.length} of {totalTurns(game)}</span>
+        <h1 id="board-h" className="headword mt-1 text-[32px]">
+          <Marker delay={200}>Scores</Marker>
+        </h1>
       </div>
       <ul className="flex flex-col gap-3">
         {game.settings.teams.map((t, i) => (
           <li key={i} className="flex flex-col gap-1.5">
             <span className="flex items-baseline justify-between gap-3">
-              <TeamName game={game} team={i} className="font-semibold" />
-              <span className="font-serif text-[24px] font-bold tabular-nums"><CountUp to={total[i]} /></span>
+              <TeamName game={game} team={i} className="font-medium" />
+              <span className="font-serif text-[24px] font-semibold tabular-nums">
+                <CountUp to={total[i]} />
+              </span>
             </span>
-            <span className="h-3 overflow-hidden rounded-full bg-soft">
+            <span className="h-2.5 overflow-hidden rounded-full bg-soft">
               <span className="tb-bar block h-full rounded-full" style={{ width: `${(Math.max(0, total[i]) / best) * 100}%`, background: TEAM_COLORS[t.color], animationDelay: `${i * 70}ms` }} />
             </span>
           </li>
@@ -397,9 +425,15 @@ function Over({ game, onAgain, onNew }: { game: TabooGame; onAgain: () => void; 
   return (
     <section className="flex flex-1 flex-col gap-6 py-6" aria-labelledby="over-h">
       <div className="pop text-center">
-        <span className="label">Game over</span>
+        <span className="tb-hand -rotate-2 inline-block">game over</span>
         <h1 id="over-h" className="headword mt-2 text-[38px] leading-tight sm:text-[48px]">
-          {winners.length === 1 ? `${teamName(game.settings, winners[0].team)} wins` : "It's a tie"}
+          {winners.length === 1 ? (
+            <>
+              <Marker delay={300}>{teamName(game.settings, winners[0].team)}</Marker> wins
+            </>
+          ) : (
+            "It's a tie"
+          )}
         </h1>
         {winners.length > 1 && <p className="mt-1 text-mute">{joinNames(winners.map((w) => teamName(game.settings, w.team)))} share first place.</p>}
       </div>
@@ -407,22 +441,26 @@ function Over({ game, onAgain, onNew }: { game: TabooGame; onAgain: () => void; 
         {rows.map((r, i) => (
           <li
             key={r.team}
-            className={`rise card flex items-center gap-3 px-4 py-3 ${r.place === 1 ? "border-ink" : ""}`}
+            className={`rise flex items-center gap-3 px-4 py-3 ${r.place === 1 ? "tb-panel bg-hl/30" : "tb-soft"}`}
             style={{ animationDelay: `${150 + i * 90}ms` }}
           >
-            <span className="w-6 font-serif text-[22px] font-bold text-mute">{r.place}</span>
+            <span className="w-6 font-hand text-[26px] leading-none text-co">{r.place}.</span>
             <span className="min-w-0 flex-1">
-              <TeamName game={game} team={r.team} className="font-semibold" />
+              <TeamName game={game} team={r.team} className="font-medium" />
               <span className="mt-1.5 block h-2 overflow-hidden rounded-full bg-soft">
                 <span className="tb-bar block h-full rounded-full" style={{ width: `${(Math.max(0, r.score) / best) * 100}%`, background: TEAM_COLORS[game.settings.teams[r.team].color], animationDelay: `${200 + i * 90}ms` }} />
               </span>
             </span>
-            <span className="font-serif text-[28px] font-bold tabular-nums"><CountUp to={r.score} /></span>
+            <span className="font-serif text-[28px] font-semibold tabular-nums">
+              <CountUp to={r.score} />
+            </span>
           </li>
         ))}
       </ol>
       <div className="mt-auto grid gap-2 sm:grid-cols-2">
-        <button type="button" onClick={onNew} className="btn btn-ghost min-h-[52px]">New game</button>
+        <button type="button" onClick={onNew} className="btn min-h-[52px] border border-line bg-paper font-medium">
+          New game
+        </button>
         <button type="button" onClick={onAgain} className="btn btn-primary min-h-[52px]">Play again</button>
       </div>
     </section>

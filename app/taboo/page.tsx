@@ -28,7 +28,7 @@ export default function TabooHome() {
           <h1 className="rise headword mt-1 text-[52px] leading-none" style={{ animationDelay: "60ms" }}>
             <Marker delay={450}>Taboo</Marker>
           </h1>
-          <p className="rise mt-4 max-w-[400px] text-[18px] leading-relaxed" style={{ animationDelay: "120ms" }}>
+          <p className="rise mt-4 max-w-[400px] text-[18px] leading-relaxed text-mute" style={{ animationDelay: "120ms" }}>
             Talk about the word. Don&apos;t say the red words. Your team guesses.
           </p>
         </div>
@@ -36,16 +36,29 @@ export default function TabooHome() {
       </header>
 
       {saved && (
-        <section className="rise card flex flex-col gap-3 border-co/40 p-4 sm:flex-row sm:items-center" style={{ animationDelay: "160ms" }} aria-label="Your game">
+        <section className="rise tb-panel flex flex-col gap-3 bg-hl/40 p-4 sm:flex-row sm:items-center sm:p-5" style={{ animationDelay: "160ms" }} aria-label="Your game">
           <span className="min-w-0 flex-1">
-            <span className="block font-semibold">You have a game</span>
-            <span className="block truncate text-[14px] text-mute">
-              {saved.settings.teams.map((_, i) => teamName(saved.settings, i)).join(" vs ")} · turn {Math.min(saved.turns.length + 1, totalTurns(saved))} of {totalTurns(saved)}
+            <span className="tb-hand block">you have a game</span>
+            <span className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[16px] font-medium">
+              {saved.settings.teams.map((t, i) => (
+                <span key={i} className="inline-flex items-center gap-1.5">
+                  {i > 0 && <span className="mr-0.5 text-[14px] font-normal text-mute">vs</span>}
+                  <span className="h-2.5 w-2.5 rounded-full" style={{ background: TEAM_COLORS[t.color] }} aria-hidden="true" />
+                  {teamName(saved.settings, i)}
+                </span>
+              ))}
+            </span>
+            <span className="mt-0.5 block text-[14px] text-mute">
+              Turn {Math.min(saved.turns.length + 1, totalTurns(saved))} of {totalTurns(saved)}
             </span>
           </span>
           <span className="flex gap-2">
-            <button type="button" onClick={() => setAsking(true)} className="btn btn-ghost min-h-[44px] px-4 text-[15px]">Delete</button>
-            <Link href="/taboo/play" className="btn btn-primary min-h-[44px] px-4 text-[15px]">Continue</Link>
+            <button type="button" onClick={() => setAsking(true)} className="btn min-h-[44px] border border-line bg-paper px-4 text-[15px] font-medium text-mute hover:text-ink">
+              Delete
+            </button>
+            <Link href="/taboo/play" className="btn btn-primary min-h-[44px] px-5 text-[15px]">
+              Continue
+            </Link>
           </span>
         </section>
       )}
@@ -64,40 +77,52 @@ export default function TabooHome() {
         />
       )}
 
-      <nav aria-label="Taboo" className="stagger grid gap-3 sm:grid-cols-2">
-        <Link href="/taboo/setup" data-tour="tb-new" className="press tap group relative flex min-h-[148px] items-center gap-3 overflow-hidden rounded-2xl bg-co p-5 text-white dark:text-paper">
-          <span className="min-w-0 flex-1">
-            <span className="block text-[22px] font-bold leading-tight">New game</span>
-            <span className="mt-1 block text-[15px] font-medium leading-snug opacity-90">Make teams, pick words and time.</span>
-            {last && (
-              <span className="mt-3 flex items-center gap-1.5">
-                <span className="sr-only">Last time: {last.teams.length} teams,</span>
-                {last.teams.map((t, i) => (
-                  <span key={i} aria-hidden="true" className="h-3 w-3 rounded-full ring-2 ring-white/80 dark:ring-paper/60" style={{ background: TEAM_COLORS[t.color] }} />
-                ))}
-                <span className="ml-1 text-[13px] font-semibold opacity-90">
-                  {last.seconds} s · {last.rounds} rounds
-                </span>
-              </span>
-            )}
-          </span>
-          <span className="grid h-[92px] w-[110px] shrink-0 place-items-center rounded-2xl bg-paper transition-transform duration-300 group-hover:-rotate-3">
-            <FanArt className="h-[80px] w-[100px]" />
-          </span>
-        </Link>
-
-        <Link href="/taboo/how" data-tour="tb-how" className="press tap card group flex min-h-[148px] items-center gap-3 p-5 hover:border-co">
-          <span className="min-w-0 flex-1">
-            <span className="block text-[22px] font-bold leading-tight">How to play</span>
-            <span className="mt-1 block text-[15px] leading-snug text-mute">Three steps, the points and a few tips.</span>
-            <span className="mt-3 inline-flex items-center gap-1 text-[14px] font-semibold text-co">
-              Read the rules <Icon name="arrow" size={16} />
+      <nav aria-label="Taboo" className="flex flex-col gap-2.5">
+        <p className="rise tb-hand" style={{ animationDelay: "200ms" }}>
+          play with your friends
+        </p>
+        <div className="stagger grid gap-3 sm:grid-cols-2">
+          <Link
+            href="/taboo/setup"
+            data-tour="tb-new"
+            className="press tap tb-panel group flex min-h-[96px] items-center gap-4 p-3 pr-4 transition-colors hover:bg-hl/30"
+          >
+            <span className="grid h-[72px] w-[84px] shrink-0 -rotate-2 place-items-center rounded-[18px] border border-ink/70 bg-hl transition-transform duration-300 group-hover:rotate-1">
+              <FanArt className="h-[58px] w-[72px]" />
             </span>
-          </span>
-          <span className="grid h-[92px] w-[110px] shrink-0 place-items-center rounded-2xl bg-soft transition-transform duration-300 group-hover:rotate-3">
-            <BookArt className="h-[80px] w-[100px]" />
-          </span>
-        </Link>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[18px] font-semibold leading-tight">New game</span>
+              <span className="mt-0.5 block text-[14px] leading-snug text-mute">Make teams, pick words and time.</span>
+              {last && (
+                <span className="mt-1.5 flex items-center gap-1.5">
+                  <span className="sr-only">Last time: {last.teams.length} teams,</span>
+                  {last.teams.map((t, i) => (
+                    <span key={i} aria-hidden="true" className="h-2.5 w-2.5 rounded-full" style={{ background: TEAM_COLORS[t.color] }} />
+                  ))}
+                  <span className="ml-1 text-[13px] text-mute">
+                    {last.seconds} s · {last.rounds} rounds
+                  </span>
+                </span>
+              )}
+            </span>
+            <span className="text-co transition-transform group-hover:translate-x-0.5">
+              <Icon name="arrow" size={20} />
+            </span>
+          </Link>
+
+          <Link href="/taboo/how" data-tour="tb-how" className="press tap tb-soft group flex min-h-[96px] items-center gap-4 p-3 pr-4 transition-colors hover:border-ink/50">
+            <span className="grid h-[72px] w-[84px] shrink-0 rotate-2 place-items-center rounded-[18px] bg-soft transition-transform duration-300 group-hover:-rotate-1">
+              <BookArt className="h-[58px] w-[72px]" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[18px] font-semibold leading-tight">How to play</span>
+              <span className="mt-0.5 block text-[14px] leading-snug text-mute">Three steps, the points and a few tips.</span>
+            </span>
+            <span className="text-mute transition-transform group-hover:translate-x-0.5">
+              <Icon name="arrow" size={20} />
+            </span>
+          </Link>
+        </div>
       </nav>
 
       <p className="rise flex items-center justify-center gap-2 text-center text-[15px] text-mute" style={{ animationDelay: "320ms" }}>

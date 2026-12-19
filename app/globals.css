@@ -536,15 +536,25 @@ dialog.arjen::backdrop {
 
 /* Taboo ------------------------------------------------------------------- */
 @layer components {
+  /* Thin pen lines: the drawn look of the rest of MIMO, without heavy borders. */
   .tb-opt {
-    @apply inline-flex min-h-[44px] min-w-[56px] items-center justify-center rounded-xl border border-line bg-paper px-4 text-[15px] font-semibold text-mute transition-colors hover:text-ink;
+    @apply inline-flex min-h-[44px] min-w-[52px] items-center justify-center rounded-full border border-line bg-paper px-4 text-[15px] font-medium text-mute transition-colors hover:border-ink/50 hover:text-ink;
   }
   .tb-opt:focus-visible {
     outline: 3px solid rgb(var(--co) / 0.45);
     outline-offset: 2px;
   }
   .tb-opt-on {
-    @apply border-ink bg-ink text-paper hover:text-paper;
+    @apply border-ink bg-hl text-ink hover:border-ink;
+  }
+  .tb-panel {
+    @apply rounded-[22px] border border-ink/80 bg-paper;
+  }
+  .tb-soft {
+    @apply rounded-[22px] border border-line bg-paper;
+  }
+  .tb-hand {
+    @apply font-hand text-[22px] leading-none text-co;
   }
 }
 
