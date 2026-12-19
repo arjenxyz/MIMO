@@ -19,6 +19,7 @@ import { Icon } from "../ui/Icon";
 import { Loading } from "../ui/Loading";
 import { Note } from "../ui/Note";
 import { ReportButton } from "../ui/ReportButton";
+import { NextButton } from "./NextButton";
 import { SpeakButton } from "../ui/SpeakButton";
 import { Squiggle } from "../ui/Scribble";
 import { DrawnTick } from "../ui/setup/SetupBits";
@@ -428,9 +429,7 @@ function Study() {
 
                 <div className="mt-auto flex flex-col gap-2 pt-6">
                   {outcome ? (
-                    <button type="submit" autoFocus className="btn btn-primary press w-full gap-2">
-                      Next <Icon name="arrow" size={18} />
-                    </button>
+                    <NextButton submit auto={outcome.correct} onNext={next} />
                   ) : (
                     <>
                       <button type="submit" className="btn btn-primary press w-full" disabled={!input.trim()}>
@@ -450,9 +449,9 @@ function Study() {
                 {outcome ? (
                   <>
                     <Feedback outcome={outcome} info={info} facet="recognize" />
-                    <button type="button" autoFocus className="btn btn-primary press mt-4 w-full gap-2" onClick={next}>
-                      Next <Icon name="arrow" size={18} />
-                    </button>
+                    <div className="mt-4">
+                      <NextButton auto={outcome.correct} onNext={next} />
+                    </div>
                   </>
                 ) : (
                   <button

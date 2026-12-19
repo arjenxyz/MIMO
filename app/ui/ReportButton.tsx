@@ -31,7 +31,9 @@ export function ReportButton({ senseId }: { senseId: string }) {
     );
 
   return (
-    <form autoComplete="off"
+    <form
+      autoComplete="off"
+      data-pause-auto=""
       className="card mt-2 flex flex-col gap-3 p-4"
       onSubmit={async (e) => {
         e.preventDefault();
