@@ -5,10 +5,14 @@ import { usePathname } from "next/navigation";
 import { useLearner } from "@/lib/store/LearnerProvider";
 import { dateLabel } from "@/lib/specialDays";
 import { anyModalOpen, Modal } from "../Modal";
-import { Emblem, Flag, FLAG_RED } from "./Emblem";
+import { Flag, FLAG_RED } from "./Emblem";
+import { DayScene } from "./Scenes";
+import { Icon } from "../Icon";
+import { playDaySound } from "@/lib/daySound";
 import { useSpecialDay } from "./useSpecialDay";
 
 const SEEN_KEY = "mimo.specialDaySeen";
+const SOUND_KEY = "mimo.daySound";
 const QUIET = [/^\/live/, /^\/login/, /^\/auth/];
 const CONFETTI = Array.from({ length: 18 }, (_, i) => i);
 
@@ -74,6 +78,41 @@ export function SpecialDayModal() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, quiet, now?.preview]);
 
+  // Sound: off until the learner turns it on; then it plays from their tap, never by itself.
+  const [sound, setSound] = useState(false);
+  const stopSound = useRef<(() => void) | null>(null);
+  const played = useRef(false);
+  useEffect(() => {
+    try {
+      setSound(localStorage.getItem(SOUND_KEY) === "on");
+    } catch {}
+    return () => stopSound.current?.();
+  }, []);
+  useEffect(() => {
+    if (open) played.current = false;
+  }, [open]);
+  const play = () => {
+    if (!now) return;
+    stopSound.current?.();
+    stopSound.current = playDaySound(now.day.id);
+    played.current = true;
+  };
+  const toggleSound = () => {
+    const next = !sound;
+    setSound(next);
+    try {
+      localStorage.setItem(SOUND_KEY, next ? "on" : "off");
+    } catch {}
+    if (next) play();
+    else stopSound.current?.();
+  };
+  // With sound left on, the first tap in the window plays it (browsers allow sound only after a tap).
+  const wake = (e: React.PointerEvent) => {
+    if (!sound || played.current) return;
+    if ((e.target as HTMLElement).closest("[aria-pressed]")) return;
+    play();
+  };
+
   // 09.05 on 10 Kasım: once per minute it is on.
   const momentDone = useRef(false);
   useEffect(() => {
@@ -104,55 +143,49 @@ export function SpecialDayModal() {
   if (!open || !now) return null;
   const { day, years } = now;
   const celebrate = day.kind === "celebrate";
-  const close = () => setOpen(false);
+  const close = () => {
+    stopSound.current?.();
+    setOpen(false);
+  };
 
   return (
-    <Modal onClose={close} labelledBy="day-title" describedBy="day-text" width={420} className="!p-0">
-      <div
-        className={`relative grid h-[150px] place-items-center overflow-hidden ${celebrate ? "" : "border-b border-line bg-soft"}`}
-        style={celebrate ? { background: day.emblem === "flag" ? FLAG_RED : undefined } : undefined}
-      >
-        {celebrate && day.emblem !== "flag" && <div className="absolute inset-0 bg-co" aria-hidden="true" />}
-        {celebrate && <Confetti />}
-        <div className={`relative ${celebrate ? "day-rise" : ""}`}>
-          {day.emblem === "flag" ? (
-            celebrate ? (
-              <svg viewBox="0 0 1200 800" width={120} height={80} className="flag-wave" role="img" aria-label="Türk bayrağı">
-                <circle cx="425" cy="400" r="200" fill="#fff" />
-                <circle cx="475" cy="400" r="160" fill={FLAG_RED} />
-                <path fill="#fff" d="M583.334 400l180.901 58.779-111.804-153.885v190.212l111.804-153.885z" />
-              </svg>
-            ) : (
-              <Flag height={52} />
-            )
-          ) : (
-            <span className="grid h-[76px] w-[76px] place-items-center rounded-full bg-paper">
-              <Emblem kind={day.emblem} size={44} wave />
-            </span>
-          )}
+    <Modal onClose={close} labelledBy="day-title" describedBy="day-text" width={440} className="!p-0">
+      <div onPointerDownCapture={wake}>
+        <div className={`relative overflow-hidden ${celebrate ? "" : "border-b border-line"}`}>
+          <DayScene id={day.id} year={now.year} years={years} label={day.name} />
+          {celebrate && <Confetti />}
+          <button
+            type="button"
+            onClick={toggleSound}
+            aria-pressed={sound}
+            aria-label={sound ? "Sesi kapat" : "Sesi aç"}
+            className="tap absolute right-2.5 top-2.5 grid h-10 w-10 place-items-center rounded-full border border-ink/20 bg-paper/90 text-ink backdrop-blur hover:bg-paper"
+          >
+            <Icon name={sound ? "sound" : "soundOff"} size={19} />
+          </button>
         </div>
-      </div>
 
-      <div className="px-6 pb-6 pt-5 text-center">
-        <p className="text-[14px] text-mute">
-          {dateLabel(day)}
-          {years !== null && (
-            <>
-              {" "}
-              · {years}. {day.yearLabel ?? "yıl"}
-            </>
-          )}
-        </p>
-        <h2 id="day-title" className="mt-1.5 font-serif text-[27px] font-bold leading-tight text-ink">
-          {day.title}
-        </h2>
-        {day.title !== day.name && <p className="mt-1 text-[14px] font-medium text-ink/70">{day.name}</p>}
-        <p id="day-text" className="mt-3 text-[16px] leading-relaxed text-ink/85">
-          {day.text}
-        </p>
-        <button type="button" onClick={close} className={`press btn mt-6 w-full ${celebrate ? "btn-primary" : "btn-ghost"}`}>
-          {day.button}
-        </button>
+        <div className="px-6 pb-6 pt-5 text-center">
+          <p className="text-[14px] text-mute">
+            {dateLabel(day)}
+            {years !== null && (
+              <>
+                {" "}
+                · {years}. {day.yearLabel ?? "yıl"}
+              </>
+            )}
+          </p>
+          <h2 id="day-title" className="mt-1.5 font-serif text-[27px] font-bold leading-tight text-ink">
+            {day.title}
+          </h2>
+          {day.title !== day.name && <p className="mt-1 text-[14px] font-medium text-ink/70">{day.name}</p>}
+          <p id="day-text" className="mt-3 text-[16px] leading-relaxed text-ink/85">
+            {day.text}
+          </p>
+          <button type="button" onClick={close} className={`press btn mt-6 w-full ${celebrate ? "btn-primary" : "btn-ghost"}`}>
+            {day.button}
+          </button>
+        </div>
       </div>
     </Modal>
   );
