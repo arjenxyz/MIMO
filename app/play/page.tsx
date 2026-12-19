@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { CHOICE_STYLE, joinRoom, LiveError, secondsLeft, sendAnswer, useLiveRoom } from "@/lib/live/client";
+import { CHOICE_STYLE, joinRoom, LiveError, secondsLeft, secs, sendAnswer, useLiveRoom } from "@/lib/live/client";
 import { NICK_MESSAGE, nickProblem } from "@/lib/live/nick";
 import { Icon } from "../ui/Icon";
 import { Marker } from "../ui/Scribble";
@@ -152,6 +152,7 @@ function InGame({ seat, onLeave }: { seat: Seat; onLeave: () => void }) {
   const [now, setNow] = useState(() => Date.now());
   const [picked, setPicked] = useState<{ q: number; choice: number } | null>(null);
   const [sendErr, setSendErr] = useState(false);
+  const [asking, setAsking] = useState(false);
 
   useEffect(() => {
     const t = setInterval(() => setNow(clock()), 250);
@@ -206,9 +207,33 @@ function InGame({ seat, onLeave }: { seat: Seat; onLeave: () => void }) {
   return (
     <main className="flex flex-1 flex-col pt-4">
       <div className="flex items-center justify-between gap-3 rounded-2xl border-2 border-line px-3 py-2">
-        <span className="truncate font-bold">{me?.nick ?? seat.nick}</span>
+        <span className="min-w-0 flex-1 truncate font-bold">{me?.nick ?? seat.nick}</span>
         <span className="font-serif text-[20px] font-bold tabular-nums">{me?.score ?? 0}</span>
+        {view.state !== "done" && (
+          <button
+            type="button"
+            onClick={() => setAsking(true)}
+            className="tap -mr-1 min-h-[36px] rounded-lg px-2 text-[14px] font-semibold text-mute hover:bg-soft"
+          >
+            Leave
+          </button>
+        )}
       </div>
+      {asking && (
+        <div role="alertdialog" aria-labelledby="leave-q" className="mt-2 rounded-2xl border-2 border-ink bg-paper p-3">
+          <p id="leave-q" className="font-semibold">
+            Leave this game? Your points stay on the board, but you can’t answer any more.
+          </p>
+          <div className="mt-2 flex gap-2">
+            <button type="button" onClick={onLeave} className="btn min-h-[44px] flex-1 border-2 border-bad text-[15px] text-bad">
+              Leave
+            </button>
+            <button type="button" onClick={() => setAsking(false)} className="btn btn-primary min-h-[44px] flex-1 text-[15px]">
+              Stay
+            </button>
+          </div>
+        </div>
+      )}
 
       {view.state === "lobby" && (
         <Middle>
@@ -275,6 +300,12 @@ function InGame({ seat, onLeave }: { seat: Seat; onLeave: () => void }) {
               </p>
               <p className="text-[30px] font-bold text-ok">Right!</p>
               <p className="font-serif text-[26px] font-bold tabular-nums">+{mine.points}</p>
+              {me?.answer?.ms != null && <p className="mt-1 text-mute">in {secs(me.answer.ms)}</p>}
+              {view.fastest?.[0]?.nick === me?.nick && (
+                <p className="mm-pop mt-2 -rotate-2 rounded-xl border-2 border-ink bg-hl px-3 py-1 font-hand text-[22px] font-semibold">
+                  ⚡ the fastest!
+                </p>
+              )}
             </>
           ) : (
             <>
@@ -298,6 +329,11 @@ function InGame({ seat, onLeave }: { seat: Seat; onLeave: () => void }) {
             <>
               <p className="mt-2 text-[24px] font-bold">You are number {me.rank}!</p>
               <p className="font-serif text-[30px] font-bold tabular-nums">{me.score} points</p>
+              {view.speedy?.some((p) => p.nick === me.nick) && (
+                <p className="mm-pop mt-3 -rotate-2 rounded-xl border-2 border-ink bg-hl px-3 py-1 font-hand text-[22px] font-semibold">
+                  ⚡ one of the fastest hands
+                </p>
+              )}
             </>
           )}
           <button type="button" onClick={onLeave} className="btn btn-primary mt-8">

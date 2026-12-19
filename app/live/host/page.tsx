@@ -1,10 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { Suspense, useEffect, useRef, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import QRCode from "qrcode";
-import { CHOICE_STYLE, LIVE_MAX_PLAYERS, hostAction, secondsLeft, useLiveRoom, type HostAction, type LiveView } from "@/lib/live/client";
+import {
+  CHOICE_STYLE,
+  LIVE_CURRENT,
+  LIVE_LAST,
+  LIVE_MAX_PLAYERS,
+  createRoom,
+  hostAction,
+  secs,
+  secondsLeft,
+  useLiveRoom,
+  type HostAction,
+  type LiveView,
+} from "@/lib/live/client";
 import { Icon } from "../../ui/Icon";
 import { Marker, Squiggle } from "../../ui/Scribble";
 import { Mark } from "../../ui/Mark";
@@ -45,7 +57,36 @@ function LiveHost() {
   const { view, setView, ping, clock } = useLiveRoom(key ? room : null, undefined, 1500, key ?? undefined);
   const [now, setNow] = useState(() => Date.now());
   const [busy, setBusy] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   const revealed = useRef(-1);
+  const router = useRouter();
+
+  // A running game can be found again from the live game home; a finished one can't.
+  useEffect(() => {
+    if (!room || view === undefined) return;
+    try {
+      if (view && view.state !== "done") sessionStorage.setItem(LIVE_CURRENT, room);
+      else if (sessionStorage.getItem(LIVE_CURRENT) === room) sessionStorage.removeItem(LIVE_CURRENT);
+    } catch {
+      // Nothing saved.
+    }
+  }, [view, room]);
+
+  const exit = useCallback(() => {
+    if (!view || view.state === "done") router.push("/live");
+    else setLeaving(true);
+  }, [view, router]);
+
+  // Esc opens the way out (and closes it again).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || document.fullscreenElement) return;
+      if (leaving) setLeaving(false);
+      else exit();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [leaving, exit]);
 
   useEffect(() => {
     const t = setInterval(() => setNow(clock()), 250);
@@ -105,13 +146,23 @@ function LiveHost() {
 
   return (
     <div lang="en" className="mx-auto flex min-h-[100dvh] max-w-[1280px] flex-col px-4 py-4 sm:px-8 sm:py-6">
-      <TopBar view={view} busy={busy} onEnd={() => void act("end")} onLock={() => void act(view.locked ? "unlock" : "lock")} />
+      <TopBar view={view} busy={busy} onExit={exit} onEnd={() => void act("end")} onLock={() => void act(view.locked ? "unlock" : "lock")} />
       {view.state === "lobby" && <Lobby view={view} busy={busy} onStart={() => void act("start")} onKick={(id) => void act("kick", id)} />}
       {(view.state === "question" || view.state === "reveal") && view.question && (
         <QuestionBoard view={view} left={secondsLeft(view, now)} busy={busy} onReveal={() => void act("reveal")} onScores={() => void act("board")} />
       )}
       {view.state === "board" && <Scores view={view} busy={busy} onNext={() => void act("next")} onKick={(id) => void act("kick", id)} />}
       {view.state === "done" && <Podium view={view} />}
+      {leaving && (
+        <LeaveDialog
+          onStay={() => setLeaving(false)}
+          onLeave={() => router.push("/live")}
+          onEnd={async () => {
+            setLeaving(false);
+            await act("end");
+          }}
+        />
+      )}
       {(view.banned?.length ?? 0) > 0 && view.state !== "done" && <Banned view={view} onUnban={(id) => void act("unban", id)} />}
     </div>
   );
@@ -121,9 +172,24 @@ function Centered({ children }: { children: React.ReactNode }) {
   return <div className="flex min-h-[100dvh] flex-col items-center justify-center px-6 text-center">{children}</div>;
 }
 
-function TopBar({ view, busy, onEnd, onLock }: { view: LiveView; busy: boolean; onEnd: () => void; onLock: () => void }) {
+function TopBar({ view, busy, onExit, onLock, onEnd }: { view: LiveView; busy: boolean; onExit: () => void; onLock: () => void; onEnd: () => void }) {
+  const [full, setFull] = useState(false);
+  useEffect(() => {
+    const on = () => setFull(!!document.fullscreenElement);
+    on();
+    document.addEventListener("fullscreenchange", on);
+    return () => document.removeEventListener("fullscreenchange", on);
+  }, []);
+  const toggleFull = () => {
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
+    else void document.documentElement.requestFullscreen?.().catch(() => {});
+  };
+  const btn = "tap min-h-[44px] rounded-xl border-2 border-line px-3 text-[15px] font-semibold hover:border-ink/50";
   return (
     <header className="flex flex-wrap items-center gap-3">
+      <button type="button" onClick={onExit} className={`${btn} inline-flex items-center gap-1.5`} title="Leave the board (Esc)">
+        <Icon name="back" size={18} /> Exit
+      </button>
       <span className="flex items-center gap-2 font-serif text-[24px] font-bold">
         <Mark size={28} className="rounded-[8px]" /> mimo
       </span>
@@ -136,22 +202,55 @@ function TopBar({ view, busy, onEnd, onLock }: { view: LiveView; busy: boolean; 
             type="button"
             onClick={onLock}
             disabled={busy}
-            className="tap min-h-[44px] rounded-xl border-2 border-line px-3 text-[15px] font-semibold hover:border-ink/50"
+            className={btn}
             title={view.locked ? "Let new players join again" : "Stop new players from joining"}
           >
             {view.locked ? "🔒 Room closed" : "Close the room"}
           </button>
-          <button
-            type="button"
-            onClick={onEnd}
-            disabled={busy}
-            className="tap min-h-[44px] rounded-xl border-2 border-line px-3 text-[15px] font-semibold hover:border-bad hover:text-bad"
-          >
+          <button type="button" onClick={onEnd} disabled={busy} className={`${btn} hover:border-bad hover:text-bad`}>
             End game
           </button>
         </>
       )}
+      <button type="button" onClick={toggleFull} className={btn} title={full ? "Leave full screen (Esc)" : "Fill the whole screen"}>
+        {full ? "Exit full screen" : "Full screen"}
+      </button>
     </header>
+  );
+}
+
+/** Leaving the board in the middle of a game: keep it open, end it, or stay. */
+function LeaveDialog({ onStay, onLeave, onEnd }: { onStay: () => void; onLeave: () => void; onEnd: () => void }) {
+  const stay = useRef<HTMLButtonElement>(null);
+  useEffect(() => stay.current?.focus(), []);
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-center bg-ink/40 p-4" onClick={onStay}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="leave-title"
+        className="pop w-full max-w-[460px] rounded-[26px] border-2 border-ink bg-paper p-6 shadow-[5px_6px_0_0_rgb(var(--ink)/0.9)]"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <h2 id="leave-title" className="headword text-[28px] leading-tight">
+          Leave the game?
+        </h2>
+        <p className="mt-2 text-[16px] leading-relaxed text-mute">
+          You can end it now, or leave it open and come back from Live game on this screen. The students stay in it.
+        </p>
+        <div className="mt-5 flex flex-col gap-2">
+          <button type="button" onClick={onEnd} className="btn min-h-[50px] border-2 border-bad text-[16px] font-semibold text-bad hover:bg-badbg">
+            End the game and show the winners
+          </button>
+          <button type="button" onClick={onLeave} className="btn btn-ghost min-h-[50px] text-[16px]">
+            Leave, keep it open
+          </button>
+          <button ref={stay} type="button" onClick={onStay} className="btn btn-primary min-h-[50px] text-[16px]">
+            Stay in the game
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -327,7 +426,9 @@ function QuestionBoard({
         })}
       </div>
 
-      <div className="mt-5 flex justify-end">
+      <div className="mt-5 flex flex-wrap items-center justify-end gap-4">
+        {open && <Fastest view={view} />}
+        <span className="flex-1" />
         {open ? (
           <button type="button" disabled={busy} onClick={onScores} className="btn btn-primary press min-h-[60px] gap-2 px-8 text-[20px]">
             Scores <Icon name="arrow" size={22} />
@@ -385,7 +486,10 @@ function Scores({ view, busy, onNext, onKick }: { view: LiveView; busy: boolean;
           </li>
         ))}
       </ol>
-      <button type="button" disabled={busy} onClick={onNext} className="btn btn-primary cta-sheen press mt-8 min-h-[64px] w-full gap-2 text-[22px]">
+      <div className="mt-6 flex justify-center empty:hidden">
+        <Fastest view={view} />
+      </div>
+      <button type="button" disabled={busy} onClick={onNext} className="btn btn-primary cta-sheen press mt-6 min-h-[64px] w-full gap-2 text-[22px]">
         {last ? "See the winners" : "Next question"} <Icon name="arrow" size={24} />
       </button>
     </main>
@@ -431,9 +535,24 @@ function Podium({ view }: { view: LiveView }) {
           ))}
         </ol>
       )}
-      <Link href="/live" className="btn btn-primary press mt-10 min-h-[56px] gap-2 px-8 text-[18px]">
-        New game <Icon name="arrow" size={20} />
-      </Link>
+      {(view.speedy?.length ?? 0) > 0 && (
+        <section className="mt-8 w-full max-w-[640px] rounded-[22px] border-2 border-ink bg-hl/40 p-4" aria-labelledby="speedy-title">
+          <h2 id="speedy-title" className="-rotate-1 font-hand text-[26px] font-semibold text-co">
+            ⚡ fastest hands
+          </h2>
+          <ol className="mt-2 flex flex-col gap-1.5">
+            {view.speedy!.map((p, i) => (
+              <li key={p.nick} className="flex items-center gap-3 text-[18px]">
+                <span className="w-6 font-bold tabular-nums">{i + 1}</span>
+                <span className="min-w-0 flex-1 truncate font-semibold">{p.nick}</span>
+                <span className="text-[15px] text-mute">{p.right} right · average time</span>
+                <span className="font-bold tabular-nums">{secs(p.ms)}</span>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+      <PlayAgain />
     </main>
   );
 }
@@ -457,5 +576,78 @@ function Banned({ view, onUnban }: { view: LiveView; onUnban: (id: string) => vo
         ))}
       </ul>
     </aside>
+  );
+}
+
+/** The three quickest right answers to the question on the board. */
+function Fastest({ view }: { view: LiveView }) {
+  const list = view.fastest ?? [];
+  if (!list.length) return null;
+  return (
+    <div className="flex flex-wrap items-center gap-2" aria-label="Fastest right answers">
+      <span className="-rotate-2 font-hand text-[24px] font-semibold text-co">⚡ fastest</span>
+      {list.map((f, i) => (
+        <span
+          key={f.nick}
+          className={`mm-pop flex items-center gap-2 rounded-xl border-2 border-ink px-3 py-1 text-[clamp(15px,1.5vw,19px)] font-bold ${i === 0 ? "bg-hl" : "bg-paper"}`}
+          style={{ animationDelay: `${i * 120}ms` }}
+        >
+          {f.nick}
+          <span className="font-semibold tabular-nums text-mute">{secs(f.ms)}</span>
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/** The end of a game: the same words once more (new order), a new game, or back to the live game home. */
+function PlayAgain() {
+  const router = useRouter();
+  const [last, setLast] = useState<{ title: string; qs: { p: string; o: string[]; a: number }[]; seconds: number } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState(false);
+  useEffect(() => {
+    try {
+      const v = JSON.parse(sessionStorage.getItem(LIVE_LAST) ?? "null");
+      if (v && Array.isArray(v.qs) && v.qs.length) setLast(v);
+    } catch {
+      // No "Play again".
+    }
+  }, []);
+
+  async function again() {
+    if (!last) return;
+    setBusy(true);
+    setErr(false);
+    try {
+      const qs = [...last.qs].sort(() => Math.random() - 0.5);
+      const r = await createRoom(last.title, qs, last.seconds);
+      sessionStorage.setItem(`mimo.live.host.${r.room}`, r.key);
+      router.push(`/live/host?room=${r.room}#${r.key}`);
+    } catch {
+      setErr(true);
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="mt-10 flex w-full max-w-[640px] flex-col gap-3 sm:flex-row">
+      {last && (
+        <button type="button" disabled={busy} onClick={() => void again()} className="btn btn-primary press min-h-[56px] flex-1 gap-2 text-[18px]">
+          {busy ? "Opening…" : "Play again"} <Icon name="refresh" size={20} />
+        </button>
+      )}
+      <Link
+        href="/live/setup"
+        className={`btn press min-h-[56px] flex-1 gap-2 text-[18px] ${last ? "btn-ghost border-2 border-ink" : "btn-primary"}`}
+      >
+        New game <Icon name="arrow" size={20} />
+      </Link>
+      {err && (
+        <p className="text-bad sm:basis-full" role="alert">
+          The game couldn’t start. Try again.
+        </p>
+      )}
+    </div>
   );
 }

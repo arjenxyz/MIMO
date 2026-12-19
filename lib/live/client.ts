@@ -26,8 +26,12 @@ export type LiveView = {
     score: number;
     kicked: boolean;
     rank: number;
-    answer: { choice: number; correct: boolean | null; points: number | null } | null;
+    answer: { choice: number; correct: boolean | null; points: number | null; ms?: number | null } | null;
   } | null;
+  /** Once a question is shown: the three quickest right answers, quickest first. */
+  fastest?: { nick: string; ms: number }[] | null;
+  /** At the end: the three players with the quickest right answers on average. */
+  speedy?: { nick: string; ms: number; right: number }[] | null;
   /** Only on the board: removed players it can let back in. */
   banned?: { id: string; nick: string }[];
 };
@@ -198,3 +202,12 @@ export const CHOICE_STYLE = [
   { bg: "bg-ok text-white", shape: "●", soft: "bg-ok/20" },
   { bg: "bg-bad text-white", shape: "■", soft: "bg-bad/20" },
 ] as const;
+
+/** 2345 → "2.3 s". */
+export function secs(ms: number) {
+  return `${(ms / 1000).toFixed(1)} s`;
+}
+
+/** What the board keeps in this tab: the room it runs and the last game's questions, for "Play again". */
+export const LIVE_CURRENT = "mimo.live.current";
+export const LIVE_LAST = "mimo.live.last";
