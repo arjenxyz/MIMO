@@ -244,3 +244,18 @@ export async function devTestRoom(questions: LiveQuestion[], seconds: number) {
   if (error) throw new LiveError(error.message?.includes("not allowed") ? "not allowed" : codeOf(error));
   return data as { room: string; code: string; key: string };
 }
+
+/** "A1 · Parts 1, 2, 3, 4, 6" → "A1 · Parts 1–4, 6": runs of part numbers read as ranges. */
+export function compactTitle(title: string) {
+  return title.replace(/\d+(?:, \d+)+/g, (list) => {
+    const nums = list.split(", ").map(Number);
+    const out: string[] = [];
+    for (let i = 0; i < nums.length; ) {
+      let j = i;
+      while (j + 1 < nums.length && nums[j + 1] === nums[j] + 1) j++;
+      out.push(j - i >= 2 ? `${nums[i]}–${nums[j]}` : nums.slice(i, j + 1).join(", "));
+      i = j + 1;
+    }
+    return out.join(", ");
+  });
+}

@@ -158,7 +158,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </aside>
 
-      <div className="min-w-0 flex-1">
+      <div className="flex min-h-[100dvh] min-w-0 flex-1 flex-col">
         {/* Account first, Settings at the far right; level with the logo, in the sidebar's own type. */}
         <header
           className="sticky top-0 z-20 hidden h-[78px] items-center justify-end gap-1 bg-paper/90 px-6 backdrop-blur md:flex"
@@ -246,7 +246,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </header>
 
         <main
-          className={`mx-auto w-full max-w-[760px] px-4 pt-5 md:px-8 md:pb-16 md:pt-2 ${
+          className={`mx-auto w-full max-w-[760px] flex-1 px-4 pt-5 md:px-8 md:pb-8 md:pt-2 ${
             // Settings' footer pulls itself down into this space; other pages just end with some air.
             onSettings ? "pb-28" : "pb-[calc(2.5rem+env(safe-area-inset-bottom))]"
           }`}
@@ -254,21 +254,26 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {body}
           <PageTours />
         </main>
+        {/* Report or idea: a handwritten note at the bottom right of the page on a big screen (the phone menu has its own). */}
+        {!path.startsWith("/feedback") && (
+          <footer className="hidden items-center justify-end gap-1 px-6 pb-5 md:flex">
+            <span className="mr-1 flex -rotate-3 items-center gap-1 font-hand text-[18px] leading-none text-mute" aria-hidden="true">
+              found a bug? an idea?
+              <svg viewBox="0 0 34 16" className="h-[14px] w-[30px] text-co">
+                <path d="M2 10c8-6 18-7 28-2M24 3l6 5-7 4" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </span>
+            <Link
+              data-tour="report"
+              href={`/feedback?from=${encodeURIComponent(path)}`}
+              className="tap flex min-h-[44px] items-center gap-2 rounded-xl px-2.5 text-[15px] font-semibold text-co"
+            >
+              <Icon name="flag" size={18} />
+              <Squiggle delay={300}>Report or idea</Squiggle>
+            </Link>
+          </footer>
+        )}
       </div>
-      {/* Report or idea: a small note pinned to the bottom right on a big screen (the phone menu has its own). */}
-      {!path.startsWith("/feedback") && (
-        <Link
-          data-tour="report"
-          href={`/feedback?from=${encodeURIComponent(path)}`}
-          title="Something wrong? An idea? Tell the developer."
-          className="tap press group fixed bottom-5 right-5 z-30 hidden min-h-[40px] items-center gap-2 rounded-full border-2 border-ink bg-paper py-1.5 pl-2 pr-3.5 text-[13.5px] font-semibold text-ink shadow-[2px_3px_0_0_rgb(var(--ink)/0.9)] transition-transform hover:-translate-y-0.5 hover:-rotate-1 md:flex"
-        >
-          <span className="grid h-7 w-7 place-items-center rounded-full bg-hl transition-transform group-hover:-rotate-12" aria-hidden="true">
-            <Icon name="flag" size={14} />
-          </span>
-          Report or idea
-        </Link>
-      )}
     </div>
   );
 }

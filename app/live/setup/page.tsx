@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import type { PackMeta } from "@/lib/content/types";
 import * as remote from "@/lib/store/remote";
-import { LIVE_LAST, createRoom } from "@/lib/live/client";
+import { LIVE_LAST, compactTitle, createRoom } from "@/lib/live/client";
 import { LIVE_LIMITS, buildLiveQuestions, recentLiveWords, rememberLiveWords, type LiveLevel } from "@/lib/live/questions";
 import { LEVELS, oxford, type LevelId } from "../../drill/source";
 import { Icon } from "../../ui/Icon";
@@ -27,7 +27,8 @@ function gameTitle(chosen: Part[]) {
       return `${l.name} · Part${nums.length > 1 ? "s" : ""} ${nums.join(", ")}`;
     })
     .join(" + ");
-  return long.length <= 80 ? long : `Mixed · ${chosen.length} parts (${levels.map((l) => l.name).join(", ")})`;
+  const short = compactTitle(long);
+  return short.length <= 80 ? short : `Mixed · ${chosen.length} parts (${levels.map((l) => l.name).join(", ")})`;
 }
 
 /** The board opens a live game: pick one or more packs, how many questions and how much time. */
