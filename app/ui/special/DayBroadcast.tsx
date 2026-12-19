@@ -15,6 +15,8 @@ const FRESH_MS = 30_000;
  */
 export function DayBroadcast() {
   const [shown, setShown] = useState<SpecialDay | null>(null);
+  // A check that the line works: pages opened with ?yayin-testi show when a test message arrives. Nobody else sees it.
+  const [ping, setPing] = useState<string | null>(null);
 
   useEffect(() => {
     let sb: ReturnType<typeof createClient>;
@@ -28,6 +30,10 @@ export function DayBroadcast() {
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "day_broadcasts" }, (msg) => {
         const row = msg.new as { day_id?: string; moment?: boolean; sent_at?: string };
         const sent = row.sent_at ? Date.parse(row.sent_at) : 0;
+        if (row.day_id === "ping") {
+          if (new URLSearchParams(window.location.search).has("yayin-testi")) setPing(new Date().toLocaleTimeString("en-GB"));
+          return;
+        }
         if (!sent || Math.abs(Date.now() - sent) > FRESH_MS) return;
         if (row.moment) {
           const left = Math.max(5, RESPECT_SECONDS - Math.round((Date.now() - sent) / 1000));
@@ -43,7 +49,12 @@ export function DayBroadcast() {
     };
   }, []);
 
-  if (!shown) return null;
+  if (!shown)
+    return ping ? (
+      <p role="status" className="fixed bottom-3 left-3 z-[90] rounded-xl border border-line bg-paper px-3 py-2 text-[13px] text-ink shadow-sm">
+        Broadcast test received at {ping}
+      </p>
+    ) : null;
   const year = istanbulDate().year;
   return <DayWindow day={shown} year={year} years={yearsSince(shown, year)} onClose={() => setShown(null)} />;
 }
