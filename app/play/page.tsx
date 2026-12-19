@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { CHOICE_STYLE, joinRoom, LiveError, secondsLeft, secs, sendAnswer, useLiveRoom } from "@/lib/live/client";
+import { CHOICE_STYLE, joinRoom, LiveError, secondsLeft, secs, sendAnswer, startsIn, useLiveRoom } from "@/lib/live/client";
+import { GetReady } from "../live/GetReady";
 import { NICK_MESSAGE, nickProblem } from "@/lib/live/nick";
 import { useLearner } from "@/lib/store/LearnerProvider";
 import { Icon } from "../ui/Icon";
@@ -244,7 +245,7 @@ function InGame({
   const mine = me?.answer ?? (picked && picked.q === view.index ? { choice: picked.choice, correct: null, points: null } : null);
 
   async function answer(i: number) {
-    if (!q || mine) return;
+    if (!q || mine || startsIn(view!, clock()) > 0) return;
     setPicked({ q: view!.index, choice: i });
     setSendErr(false);
     try {
@@ -297,7 +298,9 @@ function InGame({
         </Middle>
       )}
 
-      {view.state === "question" && q && (
+      {view.state === "question" && startsIn(view, now) > 0 && <GetReady left={startsIn(view, now)} total={view.total} seconds={view.seconds} />}
+
+      {view.state === "question" && q && startsIn(view, now) <= 0 && (
         <div className="flex flex-1 flex-col">
           <div className="mt-4 flex items-center justify-between gap-3">
             <p className="font-hand text-[21px] text-co">

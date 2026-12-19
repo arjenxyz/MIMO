@@ -13,17 +13,19 @@ import {
   hostAway,
   secs,
   secondsLeft,
+  startsIn,
   useLiveRoom,
   type HostAction,
   type LiveView,
 } from "@/lib/live/client";
 import { Icon } from "../../ui/Icon";
+import { GetReady } from "../GetReady";
 import { Marker } from "../../ui/Scribble";
 import { Mark } from "../../ui/Mark";
 import { ConfirmModal, MenuRow, Modal, ModalHead, anyModalOpen } from "../../ui/Modal";
 
 /** How long the answer stays on the screen before the next question, in ms. */
-const NEXT_AFTER = 6000;
+const NEXT_AFTER = 4000;
 
 export default function LiveHostPage() {
   return (
@@ -147,7 +149,7 @@ function LiveHost() {
 
   // Time is up, or everyone answered: show the answer.
   useEffect(() => {
-    if (!view || view.state !== "question" || revealed.current === view.index) return;
+    if (!view || view.state !== "question" || revealed.current === view.index || startsIn(view, now) > 0) return;
     const everyone = view.players.length > 0 && view.answered >= view.players.length;
     if (secondsLeft(view, now) <= 0 || everyone) {
       revealed.current = view.index;
@@ -227,7 +229,10 @@ function LiveHost() {
           onKick={(id) => void act("kick", id)}
         />
       )}
-      {(view.state === "question" || view.state === "reveal" || view.state === "board") && view.question && (
+      {view.state === "question" && startsIn(view, now) > 0 && (
+        <GetReady left={startsIn(view, now)} total={view.total} seconds={view.seconds} title={view.title} big />
+      )}
+      {(view.state === "question" || view.state === "reveal" || view.state === "board") && view.question && startsIn(view, now) <= 0 && (
         <QuestionBoard
           view={view}
           left={secondsLeft(view, now)}

@@ -197,7 +197,16 @@ export function useLiveRoom(room: string | null, who?: { player: string; token: 
 /** Seconds left on the open question, by the server's clock. */
 export function secondsLeft(view: LiveView, now: number) {
   if (view.state !== "question" || !view.startedAt) return 0;
-  return Math.max(0, view.seconds - (now - view.startedAt) / 1000);
+  return Math.min(view.seconds, Math.max(0, view.seconds - (now - view.startedAt) / 1000));
+}
+
+/** The countdown before the first question, in seconds (the server sets the same). */
+export const LIVE_COUNTDOWN = 4;
+
+/** Seconds until the first question opens. Every screen counts down from the server's clock. */
+export function startsIn(view: LiveView, now: number) {
+  if (view.state !== "question" || !view.startedAt) return 0;
+  return Math.max(0, (view.startedAt - now) / 1000);
 }
 
 /** The four answer colours and shapes, the same on the board and the phones. */
