@@ -14,6 +14,7 @@ const SEAT = "mimo.live.seat";
 
 const ERRORS: Record<string, string> = {
   no_room: "There is no game with this code. Check the board.",
+  ended: "This game has ended. Ask the teacher for the new code.",
   locked: "The teacher closed this game for new players.",
   full: "This game is full (60 players). Ask the teacher to open a second game.",
   banned: "The teacher removed you from this game.",
@@ -37,6 +38,8 @@ function Play() {
   const params = useSearchParams();
   const [seat, setSeat] = useState<Seat | null>(null);
   const [ready, setReady] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const [playing, setPlaying] = useState(false);
 
   useEffect(() => {
     try {
@@ -58,18 +61,39 @@ function Play() {
       // Nothing saved.
     }
     setSeat(null);
+    setAsking(false);
+    setPlaying(false);
   };
 
   return (
     <div lang="en" className="mx-auto flex min-h-[100dvh] max-w-[520px] flex-col px-4 py-4">
-      <header className="flex items-center justify-between">
-        <span className="flex items-center gap-2 font-serif text-[22px] font-bold">
+      <header className="flex items-center gap-2">
+        {seat && playing ? (
+          <button
+            type="button"
+            onClick={() => setAsking(true)}
+            aria-label="Leave the game"
+            className="tap -ml-2 grid h-11 w-11 place-items-center rounded-xl text-mute hover:bg-soft hover:text-ink"
+          >
+            <Icon name="back" size={22} />
+          </button>
+        ) : (
+          <Link
+            href="/live"
+            aria-label="Back to Live game"
+            className="tap -ml-2 grid h-11 w-11 place-items-center rounded-xl text-mute hover:bg-soft hover:text-ink"
+          >
+            <Icon name="back" size={22} />
+          </Link>
+        )}
+        <Link href="/" className="flex items-center gap-2 font-serif text-[22px] font-bold" aria-label="MIMO home">
           <Mark size={26} className="rounded-[7px]" /> mimo
-        </span>
+        </Link>
+        <span className="flex-1" />
         <span className="-rotate-1 font-hand text-[20px] text-co">live game</span>
       </header>
       {!ready ? null : seat ? (
-        <InGame seat={seat} onLeave={leave} />
+        <InGame seat={seat} onLeave={leave} asking={asking} setAsking={setAsking} onPlaying={setPlaying} />
       ) : (
         <Join
           code={params.get("code") ?? ""}
@@ -150,17 +174,33 @@ function Join({ code: start, onJoined }: { code: string; onJoined: (s: Seat) => 
   );
 }
 
-function InGame({ seat, onLeave }: { seat: Seat; onLeave: () => void }) {
+function InGame({
+  seat,
+  onLeave,
+  asking,
+  setAsking,
+  onPlaying,
+}: {
+  seat: Seat;
+  onLeave: () => void;
+  asking: boolean;
+  setAsking: (v: boolean) => void;
+  onPlaying: (v: boolean) => void;
+}) {
   const { view, refresh, clock } = useLiveRoom(seat.room, { player: seat.player, token: seat.token }, 1500, undefined, 3000);
   const [now, setNow] = useState(() => Date.now());
   const [picked, setPicked] = useState<{ q: number; choice: number } | null>(null);
   const [sendErr, setSendErr] = useState(false);
-  const [asking, setAsking] = useState(false);
 
   useEffect(() => {
     const t = setInterval(() => setNow(clock()), 250);
     return () => clearInterval(t);
   }, [clock]);
+
+  // The back button asks before leaving only while there is a game to leave.
+  useEffect(() => {
+    onPlaying(!!view && view.state !== "done" && !!view.me && !view.me.kicked);
+  }, [view, onPlaying]);
 
   if (view === undefined)
     return (

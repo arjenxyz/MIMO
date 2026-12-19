@@ -190,9 +190,9 @@ function TopBar({ view, busy, onExit, onLock, onEnd }: { view: LiveView; busy: b
       <button type="button" onClick={onExit} className={`${btn} inline-flex items-center gap-1.5`} title="Leave the board (Esc)">
         <Icon name="back" size={18} /> Exit
       </button>
-      <span className="flex items-center gap-2 font-serif text-[24px] font-bold">
+      <button type="button" onClick={onExit} className="tap flex items-center gap-2 font-serif text-[24px] font-bold" aria-label="Leave the board">
         <Mark size={28} className="rounded-[8px]" /> mimo
-      </span>
+      </button>
       <span className="-rotate-1 font-hand text-[22px] text-co">live game · {view.title}</span>
       <span className="flex-1" />
       {view.state !== "done" && (

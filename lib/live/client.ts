@@ -52,6 +52,7 @@ function codeOf(e: { message?: string } | null) {
   for (const k of [
     "banned",
     "no_room",
+    "ended",
     "locked",
     "full",
     "nick_taken",
