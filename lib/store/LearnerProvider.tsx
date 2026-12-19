@@ -13,7 +13,7 @@ import { cardKey, type CardKey, type CardState, type Facet, type Grade, type Rev
 import { RETIRED_SAMPLES, SAMPLE_PACK } from "@/lib/content/sample";
 import * as local from "./local";
 import * as remote from "./remote";
-import { nickProblem } from "@/lib/live/nick";
+import { firstName } from "@/lib/name";
 
 export const LEVEL_CHECK = LEGACY_LEVEL_CHECK;
 
@@ -177,9 +177,14 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
     if (!name) {
       const meta = (u.user_metadata ?? {}) as Record<string, unknown>;
       const google = [meta.full_name, meta.name].find((v) => typeof v === "string" && v.trim()) as string | undefined;
-      const first = google?.trim().split(/\s+/)[0]?.slice(0, 16);
-      const pick = s.name ?? (first && !nickProblem(first) ? first : undefined);
-      if (pick) name = await remote.setMyName(pick);
+      const pick = s.name ?? firstName(google);
+      if (pick) {
+        try {
+          name = await remote.setMyName(pick);
+        } catch {
+          // A name the account won't take (from before the letters-only rule) stays on this device only.
+        }
+      }
     }
     if (name && name !== s.name) {
       const next = { ...(await local.getSettings()), name };

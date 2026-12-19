@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
-import { NICK_MESSAGE, nickProblem } from "@/lib/live/nick";
+import { NAME_MESSAGE, nameProblem, onlyLetters } from "@/lib/name";
 import { Icon } from "../Icon";
 import { Modal } from "../Modal";
 import { Squiggle } from "../Scribble";
@@ -17,8 +17,8 @@ export function NameModal({ onSave, onClose }: { onSave: (name: string) => void;
   const hold = useRef<HTMLButtonElement>(null);
   const [name, setName] = useState("");
   const [tried, setTried] = useState(false);
-  const clean = name.trim().replace(/\s+/g, " ");
-  const problem = clean ? nickProblem(clean) : "length";
+  const clean = name;
+  const problem = clean ? nameProblem(clean) : "length";
   const ok = !problem;
 
   return (
@@ -67,7 +67,7 @@ export function NameModal({ onSave, onClose }: { onSave: (name: string) => void;
             <input
               ref={input}
               value={name}
-              onChange={(e) => setName(e.target.value.slice(0, 16))}
+              onChange={(e) => setName(onlyLetters(e.target.value))}
               autoComplete="given-name"
               autoCapitalize="words"
               enterKeyHint="next"
@@ -84,7 +84,7 @@ export function NameModal({ onSave, onClose }: { onSave: (name: string) => void;
           className={`mt-2 min-h-[20px] pl-[72px] text-[14px] ${tried && problem && clean ? "font-semibold text-bad" : "text-mute"}`}
           role={tried && problem && clean ? "alert" : undefined}
         >
-          {tried && problem && clean ? NICK_MESSAGE[problem] : `${[...clean].length} / 16`}
+          {tried && problem && clean ? NAME_MESSAGE[problem] : `${[...clean].length} / 16 · letters only`}
         </p>
 
         {/* The pad sits on dotted notebook paper, like the welcome screen. */}
