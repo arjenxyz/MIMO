@@ -1,7 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { checkDue } from "@/lib/store/checks";
+import { useEffect, useMemo, useState } from "react";
 import { isScreeningReview } from "@/lib/engine/assessment";
 import { useLearner } from "@/lib/store/LearnerProvider";
 import { Icon } from "./ui/Icon";
@@ -29,7 +30,13 @@ function dayKey(d: Date) {
 }
 
 export default function TodayPage() {
-  const { ready, settings, plan, reviews, packs, today, error, keepGoing, setupChecked, user, nameChecked, saveName } = useLearner();
+  const { ready, settings, plan, reviews, packs, today, error, keepGoing, setupChecked, user, nameChecked, saveName, cards } = useLearner();
+  const [showCheck, setShowCheck] = useState(false);
+  useEffect(() => {
+    // Meanings already started: the monthly check is offered once there are enough.
+    const started = new Set([...cards.values()].map((c) => c.senseId)).size;
+    setShowCheck(checkDue(started));
+  }, [cards]);
   const [askLater, setAskLater] = useState(false);
   const router = useRouter();
   const [going, setGoing] = useState(false);
@@ -109,7 +116,7 @@ export default function TodayPage() {
         }}
       />
 
-      <HomeCards quickHref={quickReviewHref()} roundSize={roundSize} showQuick={packs.length > 0 && reviews.some((r) => !isScreeningReview(r))} />
+      <HomeCards quickHref={quickReviewHref()} roundSize={roundSize} showQuick={packs.length > 0 && reviews.some((r) => !isScreeningReview(r))} showCheck={showCheck} />
 
       <HomeFooter />
       <HomeTour />

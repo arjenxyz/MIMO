@@ -133,8 +133,16 @@ export function SessionCard({
 }
 
 /** The two smaller ways in under the session: a quick review and Taboo. */
-export function HomeCards({ quickHref, roundSize, showQuick }: { quickHref: string; roundSize: number; showQuick: boolean }) {
+export function HomeCards({ quickHref, roundSize, showQuick, showCheck = false }: { quickHref: string; roundSize: number; showQuick: boolean; showCheck?: boolean }) {
   const cards = [
+    showCheck && {
+      href: "/check",
+      tour: undefined,
+      title: "Monthly check",
+      note: "30 words, about 5 minutes",
+      art: <QuickSpot className="h-12 w-12" />,
+      tile: "bg-okbg rotate-2",
+    },
     showQuick && {
       href: quickHref,
       tour: "quick",

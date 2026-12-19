@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { POS_LABEL } from "@/lib/content/types";
 import { diffLetters, gradeChoice, gradeTyped, type GradeResult } from "@/lib/engine/grade";
-import { buildQuestion, type Question } from "@/lib/engine/questions";
+import { buildQuestion, hashText, type Question } from "@/lib/engine/questions";
 import { requeueAfterMiss, type SessionItem } from "@/lib/engine/session";
 import { verificationAnswer } from "@/lib/engine/assessment";
 import type { Grade } from "@/lib/engine/types";
@@ -20,6 +20,7 @@ import { Loading } from "../ui/Loading";
 import { Note } from "../ui/Note";
 import { ReportButton } from "../ui/ReportButton";
 import { NextButton } from "./NextButton";
+import { trTip } from "@/lib/content/trTips";
 import { SpeakButton } from "../ui/SpeakButton";
 import { Squiggle } from "../ui/Scribble";
 import { DrawnTick } from "../ui/setup/SetupBits";
@@ -92,6 +93,17 @@ function Study() {
   }, [ready, items, plan, mode, settings.onboarded, router, deviceId, reviews]);
 
   const pool = useMemo(() => [...senses.values()], [senses]);
+  // For a wrong answer: which English word a Turkish choice belongs to, and what a typed English word means.
+  const contrast = useMemo(() => {
+    const byTr = new Map<string, string>();
+    const byLemma = new Map<string, string>();
+    for (const { entry, sense } of senses.values()) {
+      if (!byTr.has(sense.tr)) byTr.set(sense.tr, entry.lemma);
+      const l = entry.lemma.toLowerCase();
+      if (!byLemma.has(l)) byLemma.set(l, sense.tr);
+    }
+    return { byTr, byLemma };
+  }, [senses]);
   const knownWords = useMemo(() => {
     const set = new Set<string>();
     for (const { entry, sense } of senses.values()) {
@@ -112,7 +124,11 @@ function Study() {
     // A word marked "I know it" is checked with choices first; the last two checks ask for it in writing.
     const facet = item.kind === "verification" ? (item.confirmation >= 3 && info.sense.hasRecall ? "recall" : "recognize") : item.facet;
     const key = `${item.senseId}::${facet}`;
-    return buildQuestion(facet, info.entry, info.sense, pool, attempts.current.get(key) ?? 0);
+    // Every other review of a known meaning asks the word inside one of its common phrases.
+    const phraseTurn = item.kind === "question" && !item.isNew && facet === "recognize" && (hashText(item.senseId) + reviews.filter((r) => r.senseId === item.senseId).length) % 2 === 1;
+    return buildQuestion(facet, info.entry, info.sense, pool, attempts.current.get(key) ?? 0, phraseTurn);
+    // reviews only decides the turn; a new answer must not rebuild the question on screen.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [item, info, pool]);
 
   useEffect(() => {
@@ -434,7 +450,7 @@ function Study() {
                 />
                 {retryNote && !outcome && <Note className="mt-3" role="status">{retryNote}</Note>}
 
-                {outcome && <Feedback outcome={outcome} info={info} facet={question.facet} />}
+                {outcome && <Feedback outcome={outcome} info={info} facet={question.facet} contrast={contrast} />}
 
                 <div className="mt-auto flex flex-col gap-2 pt-6">
                   {outcome ? (
@@ -457,7 +473,7 @@ function Study() {
               <div className="mt-auto pt-6">
                 {outcome ? (
                   <>
-                    <Feedback outcome={outcome} info={info} facet="recognize" />
+                    <Feedback outcome={outcome} info={info} facet="recognize" contrast={contrast} />
                     <div className="mt-4">
                       <NextButton auto={outcome.correct} onNext={next} />
                     </div>
@@ -507,14 +523,26 @@ function Recognize({
 
   return (
     <div>
-      <div className={`${PROMPT} flex items-center justify-between gap-3`}>
-        <div className="min-w-0">
-          <h1 className="headword break-words text-[42px] leading-tight">{q.lemma}</h1>
-          {q.ipa && <p className="text-mute">{q.ipa}</p>}
+      {q.phrase ? (
+        <div className={PROMPT}>
+          <h1 className="headword break-words text-[38px] leading-tight">
+            {q.phrase.before}
+            <span className="mx-1 inline-block min-w-[96px] border-b-[3px] border-co align-baseline" aria-label="blank">
+              {outcome ? q.answer : "\u00a0"}
+            </span>
+            {q.phrase.after}
+          </h1>
         </div>
-        <SpeakButton text={q.lemma} />
-      </div>
-      <p className="mt-5 -rotate-1 font-hand text-[23px] leading-none">Which is the Turkish meaning?</p>
+      ) : (
+        <div className={`${PROMPT} flex items-center justify-between gap-3`}>
+          <div className="min-w-0">
+            <h1 className="headword break-words text-[42px] leading-tight">{q.lemma}</h1>
+            {q.ipa && <p className="text-mute">{q.ipa}</p>}
+          </div>
+          <SpeakButton text={q.lemma} />
+        </div>
+      )}
+      <p className="mt-5 -rotate-1 font-hand text-[23px] leading-none">{q.phrase ? "Which word goes in the gap?" : "Which is the Turkish meaning?"}</p>
       <div className="mt-3 flex flex-col gap-2.5">
         {q.options.map((opt, i) => {
           const isAnswer = opt === q.answer;
@@ -541,7 +569,7 @@ function Recognize({
               >
                 {outcome && isAnswer ? "✓" : outcome && isPicked ? "✕" : i + 1}
               </span>
-              <span lang="tr" className="min-w-0 flex-1">
+              <span lang={q.phrase ? "en" : "tr"} className="min-w-0 flex-1">
                 {opt}
               </span>
             </button>
@@ -552,8 +580,28 @@ function Recognize({
   );
 }
 
-function Feedback({ outcome, info, facet }: { outcome: Outcome; info: { entry: import("@/lib/content/types").Entry; sense: import("@/lib/content/types").Sense }; facet: string }) {
+function Feedback({
+  outcome,
+  info,
+  facet,
+  contrast,
+}: {
+  outcome: Outcome;
+  info: { entry: import("@/lib/content/types").Entry; sense: import("@/lib/content/types").Sense };
+  facet: string;
+  contrast?: { byTr: Map<string, string>; byLemma: Map<string, string> };
+}) {
   const ex = info.sense.examples[0];
+  // A wrong answer that is itself a real word: say which word it was, so the two are told apart.
+  const typed = outcome.input?.trim().toLowerCase();
+  const mixUp =
+    outcome.verdict !== "wrong"
+      ? null
+      : facet === "recognize" && outcome.picked && contrast?.byTr.get(outcome.picked)
+        ? { word: contrast.byTr.get(outcome.picked)!, tr: outcome.picked }
+        : facet !== "recognize" && typed && typed !== info.entry.lemma.toLowerCase() && contrast?.byLemma.get(typed)
+          ? { word: typed, tr: contrast.byLemma.get(typed)! }
+          : null;
   const good = outcome.verdict === "correct";
   const near = outcome.verdict === "typo" || outcome.verdict === "wrong_form";
   const tone = good ? "border-ok/60 bg-okbg text-ok" : near ? "border-warn/60 bg-warnbg text-warn" : "border-bad/60 bg-badbg text-bad";
@@ -586,10 +634,15 @@ function Feedback({ outcome, info, facet }: { outcome: Outcome; info: { entry: i
           <b>{info.entry.lemma}</b> <span lang="tr" className="text-ink/80">{info.sense.tr}</span>
         </p>
         {ex && <p className="mt-1 text-[15px] leading-relaxed text-ink/75">{ex.en}</p>}
-        {info.sense.hintTr && !good && (
+        {mixUp && (
           <p className="mt-2 border-t border-line pt-2 text-[14px] leading-relaxed text-ink/80">
-            <span className="font-semibold">Note: </span>
-            <span lang="tr">{info.sense.hintTr}</span>
+            Not to mix up: <b>{mixUp.word}</b> <span lang="tr">{mixUp.tr}</span>
+          </p>
+        )}
+        {(info.sense.hintTr || trTip(info.entry.lemma)) && !good && (
+          <p className="mt-2 border-t border-line pt-2 text-[14px] leading-relaxed text-ink/80">
+            <span className="font-semibold">Watch out: </span>
+            <span lang="tr">{info.sense.hintTr || trTip(info.entry.lemma)}</span>
           </p>
         )}
         <div className="mt-1 flex justify-end"><ReportButton senseId={info.sense.id} /></div>

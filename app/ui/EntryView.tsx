@@ -1,7 +1,9 @@
 import Link from "next/link";
+import { trTip } from "@/lib/content/trTips";
 import type { ReactNode } from "react";
 import { POS_LABEL, type Entry, type Sense } from "@/lib/content/types";
 import { Note } from "./Note";
+import { SayIt } from "./SayIt";
 import { SpeakButton } from "./SpeakButton";
 
 function escape(s: string) {
@@ -89,6 +91,7 @@ export function EntryView({
         </div>
         <SpeakButton text={entry.lemma} />
       </div>
+      {!compact && <SayIt word={entry.lemma} />}
 
       {main && (
         <section className="mt-6" aria-label="Meaning">
@@ -98,9 +101,9 @@ export function EntryView({
 
           <Examples sense={main} lemma={entry.lemma} max={examples} />
 
-          {main.hintTr && (
-            <Note title="Note" className="mt-3">
-              <span lang="tr">{main.hintTr}</span>
+          {(main.hintTr || trTip(entry.lemma)) && (
+            <Note title="Watch out" className="mt-3">
+              <span lang="tr">{main.hintTr || trTip(entry.lemma)}</span>
             </Note>
           )}
 

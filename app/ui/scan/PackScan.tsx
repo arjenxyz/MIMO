@@ -57,6 +57,14 @@ export function PackScan({
     else setIndex(index + 1);
   }
 
+  /** Skips the check: every word not answered yet is taught from the start. */
+  function skipRest() {
+    const next = { ...answers };
+    for (const w of words) if (!next[w.senseId]) next[w.senseId] = "unknown";
+    setAnswers(next);
+    onDone(next);
+  }
+
   useEffect(() => {
     if (!flash) return;
     const t = setTimeout(() => setFlash(null), 240);
@@ -243,7 +251,7 @@ export function PackScan({
         })}
       </div>
 
-      <div className="mt-4 flex items-center justify-between text-[14px]">
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-x-2 text-[14px]">
         <button
           type="button"
           className="tap inline-flex min-h-[44px] items-center gap-1 px-2 text-mute hover:text-ink disabled:opacity-40"
@@ -254,6 +262,13 @@ export function PackScan({
           }}
         >
           <Icon name="back" size={16} /> Previous word
+        </button>
+        <button
+          type="button"
+          className="tap inline-flex min-h-[44px] items-center gap-1 px-2 font-semibold text-ink underline decoration-co decoration-2 underline-offset-4 hover:text-co"
+          onClick={skipRest}
+        >
+          Skip · teach all the rest
         </button>
       </div>
       <p className="mt-1 text-center text-[13px] leading-relaxed text-mute">

@@ -2,7 +2,15 @@ import type { Entry, Sense } from "@/lib/content/types";
 import type { Facet } from "./types";
 
 export type Question =
-  | { facet: "recognize"; lemma: string; ipa?: string; options: string[]; answer: string }
+  | {
+      facet: "recognize";
+      lemma: string;
+      ipa?: string;
+      options: string[];
+      answer: string;
+      /** A common phrase with the word left out; the choices are English words. */
+      phrase?: { before: string; after: string };
+    }
   | { facet: "recall"; tr: string; en: string; pos: string; hint: string; expected: string }
   | { facet: "context"; before: string; after: string; tr?: string; hint: string; expected: string }
   | { facet: "listen"; say: string; expected: string; letters: number };
@@ -12,7 +20,7 @@ function seeded(seed: number) {
   return () => (s = (s * 16807) % 2147483647) / 2147483647;
 }
 
-function hash(text: string) {
+export function hashText(text: string) {
   let h = 0;
   for (let i = 0; i < text.length; i++) h = (h * 31 + text.charCodeAt(i)) | 0;
   return h;
@@ -119,14 +127,35 @@ export function pickEnglishOptions(target: { entry: Entry; sense: Sense }, pool:
   return out;
 }
 
+/** A common phrase of the sense that holds the headword as a whole word, cut around it. */
+export function phraseGap(entry: Entry, sense: Sense): { before: string; after: string } | null {
+  for (const c of sense.collocations) {
+    const cut = blankOut(c, entry.lemma);
+    if (cut && (cut.before.trim() || cut.after.trim())) return cut;
+  }
+  return null;
+}
+
 export function buildQuestion(
   facet: Facet,
   entry: Entry,
   sense: Sense,
   pool: { entry: Entry; sense: Sense }[],
-  attempt: number
+  attempt: number,
+  /** For a review: ask the word inside one of its common phrases instead of its meaning. */
+  usePhrase = false
 ): Question {
-  const seed = hash(sense.id) + attempt * 7919;
+  const seed = hashText(sense.id) + attempt * 7919;
+  const gap = facet === "recognize" && usePhrase ? phraseGap(entry, sense) : null;
+  if (gap) {
+    const rand = seeded(seed + 3);
+    const options = [entry.lemma, ...pickEnglishOptions({ entry, sense }, pool, rand)];
+    for (let i = options.length - 1; i > 0; i--) {
+      const j = Math.floor(rand() * (i + 1));
+      [options[i], options[j]] = [options[j], options[i]];
+    }
+    if (options.length >= 3) return { facet: "recognize", lemma: entry.lemma, ipa: entry.ipa, options, answer: entry.lemma, phrase: gap };
+  }
   if (facet === "recognize") {
     const rand = seeded(seed + 1);
     const options = [sense.tr, ...pickDistractors(sense, entry, pool, seed)];

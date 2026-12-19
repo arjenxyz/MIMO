@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { readChecks, type CheckResult } from "@/lib/store/checks";
 import { senseLevel } from "@/lib/engine/facets";
 import { FACETS } from "@/lib/engine/types";
 import { ASSESSMENT_STATUS_LABEL, isScreeningReview, type AssessmentStatus } from "@/lib/engine/assessment";
@@ -83,6 +84,16 @@ export default function ProgressPage() {
     const month = answers.filter((r) => now.getTime() - Date.parse(r.reviewedAt) < 30 * DAY);
     const right = month.length ? Math.round((month.filter((r) => r.correct).length / month.length) * 100) : null;
 
+    // This week: meanings first studied and days studied in the last seven days.
+    const firstSeen = new Map<string, number>();
+    for (const r of answers) {
+      const t = Date.parse(r.reviewedAt);
+      if (!firstSeen.has(r.senseId) || t < firstSeen.get(r.senseId)!) firstSeen.set(r.senseId, t);
+    }
+    const weekAgo = now.getTime() - 7 * DAY;
+    const newThisWeek = [...firstSeen.values()].filter((t) => t >= weekAgo).length;
+    const daysThisWeek = new Set(answers.filter((r) => Date.parse(r.reviewedAt) >= weekAgo).map((r) => dayKey(new Date(r.reviewedAt)))).size;
+
     // Last 14 days: answers per day.
     const days = Array.from({ length: 14 }, (_, i) => {
       const day = new Date(now);
@@ -157,6 +168,8 @@ export default function ProgressPage() {
       hard,
       answered: answers.length,
       statusCounts,
+      newThisWeek,
+      daysThisWeek,
     };
   }, [reviews, cards, assessment, queue, senses, packs, settings.activePackIds]);
 
@@ -239,6 +252,8 @@ export default function ProgressPage() {
           <p className="mt-1 text-[13px] leading-snug text-mute">right, last 30 days</p>
         </div>
       </div>
+      <WeekGoal newWords={data.newThisWeek} goal={settings.dailyNew * 5} days={data.daysThisWeek} />
+      <LastCheck />
       {data.dueToday === 0 && data.dueTomorrow > 0 && (
         <p className="-mt-1 px-1 text-[14px] text-mute">{data.dueTomorrow} {data.dueTomorrow === 1 ? "word is" : "words are"} due for review tomorrow.</p>
       )}
@@ -325,5 +340,51 @@ export default function ProgressPage() {
         </section>
       )}
     </div>
+  );
+}
+
+/** This week against a simple goal: the daily new words on five days, and five days of study. */
+function WeekGoal({ newWords, goal, days }: { newWords: number; goal: number; days: number }) {
+  const pct = Math.min(100, Math.round((newWords / Math.max(1, goal)) * 100));
+  return (
+    <section className="card p-5" aria-labelledby="week-h">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 id="week-h" className="font-semibold">
+          This week
+        </h2>
+        <span className="text-[13px] text-mute">goal: {goal} new meanings on 5 days</span>
+      </div>
+      <p className="mt-2 text-[15px]">
+        <span className="headword text-[26px] tabular-nums">{newWords}</span> <span className="text-mute">new meanings · studied on</span>{" "}
+        <span className="font-semibold tabular-nums">{Math.min(days, 7)}</span> <span className="text-mute">of the last 7 days</span>
+      </p>
+      <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-soft" role="progressbar" aria-label="Week goal" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
+        <div className={`h-full rounded-full ${pct >= 100 ? "bg-ok" : "bg-co"}`} style={{ width: `${pct}%` }} />
+      </div>
+    </section>
+  );
+}
+
+/** The last monthly check, or a way to take the first one. */
+function LastCheck() {
+  const [last, setLast] = useState<CheckResult | null | undefined>(undefined);
+  useEffect(() => setLast(readChecks().at(-1) ?? null), []);
+  if (last === undefined) return null;
+  return (
+    <section className="card flex items-center gap-4 p-5" aria-labelledby="check-h">
+      <div className="min-w-0 flex-1">
+        <h2 id="check-h" className="font-semibold">
+          Monthly check
+        </h2>
+        <p className="mt-1 text-[14px] leading-snug text-mute">
+          {last
+            ? `${last.right} of ${last.asked} written right on ${new Date(last.at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}. MIMO expected about ${Math.round(last.predicted * 100)}%.`
+            : "Thirty words you have studied, written from Turkish. It shows how many you really know and never changes your reviews."}
+        </p>
+      </div>
+      <Link href="/check" className="btn btn-primary shrink-0 px-4">
+        {last ? "Again" : "Start"}
+      </Link>
+    </section>
   );
 }
