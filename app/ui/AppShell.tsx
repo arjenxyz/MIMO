@@ -15,8 +15,6 @@ import { useSectionLocks } from "@/lib/store/sectionLocks";
 import { sectionOf, type SectionKey } from "@/lib/locks";
 import { SectionLocked, SectionLockedNote } from "./SectionLocked";
 
-const VERSION = process.env.NEXT_PUBLIC_BUILD_NUMBER ?? "";
-
 const tabs = [
   { href: "/", label: "Today", icon: "today", key: "today" },
   { href: "/packs", label: "Packs", icon: "packs", key: "packs" },
@@ -157,18 +155,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               About
             </Link>
           </span>
-          <span className="flex items-center justify-between gap-3">
-            <Link
-              data-tour="report"
-              href={path.startsWith("/feedback") ? "/feedback" : `/feedback?from=${encodeURIComponent(path)}`}
-              className="tap inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg py-1 hover:text-ink"
-              aria-current={active("/feedback") ? "page" : undefined}
-            >
-              <Icon name="flag" size={15} />
-              Report or idea
-            </Link>
-            {VERSION && <span className="whitespace-nowrap tabular-nums">v{VERSION}</span>}
-          </span>
         </div>
       </aside>
 
@@ -269,6 +255,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <PageTours />
         </main>
       </div>
+      {/* Report or idea: a small note pinned to the bottom right on a big screen (the phone menu has its own). */}
+      {!path.startsWith("/feedback") && (
+        <Link
+          data-tour="report"
+          href={`/feedback?from=${encodeURIComponent(path)}`}
+          title="Something wrong? An idea? Tell the developer."
+          className="tap press group fixed bottom-5 right-5 z-30 hidden min-h-[40px] items-center gap-2 rounded-full border-2 border-ink bg-paper py-1.5 pl-2 pr-3.5 text-[13.5px] font-semibold text-ink shadow-[2px_3px_0_0_rgb(var(--ink)/0.9)] transition-transform hover:-translate-y-0.5 hover:-rotate-1 md:flex"
+        >
+          <span className="grid h-7 w-7 place-items-center rounded-full bg-hl transition-transform group-hover:-rotate-12" aria-hidden="true">
+            <Icon name="flag" size={14} />
+          </span>
+          Report or idea
+        </Link>
+      )}
     </div>
   );
 }

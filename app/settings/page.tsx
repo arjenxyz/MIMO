@@ -14,8 +14,6 @@ import { SettingsArt } from "../ui/art/Art";
 import { Icon } from "../ui/Icon";
 import { resetTour } from "../ui/tour/Tour";
 
-const BUILD_NUMBER = process.env.NEXT_PUBLIC_BUILD_NUMBER ?? "";
-
 /** A short "Saved" mark that shows after a change. */
 function useSaved() {
   const [on, setOn] = useState(0);
@@ -198,7 +196,7 @@ export default function SettingsPage() {
         </div>
       </Section>
 
-      <NewsTicker aboveMenu={false} build={BUILD_NUMBER} />
+      <NewsTicker aboveMenu={false} />
     </div>
   );
 }

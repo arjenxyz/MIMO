@@ -64,7 +64,7 @@ function Entry({ n, copy }: { n: NewsItem; copy: boolean }) {
  * The foot of Settings, top to bottom: the word list note, his signature with the version line, and his links moving to the left.
  * The strip stops under a finger or the mouse, and stays still when motion is reduced.
  */
-export function NewsTicker({ aboveMenu, build }: { aboveMenu: boolean; build?: string }) {
+export function NewsTicker({ aboveMenu }: { aboveMenu: boolean }) {
   // Three links are shorter than a wide screen, so each row holds them twice and the loop has no gap.
   const items = [...ARJEN, ...ARJEN];
   const row = (copy: boolean) => (
@@ -102,9 +102,7 @@ export function NewsTicker({ aboveMenu, build }: { aboveMenu: boolean; build?: s
         height={320}
         className="mt-4 h-auto w-full max-w-[260px] object-contain dark:invert"
       />
-      <p className="mt-1.5 text-[10px] font-medium lowercase tracking-[0.16em] text-mute">
-        mimo{build ? ` · version ${build}` : ""}
-      </p>
+      <p className="mt-1.5 text-[10px] font-medium lowercase tracking-[0.16em] text-mute">mimo</p>
       <section aria-label="Links from Arjen" className="news mt-3 flex h-9 w-full items-center text-[12.5px]">
         <div className="news-mask relative min-w-0 flex-1 overflow-x-auto">
           <div className="news-track flex w-max pl-3">
