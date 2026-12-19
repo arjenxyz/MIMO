@@ -9,7 +9,7 @@ const STEPS = [
   { title: "Open", text: "Someone opens a game on a big screen. It shows a code and a QR code." },
   { title: "Join", text: "Players scan the QR code, or type the code and a nickname on the play page." },
   { title: "Answer", text: "A word comes on the screen. Tap its Turkish meaning on your phone before the time ends." },
-  { title: "See", text: "The screen shows the answer, the fastest players and the top 5." },
+  { title: "See", text: "The screen shows the answer and the fastest players, then the next word comes by itself." },
 ];
 
 const POINTS = [
@@ -73,7 +73,9 @@ export default function LiveHow() {
             </li>
           ))}
         </ul>
-        <p className="text-[15px] text-mute">The most points wins. After each word you see the three fastest right answers.</p>
+        <p className="text-[15px] text-mute">
+          The most points wins. After each word you see the three fastest right answers. The full ranking comes at the end.
+        </p>
       </section>
 
       <section aria-labelledby="end-h" className="flex flex-col gap-2">

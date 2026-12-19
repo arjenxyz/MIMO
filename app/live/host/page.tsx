@@ -19,9 +19,12 @@ import {
   type LiveView,
 } from "@/lib/live/client";
 import { Icon } from "../../ui/Icon";
-import { Marker, Squiggle } from "../../ui/Scribble";
+import { Marker } from "../../ui/Scribble";
 import { Mark } from "../../ui/Mark";
 import { openTestRoom } from "../../dev/modules/TestRoom";
+
+/** How long the answer stays on the screen before the next question, in ms. */
+const NEXT_AFTER = 6000;
 
 export default function LiveHostPage() {
   return (
@@ -60,6 +63,10 @@ function LiveHost() {
   const [now, setNow] = useState(() => Date.now());
   const [busy, setBusy] = useState(false);
   const [leaving, setLeaving] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const [held, setHeld] = useState(false);
+  const shownAt = useRef<{ index: number; at: number } | null>(null);
+  const advanced = useRef(-1);
   const revealed = useRef(-1);
   const router = useRouter();
 
@@ -92,16 +99,21 @@ function LiveHost() {
     else setLeaving(true);
   }, [view, router]);
 
-  // Esc opens the way out (and closes it again).
+  // Esc opens the small menu (and closes whatever is open); Space holds the next question.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || document.fullscreenElement) return;
-      if (leaving) setLeaving(false);
-      else exit();
+      if (e.key === "Escape") {
+        if (document.fullscreenElement) return;
+        if (leaving) setLeaving(false);
+        else setMenu((m) => !m);
+      } else if (e.key === " " && (view?.state === "reveal" || view?.state === "board") && !leaving && !menu) {
+        e.preventDefault();
+        setHeld((h) => !h);
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [leaving, exit]);
+  }, [leaving, menu, view?.state]);
 
   useEffect(() => {
     const t = setInterval(() => setNow(clock()), 250);
@@ -134,6 +146,23 @@ function LiveHost() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view, now]);
 
+  // After the answer is shown, the next question comes by itself a few seconds later.
+  const showing = !!view && (view.state === "reveal" || view.state === "board");
+  if (showing && shownAt.current?.index !== view.index) shownAt.current = { index: view.index, at: Date.now() };
+  const holdLeft = showing && shownAt.current ? Math.max(0, NEXT_AFTER - (Date.now() - shownAt.current.at)) : NEXT_AFTER;
+  useEffect(() => {
+    if (!view || !showing || held || busy || advanced.current === view.index) return;
+    if (holdLeft <= 0) {
+      advanced.current = view.index;
+      void act("next");
+    }
+    // act only reads refs and the room.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view, showing, held, busy, holdLeft]);
+  useEffect(() => {
+    if (!showing) setHeld(false);
+  }, [showing]);
+
   if (!room || (key === null && view === undefined))
     return (
       <Centered>
@@ -161,12 +190,27 @@ function LiveHost() {
 
   return (
     <div lang="en" className="mx-auto flex min-h-[100dvh] max-w-[1280px] flex-col px-4 py-4 sm:px-8 sm:py-6">
-      <TopBar view={view} busy={busy} onExit={exit} onEnd={() => void act("end")} onLock={() => void act(view.locked ? "unlock" : "lock")} />
+      <TopBar
+        view={view}
+        busy={busy}
+        open={menu}
+        setOpen={setMenu}
+        onExit={exit}
+        onEnd={() => void act("end")}
+        onLock={() => void act(view.locked ? "unlock" : "lock")}
+      />
       {view.state === "lobby" && <Lobby view={view} busy={busy} onStart={() => void act("start")} onKick={(id) => void act("kick", id)} />}
-      {(view.state === "question" || view.state === "reveal") && view.question && (
-        <QuestionBoard view={view} left={secondsLeft(view, now)} busy={busy} onReveal={() => void act("reveal")} onScores={() => void act("board")} />
+      {(view.state === "question" || view.state === "reveal" || view.state === "board") && view.question && (
+        <QuestionBoard
+          view={view}
+          left={secondsLeft(view, now)}
+          busy={busy}
+          next={holdLeft}
+          held={held}
+          onHold={() => setHeld((h) => !h)}
+          onReveal={() => void act("reveal")}
+        />
       )}
-      {view.state === "board" && <Scores view={view} busy={busy} onNext={() => void act("next")} onKick={(id) => void act("kick", id)} />}
       {view.state === "done" && <Podium view={view} />}
       {leaving && (
         <LeaveDialog
@@ -177,7 +221,7 @@ function LiveHost() {
           }}
         />
       )}
-      {(view.banned?.length ?? 0) > 0 && view.state !== "done" && <Banned view={view} onUnban={(id) => void act("unban", id)} />}
+      {(view.banned?.length ?? 0) > 0 && view.state === "lobby" && <Banned view={view} onUnban={(id) => void act("unban", id)} />}
     </div>
   );
 }
@@ -186,7 +230,23 @@ function Centered({ children }: { children: React.ReactNode }) {
   return <div className="flex min-h-[100dvh] flex-col items-center justify-center px-6 text-center">{children}</div>;
 }
 
-function TopBar({ view, busy, onExit, onLock, onEnd }: { view: LiveView; busy: boolean; onExit: () => void; onLock: () => void; onEnd: () => void }) {
+function TopBar({
+  view,
+  busy,
+  open,
+  setOpen,
+  onExit,
+  onLock,
+  onEnd,
+}: {
+  view: LiveView;
+  busy: boolean;
+  open: boolean;
+  setOpen: (v: boolean | ((v: boolean) => boolean)) => void;
+  onExit: () => void;
+  onLock: () => void;
+  onEnd: () => void;
+}) {
   const [full, setFull] = useState(false);
   useEffect(() => {
     const on = () => setFull(!!document.fullscreenElement);
@@ -198,37 +258,64 @@ function TopBar({ view, busy, onExit, onLock, onEnd }: { view: LiveView; busy: b
     if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
     else void document.documentElement.requestFullscreen?.().catch(() => {});
   };
-  const btn = "tap min-h-[44px] rounded-xl border-2 border-line px-3 text-[15px] font-semibold hover:border-ink/50";
+  const running = view.state !== "done";
+  const item =
+    "tap flex min-h-[44px] w-full items-center gap-3 rounded-xl px-3 text-left text-[15px] font-semibold hover:bg-soft disabled:opacity-50";
+  const pick = (f: () => void) => () => {
+    setOpen(false);
+    f();
+  };
   return (
-    <header className="flex flex-wrap items-center gap-3">
-      <button type="button" onClick={onExit} className={`${btn} inline-flex items-center gap-1.5`} title="Leave the board (Esc)">
-        <Icon name="back" size={18} /> Exit
-      </button>
-      <button type="button" onClick={onExit} className="tap flex items-center gap-2 font-serif text-[24px] font-bold" aria-label="Leave the board">
-        <Mark size={28} className="rounded-[8px]" /> mimo
-      </button>
-      <span className="-rotate-1 font-hand text-[22px] text-co">live game · {view.title}</span>
+    <header className="relative flex items-center gap-3">
+      <span className="flex min-w-0 items-center gap-2">
+        <Mark size={26} className="shrink-0 rounded-[7px]" />
+        <span className="truncate -rotate-1 font-hand text-[20px] text-co">{view.title}</span>
+      </span>
       <span className="flex-1" />
-      {view.state !== "done" && (
+      {running && <span className="shrink-0 rounded-xl border-2 border-ink bg-hl px-2.5 py-0.5 text-[15px] font-bold tabular-nums">{view.code}</span>}
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        aria-haspopup="menu"
+        aria-label="Game menu (Esc)"
+        className="tap grid h-10 w-10 shrink-0 place-items-center rounded-xl text-mute hover:bg-soft hover:text-ink"
+      >
+        <svg viewBox="0 0 24 24" className="h-6 w-6" aria-hidden="true">
+          <circle cx="5" cy="12" r="2" fill="currentColor" />
+          <circle cx="12" cy="12" r="2" fill="currentColor" />
+          <circle cx="19" cy="12" r="2" fill="currentColor" />
+        </svg>
+      </button>
+      {open && (
         <>
-          <span className="rounded-xl border-2 border-ink bg-hl px-3 py-1 text-[16px] font-bold tabular-nums">code {view.code}</span>
-          <button
-            type="button"
-            onClick={onLock}
-            disabled={busy}
-            className={btn}
-            title={view.locked ? "Let new players join again" : "Stop new players from joining"}
+          <button type="button" aria-label="Close the menu" className="fixed inset-0 z-40 cursor-default" onClick={() => setOpen(false)} />
+          <div
+            role="menu"
+            className="pop absolute right-0 top-12 z-50 w-[250px] rounded-2xl border-2 border-ink bg-paper p-1.5 shadow-[4px_5px_0_0_rgb(var(--ink)/0.9)]"
           >
-            {view.locked ? "🔒 Room closed" : "Close the room"}
-          </button>
-          <button type="button" onClick={onEnd} disabled={busy} className={`${btn} hover:border-bad hover:text-bad`}>
-            End game
-          </button>
+            <button type="button" role="menuitem" className={item} onClick={pick(toggleFull)}>
+              {full ? "Exit full screen" : "Full screen"}
+            </button>
+            {running && (
+              <button type="button" role="menuitem" className={item} disabled={busy} onClick={pick(onLock)}>
+                {view.locked ? "Let new players in" : "Close to new players"}
+              </button>
+            )}
+            {running && view.state !== "lobby" && (
+              <button type="button" role="menuitem" className={`${item} text-bad`} disabled={busy} onClick={pick(onEnd)}>
+                End the game now
+              </button>
+            )}
+            <button type="button" role="menuitem" className={item} onClick={pick(onExit)}>
+              Exit
+            </button>
+            <p className="px-3 pb-1 pt-2 text-[12px] text-mute">
+              Esc opens this menu{running && view.state !== "lobby" ? " · Space holds the next question" : ""}
+            </p>
+          </div>
         </>
       )}
-      <button type="button" onClick={toggleFull} className={btn} title={full ? "Leave full screen (Esc)" : "Fill the whole screen"}>
-        {full ? "Exit full screen" : "Full screen"}
-      </button>
     </header>
   );
 }
@@ -339,52 +426,67 @@ function Lobby({ view, busy, onStart, onKick }: { view: LiveView; busy: boolean;
   );
 }
 
+/** Font size for the word: big, smaller for long words, and never split inside a word. */
+function wordSize(w: string) {
+  const n = Math.max(...w.split(/\s+/).map((x) => x.length), 4);
+  return `clamp(34px, min(${(150 / n).toFixed(1)}vw, 12vw), 112px)`;
+}
+
+/** Font size for an option: long options get smaller type so they stay in their box. */
+function optionSize(t: string) {
+  if (t.length > 40) return "clamp(15px, 1.7vw, 24px)";
+  if (t.length > 26) return "clamp(17px, 2.1vw, 30px)";
+  return "clamp(20px, 2.6vw, 36px)";
+}
+
 function QuestionBoard({
   view,
   left,
   busy,
+  next,
+  held,
+  onHold,
   onReveal,
-  onScores,
 }: {
   view: LiveView;
   left: number;
   busy: boolean;
+  next: number;
+  held: boolean;
+  onHold: () => void;
   onReveal: () => void;
-  onScores: () => void;
 }) {
   const q = view.question!;
-  const open = view.state === "reveal";
+  const open = view.state !== "question";
   const most = Math.max(1, ...(view.counts ?? [0]));
   const frac = view.seconds ? left / view.seconds : 0;
   return (
-    <main className="mt-4 flex flex-1 flex-col">
-      <div className="flex items-center justify-between gap-4">
-        <p className="-rotate-1 font-hand text-[26px] text-co">
-          question {view.index + 1} of {view.total}
-        </p>
-        <p className="text-[18px] font-semibold text-mute">
-          {view.answered} / {view.players.length} answered
-        </p>
-      </div>
-
-      <div className="mt-3 flex items-center gap-5 rounded-[28px] border-2 border-ink bg-paper px-6 py-5 shadow-[5px_6px_0_0_rgb(var(--ink)/0.9)] sm:py-8">
-        <div className="min-w-0 flex-1">
-          <p className="text-[clamp(16px,1.6vw,20px)] text-mute">What does this word mean?</p>
-          <h1 className="headword break-words text-[clamp(44px,7vw,96px)] leading-[1.05]">{q.p}</h1>
+    <main className="mt-4 flex flex-1 flex-col gap-4">
+      <div className="flex items-center gap-3">
+        <div className="flex min-w-0 flex-1 items-center gap-3">
+          <span className="shrink-0 text-[15px] font-semibold tabular-nums text-mute">
+            {view.index + 1} / {view.total}
+          </span>
+          <span className="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-soft" aria-hidden="true">
+            <span
+              className="block h-full rounded-full bg-ink/70 transition-[width] duration-500"
+              style={{ width: `${((view.index + (open ? 1 : 0)) / view.total) * 100}%` }}
+            />
+          </span>
+          <span className="shrink-0 text-[15px] font-semibold tabular-nums text-mute">
+            {view.answered}/{view.players.length} answered
+          </span>
         </div>
         {!open ? (
-          <div
-            className="relative grid h-[clamp(84px,10vw,128px)] w-[clamp(84px,10vw,128px)] shrink-0 place-items-center"
-            aria-label={`${Math.ceil(left)} seconds left`}
-          >
+          <div className="relative grid h-14 w-14 shrink-0 place-items-center sm:h-16 sm:w-16" aria-label={`${Math.ceil(left)} seconds left`}>
             <svg viewBox="0 0 100 100" className="absolute inset-0 -rotate-90" aria-hidden="true">
-              <circle cx="50" cy="50" r="44" fill="none" strokeWidth="9" className="stroke-line" />
+              <circle cx="50" cy="50" r="42" fill="none" strokeWidth="10" className="stroke-line" />
               <circle
                 cx="50"
                 cy="50"
-                r="44"
+                r="42"
                 fill="none"
-                strokeWidth="9"
+                strokeWidth="10"
                 strokeLinecap="round"
                 pathLength={1}
                 strokeDasharray="1"
@@ -392,14 +494,44 @@ function QuestionBoard({
                 className={`transition-[stroke-dashoffset] duration-300 ${left <= 5 ? "stroke-bad" : "stroke-co"}`}
               />
             </svg>
-            <span className={`font-serif text-[clamp(32px,4vw,52px)] font-bold tabular-nums ${left <= 5 ? "text-bad" : ""}`}>{Math.ceil(left)}</span>
+            <span className={`font-serif text-[22px] font-bold tabular-nums sm:text-[26px] ${left <= 5 ? "text-bad" : ""}`}>{Math.ceil(left)}</span>
           </div>
         ) : (
-          <span className="mm-pop shrink-0 -rotate-3 rounded-2xl border-2 border-ink bg-hl px-4 py-2 font-hand text-[28px]">answer!</span>
+          <button
+            type="button"
+            onClick={onHold}
+            className="tap relative grid h-14 w-14 shrink-0 place-items-center rounded-full sm:h-16 sm:w-16"
+            aria-label={held ? "Go on to the next question" : "Hold the next question (Space)"}
+            title={held ? "Go on" : "Hold (Space)"}
+          >
+            <svg viewBox="0 0 100 100" className="absolute inset-0 -rotate-90" aria-hidden="true">
+              <circle cx="50" cy="50" r="42" fill="none" strokeWidth="10" className="stroke-line" />
+              <circle
+                cx="50"
+                cy="50"
+                r="42"
+                fill="none"
+                strokeWidth="10"
+                strokeLinecap="round"
+                pathLength={1}
+                strokeDasharray="1"
+                strokeDashoffset={held ? 0 : 1 - next / NEXT_AFTER}
+                className={held ? "stroke-mute" : "stroke-ok transition-[stroke-dashoffset] duration-300"}
+              />
+            </svg>
+            <span className="text-[13px] font-bold text-mute">{held ? "❚❚" : busy ? "…" : `${Math.ceil(next / 1000)}`}</span>
+          </button>
         )}
       </div>
 
-      <div className="mt-5 grid flex-1 gap-3 sm:grid-cols-2">
+      <section className="rounded-[26px] border-2 border-ink bg-paper px-5 py-5 text-center shadow-[4px_5px_0_0_rgb(var(--ink)/0.9)] sm:px-8 sm:py-8">
+        <p className="text-[clamp(14px,1.4vw,18px)] text-mute">What does this word mean?</p>
+        <h1 className="headword mt-1 leading-[1.05] [hyphens:none] [overflow-wrap:normal] [word-break:keep-all]" style={{ fontSize: wordSize(q.p) }}>
+          {q.p}
+        </h1>
+      </section>
+
+      <div className="grid flex-1 auto-rows-fr gap-3 sm:grid-cols-2">
         {q.o.map((opt, i) => {
           const st = CHOICE_STYLE[i];
           const right = open && q.a === i;
@@ -407,9 +539,9 @@ function QuestionBoard({
           return (
             <div
               key={i}
-              className={`relative flex min-h-[clamp(76px,10vh,120px)] items-center gap-4 overflow-hidden rounded-[24px] border-2 border-ink px-5 transition-opacity duration-300 ${st.bg} ${
-                open && !right ? "opacity-40" : ""
-              } ${right ? "shadow-[5px_6px_0_0_rgb(var(--ink)/0.9)]" : ""}`}
+              className={`relative flex min-h-[64px] items-center gap-3 overflow-hidden rounded-[20px] border-2 border-ink px-4 py-3 transition-opacity duration-300 sm:min-h-[96px] sm:gap-4 sm:px-5 ${st.bg} ${
+                open && !right ? "opacity-35" : ""
+              } ${right ? "shadow-[4px_5px_0_0_rgb(var(--ink)/0.9)]" : ""}`}
             >
               {open && (
                 <span
@@ -418,16 +550,18 @@ function QuestionBoard({
                   aria-hidden="true"
                 />
               )}
-              <span className="relative text-[clamp(26px,3vw,40px)]" aria-hidden="true">
+              <span className="relative shrink-0 text-[clamp(20px,2.4vw,32px)]" aria-hidden="true">
                 {st.shape}
               </span>
-              <span lang="tr" className="relative min-w-0 flex-1 text-[clamp(22px,2.8vw,38px)] font-bold leading-tight">
+              <span lang="tr" className="relative min-w-0 flex-1 font-bold leading-tight [hyphens:none]" style={{ fontSize: optionSize(opt) }}>
                 {opt}
               </span>
               {open && (
-                <span className="relative flex items-center gap-2 text-[clamp(20px,2.4vw,30px)] font-bold tabular-nums">
+                <span className="relative flex shrink-0 items-center gap-2 font-bold tabular-nums" style={{ fontSize: "clamp(18px,2vw,28px)" }}>
                   {right && (
-                    <span className="mm-pop grid h-11 w-11 place-items-center rounded-full border-2 border-current bg-paper text-ink">✓</span>
+                    <span className="mm-pop grid h-9 w-9 place-items-center rounded-full border-2 border-current bg-paper text-[18px] text-ink">
+                      ✓
+                    </span>
                   )}
                   {n}
                 </span>
@@ -437,72 +571,29 @@ function QuestionBoard({
         })}
       </div>
 
-      <div className="mt-5 flex flex-wrap items-center justify-end gap-4">
-        {open && <Fastest view={view} />}
-        <span className="flex-1" />
+      <div className="flex min-h-[44px] flex-wrap items-center gap-3">
         {open ? (
-          <button type="button" disabled={busy} onClick={onScores} className="btn btn-primary press min-h-[60px] gap-2 px-8 text-[20px]">
-            Scores <Icon name="arrow" size={22} />
-          </button>
+          <>
+            <Fastest view={view} />
+            <span className="flex-1" />
+            <span className="text-[14px] font-semibold text-mute">
+              {held ? "On hold · Space to go on" : view.index + 1 >= view.total ? "The winners come next" : "Next question soon"}
+            </span>
+          </>
         ) : (
-          <button
-            type="button"
-            disabled={busy}
-            onClick={onReveal}
-            className="tap min-h-[48px] rounded-xl border-2 border-line px-5 text-[16px] font-semibold text-mute hover:border-ink/50 hover:text-ink"
-          >
-            Show the answer now
-          </button>
-        )}
-      </div>
-    </main>
-  );
-}
-
-function Scores({ view, busy, onNext, onKick }: { view: LiveView; busy: boolean; onNext: () => void; onKick: (id: string) => void }) {
-  const top = view.players.slice(0, 5);
-  const max = Math.max(1, ...top.map((p) => p.score));
-  const last = view.index + 1 >= view.total;
-  return (
-    <main className="mx-auto mt-6 flex w-full max-w-[900px] flex-1 flex-col">
-      <h1 className="headword text-center text-[clamp(36px,5vw,64px)]">
-        <Squiggle delay={300}>Top 5</Squiggle>
-      </h1>
-      <ol className="stagger mt-8 flex flex-col gap-3">
-        {top.map((p, i) => (
-          <li
-            key={p.id}
-            className="flex items-center gap-4 rounded-[22px] border-2 border-ink bg-paper px-4 py-3 shadow-[4px_5px_0_0_rgb(var(--ink)/0.9)]"
-          >
-            <span
-              className={`grid h-12 w-12 shrink-0 place-items-center rounded-xl border-2 border-ink text-[22px] font-bold ${["bg-hl", "bg-co/20", "bg-bad/20", "bg-soft", "bg-soft"][i]}`}
-            >
-              {i + 1}
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-[clamp(20px,2.4vw,30px)] font-bold">{p.nick}</span>
-              <span className="mt-1 block h-3 overflow-hidden rounded-full bg-soft">
-                <span className="block h-full rounded-full bg-co transition-[width] duration-700" style={{ width: `${(p.score / max) * 100}%` }} />
-              </span>
-            </span>
-            <span className="font-serif text-[clamp(24px,3vw,38px)] font-bold tabular-nums">{p.score}</span>
+          <>
+            <span className="flex-1" />
             <button
               type="button"
-              onClick={() => onKick(p.id)}
-              aria-label={`Remove ${p.nick}`}
-              className="tap grid h-10 w-10 place-items-center rounded-xl text-mute hover:bg-badbg hover:text-bad"
+              disabled={busy}
+              onClick={onReveal}
+              className="tap min-h-[40px] rounded-xl px-3 text-[14px] font-semibold text-mute hover:bg-soft hover:text-ink"
             >
-              <Icon name="close" size={16} />
+              Show the answer now
             </button>
-          </li>
-        ))}
-      </ol>
-      <div className="mt-6 flex justify-center empty:hidden">
-        <Fastest view={view} />
+          </>
+        )}
       </div>
-      <button type="button" disabled={busy} onClick={onNext} className="btn btn-primary cta-sheen press mt-6 min-h-[64px] w-full gap-2 text-[22px]">
-        {last ? "See the winners" : "Next question"} <Icon name="arrow" size={24} />
-      </button>
     </main>
   );
 }
