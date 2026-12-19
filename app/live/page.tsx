@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { LIVE_CURRENT } from "@/lib/live/client";
 import { Icon } from "../ui/Icon";
@@ -8,9 +9,11 @@ import { Marker } from "../ui/Scribble";
 import { BookArt } from "../taboo/Art";
 import { BoardArt, JoinArt, LiveHeroArt } from "./Art";
 
-/** The live game home: a picture, a game to go back to, and the way to a new game, the rules or joining. */
+/** The live game home: students join first (there are more of them), then the teacher's two ways in. */
 export default function LiveHome() {
+  const router = useRouter();
   const [current, setCurrent] = useState<string | null>(null);
+  const [code, setCode] = useState("");
 
   useEffect(() => {
     try {
@@ -20,30 +23,73 @@ export default function LiveHome() {
     }
   }, []);
 
+  const ready = code.length === 6;
+
   return (
-    <div lang="en" className="flex flex-col gap-8 pb-10">
-      <header className="grid items-center gap-4 sm:grid-cols-[1fr_minmax(0,330px)] sm:gap-6">
-        <div>
+    <div lang="en" className="flex flex-col gap-6 pb-10">
+      <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4">
+        <div className="min-w-0">
           <p className="rise label">A quiz for the whole class</p>
-          <h1 className="rise headword mt-1 text-[52px] leading-none" style={{ animationDelay: "60ms" }}>
+          <h1 className="rise headword mt-1 text-[40px] leading-none sm:text-[48px]" style={{ animationDelay: "60ms" }}>
             <Marker delay={450}>Live game</Marker>
           </h1>
-          <p className="rise mt-4 max-w-[420px] text-[18px] leading-relaxed" style={{ animationDelay: "120ms" }}>
-            The word is on the board. Students answer on their phones. Fast and right answers get more points.
+          <p className="rise mt-3 max-w-[420px] text-[16px] leading-relaxed text-mute" style={{ animationDelay: "120ms" }}>
+            The word is on the board. You answer on your phone. Fast and right gets more points.
           </p>
         </div>
-        <LiveHeroArt className="rise mx-auto w-full max-w-[330px]" />
+        <LiveHeroArt className="rise w-[120px] sm:w-[220px]" />
       </header>
+
+      <form
+        className="rise relative -rotate-[0.6deg] rounded-[26px] border-2 border-ink bg-hl p-4 shadow-[5px_6px_0_0_rgb(var(--ink)/0.9)] sm:p-5"
+        style={{ animationDelay: "160ms" }}
+        aria-labelledby="join-title"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (ready) router.push(`/play?code=${code}`);
+        }}
+      >
+        <div className="flex items-center gap-3">
+          <JoinArt className="h-12 w-14 shrink-0" />
+          <div className="min-w-0">
+            <h2 id="join-title" className="text-[22px] font-bold leading-tight">
+              Join a game
+            </h2>
+            <p className="text-[14px] leading-snug">Type the code on the board, or scan its QR code.</p>
+          </div>
+        </div>
+        <div className="mt-3 flex gap-2">
+          <label htmlFor="join-code" className="sr-only">
+            Game code
+          </label>
+          <input
+            id="join-code"
+            inputMode="numeric"
+            autoComplete="off"
+            placeholder="000000"
+            value={code}
+            onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+            className="min-w-0 flex-1 rounded-2xl border-2 border-ink bg-paper px-4 py-2 text-center font-mono text-[30px] font-bold tracking-[0.3em] tabular-nums placeholder:text-ink/20 focus:outline-none focus:ring-4 focus:ring-co/30"
+          />
+          <button
+            type="submit"
+            disabled={!ready}
+            className="btn btn-primary press min-h-[60px] shrink-0 gap-1.5 px-5 text-[18px] disabled:opacity-50"
+          >
+            Join <Icon name="arrow" size={20} />
+          </button>
+        </div>
+      </form>
 
       {current && (
         <section
-          className="rise card flex flex-col gap-3 border-co/40 p-4 sm:flex-row sm:items-center"
-          style={{ animationDelay: "160ms" }}
+          className="rise flex items-center gap-3 rounded-2xl border-2 border-co/40 bg-paper p-3"
+          style={{ animationDelay: "200ms" }}
           aria-label="Your game"
         >
           <span className="min-w-0 flex-1">
             <span className="block font-semibold">You have a game open</span>
-            <span className="block text-[14px] text-mute">Go back to the board. The students are still in it.</span>
+            <span className="block text-[13.5px] text-mute">The students are still in it.</span>
           </span>
           <Link href={`/live/host?room=${current}`} className="btn btn-primary min-h-[44px] px-4 text-[15px]">
             Back to the game
@@ -51,42 +97,36 @@ export default function LiveHome() {
         </section>
       )}
 
-      <nav aria-label="Live game" className="stagger grid gap-3 sm:grid-cols-2">
-        <Link
-          href="/live/setup"
-          className="press tap group relative flex min-h-[148px] items-center gap-3 overflow-hidden rounded-2xl bg-co p-5 text-white dark:text-paper"
-        >
-          <span className="min-w-0 flex-1">
-            <span className="block text-[22px] font-bold leading-tight">New game</span>
-            <span className="mt-1 block text-[15px] font-medium leading-snug opacity-90">Choose the words, the questions and the time.</span>
-          </span>
-          <span className="grid h-[92px] w-[110px] shrink-0 place-items-center rounded-2xl bg-paper transition-transform duration-300 group-hover:-rotate-3">
-            <BoardArt className="h-[76px] w-[96px]" />
-          </span>
-        </Link>
-
-        <Link href="/live/how" className="press tap card group flex min-h-[148px] items-center gap-3 p-5 hover:border-co">
-          <span className="min-w-0 flex-1">
-            <span className="block text-[22px] font-bold leading-tight">How it works</span>
-            <span className="mt-1 block text-[15px] leading-snug text-mute">Joining, points, the fastest players and the end.</span>
-            <span className="mt-3 inline-flex items-center gap-1 text-[14px] font-semibold text-co">
-              Read the rules <Icon name="arrow" size={16} />
+      <section aria-labelledby="teacher-title" className="flex flex-col gap-2">
+        <h2 id="teacher-title" className="-rotate-1 font-hand text-[21px] font-semibold leading-none text-co">
+          for the teacher
+        </h2>
+        <nav aria-label="For the teacher" className="stagger grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <Link href="/live/setup" className="press tap group flex min-w-0 items-center gap-3 rounded-2xl border-2 border-ink bg-paper p-3 hover:bg-soft">
+            <span className="grid h-12 w-14 shrink-0 place-items-center rounded-xl bg-co/10 transition-transform duration-300 group-hover:-rotate-3">
+              <BoardArt className="h-10 w-12" />
             </span>
-          </span>
-          <span className="grid h-[92px] w-[110px] shrink-0 place-items-center rounded-2xl bg-soft transition-transform duration-300 group-hover:rotate-3">
-            <BookArt className="h-[80px] w-[100px]" />
-          </span>
-        </Link>
-      </nav>
-
-      <Link href="/play" className="rise press tap card group flex items-center gap-4 p-4 hover:border-co" style={{ animationDelay: "300ms" }}>
-        <JoinArt className="h-14 w-16 shrink-0" />
-        <span className="min-w-0 flex-1">
-          <span className="block font-semibold">Are you a student?</span>
-          <span className="block text-[14px] text-mute">Join a game with the code on the board.</span>
-        </span>
-        <Icon name="arrow" size={20} className="text-co" />
-      </Link>
+            <span className="min-w-0 flex-1">
+              <span className="block font-bold">New game</span>
+              <span className="block truncate text-[13.5px] text-mute">Pick the words, open it on the board</span>
+            </span>
+            <Icon name="arrow" size={18} className="text-co" />
+          </Link>
+          <Link
+            href="/live/how"
+            className="press tap group flex min-w-0 items-center gap-3 rounded-2xl border-2 border-line bg-paper p-3 hover:border-ink/40 hover:bg-soft"
+          >
+            <span className="grid h-12 w-14 shrink-0 place-items-center rounded-xl bg-soft transition-transform duration-300 group-hover:rotate-3">
+              <BookArt className="h-10 w-12" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-bold">How it works</span>
+              <span className="block truncate text-[13.5px] text-mute">Points, the fastest and the end</span>
+            </span>
+            <Icon name="arrow" size={18} className="text-mute" />
+          </Link>
+        </nav>
+      </section>
     </div>
   );
 }
