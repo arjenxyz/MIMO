@@ -198,6 +198,8 @@ function LiveHost() {
         onExit={exit}
         onEnd={() => void act("end")}
         onLock={() => void act(view.locked ? "unlock" : "lock")}
+        onKick={(id) => void act("kick", id)}
+        onUnban={(id) => void act("unban", id)}
       />
       {view.state === "lobby" && <Lobby view={view} busy={busy} onStart={() => void act("start")} onKick={(id) => void act("kick", id)} />}
       {(view.state === "question" || view.state === "reveal" || view.state === "board") && view.question && (
@@ -238,6 +240,8 @@ function TopBar({
   onExit,
   onLock,
   onEnd,
+  onKick,
+  onUnban,
 }: {
   view: LiveView;
   busy: boolean;
@@ -246,8 +250,11 @@ function TopBar({
   onExit: () => void;
   onLock: () => void;
   onEnd: () => void;
+  onKick: (id: string) => void;
+  onUnban: (id: string) => void;
 }) {
   const [full, setFull] = useState(false);
+  const [people, setPeople] = useState(false);
   useEffect(() => {
     const on = () => setFull(!!document.fullscreenElement);
     on();
@@ -298,6 +305,11 @@ function TopBar({
               {full ? "Exit full screen" : "Full screen"}
             </button>
             {running && (
+              <button type="button" role="menuitem" className={item} onClick={pick(() => setPeople(true))}>
+                Players ({view.players.length})
+              </button>
+            )}
+            {running && (
               <button type="button" role="menuitem" className={item} disabled={busy} onClick={pick(onLock)}>
                 {view.locked ? "Let new players in" : "Close to new players"}
               </button>
@@ -316,7 +328,125 @@ function TopBar({
           </div>
         </>
       )}
+      {people && <PlayersPanel view={view} busy={busy} onClose={() => setPeople(false)} onKick={onKick} onUnban={onUnban} />}
     </header>
+  );
+}
+
+/** Everyone in the game, from the menu: remove a player (after a yes) or let a removed one back in. */
+function PlayersPanel({
+  view,
+  busy,
+  onClose,
+  onKick,
+  onUnban,
+}: {
+  view: LiveView;
+  busy: boolean;
+  onClose: () => void;
+  onKick: (id: string) => void;
+  onUnban: (id: string) => void;
+}) {
+  const [asking, setAsking] = useState<string | null>(null);
+  const close = useRef<HTMLButtonElement>(null);
+  useEffect(() => close.current?.focus(), []);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.stopImmediatePropagation();
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [onClose]);
+  const banned = view.banned ?? [];
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-center bg-ink/40 p-4" onClick={onClose}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="players-title"
+        className="pop flex max-h-[85dvh] w-full max-w-[480px] flex-col rounded-[26px] border-2 border-ink bg-paper p-5 shadow-[5px_6px_0_0_rgb(var(--ink)/0.9)]"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center gap-3">
+          <h2 id="players-title" className="headword flex-1 text-[26px] leading-tight">
+            Players <span className="text-mute">{view.players.length}</span>
+          </h2>
+          <button
+            ref={close}
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="tap grid h-10 w-10 place-items-center rounded-xl text-mute hover:bg-soft hover:text-ink"
+          >
+            <Icon name="close" size={18} />
+          </button>
+        </div>
+        <p className="mt-1 text-[14px] text-mute">A removed player can’t join this game again from that phone or with that name.</p>
+        <ul className="mt-3 flex-1 divide-y divide-line overflow-y-auto">
+          {view.players.length === 0 && <li className="py-3 text-mute">Nobody yet.</li>}
+          {view.players.map((p) => (
+            <li key={p.id} className="flex min-h-[52px] items-center gap-3 py-1.5">
+              <span className="min-w-0 flex-1 truncate text-[16px] font-semibold">{p.nick}</span>
+              {asking === p.id ? (
+                <span className="flex shrink-0 items-center gap-1.5">
+                  <span className="text-[13px] text-mute">Remove?</span>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => {
+                      setAsking(null);
+                      onKick(p.id);
+                    }}
+                    className="tap min-h-[36px] rounded-lg border-2 border-bad px-2.5 text-[14px] font-semibold text-bad hover:bg-badbg"
+                  >
+                    Yes
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAsking(null)}
+                    className="tap min-h-[36px] rounded-lg px-2.5 text-[14px] font-semibold text-mute hover:bg-soft"
+                  >
+                    No
+                  </button>
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setAsking(p.id)}
+                  aria-label={`Remove ${p.nick}`}
+                  className="tap min-h-[36px] shrink-0 rounded-lg px-2.5 text-[14px] font-semibold text-mute hover:bg-badbg hover:text-bad"
+                >
+                  Remove
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+        {banned.length > 0 && (
+          <div className="mt-3 border-t-2 border-dashed border-line pt-3">
+            <p className="font-hand text-[19px] text-bad">removed from this game</p>
+            <ul className="mt-1 flex flex-col">
+              {banned.map((p) => (
+                <li key={p.id} className="flex min-h-[44px] items-center gap-3">
+                  <span className="min-w-0 flex-1 truncate text-[15px] line-through decoration-bad/60">{p.nick}</span>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => onUnban(p.id)}
+                    className="tap min-h-[36px] shrink-0 rounded-lg px-2.5 text-[14px] font-semibold text-co hover:bg-co/10"
+                  >
+                    Let back in
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+    </div>
   );
 }
 
