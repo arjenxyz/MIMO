@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { isScreeningReview } from "@/lib/engine/assessment";
@@ -10,10 +9,10 @@ import { Onboarding } from "./ui/Onboarding";
 import { Loading } from "./ui/Loading";
 import { Note } from "./ui/Note";
 import { quickReviewHref, useRoundSize } from "./drill/source";
-import { CountUp } from "./ui/CountUp";
 import { PageHero } from "./ui/PageHero";
 import { Marker } from "./ui/Scribble";
-import { CardsSpot, QuickSpot, TodayArt } from "./ui/art/Art";
+import { TodayArt } from "./ui/art/Art";
+import { HomeCards, SessionCard } from "./ui/home/SessionCard";
 import { HomeTour } from "./ui/tour/Tour";
 import { HomeFooter } from "./ui/HomeFooter";
 
@@ -83,79 +82,22 @@ export default function TodayPage() {
         </Note>
       )}
 
-      <section data-tour="session" className="relative overflow-hidden rounded-3xl bg-co p-5 text-white dark:text-paper md:p-7">
-        <div className="relative">
-          {total > 0 ? (
-            <>
-              <p className="text-[15px] opacity-90">Today’s session</p>
-              <div className="mt-2 flex items-end justify-between gap-4">
-                <span className="font-serif text-[68px] font-bold leading-none tabular-nums"><CountUp value={total} /></span>
-                <span className="pb-1 text-right text-[15px] leading-snug">
-                  {count(reviewsLeft, "review")}
-                  <br />
-                  {count(newLeft, "new word")}
-                </span>
-              </div>
-              <Link href="/study" className="press btn btn-hl sheen mt-5 w-full text-[17px]">
-                Start <Icon name="arrow" size={20} />
-              </Link>
-            </>
-          ) : full.limitReached ? (
-            <>
-              <p className="text-[15px] opacity-90">Today’s session</p>
-              <p className="mt-2 font-serif text-[32px] font-bold leading-tight">You’ve reached today’s goal.</p>
-              <p className="mt-2 text-[15px] opacity-90">
-                {today.newDone > 0 ? `You learned ${count(today.newDone, "new word")} today. ` : ""}New ones come tomorrow.
-              </p>
-              <button
-                type="button"
-                disabled={going}
-                onClick={async () => {
-                  setGoing(true);
-                  await keepGoing();
-                  router.push("/study");
-                }}
-                className="press btn btn-hl mt-5 w-full"
-              >
-                Keep going
-              </button>
-            </>
-          ) : (
-            <>
-              <p className="text-[15px] opacity-90">Today’s session</p>
-              <p className="mt-2 font-serif text-[32px] font-bold leading-tight">That’s all for today.</p>
-              {doneToday > 0 && <p className="mt-2 text-[15px] opacity-90">You answered {count(doneToday, "question")} today.</p>}
-              <Link href="/practice" className="press btn btn-hl mt-5 w-full">
-                Practice
-              </Link>
-            </>
-          )}
-        </div>
-      </section>
+      <SessionCard
+        total={total}
+        reviewsLeft={reviewsLeft}
+        newLeft={newLeft}
+        doneToday={doneToday}
+        newDoneToday={today.newDone}
+        limitReached={full.limitReached}
+        going={going}
+        onKeepGoing={async () => {
+          setGoing(true);
+          await keepGoing();
+          router.push("/study");
+        }}
+      />
 
-      {packs.length > 0 && (
-        <Link data-tour="quick" href={quickReviewHref()} className="press tap card flex min-h-[64px] items-center gap-3 px-4 py-3 hover:border-co">
-          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-hl/40">
-            <QuickSpot className="h-10 w-10" />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block font-semibold">Quick review</span>
-            <span className="block text-[14px] text-mute">{roundSize} questions on the words you find hardest</span>
-          </span>
-          <Icon name="arrow" size={18} className="shrink-0 text-mute" />
-        </Link>
-      )}
-
-      <Link href="/taboo" className="press tap card flex min-h-[64px] items-center gap-3 px-4 py-3 hover:border-co">
-          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-soft">
-            <CardsSpot className="h-10 w-10" />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block font-semibold">Taboo</span>
-            <span className="block text-[14px] text-mute">A word game for teams in class, on one device</span>
-          </span>
-          <Icon name="arrow" size={18} className="shrink-0 text-mute" />
-        </Link>
+      <HomeCards quickHref={quickReviewHref()} roundSize={roundSize} showQuick={packs.length > 0} />
 
       <HomeFooter />
       <HomeTour />
