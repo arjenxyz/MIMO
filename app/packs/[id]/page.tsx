@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { senseLevel } from "@/lib/engine/facets";
 import { useLearner } from "@/lib/store/LearnerProvider";
+import { ConfirmModal } from "../../ui/Modal";
 import { Icon } from "../../ui/Icon";
 import { LockMark } from "../../ui/LockMark";
 import { Loading } from "../../ui/Loading";
@@ -24,6 +25,7 @@ export default function PackPage({ params }: { params: { id: string } }) {
   const router = useRouter();
   const { ready, packs, cards, removePack, lockedPacks, settings, updateSettings } = useLearner();
   const [confirm, setConfirm] = useState(false);
+  const [removing, setRemoving] = useState(false);
   const [filter, setFilter] = useState<Lv | "all">("all");
   const pack = packs.find((p) => p.id === id);
 
@@ -159,28 +161,27 @@ export default function PackPage({ params }: { params: { id: string } }) {
       </section>
 
       <section className="border-t border-line pt-5">
-        {confirm ? (
-          <div className="pop flex flex-col gap-3 rounded-2xl bg-badbg p-4 text-bad">
-            <p>Remove this pack from this device? Your progress stays.</p>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                className="btn press bg-bad text-white"
-                onClick={async () => {
-                  await removePack(pack.id);
-                  router.push("/packs");
-                }}
-              >
-                Remove
-              </button>
-              <button type="button" className="btn btn-ghost press" onClick={() => setConfirm(false)}>Cancel</button>
-            </div>
-          </div>
-        ) : (
-          <button type="button" className="tap press inline-flex min-h-[44px] items-center gap-2 rounded-xl px-2 text-bad hover:bg-badbg" onClick={() => setConfirm(true)}>
-            <Icon name="trash" size={18} /> Remove pack
-          </button>
+        {confirm && (
+          <ConfirmModal
+            title="Remove this pack?"
+            text="It goes from this device. Your progress stays, so you can add it again later."
+            icon={<Icon name="trash" size={24} />}
+            confirm="Remove pack"
+            cancel="Keep it"
+            busy={removing}
+            busyLabel="Removing…"
+            backCloses={false}
+            onCancel={() => setConfirm(false)}
+            onConfirm={async () => {
+              setRemoving(true);
+              await removePack(pack.id);
+              router.push("/packs");
+            }}
+          />
         )}
+        <button type="button" className="tap press inline-flex min-h-[44px] items-center gap-2 rounded-xl px-2 text-bad hover:bg-badbg" onClick={() => setConfirm(true)}>
+          <Icon name="trash" size={18} /> Remove pack
+        </button>
       </section>
     </div>
   );

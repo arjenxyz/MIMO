@@ -21,6 +21,7 @@ import {
 import { Icon } from "../../ui/Icon";
 import { Marker } from "../../ui/Scribble";
 import { Mark } from "../../ui/Mark";
+import { ConfirmModal, MenuRow, Modal, ModalHead, anyModalOpen } from "../../ui/Modal";
 import { openTestRoom } from "../../dev/modules/TestRoom";
 
 /** How long the answer stays on the screen before the next question, in ms. */
@@ -106,7 +107,7 @@ function LiveHost() {
         if (document.fullscreenElement) return;
         if (leaving) setLeaving(false);
         else setMenu((m) => !m);
-      } else if (e.key === " " && (view?.state === "reveal" || view?.state === "board") && !leaving && !menu) {
+      } else if (e.key === " " && (view?.state === "reveal" || view?.state === "board") && !leaving && !menu && !anyModalOpen()) {
         e.preventDefault();
         setHeld((h) => !h);
       }
@@ -215,9 +216,14 @@ function LiveHost() {
       )}
       {view.state === "done" && <Podium view={view} />}
       {leaving && (
-        <LeaveDialog
-          onStay={() => setLeaving(false)}
-          onEnd={async () => {
+        <ConfirmModal
+          title="End the game?"
+          text="The game needs this screen. If you leave it, the game ends for everyone and the phones show why."
+          icon={<Icon name="flag" size={24} />}
+          confirm="End and show the winners"
+          cancel="Stay in the game"
+          onCancel={() => setLeaving(false)}
+          onConfirm={async () => {
             setLeaving(false);
             await act("end");
           }}
@@ -255,6 +261,7 @@ function TopBar({
 }) {
   const [full, setFull] = useState(false);
   const [people, setPeople] = useState(false);
+  const [ending, setEnding] = useState(false);
   useEffect(() => {
     const on = () => setFull(!!document.fullscreenElement);
     on();
@@ -266,8 +273,6 @@ function TopBar({
     else void document.documentElement.requestFullscreen?.().catch(() => {});
   };
   const running = view.state !== "done";
-  const item =
-    "tap flex min-h-[44px] w-full items-center gap-3 rounded-xl px-3 text-left text-[15px] font-semibold hover:bg-soft disabled:opacity-50";
   const pick = (f: () => void) => () => {
     setOpen(false);
     f();
@@ -295,38 +300,63 @@ function TopBar({
         </svg>
       </button>
       {open && (
-        <>
-          <button type="button" aria-label="Close the menu" className="fixed inset-0 z-40 cursor-default" onClick={() => setOpen(false)} />
-          <div
-            role="menu"
-            className="pop absolute right-0 top-12 z-50 w-[250px] rounded-2xl border-2 border-ink bg-paper p-1.5 shadow-[4px_5px_0_0_rgb(var(--ink)/0.9)]"
-          >
-            <button type="button" role="menuitem" className={item} onClick={pick(toggleFull)}>
-              {full ? "Exit full screen" : "Full screen"}
-            </button>
+        <Modal onClose={() => setOpen(false)} place="corner" width={340} labelledBy="menu-title">
+          <ModalHead id="menu-title" title="Game menu" />
+          <div role="menu" aria-labelledby="menu-title" className="-mx-2 flex flex-col gap-0.5">
+            <MenuRow icon={<FullIcon out={full} />} label={full ? "Exit full screen" : "Full screen"} onClick={pick(toggleFull)} />
             {running && (
-              <button type="button" role="menuitem" className={item} onClick={pick(() => setPeople(true))}>
-                Players ({view.players.length})
-              </button>
+              <MenuRow
+                icon={<Icon name="users" size={19} />}
+                label={`Players (${view.players.length})`}
+                note={(view.banned?.length ?? 0) > 0 ? `${view.banned!.length} removed` : "Remove a player or let one back in"}
+                onClick={pick(() => setPeople(true))}
+              />
             )}
             {running && (
-              <button type="button" role="menuitem" className={item} disabled={busy} onClick={pick(onLock)}>
-                {view.locked ? "Let new players in" : "Close to new players"}
-              </button>
+              <MenuRow
+                icon={<Icon name="lock" size={19} />}
+                label={view.locked ? "Let new players in" : "Close to new players"}
+                note={view.locked ? "The code works again" : "Nobody new can join"}
+                disabled={busy}
+                onClick={pick(onLock)}
+              />
             )}
             {running && view.state !== "lobby" && (
-              <button type="button" role="menuitem" className={`${item} text-bad`} disabled={busy} onClick={pick(onEnd)}>
-                End the game now
-              </button>
+              <MenuRow
+                icon={<Icon name="flag" size={19} />}
+                label="End the game now"
+                note="Go to the winners"
+                danger
+                disabled={busy}
+                onClick={pick(() => setEnding(true))}
+              />
             )}
-            <button type="button" role="menuitem" className={item} onClick={pick(onExit)}>
-              Exit
-            </button>
-            <p className="px-3 pb-1 pt-2 text-[12px] text-mute">
-              Esc opens this menu{running && view.state !== "lobby" ? " · Space holds the next question" : ""}
-            </p>
+            <MenuRow icon={<Icon name="back" size={19} />} label="Exit" onClick={pick(onExit)} />
           </div>
-        </>
+          <p className="mt-3 hidden border-t border-line pt-3 text-[13px] text-mute sm:block">
+            <Kbd>Esc</Kbd> opens this menu
+            {running && view.state !== "lobby" && (
+              <>
+                {" · "}
+                <Kbd>Space</Kbd> holds the next question
+              </>
+            )}
+          </p>
+        </Modal>
+      )}
+      {ending && (
+        <ConfirmModal
+          title="End the game now?"
+          text="The questions stop here and everyone sees the winners."
+          icon={<Icon name="flag" size={24} />}
+          confirm="End the game"
+          cancel="Keep playing"
+          onCancel={() => setEnding(false)}
+          onConfirm={() => {
+            setEnding(false);
+            onEnd();
+          }}
+        />
       )}
       {people && <PlayersPanel view={view} busy={busy} onClose={() => setPeople(false)} onKick={onKick} onUnban={onUnban} />}
     </header>
@@ -347,138 +377,116 @@ function PlayersPanel({
   onKick: (id: string) => void;
   onUnban: (id: string) => void;
 }) {
-  const [asking, setAsking] = useState<string | null>(null);
-  const close = useRef<HTMLButtonElement>(null);
-  useEffect(() => close.current?.focus(), []);
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.stopImmediatePropagation();
-        onClose();
-      }
-    };
-    window.addEventListener("keydown", onKey, true);
-    return () => window.removeEventListener("keydown", onKey, true);
-  }, [onClose]);
+  const [asking, setAsking] = useState<{ id: string; nick: string } | null>(null);
   const banned = view.banned ?? [];
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-ink/40 p-4" onClick={onClose}>
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="players-title"
-        className="pop flex max-h-[85dvh] w-full max-w-[480px] flex-col rounded-[26px] border-2 border-ink bg-paper p-5 shadow-[5px_6px_0_0_rgb(var(--ink)/0.9)]"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-center gap-3">
-          <h2 id="players-title" className="headword flex-1 text-[26px] leading-tight">
+    <Modal onClose={onClose} labelledBy="players-title" width={480}>
+      <ModalHead
+        id="players-title"
+        title={
+          <>
             Players <span className="text-mute">{view.players.length}</span>
-          </h2>
-          <button
-            ref={close}
-            type="button"
-            onClick={onClose}
-            aria-label="Close"
-            className="tap grid h-10 w-10 place-items-center rounded-xl text-mute hover:bg-soft hover:text-ink"
-          >
-            <Icon name="close" size={18} />
-          </button>
-        </div>
-        <p className="mt-1 text-[14px] text-mute">A removed player can’t join this game again from that phone or with that name.</p>
-        <ul className="mt-3 flex-1 divide-y divide-line overflow-y-auto">
-          {view.players.length === 0 && <li className="py-3 text-mute">Nobody yet.</li>}
-          {view.players.map((p) => (
-            <li key={p.id} className="flex min-h-[52px] items-center gap-3 py-1.5">
-              <span className="min-w-0 flex-1 truncate text-[16px] font-semibold">{p.nick}</span>
-              {asking === p.id ? (
-                <span className="flex shrink-0 items-center gap-1.5">
-                  <span className="text-[13px] text-mute">Remove?</span>
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => {
-                      setAsking(null);
-                      onKick(p.id);
-                    }}
-                    className="tap min-h-[36px] rounded-lg border-2 border-bad px-2.5 text-[14px] font-semibold text-bad hover:bg-badbg"
-                  >
-                    Yes
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setAsking(null)}
-                    className="tap min-h-[36px] rounded-lg px-2.5 text-[14px] font-semibold text-mute hover:bg-soft"
-                  >
-                    No
-                  </button>
+          </>
+        }
+        onClose={onClose}
+        note="A removed player can’t join this game again from that phone or with that name."
+      />
+      <ul className="-mx-1 flex flex-col">
+        {view.players.length === 0 && <li className="px-1 py-3 text-mute">Nobody yet.</li>}
+        {view.players.map((p, i) => (
+          <li key={p.id} className="flex min-h-[54px] items-center gap-3 rounded-2xl px-1 hover:bg-soft/60">
+            <Initial nick={p.nick} tilt={i} />
+            <span className="min-w-0 flex-1 truncate text-[16px] font-semibold">{p.nick}</span>
+            <span className="text-[14px] font-semibold tabular-nums text-mute">{p.score}</span>
+            <button
+              type="button"
+              onClick={() => setAsking({ id: p.id, nick: p.nick })}
+              aria-label={`Remove ${p.nick}`}
+              className="tap grid h-10 w-10 shrink-0 place-items-center rounded-xl text-mute hover:bg-badbg hover:text-bad"
+            >
+              <Icon name="close" size={17} />
+            </button>
+          </li>
+        ))}
+      </ul>
+      {banned.length > 0 && (
+        <div className="mt-3 border-t-2 border-dashed border-line pt-3">
+          <p className="font-hand text-[19px] text-bad">removed from this game</p>
+          <ul className="-mx-1 mt-1 flex flex-col">
+            {banned.map((p) => (
+              <li key={p.id} className="flex min-h-[50px] items-center gap-3 px-1">
+                <span
+                  className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border-2 border-dashed border-bad/50 text-bad"
+                  aria-hidden="true"
+                >
+                  <Icon name="close" size={15} />
                 </span>
-              ) : (
+                <span className="min-w-0 flex-1 truncate text-[15px] text-mute line-through decoration-bad/60">{p.nick}</span>
                 <button
                   type="button"
-                  onClick={() => setAsking(p.id)}
-                  aria-label={`Remove ${p.nick}`}
-                  className="tap min-h-[36px] shrink-0 rounded-lg px-2.5 text-[14px] font-semibold text-mute hover:bg-badbg hover:text-bad"
+                  disabled={busy}
+                  onClick={() => onUnban(p.id)}
+                  className="tap min-h-[40px] shrink-0 rounded-xl border-2 border-co/40 px-3 text-[14px] font-semibold text-co hover:bg-co/10"
                 >
-                  Remove
+                  Let back in
                 </button>
-              )}
-            </li>
-          ))}
-        </ul>
-        {banned.length > 0 && (
-          <div className="mt-3 border-t-2 border-dashed border-line pt-3">
-            <p className="font-hand text-[19px] text-bad">removed from this game</p>
-            <ul className="mt-1 flex flex-col">
-              {banned.map((p) => (
-                <li key={p.id} className="flex min-h-[44px] items-center gap-3">
-                  <span className="min-w-0 flex-1 truncate text-[15px] line-through decoration-bad/60">{p.nick}</span>
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => onUnban(p.id)}
-                    className="tap min-h-[36px] shrink-0 rounded-lg px-2.5 text-[14px] font-semibold text-co hover:bg-co/10"
-                  >
-                    Let back in
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-      </div>
-    </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {asking && (
+        <KickQuestion
+          nick={asking.nick}
+          onCancel={() => setAsking(null)}
+          onConfirm={() => {
+            setAsking(null);
+            onKick(asking.id);
+          }}
+        />
+      )}
+    </Modal>
   );
 }
 
-/** Leaving the game screen in the middle of a game ends it for everyone, so it asks first. */
-function LeaveDialog({ onStay, onEnd }: { onStay: () => void; onEnd: () => void }) {
-  const stay = useRef<HTMLButtonElement>(null);
-  useEffect(() => stay.current?.focus(), []);
+/** Removing a player keeps them out of this game, so the screen asks first. */
+function KickQuestion({ nick, onConfirm, onCancel }: { nick: string; onConfirm: () => void; onCancel: () => void }) {
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-ink/40 p-4" onClick={onStay}>
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="leave-title"
-        className="pop w-full max-w-[460px] rounded-[26px] border-2 border-ink bg-paper p-6 shadow-[5px_6px_0_0_rgb(var(--ink)/0.9)]"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <h2 id="leave-title" className="headword text-[28px] leading-tight">
-          End the game?
-        </h2>
-        <p className="mt-2 text-[16px] leading-relaxed text-mute">
-          The game needs this screen. If you leave it, the game ends for everyone and the phones show why.
-        </p>
-        <div className="mt-5 flex flex-col gap-2">
-          <button type="button" onClick={onEnd} className="btn min-h-[50px] border-2 border-bad text-[16px] font-semibold text-bad hover:bg-badbg">
-            End the game and show the winners
-          </button>
-          <button ref={stay} type="button" onClick={onStay} className="btn btn-primary min-h-[50px] text-[16px]">
-            Stay in the game
-          </button>
-        </div>
-      </div>
-    </div>
+    <ConfirmModal
+      title={`Remove ${nick}?`}
+      text="They can’t join this game again from that phone or with that name. You can let them back in from Players."
+      icon={<Icon name="users" size={24} />}
+      confirm="Remove"
+      cancel="Keep"
+      onConfirm={onConfirm}
+      onCancel={onCancel}
+    />
+  );
+}
+
+/** The first letter of a nickname in a small drawn box. */
+function Initial({ nick, tilt = 0 }: { nick: string; tilt?: number }) {
+  return (
+    <span
+      className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl border-2 border-ink bg-hl font-serif text-[16px] font-bold uppercase ${tilt % 2 ? "rotate-2" : "-rotate-2"}`}
+      aria-hidden="true"
+    >
+      {Array.from(nick)[0] ?? "?"}
+    </span>
+  );
+}
+
+function Kbd({ children }: { children: React.ReactNode }) {
+  return <kbd className="rounded-md border border-line bg-soft px-1.5 py-0.5 font-sans text-[12px] font-semibold text-ink">{children}</kbd>;
+}
+
+/** Four corners: out of full screen when `out`, into it otherwise. */
+function FullIcon({ out }: { out: boolean }) {
+  const d = out ? "M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" : "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5";
+  return (
+    <svg viewBox="0 0 24 24" className="h-[19px] w-[19px]" aria-hidden="true">
+      <path d={d} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
   );
 }
 
@@ -493,6 +501,7 @@ function Lobby({ view, busy, onStart, onKick }: { view: LiveView; busy: boolean;
       .catch(() => setQr(null));
   }, [view.code]);
   const many = view.players.length > 24;
+  const [asking, setAsking] = useState<{ id: string; nick: string } | null>(null);
 
   return (
     <main className="mt-6 grid flex-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
@@ -534,7 +543,7 @@ function Lobby({ view, busy, onStart, onKick }: { view: LiveView; busy: boolean;
               {p.nick}
               <button
                 type="button"
-                onClick={() => onKick(p.id)}
+                onClick={() => setAsking({ id: p.id, nick: p.nick })}
                 aria-label={`Remove ${p.nick}`}
                 className={`tap grid place-items-center rounded-xl text-mute hover:bg-badbg hover:text-bad ${many ? "h-7 w-7" : "h-9 w-9"}`}
               >
@@ -552,6 +561,16 @@ function Lobby({ view, busy, onStart, onKick }: { view: LiveView; busy: boolean;
           Start the game <Icon name="arrow" size={24} />
         </button>
       </section>
+      {asking && (
+        <KickQuestion
+          nick={asking.nick}
+          onCancel={() => setAsking(null)}
+          onConfirm={() => {
+            setAsking(null);
+            onKick(asking.id);
+          }}
+        />
+      )}
     </main>
   );
 }

@@ -8,6 +8,7 @@ import { NICK_MESSAGE, nickProblem } from "@/lib/live/nick";
 import { Icon } from "../ui/Icon";
 import { Marker } from "../ui/Scribble";
 import { Mark } from "../ui/Mark";
+import { ConfirmModal, Modal } from "../ui/Modal";
 
 type Seat = { room: string; player: string; token: string; nick: string; code?: string };
 const SEAT = "mimo.live.seat";
@@ -249,33 +250,32 @@ function InGame({
 
   return (
     <main className="flex flex-1 flex-col pt-4">
-      <div className="flex items-center justify-between gap-3 rounded-2xl border-2 border-line px-3 py-2">
-        <span className="min-w-0 flex-1 truncate font-bold">{me?.nick ?? seat.nick}</span>
-        <span className="font-serif text-[20px] font-bold tabular-nums">{me?.score ?? 0}</span>
-        {view.state !== "done" && (
-          <button
-            type="button"
-            onClick={() => setAsking(true)}
-            className="tap -mr-1 min-h-[36px] rounded-lg px-2 text-[14px] font-semibold text-mute hover:bg-soft"
-          >
-            Leave
-          </button>
-        )}
+      <div className="flex items-center gap-3 rounded-[20px] border-2 border-line bg-soft/40 py-2 pl-2 pr-3">
+        <span
+          className="grid h-10 w-10 shrink-0 -rotate-3 place-items-center rounded-xl border-2 border-ink bg-hl font-serif text-[19px] font-bold uppercase"
+          aria-hidden="true"
+        >
+          {Array.from(me?.nick ?? seat.nick)[0] ?? "?"}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-[17px] font-bold leading-tight">{me?.nick ?? seat.nick}</span>
+          {me && view.state !== "lobby" && <span className="block text-[13px] leading-tight text-mute">number {me.rank}</span>}
+        </span>
+        <span className="flex items-baseline gap-1">
+          <span className="font-serif text-[24px] font-bold tabular-nums leading-none">{me?.score ?? 0}</span>
+          <span className="text-[13px] font-semibold text-mute">pts</span>
+        </span>
       </div>
       {asking && (
-        <div role="alertdialog" aria-labelledby="leave-q" className="mt-2 rounded-2xl border-2 border-ink bg-paper p-3">
-          <p id="leave-q" className="font-semibold">
-            Leave this game? Your points stay in the game, but you can’t answer any more.
-          </p>
-          <div className="mt-2 flex gap-2">
-            <button type="button" onClick={onLeave} className="btn min-h-[44px] flex-1 border-2 border-bad text-[15px] text-bad">
-              Leave
-            </button>
-            <button type="button" onClick={() => setAsking(false)} className="btn btn-primary min-h-[44px] flex-1 text-[15px]">
-              Stay
-            </button>
-          </div>
-        </div>
+        <ConfirmModal
+          title="Leave the game?"
+          text="Your points stay on the big screen, but you can’t answer any more."
+          icon={<Icon name="back" size={24} />}
+          confirm="Leave"
+          cancel="Stay"
+          onConfirm={onLeave}
+          onCancel={() => setAsking(false)}
+        />
       )}
 
       {view.state === "lobby" && (
@@ -403,41 +403,42 @@ function ScreenGone({ me, onLeave }: { me: { rank: number; score: number } | nul
     }
   }, []);
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-ink/40 p-4">
-      <div
-        role="alertdialog"
-        aria-modal="true"
-        aria-labelledby="gone-title"
-        aria-describedby="gone-text"
-        className="pop w-full max-w-[400px] -rotate-[0.6deg] rounded-[26px] border-2 border-ink bg-paper p-6 text-center shadow-[5px_6px_0_0_rgb(var(--ink)/0.9)]"
-      >
-        <svg viewBox="0 0 120 80" className="mx-auto h-20 w-28 text-ink" aria-hidden="true">
-          <rect x="18" y="8" width="84" height="54" rx="8" className="fill-soft" stroke="currentColor" strokeWidth="2.5" />
-          <path d="M44 22l32 26M76 22L44 48" className="stroke-bad" fill="none" strokeWidth="4" strokeLinecap="round" />
-          <path d="M52 62l-5 12M68 62l5 12M40 74h40" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
-        </svg>
-        <p className="mt-2 -rotate-1 font-hand text-[26px] text-co">game over</p>
-        <h2 id="gone-title" className="headword mt-1 text-[28px] leading-tight">
-          The game screen closed
-        </h2>
-        <p id="gone-text" className="mt-2 text-[16px] leading-relaxed text-mute">
-          The game can’t go on without its screen, so it ended for everyone.
+    <Modal
+      role="alertdialog"
+      labelledBy="gone-title"
+      describedBy="gone-text"
+      onClose={onLeave}
+      dismissible={false}
+      initialFocus={ok}
+      width={400}
+      className="text-center"
+    >
+      <svg viewBox="0 0 120 80" className="mx-auto h-20 w-28 text-ink" aria-hidden="true">
+        <rect x="18" y="8" width="84" height="54" rx="8" className="fill-soft" stroke="currentColor" strokeWidth="2.5" />
+        <path d="M44 22l32 26M76 22L44 48" className="stroke-bad" fill="none" strokeWidth="4" strokeLinecap="round" />
+        <path d="M52 62l-5 12M68 62l5 12M40 74h40" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+      </svg>
+      <p className="mt-2 -rotate-1 font-hand text-[26px] text-co">game over</p>
+      <h2 id="gone-title" className="headword mt-1 text-[28px] leading-tight">
+        The game screen closed
+      </h2>
+      <p id="gone-text" className="mt-2 text-[16px] leading-relaxed text-mute">
+        The game can’t go on without its screen, so it ended for everyone.
+      </p>
+      {me && (
+        <p className="mt-4 rounded-2xl border-2 border-ink bg-hl px-4 py-2 text-[18px] font-bold">
+          You finished number {me.rank} with {me.score} points
         </p>
-        {me && (
-          <p className="mt-4 rounded-2xl border-2 border-ink bg-hl px-4 py-2 text-[18px] font-bold">
-            You finished number {me.rank} with {me.score} points
-          </p>
-        )}
-        <div className="mt-5 flex flex-col gap-2">
-          <button ref={ok} type="button" onClick={onLeave} className="btn btn-primary min-h-[50px] text-[16px]">
-            Join another game
-          </button>
-          <Link href="/" className="btn btn-ghost min-h-[46px] text-[15px]">
-            Go to MIMO
-          </Link>
-        </div>
+      )}
+      <div className="mt-5 flex flex-col gap-2">
+        <button ref={ok} type="button" onClick={onLeave} className="btn btn-primary min-h-[50px] text-[16px]">
+          Join another game
+        </button>
+        <Link href="/" className="btn btn-ghost min-h-[46px] text-[15px]">
+          Go to MIMO
+        </Link>
       </div>
-    </div>
+    </Modal>
   );
 }
 

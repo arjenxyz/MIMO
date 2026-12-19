@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { totalTurns, type TabooSettings } from "@/lib/engine/taboo";
 import { readSettings, TEAM_COLORS, teamName } from "@/lib/taboo/shared";
 import { Icon } from "../ui/Icon";
+import { ConfirmModal } from "../ui/Modal";
 import { Marker } from "../ui/Scribble";
 import { BookArt, FanArt, HeroArt, PhoneArt } from "./Art";
 import { useSavedGame } from "./parts";
@@ -13,6 +14,7 @@ import { useSavedGame } from "./parts";
 export default function TabooHome() {
   const { saved, discard } = useSavedGame();
   const [last, setLast] = useState<TabooSettings | null>(null);
+  const [asking, setAsking] = useState(false);
 
   useEffect(() => {
     setLast(readSettings());
@@ -42,10 +44,24 @@ export default function TabooHome() {
             </span>
           </span>
           <span className="flex gap-2">
-            <button type="button" onClick={discard} className="btn btn-ghost min-h-[44px] px-4 text-[15px]">Delete</button>
+            <button type="button" onClick={() => setAsking(true)} className="btn btn-ghost min-h-[44px] px-4 text-[15px]">Delete</button>
             <Link href="/taboo/play" className="btn btn-primary min-h-[44px] px-4 text-[15px]">Continue</Link>
           </span>
         </section>
+      )}
+      {asking && (
+        <ConfirmModal
+          title="Delete this game?"
+          text="The teams and scores of this game go away. You can’t get them back."
+          icon={<Icon name="trash" size={24} />}
+          confirm="Delete game"
+          cancel="Keep it"
+          onCancel={() => setAsking(false)}
+          onConfirm={() => {
+            setAsking(false);
+            discard();
+          }}
+        />
       )}
 
       <nav aria-label="Taboo" className="stagger grid gap-3 sm:grid-cols-2">

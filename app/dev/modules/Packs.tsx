@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import * as admin from "@/lib/admin";
 import { LOCK_LABEL, lockReason } from "@/lib/locks";
 import { Icon } from "../../ui/Icon";
+import { ConfirmModal } from "../../ui/Modal";
 import { ErrorNote, LockForm, ModuleHeader, ago } from "../ui";
 
 const FILTERS = [
@@ -416,26 +417,28 @@ function Words({
                 {i.pos && <span className="text-[13px] text-mute"> · {i.pos}</span>}
                 <span lang="tr" className="block truncate text-[14px] text-mute">{i.tr ?? "—"}</span>
               </span>
-              {confirm === i.sense_id ? (
-                <span className="pop flex shrink-0 gap-1.5">
-                  <button type="button" disabled={busy === i.sense_id} onClick={() => void remove(i.sense_id)} className="tap min-h-[36px] rounded-lg bg-badbg px-3 text-[14px] font-semibold text-bad">
-                    {busy === i.sense_id ? "Removing…" : "Remove"}
-                  </button>
-                  <button type="button" onClick={() => setConfirm(null)} className="tap min-h-[36px] rounded-lg px-2 text-[14px] text-mute">
-                    Keep
-                  </button>
-                </span>
-              ) : (
-                <button type="button" aria-label={`Remove ${i.lemma}`} onClick={() => setConfirm(i.sense_id)} className="tap grid h-9 w-9 shrink-0 place-items-center rounded-lg text-mute hover:bg-badbg hover:text-bad">
-                  <Icon name="trash" size={17} />
-                </button>
-              )}
+              <button type="button" aria-label={`Remove ${i.lemma}`} onClick={() => setConfirm(i.sense_id)} className="tap grid h-9 w-9 shrink-0 place-items-center rounded-lg text-mute hover:bg-badbg hover:text-bad">
+                <Icon name="trash" size={17} />
+              </button>
             </li>
           ))}
           {!shown.length && <li className="px-3 py-4 text-center text-[14px] text-mute">{items.length ? "No word matches." : "No words yet. Add some above."}</li>}
         </ul>
       )}
       <p className="text-[13px] text-mute">Removing a word takes it out of this pack only. Learners keep their answers for it.</p>
+      {confirm && (
+        <ConfirmModal
+          title={`Remove “${items?.find((i) => i.sense_id === confirm)?.lemma ?? "this word"}”?`}
+          text="It leaves this pack only. Learners keep their answers for it."
+          icon={<Icon name="trash" size={24} />}
+          confirm="Remove"
+          cancel="Keep"
+          busy={busy === confirm}
+          busyLabel="Removing…"
+          onCancel={() => setConfirm(null)}
+          onConfirm={() => void remove(confirm)}
+        />
+      )}
     </section>
   );
 }
