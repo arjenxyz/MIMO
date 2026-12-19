@@ -8,18 +8,21 @@ export type SpecialDay = {
   month: number; // 1-12
   day: number;
   kind: DayKind;
-  /** The year the day goes back to; gives "103. yıl". */
+  /** The year the day goes back to; gives "103 years". */
   since?: number;
-  /** The day's full name. */
+  /** The day's official Turkish name. */
   name: string;
   /** What the top bar says instead of "mimo". Short enough for a phone. */
   bar: string;
-  /** The window's big line. */
+  /** The small handwritten line over the title. */
+  kicker: string;
+  /** The title; the part in `mark` gets MIMO's squiggle. */
   title: string;
-  /** One or two sentences. */
+  mark: string;
+  /** Easy English (A1-A2). "{years}" becomes the number of years. */
   text: string;
-  /** What the year line says after the number, e.g. "yıl" or "yıl dönümü". */
-  yearLabel?: string;
+  /** The same day in Turkish, one short line under the English. */
+  tr: string;
   button: string;
   emblem: Emblem;
 };
@@ -31,10 +34,13 @@ export const SPECIAL_DAYS: SpecialDay[] = [
     day: 1,
     kind: "celebrate",
     name: "Yılbaşı",
-    bar: "Mutlu yıllar",
-    title: "Yeni yılın kutlu olsun!",
-    text: "Yeni bir yıl, yeni kelimeler. Her gün biraz, yıl sonunda çok.",
-    button: "Teşekkürler",
+    bar: "Happy New Year",
+    kicker: "hello, new year!",
+    title: "Happy New Year!",
+    mark: "New Year",
+    text: "A new year, new words. A little every day makes a lot.",
+    tr: "Yeni yılın kutlu olsun!",
+    button: "Thank you!",
     emblem: "sparkle",
   },
   {
@@ -44,11 +50,13 @@ export const SPECIAL_DAYS: SpecialDay[] = [
     kind: "remember",
     since: 1921,
     name: "İstiklal Marşı'nın Kabulü ve Mehmet Akif Ersoy'u Anma Günü",
-    bar: "12 Mart",
-    title: "İstiklal Marşı'mız",
-    text: "İstiklal Marşı, 12 Mart 1921'de Türkiye Büyük Millet Meclisi'nde kabul edildi. Şairi Mehmet Akif Ersoy'u saygıyla anıyoruz.",
-    yearLabel: "yıl dönümü",
-    button: "Saygıyla",
+    bar: "12 March",
+    kicker: "today we remember",
+    title: "Our National Anthem",
+    mark: "Anthem",
+    text: "On 12 March 1921, Türkiye’s parliament chose the İstiklal Marşı as the national anthem. Mehmet Akif Ersoy wrote it.",
+    tr: "İstiklal Marşı'nın kabulü ve Mehmet Akif Ersoy'u anma günü.",
+    button: "With respect",
     emblem: "flag",
   },
   {
@@ -58,11 +66,13 @@ export const SPECIAL_DAYS: SpecialDay[] = [
     kind: "remember",
     since: 1915,
     name: "18 Mart Şehitleri Anma Günü ve Çanakkale Deniz Zaferi",
-    bar: "18 Mart",
-    title: "Çanakkale geçilmez",
-    text: "18 Mart 1915'te Çanakkale Boğazı'nı geçmek isteyen düşman donanması durduruldu. Bütün şehitlerimizi rahmetle anıyoruz.",
-    yearLabel: "yıl dönümü",
-    button: "Rahmetle",
+    bar: "18 March",
+    kicker: "today we remember",
+    title: "Çanakkale, 1915",
+    mark: "Çanakkale",
+    text: "On 18 March 1915, enemy ships tried to pass Çanakkale, but they could not. Today we remember all the people who died for this country.",
+    tr: "18 Mart Şehitleri Anma Günü ve Çanakkale Deniz Zaferi.",
+    button: "With respect",
     emblem: "flag",
   },
   {
@@ -72,11 +82,13 @@ export const SPECIAL_DAYS: SpecialDay[] = [
     kind: "celebrate",
     since: 1920,
     name: "Ulusal Egemenlik ve Çocuk Bayramı",
-    bar: "23 Nisan",
-    title: "23 Nisan kutlu olsun!",
-    text: "Türkiye Büyük Millet Meclisi 23 Nisan 1920'de açıldı. Atatürk bu günü dünya çocuklarına armağan etti.",
-    yearLabel: "yıl",
-    button: "Kutlu olsun",
+    bar: "23 April",
+    kicker: "happy children’s day",
+    title: "Happy 23 April!",
+    mark: "23 April",
+    text: "Türkiye’s parliament opened on 23 April 1920. Atatürk gave this day to all the children of the world.",
+    tr: "Ulusal Egemenlik ve Çocuk Bayramı kutlu olsun!",
+    button: "Hooray!",
     emblem: "flag",
   },
   {
@@ -85,10 +97,13 @@ export const SPECIAL_DAYS: SpecialDay[] = [
     day: 1,
     kind: "celebrate",
     name: "Emek ve Dayanışma Günü",
-    bar: "1 Mayıs",
-    title: "Emek ve Dayanışma Günü",
-    text: "Emeğiyle hayatı güzelleştiren herkesin günü kutlu olsun.",
-    button: "Kutlu olsun",
+    bar: "1 May",
+    kicker: "a day for workers",
+    title: "Happy Labour Day!",
+    mark: "Labour Day",
+    text: "Today is a day for all workers. Thank you for your hard work!",
+    tr: "Emek ve Dayanışma Günü kutlu olsun!",
+    button: "Thank you!",
     emblem: "carnation",
   },
   {
@@ -98,11 +113,13 @@ export const SPECIAL_DAYS: SpecialDay[] = [
     kind: "celebrate",
     since: 1919,
     name: "Atatürk'ü Anma, Gençlik ve Spor Bayramı",
-    bar: "19 Mayıs",
-    title: "19 Mayıs kutlu olsun!",
-    text: "Atatürk 19 Mayıs 1919'da Samsun'a çıktı ve Kurtuluş Savaşı başladı. Bu bayram gençlere armağan edildi.",
-    yearLabel: "yıl",
-    button: "Kutlu olsun",
+    bar: "19 May",
+    kicker: "a day for young people",
+    title: "Happy 19 May!",
+    mark: "19 May",
+    text: "On 19 May 1919, Atatürk arrived in Samsun, and the fight for freedom started. This day is a gift to young people.",
+    tr: "Atatürk'ü Anma, Gençlik ve Spor Bayramı kutlu olsun!",
+    button: "Thank you!",
     emblem: "flag",
   },
   {
@@ -112,11 +129,13 @@ export const SPECIAL_DAYS: SpecialDay[] = [
     kind: "remember",
     since: 2016,
     name: "Demokrasi ve Milli Birlik Günü",
-    bar: "15 Temmuz",
-    title: "Demokrasi ve Milli Birlik Günü",
-    text: "15 Temmuz 2016'daki darbe girişiminde hayatını kaybeden şehitlerimizi rahmetle anıyoruz.",
-    yearLabel: "yıl dönümü",
-    button: "Rahmetle",
+    bar: "15 July",
+    kicker: "today we remember",
+    title: "Democracy and National Unity Day",
+    mark: "Unity",
+    text: "On the night of 15 July 2016, people stood together for democracy. Today we remember the people who died.",
+    tr: "Demokrasi ve Milli Birlik Günü.",
+    button: "With respect",
     emblem: "flag",
   },
   {
@@ -126,11 +145,13 @@ export const SPECIAL_DAYS: SpecialDay[] = [
     kind: "celebrate",
     since: 1922,
     name: "Zafer Bayramı",
-    bar: "Zafer Bayramı",
-    title: "Zafer Bayramı kutlu olsun!",
-    text: "26 Ağustos'ta başlayan Büyük Taarruz, 30 Ağustos 1922'de Başkomutanlık Meydan Muharebesi'yle zaferle sonuçlandı.",
-    yearLabel: "yıl",
-    button: "Kutlu olsun",
+    bar: "Victory Day",
+    kicker: "happy victory day",
+    title: "Victory Day",
+    mark: "Victory",
+    text: "On 30 August 1922, the army won a big battle near Dumlupınar. It was a great day for the country.",
+    tr: "Zafer Bayramı kutlu olsun!",
+    button: "Thank you!",
     emblem: "flag",
   },
   {
@@ -140,11 +161,13 @@ export const SPECIAL_DAYS: SpecialDay[] = [
     kind: "celebrate",
     since: 1923,
     name: "Cumhuriyet Bayramı",
-    bar: "29 Ekim",
-    title: "Cumhuriyet Bayramımız kutlu olsun!",
-    text: "Cumhuriyet 29 Ekim 1923'te ilan edildi. Nice yıllara!",
-    yearLabel: "yıl",
-    button: "Kutlu olsun",
+    bar: "29 October",
+    kicker: "happy republic day",
+    title: "Happy Republic Day!",
+    mark: "Republic",
+    text: "On 29 October 1923, Türkiye became a republic. Today it is {years} years old!",
+    tr: "Cumhuriyet Bayramımız kutlu olsun!",
+    button: "Thank you!",
     emblem: "flag",
   },
   {
@@ -154,11 +177,13 @@ export const SPECIAL_DAYS: SpecialDay[] = [
     kind: "remember",
     since: 1938,
     name: "Atatürk'ü Anma Günü",
-    bar: "10 Kasım",
-    title: "Saygıyla anıyoruz",
-    text: "Cumhuriyetimizin kurucusu Gazi Mustafa Kemal Atatürk'ü vefatının yıl dönümünde saygı, sevgi ve özlemle anıyoruz.",
-    yearLabel: "yıl dönümü",
-    button: "Saygıyla",
+    bar: "10 November",
+    kicker: "today we remember",
+    title: "We remember Atatürk",
+    mark: "Atatürk",
+    text: "Mustafa Kemal Atatürk, the founder of the Republic, died on 10 November 1938. At 09:05, Türkiye stops for one minute.",
+    tr: "Gazi Mustafa Kemal Atatürk'ü saygı, sevgi ve özlemle anıyoruz.",
+    button: "With respect",
     emblem: "flag",
   },
   {
@@ -167,10 +192,13 @@ export const SPECIAL_DAYS: SpecialDay[] = [
     day: 24,
     kind: "celebrate",
     name: "Öğretmenler Günü",
-    bar: "Öğretmenler Günü",
-    title: "Öğretmenler Günü kutlu olsun!",
-    text: "Bize bir harf öğreten herkese teşekkürler. Başöğretmen Atatürk'ü saygıyla anıyor, bütün öğretmenlerimizin gününü kutluyoruz.",
-    button: "Kutlu olsun",
+    bar: "Teachers’ Day",
+    kicker: "thank you, teachers",
+    title: "Happy Teachers’ Day!",
+    mark: "Teachers’",
+    text: "Today we say thank you to all teachers. Every word you know, someone taught you!",
+    tr: "Öğretmenler Günü kutlu olsun!",
+    button: "Thank you!",
     emblem: "pencil",
   },
 ];
@@ -203,10 +231,13 @@ export function yearsSince(d: SpecialDay, year: number): number | null {
   return d.since ? year - d.since : null;
 }
 
-const MONTHS = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const AYLAR = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
 export const dateLabel = (d: SpecialDay) => `${d.day} ${MONTHS[d.month - 1]}`;
+export const dateLabelTr = (d: SpecialDay) => `${d.day} ${AYLAR[d.month - 1]}`;
+export const dayText = (d: SpecialDay, years: number | null) => d.text.replace("{years}", String(years ?? ""));
 
-/** 10 Kasım, 09.05: the minute Türkiye stops. True for that minute in Türkiye's time. */
+/** 10 Kasım, 09.05: the minute Türkiye stops. True for that one minute in Türkiye's time. */
 export function isNineOFive(t: { month: number; day: number; hour: number; minute: number }): boolean {
-  return t.month === 11 && t.day === 10 && t.hour === 9 && t.minute >= 5 && t.minute < 7;
+  return t.month === 11 && t.day === 10 && t.hour === 9 && t.minute === 5;
 }

@@ -19,10 +19,11 @@ describe("special days", () => {
   });
   it("knows 09.05 on 10 Kasım", () => {
     expect(isNineOFive({ month: 11, day: 10, hour: 9, minute: 5 })).toBe(true);
-    expect(isNineOFive({ month: 11, day: 10, hour: 9, minute: 8 })).toBe(false);
+    expect(isNineOFive({ month: 11, day: 10, hour: 9, minute: 6 })).toBe(false);
     expect(isNineOFive({ month: 11, day: 11, hour: 9, minute: 5 })).toBe(false);
   });
   it("keeps the top bar short", () => {
     for (const d of SPECIAL_DAYS) expect(d.bar.length).toBeLessThanOrEqual(16);
+    for (const d of SPECIAL_DAYS) expect(d.title).toContain(d.mark);
   });
 });

@@ -14,6 +14,8 @@ import { PageTours } from "./tour/tours";
 import { InstallPrompt } from "./InstallPrompt";
 import { DayWordmark } from "./special/DayWordmark";
 import { SpecialDayModal } from "./special/SpecialDayModal";
+import { RespectMinute } from "./special/RespectMinute";
+import { DayBroadcast } from "./special/DayBroadcast";
 import { useSectionLocks } from "@/lib/store/sectionLocks";
 import { sectionOf, type SectionKey } from "@/lib/locks";
 import { SectionLocked, SectionLockedNote } from "./SectionLocked";
@@ -64,7 +66,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   // The account (or sign-in) at the top right shows as soon as sign-in is known, like the phone top bar.
   const showAccount = authKnown && path !== "/login";
 
-  if (focus) return <main className="min-h-[100dvh]">{lock && !developer ? <div className="px-4 pt-10">{body}</div> : body}</main>;
+  if (focus)
+    return (
+      <main className="min-h-[100dvh]">
+        {lock && !developer ? <div className="px-4 pt-10">{body}</div> : body}
+        <RespectMinute />
+        <DayBroadcast />
+      </main>
+    );
 
   return (
     <div className="min-h-[100dvh] md:flex">
@@ -267,6 +276,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <PageTours />
           <InstallPrompt />
           <SpecialDayModal />
+          <RespectMinute />
+          <DayBroadcast />
         </main>
       </div>
     </div>

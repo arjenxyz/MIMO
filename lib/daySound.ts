@@ -131,3 +131,68 @@ export function playDaySound(id: string): () => void {
     void ctx.close().catch(() => {});
   };
 }
+
+/**
+ * A long, steady siren for the 09.05 minute on 10 Kasım, made here (no recording). It rises slowly, holds and
+ * fades at the end. Returns `running` false when the browser holds sound back until a tap; `resume` then starts it.
+ */
+export function playSiren(seconds: number): { running: boolean; resume: () => Promise<boolean>; stop: () => void } {
+  const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!AC || seconds <= 1) return { running: false, resume: async () => false, stop: () => {} };
+  const ctx = new AC();
+  const filter = ctx.createBiquadFilter();
+  filter.type = "lowpass";
+  filter.frequency.value = 1100;
+  const out = ctx.createGain();
+  filter.connect(out).connect(ctx.destination);
+
+  const schedule = () => {
+    const t = ctx.currentTime + 0.05;
+    const end = t + seconds;
+    out.gain.cancelScheduledValues(t);
+    out.gain.setValueAtTime(0.0001, t);
+    out.gain.exponentialRampToValueAtTime(0.07, t + 3);
+    out.gain.setValueAtTime(0.07, Math.max(t + 3, end - 5));
+    out.gain.exponentialRampToValueAtTime(0.0001, end);
+    for (const detune of [-6, 6]) {
+      const o = ctx.createOscillator();
+      o.type = "sawtooth";
+      o.detune.value = detune;
+      o.frequency.setValueAtTime(220, t);
+      o.frequency.exponentialRampToValueAtTime(420, t + 5);
+      // A slow, small wobble, like a real siren far away.
+      const lfo = ctx.createOscillator();
+      const depth = ctx.createGain();
+      lfo.frequency.value = 0.25;
+      depth.gain.value = 5;
+      lfo.connect(depth).connect(o.frequency);
+      o.connect(filter);
+      o.start(t);
+      lfo.start(t);
+      o.stop(end + 0.1);
+      lfo.stop(end + 0.1);
+    }
+  };
+
+  let started = false;
+  if (ctx.state === "running") {
+    schedule();
+    started = true;
+  }
+  return {
+    running: started,
+    resume: async () => {
+      if (started) return true;
+      try {
+        await ctx.resume();
+      } catch {
+        return false;
+      }
+      if (ctx.state !== "running") return false;
+      schedule();
+      started = true;
+      return true;
+    },
+    stop: () => void ctx.close().catch(() => {}),
+  };
+}

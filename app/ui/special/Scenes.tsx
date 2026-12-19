@@ -1,23 +1,46 @@
-/* Hand-drawn scenes for Türkiye's national days. All drawn here, in MIMO's pen style; no outside pictures. */
+/*
+ * Pictures for Türkiye's national days, in the same pen-and-marker style as MIMO's other pictures:
+ * a soft shape behind, 2.5 px ink lines, paper, blue, yellow and green. Only the flag is its own red.
+ * All drawn here; no outside pictures.
+ */
 
-const INK = "#1b1d27";
 const RED = "#E30A17";
-const HL = "#e8fb5a";
-const CO = "#2b44d6";
+const pen = { fill: "none", stroke: "currentColor", strokeWidth: 2.5, strokeLinecap: "round", strokeLinejoin: "round" } as const;
+const line = { stroke: "currentColor", strokeWidth: 2.5, strokeLinejoin: "round" } as const;
 
 type P = { year: number; years: number | null };
 
+function Blob({ d = 0 }: { d?: number }) {
+  const shapes = [
+    "M60 70c30-46 110-60 170-52 66 9 132 30 146 82 12 46-24 84-90 96-72 13-172 10-222-24C24 148 34 108 60 70Z",
+    "M40 92c12-52 92-76 166-72 78 4 156 26 164 84 8 50-54 80-134 86-86 7-176-4-192-48-6-18-8-34-4-50Z",
+    "M76 46c44-30 148-32 208-8 54 22 92 62 76 104-16 40-92 52-166 50-78-2-146-22-160-62-10-32 8-62 42-84Z",
+  ];
+  return <path className="fill-soft" d={shapes[d % shapes.length]} />;
+}
+
+function Spark({ x, y, r = 7, className = "fill-co", delay = 0 }: { x: number; y: number; r?: number; className?: string; delay?: number }) {
+  const k = r * 0.28;
+  return (
+    <path
+      className={`sc-twinkle ${className}`}
+      style={{ animationDelay: `${delay}ms`, transformOrigin: `${x}px ${y}px` }}
+      d={`M${x} ${y - r}Q${x + k} ${y - k} ${x + r} ${y}Q${x + k} ${y + k} ${x} ${y + r}Q${x - k} ${y + k} ${x - r} ${y}Q${x - k} ${y - k} ${x} ${y - r}Z`}
+    />
+  );
+}
+
 /** The flag on a pole. `half` lowers it to half-mast. */
 function PoleFlag({ x, y, h = 70, w = 42, half = false, wave = true }: { x: number; y: number; h?: number; w?: number; half?: boolean; wave?: boolean }) {
-  const fy = half ? y + h * 0.42 : y;
   const fh = w * (2 / 3);
+  const fy = half ? y + h * 0.4 : y;
   return (
     <g>
-      <line x1={x} y1={y - 4} x2={x} y2={y + h} stroke={INK} strokeWidth="2.6" strokeLinecap="round" />
-      <circle cx={x} cy={y - 5} r="2.6" fill={HL} stroke={INK} strokeWidth="1.4" />
+      <path {...pen} d={`M${x} ${y - 2}V${y + h}`} />
+      <circle cx={x} cy={y - 5} r="3" className="fill-hl" {...line} strokeWidth={1.8} />
       <g className={wave ? "sc-flag" : undefined} style={{ transformOrigin: `${x}px ${fy + fh / 2}px` }}>
         <svg x={x} y={fy} width={w} height={fh} viewBox="0 0 1200 800" overflow="visible">
-          <path d="M0 0 Q600 -40 1200 0 V800 Q600 760 0 800Z" fill={RED} stroke={INK} strokeWidth="44" strokeLinejoin="round" />
+          <path d="M0 0Q600-50 1200 0V800Q600 750 0 800Z" fill={RED} stroke="currentColor" strokeWidth={2.5 * (1200 / w)} strokeLinejoin="round" />
           <circle cx="425" cy="400" r="200" fill="#fff" />
           <circle cx="475" cy="400" r="160" fill={RED} />
           <path fill="#fff" d="M583.334 400l180.901 58.779-111.804-153.885v190.212l111.804-153.885z" />
@@ -27,8 +50,8 @@ function PoleFlag({ x, y, h = 70, w = 42, half = false, wave = true }: { x: numb
   );
 }
 
-/** A firework burst that opens and fades, again and again. */
-function Burst({ x, y, r = 26, color = HL, delay = 0, n = 12 }: { x: number; y: number; r?: number; color?: string; delay?: number; n?: number }) {
+/** A firework that opens, fades and comes back. */
+function Burst({ x, y, r = 24, className = "stroke-co", delay = 0, n = 10 }: { x: number; y: number; r?: number; className?: string; delay?: number; n?: number }) {
   return (
     <g className="sc-burst" style={{ transformOrigin: `${x}px ${y}px`, animationDelay: `${delay}ms` }}>
       {Array.from({ length: n }, (_, i) => {
@@ -36,113 +59,78 @@ function Burst({ x, y, r = 26, color = HL, delay = 0, n = 12 }: { x: number; y: 
         return (
           <line
             key={i}
-            x1={x + Math.cos(a) * r * 0.35}
-            y1={y + Math.sin(a) * r * 0.35}
+            className={className}
+            x1={x + Math.cos(a) * r * 0.4}
+            y1={y + Math.sin(a) * r * 0.4}
             x2={x + Math.cos(a) * r}
             y2={y + Math.sin(a) * r}
-            stroke={color}
-            strokeWidth="2.4"
+            strokeWidth="2.5"
             strokeLinecap="round"
           />
         );
       })}
-      <circle cx={x} cy={y} r="2.4" fill={color} />
     </g>
   );
 }
 
-function Stars({ pts, color = "#fff" }: { pts: [number, number, number][]; color?: string }) {
+function Waves({ y, slow = false, x0 = -40, n = 12 }: { y: number; slow?: boolean; x0?: number; n?: number }) {
+  const d = "q10-5 20 0t20 0".repeat(n);
   return (
-    <>
-      {pts.map(([x, y, d], i) => (
-        <circle key={i} cx={x} cy={y} r={i % 3 === 0 ? 1.8 : 1.2} fill={color} className="sc-twinkle" style={{ animationDelay: `${d}ms` }} />
-      ))}
-    </>
-  );
-}
-
-function Waves({ y, color = "#fff", opacity = 0.7, slow = false }: { y: number; color?: string; opacity?: number; slow?: boolean }) {
-  const d = "q 10 -5 20 0 t 20 0 ".repeat(12).trim();
-  return (
-    <g className={slow ? "sc-wave-slow" : "sc-wave"} opacity={opacity}>
-      <path d={`M -40 ${y} ${d}`} fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" />
-      <path d={`M -20 ${y + 12} ${d}`} fill="none" stroke={color} strokeWidth="1.6" strokeLinecap="round" opacity="0.7" />
+    <g className={slow ? "sc-wave-slow" : "sc-wave"}>
+      <path className="stroke-co" fill="none" strokeWidth="2.5" strokeLinecap="round" d={`M${x0} ${y}${d}`} />
     </g>
   );
 }
 
-function Kid({ x, y, shirt, delay = 0, arms = "up" }: { x: number; y: number; shirt: string; delay?: number; arms?: "up" | "out" }) {
+function Kid({ x, y, shirt, delay = 0 }: { x: number; y: number; shirt: string; delay?: number }) {
   return (
     <g className="sc-hop" style={{ animationDelay: `${delay}ms` }}>
-      <line x1={x - 5} y1={y + 30} x2={x - 7} y2={y + 46} stroke={INK} strokeWidth="2.6" strokeLinecap="round" />
-      <line x1={x + 5} y1={y + 30} x2={x + 7} y2={y + 46} stroke={INK} strokeWidth="2.6" strokeLinecap="round" />
-      <path d={`M ${x - 10} ${y + 31} L ${x} ${y + 10} L ${x + 10} ${y + 31} Z`} fill={shirt} stroke={INK} strokeWidth="2" strokeLinejoin="round" />
-      {arms === "up" ? (
-        <path d={`M ${x - 5} ${y + 15} L ${x - 15} ${y + 2} M ${x + 5} ${y + 15} L ${x + 15} ${y + 2}`} stroke={INK} strokeWidth="2.4" strokeLinecap="round" />
-      ) : (
-        <path d={`M ${x - 5} ${y + 17} L ${x - 17} ${y + 22} M ${x + 5} ${y + 17} L ${x + 17} ${y + 22}`} stroke={INK} strokeWidth="2.4" strokeLinecap="round" />
-      )}
-      <circle cx={x} cy={y + 2} r="8" fill="#ffe2c6" stroke={INK} strokeWidth="2" />
-      <path d={`M ${x - 3} ${y + 4} q 3 3 6 0`} fill="none" stroke={INK} strokeWidth="1.4" strokeLinecap="round" />
+      <path {...pen} d={`M${x - 5} ${y + 30}l-2 15M${x + 5} ${y + 30}l2 15M${x - 5} ${y + 15}l-10-13M${x + 5} ${y + 15}l10-13`} />
+      <path className={shirt} {...line} d={`M${x - 10} ${y + 31}L${x} ${y + 10}L${x + 10} ${y + 31}Z`} />
+      <circle cx={x} cy={y + 2} r="8" className="fill-paper" {...line} />
+      <path {...pen} strokeWidth={1.8} d={`M${x - 3} ${y + 4}q3 3 6 0`} />
     </g>
   );
 }
 
-function Kite({ x, y, color, delay = 0, len = 70 }: { x: number; y: number; color: string; delay?: number; len?: number }) {
+function Kite({ x, y, fill, delay = 0, len = 64 }: { x: number; y: number; fill: string; delay?: number; len?: number }) {
   return (
     <g className="sc-sway" style={{ transformOrigin: `${x}px ${y + len}px`, animationDelay: `${delay}ms` }}>
-      <path d={`M ${x} ${y + 18} q -14 ${len / 3} 6 ${len / 1.6} t -2 ${len / 2.4}`} fill="none" stroke={INK} strokeWidth="1.2" strokeDasharray="3 3" />
-      <path d={`M ${x} ${y - 16} L ${x + 13} ${y} L ${x} ${y + 18} L ${x - 13} ${y} Z`} fill={color} stroke={INK} strokeWidth="2" strokeLinejoin="round" />
-      <path d={`M ${x} ${y - 16} V ${y + 18} M ${x - 13} ${y} H ${x + 13}`} stroke={INK} strokeWidth="1" opacity="0.6" />
-      <path d={`M ${x - 2} ${y + 26} l 4 3 l -4 3 M ${x + 2} ${y + 36} l -4 3 l 4 3`} stroke={RED} strokeWidth="2" fill="none" strokeLinecap="round" />
+      <path {...pen} strokeWidth={1.6} strokeDasharray="3 4" d={`M${x} ${y + 18}q-12 ${len / 3} 5 ${len / 1.7}t-2 ${len / 2.6}`} />
+      <path className={fill} {...line} d={`M${x} ${y - 16}L${x + 13} ${y}L${x} ${y + 18}L${x - 13} ${y}Z`} />
+      <path {...pen} strokeWidth={1.4} d={`M${x} ${y - 16}V${y + 18}M${x - 13} ${y}H${x + 13}`} />
     </g>
   );
 }
 
-function Carnation({ x, y, s = 1, delay = 0 }: { x: number; y: number; s?: number; delay?: number }) {
+function Flower({ x, y, s = 1, delay = 0 }: { x: number; y: number; s?: number; delay?: number }) {
   return (
-    <g className="sc-sway" style={{ transformOrigin: `${x}px ${y + 60 * s}px`, animationDelay: `${delay}ms` }}>
-      <path d={`M ${x} ${y + 8 * s} Q ${x + 4 * s} ${y + 34 * s} ${x} ${y + 60 * s}`} fill="none" stroke="#2f7d4f" strokeWidth={2.4} strokeLinecap="round" />
-      <path d={`M ${x + 1} ${y + 34 * s} q ${12 * s} ${-6 * s} ${16 * s} ${-14 * s}`} fill="none" stroke="#2f7d4f" strokeWidth={2} strokeLinecap="round" />
+    <g className="sc-sway" style={{ transformOrigin: `${x}px ${y + 52 * s}px`, animationDelay: `${delay}ms` }}>
+      <path className="stroke-ok" fill="none" strokeWidth="2.5" strokeLinecap="round" d={`M${x} ${y + 8 * s}Q${x + 4 * s} ${y + 30 * s} ${x} ${y + 52 * s}M${x + 1} ${y + 30 * s}q${10 * s} ${-4 * s} ${14 * s} ${-12 * s}`} />
       <path
         transform={`translate(${x} ${y}) scale(${s})`}
-        d="M0 -14c3 4 7 2 9 6 2 3-2 6 1 9s-2 7-5 8-6 6-8 6-4-3-7-6-7-5-4-8-1-6 1-9c2-4 6-2 9-6Z"
-        fill={RED}
-        stroke={INK}
-        strokeWidth={2 / s}
+        d="M0-13c3 4 7 2 9 6 2 3-2 6 1 9s-2 7-5 8-6 6-8 6-4-3-7-6-7-5-4-8-1-6 1-9c2-4 6-2 9-6Z"
+        className="fill-bad"
+        stroke="currentColor"
+        strokeWidth={2.5 / s}
         strokeLinejoin="round"
       />
-      <path transform={`translate(${x} ${y}) scale(${s})`} d="M-6 -2q6 4 12 0M-4 4q4 3 8 0" fill="none" stroke="#a5050f" strokeWidth={1.4 / s} strokeLinecap="round" />
     </g>
   );
 }
 
-function Bunting({ y = 0, n = 13, w = 400 }: { y?: number; n?: number; w?: number }) {
+function Bunting({ x = 20, w = 360, n = 11 }: { x?: number; w?: number; n?: number }) {
   const step = w / n;
   return (
-    <g className="sc-bunting">
-      <path d={`M 0 ${y + 6} Q ${w / 2} ${y + 26} ${w} ${y + 6}`} fill="none" stroke={INK} strokeWidth="1.6" />
+    <g className="sc-bob">
+      <path {...pen} strokeWidth={1.8} d={`M${x} 14Q${x + w / 2} 34 ${x + w} 14`} />
       {Array.from({ length: n }, (_, i) => {
-        const cx = step * (i + 0.5);
-        const t = cx / w;
-        const cy = y + 6 + 4 * 20 * t * (1 - t);
-        return <path key={i} d={`M ${cx - 9} ${cy} L ${cx + 9} ${cy} L ${cx} ${cy + 16} Z`} fill={i % 2 ? "#fff" : RED} stroke={INK} strokeWidth="1.4" strokeLinejoin="round" />;
+        const cx = x + step * (i + 0.5);
+        const t = (cx - x) / w;
+        const cy = 14 + 80 * t * (1 - t) * 0.5;
+        return <path key={i} className={i % 2 ? "fill-paper" : "fill-co"} {...line} strokeWidth={1.8} d={`M${cx - 8} ${cy}L${cx + 8} ${cy}L${cx} ${cy + 14}Z`} />;
       })}
     </g>
-  );
-}
-
-function Bird({ x, y, delay = 0 }: { x: number; y: number; delay?: number }) {
-  return (
-    <path
-      className="sc-bird"
-      style={{ animationDelay: `${delay}ms` }}
-      d={`M ${x - 8} ${y} q 4 -5 8 0 q 4 -5 8 0`}
-      fill="none"
-      stroke={INK}
-      strokeWidth="1.8"
-      strokeLinecap="round"
-    />
   );
 }
 
@@ -150,25 +138,21 @@ function Sun({ x, y, r = 20, spin = true }: { x: number; y: number; r?: number; 
   return (
     <g>
       <g className={spin ? "sc-spin" : undefined} style={{ transformOrigin: `${x}px ${y}px` }}>
-        {Array.from({ length: 10 }, (_, i) => {
-          const a = (i / 10) * Math.PI * 2;
-          return (
-            <line
-              key={i}
-              x1={x + Math.cos(a) * (r + 6)}
-              y1={y + Math.sin(a) * (r + 6)}
-              x2={x + Math.cos(a) * (r + 14)}
-              y2={y + Math.sin(a) * (r + 14)}
-              stroke={INK}
-              strokeWidth="2"
-              strokeLinecap="round"
-            />
-          );
-        })}
+        <path
+          {...pen}
+          d={Array.from({ length: 8 }, (_, i) => {
+            const a = (i / 8) * Math.PI * 2;
+            return `M${x + Math.cos(a) * (r + 7)} ${y + Math.sin(a) * (r + 7)}L${x + Math.cos(a) * (r + 14)} ${y + Math.sin(a) * (r + 14)}`;
+          }).join("")}
+        />
       </g>
-      <circle cx={x} cy={y} r={r} fill={HL} stroke={INK} strokeWidth="2.2" />
+      <circle cx={x} cy={y} r={r} className="fill-hl" {...line} />
     </g>
   );
+}
+
+function Moon({ x, y }: { x: number; y: number }) {
+  return <path className="fill-hl" {...line} d={`M${x} ${y - 22}a24 24 0 1 0 20 36 19 19 0 0 1-20-36Z`} />;
 }
 
 /* ——— The eleven days ——— */
@@ -176,23 +160,23 @@ function Sun({ x, y, r = 20, spin = true }: { x: number; y: number; r?: number; 
 function NewYear({ year }: P) {
   return (
     <>
-      <rect width="400" height="200" fill="#1f2a6b" />
-      <Stars pts={[[30, 30, 0], [70, 18, 600], [130, 40, 300], [180, 14, 900], [250, 30, 200], [330, 20, 700], [370, 44, 400], [210, 52, 1100]]} />
-      <Burst x={90} y={62} r={30} color={HL} />
-      <Burst x={310} y={56} r={34} color="#ff6b75" delay={700} n={14} />
-      <Burst x={205} y={40} r={22} color="#fff" delay={1400} />
-      <text x="200" y="128" textAnchor="middle" className="sc-pop font-serif" fontSize="46" fontWeight="700" fill="#fff">
+      <Blob />
+      <Moon x={336} y={48} />
+      <Spark x={60} y={40} r={6} className="fill-hl" />
+      <Spark x={300} y={96} r={5} className="fill-co" delay={700} />
+      <Burst x={92} y={66} r={26} className="stroke-co" />
+      <Burst x={250} y={48} r={22} className="stroke-hl" delay={800} n={12} />
+      <Burst x={160} y={36} r={16} className="stroke-bad" delay={1500} n={8} />
+      <text x="200" y="132" textAnchor="middle" className="sc-pop fill-ink font-serif" fontSize="48" fontWeight="700">
         {year}
       </text>
-      <path d="M0 200 V168 Q60 150 120 166 T240 160 T400 166 V200Z" fill="#fff" stroke={INK} strokeWidth="2" />
-      {[60, 150, 300].map((x) => (
+      <path className="scribble-draw stroke-co" pathLength={1} fill="none" strokeWidth="2.6" strokeLinecap="round" d="M140 146q30 8 60 0t60 0" />
+      <path {...pen} d="M30 176h340" />
+      {[70, 330].map((x) => (
         <g key={x}>
-          <path d={`M ${x - 14} 172 V 156 L ${x} 144 L ${x + 14} 156 V 172Z`} fill="#f4efe6" stroke={INK} strokeWidth="2" strokeLinejoin="round" />
-          <rect x={x - 5} y={157} width="10" height="9" fill={HL} stroke={INK} strokeWidth="1.4" className="sc-twinkle" />
+          <path className="fill-paper" {...line} d={`M${x - 16} 176V158L${x} 144L${x + 16} 158V176Z`} />
+          <rect x={x - 5} y={160} width="10" height="9" className="fill-hl sc-twinkle" {...line} strokeWidth={1.8} />
         </g>
-      ))}
-      {Array.from({ length: 16 }, (_, i) => (
-        <circle key={i} cx={(i * 29) % 400} cy={-6} r={i % 2 ? 1.6 : 2.2} fill="#fff" className="sc-snow" style={{ animationDelay: `${(i * 330) % 4000}ms`, animationDuration: `${4200 + (i % 5) * 700}ms` }} />
       ))}
     </>
   );
@@ -201,35 +185,33 @@ function NewYear({ year }: P) {
 function IstiklalMarsi() {
   return (
     <>
-      <rect width="400" height="200" fill="#f6f1e4" />
+      <Blob d={1} />
       <g transform="rotate(-2 200 100)">
-        <rect x="46" y="34" width="308" height="132" rx="6" fill="#fffdf6" stroke={INK} strokeWidth="2.2" />
-        {[78, 108, 138].map((y) => (
-          <line key={y} x1="64" y1={y + 6} x2="336" y2={y + 6} stroke="#d9d3c3" strokeWidth="1" />
-        ))}
-        <text x="200" y="60" textAnchor="middle" fontSize="11" fill="#7a7568" letterSpacing="2">
+        <path className="fill-paper" {...line} d="M64 40h272v124H64Z" />
+        <path {...pen} className="stroke-line" d="M80 104h240M80 134h240" />
+        <text x="200" y="66" textAnchor="middle" fontSize="11" className="fill-mute" letterSpacing="2">
           İSTİKLAL MARŞI
         </text>
         <clipPath id="sc-write-clip">
-          <rect x="60" y="66" width="280" height="80" className="sc-write" />
+          <rect x="70" y="72" width="264" height="70" className="sc-write" />
         </clipPath>
-        <g clipPath="url(#sc-write-clip)" className="font-serif" fill={INK} fontStyle="italic">
-          <text x="200" y="98" textAnchor="middle" fontSize="13.5">
+        <g clipPath="url(#sc-write-clip)" className="fill-ink font-serif" fontStyle="italic">
+          <text x="200" y="98" textAnchor="middle" fontSize="13">
             Korkma, sönmez bu şafaklarda yüzen al sancak;
           </text>
-          <text x="200" y="128" textAnchor="middle" fontSize="13.5">
+          <text x="200" y="128" textAnchor="middle" fontSize="13">
             Sönmeden yurdumun üstünde tüten en son ocak.
           </text>
         </g>
-        <text x="336" y="156" textAnchor="end" fontSize="11" fill="#7a7568">
+        <text x="320" y="154" textAnchor="end" fontSize="10" className="fill-mute">
           Mehmet Akif Ersoy
         </text>
       </g>
       <g className="sc-quill">
-        <path d="M352 150 L 392 96 Q 384 120 356 152 Z" fill="#fff" stroke={INK} strokeWidth="2" strokeLinejoin="round" />
-        <path d="M352 150 l -6 10" stroke={INK} strokeWidth="2.4" strokeLinecap="round" />
+        <path className="fill-paper" {...line} d="M346 150L384 98Q378 124 350 152Z" />
+        <path {...pen} d="M346 150l-6 10" />
       </g>
-      <PoleFlag x={22} y={24} h={150} w={30} wave={false} />
+      <PoleFlag x={36} y={30} h={140} w={30} wave={false} />
     </>
   );
 }
@@ -237,24 +219,27 @@ function IstiklalMarsi() {
 function Canakkale() {
   return (
     <>
-      <rect width="400" height="200" fill="#e9edf5" />
-      <circle cx="214" cy="44" r="16" fill="#f3e6c8" stroke={INK} strokeWidth="1.8" />
-      <rect y="122" width="400" height="78" fill="#8fa6c9" />
-      <Waves y={140} slow />
-      <Waves y={168} opacity={0.5} slow />
-      <path d="M0 200 V96 Q40 78 84 92 T150 120 L162 200Z" fill="#b9c4a6" stroke={INK} strokeWidth="2.2" strokeLinejoin="round" />
-      <path d="M400 200 V88 Q360 70 318 86 T250 124 L238 200Z" fill="#c9cfb5" stroke={INK} strokeWidth="2.2" strokeLinejoin="round" />
+      <Blob d={2} />
+      <circle cx="214" cy="46" r="14" className="fill-hl" {...line} />
+      <path className="fill-paper" {...line} d="M30 180V100Q70 82 110 96T164 128L170 180Z" />
+      <path className="fill-paper" {...line} d="M370 180V92Q336 76 300 90T240 128L232 180Z" />
+      <Waves y={150} slow x0={150} n={3} />
+      <Waves y={168} x0={160} n={2} />
       {/* A small minelayer, like the Nusret. */}
       <g className="sc-bob">
-        <path d="M168 150 H 238 L 230 160 H 176 Z" fill="#5a6273" stroke={INK} strokeWidth="2" strokeLinejoin="round" />
-        <rect x="190" y="138" width="22" height="12" fill="#7a8396" stroke={INK} strokeWidth="1.8" />
-        <rect x="214" y="132" width="6" height="18" fill="#5a6273" stroke={INK} strokeWidth="1.6" />
-        <line x1="200" y1="120" x2="200" y2="138" stroke={INK} strokeWidth="1.6" />
+        <path className="fill-co" {...line} d="M176 140H224L218 150H182Z" />
+        <path className="fill-paper" {...line} strokeWidth={2} d="M190 130h16v10h-16Z" />
+        <path {...pen} strokeWidth={2} d="M198 116v14" />
       </g>
-      <PoleFlag x={300} y={36} h={52} w={30} wave />
-      {[[30, 150, 0], [56, 162, 400], [88, 152, 800], [118, 168, 200]].map(([x, y, d]) => (
-        <Carnation key={x} x={x} y={y} s={0.6} delay={d} />
+      <PoleFlag x={300} y={40} h={52} w={30} />
+      {[
+        [52, 136, 0],
+        [80, 146, 400],
+        [110, 140, 800],
+      ].map(([x, y, d]) => (
+        <Flower key={x} x={x} y={y} s={0.6} delay={d} />
       ))}
+      <path {...pen} d="M20 180h360" />
     </>
   );
 }
@@ -262,27 +247,22 @@ function Canakkale() {
 function Children() {
   return (
     <>
-      <rect width="400" height="200" fill="#dceefe" />
-      <Sun x={330} y={70} r={15} />
-      <g className="sc-cloud">
-        <path d="M40 62 q 4 -16 22 -12 q 8 -14 26 -4 q 18 -2 16 14 z" fill="#fff" stroke={INK} strokeWidth="2" strokeLinejoin="round" />
+      <Blob />
+      <Bunting />
+      <Sun x={340} y={70} r={13} />
+      <Kite x={106} y={64} fill="fill-bad" />
+      <Kite x={196} y={56} fill="fill-hl" delay={600} len={70} />
+      <Kite x={280} y={70} fill="fill-paper" delay={1200} />
+      <Kid x={110} y={126} shirt="fill-bad" />
+      <Kid x={150} y={130} shirt="fill-paper" delay={200} />
+      <Kid x={246} y={130} shirt="fill-co" delay={400} />
+      <Kid x={286} y={126} shirt="fill-hl" delay={600} />
+      {/* The first Grand National Assembly building, small, at the back. */}
+      <g transform="translate(176 140)">
+        <path className="fill-paper" {...line} d="M0 34V14L24 2L48 14V34Z" />
+        <path {...pen} strokeWidth={2} d="M18 34V22h12v12M6 18h7v7H6ZM35 18h7v7h-7Z" />
       </g>
-      <Bunting y={0} />
-      <Kite x={110} y={56} color={RED} />
-      <Kite x={200} y={44} color={HL} delay={600} len={80} />
-      <Kite x={278} y={64} color="#fff" delay={1200} />
-      <path d="M0 200 V166 Q100 150 200 162 T400 158 V200Z" fill="#9fd08b" stroke={INK} strokeWidth="2.2" />
-      <Kid x={120} y={118} shirt={RED} />
-      <Kid x={160} y={122} shirt="#fff" delay={200} />
-      <Kid x={240} y={122} shirt={CO} delay={400} />
-      <Kid x={280} y={118} shirt={HL} delay={600} />
-      {/* The first Grand National Assembly, small, at the back. */}
-      <g transform="translate(176 128)">
-        <path d="M0 34 V14 L24 2 L48 14 V34Z" fill="#f3d9b8" stroke={INK} strokeWidth="2" strokeLinejoin="round" />
-        <path d="M18 34 V22 h12 V34" fill="none" stroke={INK} strokeWidth="1.6" />
-        <rect x="5" y="18" width="7" height="8" fill="#fff" stroke={INK} strokeWidth="1.2" />
-        <rect x="36" y="18" width="7" height="8" fill="#fff" stroke={INK} strokeWidth="1.2" />
-      </g>
+      <path {...pen} d="M20 176h360" />
     </>
   );
 }
@@ -290,16 +270,15 @@ function Children() {
 function Labour() {
   return (
     <>
-      <rect width="400" height="200" fill="#fdf1e2" />
-      <Sun x={200} y={64} r={24} />
-      <Bunting y={0} n={11} />
-      <Bird x={80} y={60} />
-      <Bird x={108} y={46} delay={500} />
-      <Bird x={300} y={54} delay={900} />
-      <path d="M0 200 V170 Q200 150 400 170 V200Z" fill="#e7d3b4" stroke={INK} strokeWidth="2.2" />
-      {[60, 100, 140, 180, 220, 260, 300, 340].map((x, i) => (
-        <Carnation key={x} x={x} y={112 + (i % 2) * 14} s={0.9 + (i % 3) * 0.08} delay={i * 220} />
+      <Blob d={1} />
+      <Bunting />
+      <Sun x={200} y={74} r={22} />
+      <Spark x={90} y={70} r={6} className="fill-co" />
+      <Spark x={316} y={64} r={5} className="fill-hl" delay={600} />
+      {[70, 110, 150, 250, 290, 330].map((x, i) => (
+        <Flower key={x} x={x} y={114 + (i % 2) * 12} s={0.9} delay={i * 260} />
       ))}
+      <path {...pen} d="M30 176h340" />
     </>
   );
 }
@@ -307,42 +286,32 @@ function Labour() {
 function Samsun() {
   return (
     <>
-      <defs>
-        <linearGradient id="sc-dawn" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#ffd9a8" />
-          <stop offset="1" stopColor="#fff3df" />
-        </linearGradient>
-      </defs>
-      <rect width="400" height="200" fill="url(#sc-dawn)" />
+      <Blob d={2} />
       <g className="sc-rise">
-        <circle cx="300" cy="118" r="34" fill={HL} stroke={INK} strokeWidth="2.2" />
+        <circle cx="300" cy="104" r="28" className="fill-hl" {...line} />
       </g>
-      <path d="M262 132 Q300 104 340 118 T400 112 V140 H262Z" fill="#a9b98f" stroke={INK} strokeWidth="2" strokeLinejoin="round" />
-      <rect y="132" width="400" height="68" fill="#7fa7d6" />
-      <Waves y={150} />
-      <Waves y={178} opacity={0.5} />
-      <Bird x={60} y={44} />
-      <Bird x={90} y={30} delay={400} />
+      <path className="fill-paper" {...line} d="M262 128Q300 104 336 116T380 112V132H262Z" />
+      <text x="330" y="150" textAnchor="middle" className="fill-ink font-hand" fontSize="16">
+        Samsun
+      </text>
+      <Waves y={154} x0={20} n={9} />
+      <Waves y={172} slow x0={40} n={8} />
       <g className="sc-sail">
         {/* A small steamer heading for Samsun. */}
-        <path d="M40 142 H 150 L 138 160 H 54 Z" fill="#2d2f3a" stroke={INK} strokeWidth="2" strokeLinejoin="round" />
-        <rect x="60" y="128" width="70" height="14" fill="#f5efe2" stroke={INK} strokeWidth="1.8" />
-        <rect x="88" y="104" width="12" height="24" fill="#2d2f3a" stroke={INK} strokeWidth="1.8" />
-        <line x1="62" y1="96" x2="62" y2="128" stroke={INK} strokeWidth="1.8" />
-        <line x1="130" y1="100" x2="130" y2="128" stroke={INK} strokeWidth="1.8" />
-        <svg x="130" y="100" width="18" height="12" viewBox="0 0 1200 800" className="sc-flag-small">
+        <path className="fill-ink" {...line} d="M44 140H150L140 154H56Z" />
+        <path className="fill-paper" {...line} strokeWidth={2} d="M62 128h68v12H62Z" />
+        <path className="fill-co" {...line} strokeWidth={2} d="M88 106h12v22H88Z" />
+        <path {...pen} strokeWidth={2} d="M66 98v30M128 100v28" />
+        <svg x="128" y="100" width="18" height="12" viewBox="0 0 1200 800">
           <rect width="1200" height="800" fill={RED} />
           <circle cx="425" cy="400" r="200" fill="#fff" />
           <circle cx="475" cy="400" r="160" fill={RED} />
           <path fill="#fff" d="M583.334 400l180.901 58.779-111.804-153.885v190.212l111.804-153.885z" />
         </svg>
         {[0, 700, 1400].map((d) => (
-          <circle key={d} cx="94" cy="98" r="6" fill="#fff" stroke={INK} strokeWidth="1.4" className="sc-smoke" style={{ animationDelay: `${d}ms` }} />
+          <circle key={d} cx="94" cy="98" r="6" className="fill-paper sc-smoke" {...line} strokeWidth={1.8} style={{ animationDelay: `${d}ms` }} />
         ))}
       </g>
-      <text x="356" y="100" textAnchor="middle" className="font-hand" fontSize="17" fill={INK}>
-        Samsun
-      </text>
     </>
   );
 }
@@ -350,18 +319,17 @@ function Samsun() {
 function Democracy() {
   return (
     <>
-      <rect width="400" height="200" fill="#1d2340" />
-      <Stars pts={[[30, 26, 0], [80, 46, 500], [150, 20, 1000], [270, 30, 300], [340, 18, 800], [380, 54, 200]]} />
-      <path d="M318 40 a 14 14 0 1 0 10 24 a 11 11 0 1 1 -10 -24Z" fill="#f2f2f2" />
-      <rect y="150" width="400" height="50" fill="#27305a" />
-      <Waves y={170} opacity={0.35} slow />
-      {/* A bridge over the strait at night. */}
-      <path d="M0 132 H 400" stroke="#cfd5ea" strokeWidth="4" />
-      <path d="M100 52 V 150 M300 52 V 150" stroke="#cfd5ea" strokeWidth="5" strokeLinecap="round" />
-      <path d="M0 96 Q 50 130 100 54 Q 200 150 300 54 Q 350 130 400 96" fill="none" stroke="#cfd5ea" strokeWidth="2" />
-      {Array.from({ length: 19 }, (_, i) => 20 * (i + 1)).map((x) => (
-        <rect key={x} x={x - 4} y="122" width="8" height="6" fill={RED} className="sc-twinkle-slow" style={{ animationDelay: `${(x * 37) % 3000}ms` }} />
+      <Blob />
+      <Moon x={330} y={50} />
+      <Spark x={70} y={44} r={6} className="fill-hl" />
+      <Spark x={250} y={34} r={5} className="fill-co" delay={900} />
+      {/* A bridge over the strait, with flags. */}
+      <path {...pen} d="M96 56v92M304 56v92M30 128h340" />
+      <path {...pen} strokeWidth={2} d="M30 98Q64 128 96 58Q200 150 304 58Q336 128 370 98" />
+      {Array.from({ length: 9 }, (_, i) => 60 + i * 35).map((x, i) => (
+        <rect key={x} x={x - 5} y="114" width="10" height="7" fill={RED} className="sc-twinkle-slow" style={{ animationDelay: `${i * 400}ms` }} />
       ))}
+      <Waves y={160} slow x0={20} n={9} />
     </>
   );
 }
@@ -369,23 +337,16 @@ function Democracy() {
 function Victory() {
   return (
     <>
-      <defs>
-        <linearGradient id="sc-morning" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#ffe7c2" />
-          <stop offset="1" stopColor="#fff8ec" />
-        </linearGradient>
-      </defs>
-      <rect width="400" height="200" fill="url(#sc-morning)" />
+      <Blob d={1} />
       <g className="sc-rise">
-        <Sun x={140} y={96} r={26} spin={false} />
+        <Sun x={130} y={92} r={22} spin={false} />
       </g>
-      <path d="M0 200 V130 Q60 104 120 126 T250 118 T400 128 V200Z" fill="#d7c39c" stroke={INK} strokeWidth="2.2" strokeLinejoin="round" />
-      <path d="M0 200 V156 Q90 132 180 150 Q240 110 300 92 Q340 112 400 150 V200Z" fill="#b9a271" stroke={INK} strokeWidth="2.2" strokeLinejoin="round" />
-      <PoleFlag x={300} y={36} h={58} w={44} />
-      <text x="300" y="186" textAnchor="middle" className="font-hand" fontSize="16" fill={INK}>
+      <path className="fill-paper" {...line} d="M24 178V140Q80 116 140 134T250 124Q300 82 340 100T376 140V178Z" />
+      <path {...pen} className="stroke-line" d="M60 160q30-8 60 0M200 156q24-6 48 0" />
+      <PoleFlag x={304} y={40} h={52} w={44} />
+      <text x="200" y="196" textAnchor="middle" className="fill-ink font-hand" fontSize="15">
         Dumlupınar
       </text>
-      <path d="M52 170 l 6 -10 l 6 10 M 72 176 l 6 -10 l 6 10" stroke="#6f5f3e" strokeWidth="1.6" fill="none" />
     </>
   );
 }
@@ -393,22 +354,20 @@ function Victory() {
 function Republic({ years }: P) {
   return (
     <>
-      <rect width="400" height="200" fill="#20275a" />
-      <Stars pts={[[24, 20, 0], [60, 50, 700], [120, 16, 300], [290, 24, 900], [370, 40, 500]]} />
-      <Burst x={70} y={60} r={30} color={RED} />
-      <Burst x={330} y={58} r={32} color="#fff" delay={600} n={14} />
-      <Burst x={200} y={30} r={20} color={HL} delay={1200} />
-      <Burst x={140} y={44} r={16} color="#fff" delay={1800} n={10} />
-      <Burst x={262} y={40} r={18} color={RED} delay={2300} n={10} />
-      <text x="200" y="112" textAnchor="middle" className="sc-pop font-serif" fontSize="50" fontWeight="700" fill="#fff">
+      <Blob d={2} />
+      <Burst x={86} y={58} r={26} className="stroke-co" />
+      <Burst x={314} y={54} r={28} className="stroke-bad" delay={700} n={12} />
+      <Burst x={200} y={30} r={16} className="stroke-hl" delay={1400} n={8} />
+      <Burst x={250} y={80} r={14} className="stroke-co" delay={2000} n={8} />
+      <text x="200" y="120" textAnchor="middle" className="sc-pop fill-ink font-serif" fontSize="54" fontWeight="700">
         {years ?? ""}
       </text>
-      <text x="200" y="130" textAnchor="middle" fontSize="11" fill="#cfd5ea" letterSpacing="3">
-        CUMHURİYET
+      <text x="200" y="142" textAnchor="middle" fontSize="11" className="fill-mute" letterSpacing="3">
+        YEARS · REPUBLIC
       </text>
-      <path d="M0 200 V168 H400 V200Z" fill="#141938" />
-      <PoleFlag x={36} y={96} h={72} w={40} />
-      <PoleFlag x={318} y={96} h={72} w={40} />
+      <PoleFlag x={44} y={100} h={70} w={40} />
+      <PoleFlag x={316} y={100} h={70} w={40} />
+      <path {...pen} d="M24 172h352" />
     </>
   );
 }
@@ -416,27 +375,18 @@ function Republic({ years }: P) {
 function Remembrance() {
   return (
     <>
-      <defs>
-        <linearGradient id="sc-grey" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#e3e6ec" />
-          <stop offset="1" stopColor="#f5f6f8" />
-        </linearGradient>
-      </defs>
-      <rect width="400" height="200" fill="url(#sc-grey)" />
+      <Blob />
       {/* Anıtkabir, as a quiet outline. */}
-      <g className="sc-fade" stroke="#4a4f5c" strokeLinejoin="round">
-        <path d="M60 170 H 340 L 330 160 H 70 Z" fill="#d9dce3" strokeWidth="2" />
-        <path d="M86 160 H 314 V 150 H 86 Z" fill="#e6e8ee" strokeWidth="1.8" />
-        <path d="M120 150 V 92 H 280 V 150" fill="#eef0f4" strokeWidth="2" />
-        <path d="M112 92 H 288 V 80 H 112 Z" fill="#d9dce3" strokeWidth="2" />
-        {Array.from({ length: 10 }, (_, i) => 128 + i * 16).map((x) => (
-          <line key={x} x1={x} y1="96" x2={x} y2="148" strokeWidth="2.4" />
-        ))}
-        <path d="M60 170 V 176 H 340 V 170" fill="none" strokeWidth="1.6" />
+      <g className="sc-fade">
+        <path className="fill-paper" {...line} d="M70 170H330L320 160H80Z" />
+        <path className="fill-paper" {...line} d="M94 160H306V150H94Z" />
+        <path className="fill-paper" {...line} d="M120 150V94H280V150" />
+        <path className="fill-paper" {...line} d="M112 94H288V82H112Z" />
+        <path {...pen} d={Array.from({ length: 9 }, (_, i) => `M${132 + i * 17} 98V146`).join("")} />
       </g>
-      <PoleFlag x={44} y={34} h={140} w={36} half wave={false} />
-      <text x="200" y="194" textAnchor="middle" fontSize="11" fill="#5d6270" letterSpacing="2">
-        10 KASIM 1938
+      <PoleFlag x={48} y={34} h={136} w={36} half wave={false} />
+      <text x="200" y="192" textAnchor="middle" fontSize="11" className="fill-mute" letterSpacing="2">
+        10 NOVEMBER 1938
       </text>
     </>
   );
@@ -445,30 +395,30 @@ function Remembrance() {
 function Teachers() {
   return (
     <>
-      <rect width="400" height="200" fill="#f4ede0" />
-      <rect x="40" y="22" width="320" height="128" rx="6" fill="#2f4a3a" stroke="#8a5a2b" strokeWidth="8" />
+      <Blob d={1} />
+      <path className="fill-ink" {...line} d="M56 28h288v112H56Z" />
       <clipPath id="sc-chalk-clip">
-        <rect x="50" y="40" width="300" height="100" className="sc-write" />
+        <rect x="62" y="40" width="276" height="92" className="sc-write" />
       </clipPath>
-      <g clipPath="url(#sc-chalk-clip)">
-        <text x="200" y="82" textAnchor="middle" className="font-hand" fontSize="30" fill="#f4f4ee">
-          Teşekkürler
+      <g clipPath="url(#sc-chalk-clip)" className="fill-paper font-hand">
+        <text x="200" y="78" textAnchor="middle" fontSize="28">
+          Thank you,
         </text>
-        <text x="200" y="118" textAnchor="middle" className="font-hand" fontSize="30" fill="#f4f4ee">
-          öğretmenim!
+        <text x="200" y="112" textAnchor="middle" fontSize="28">
+          teacher!
         </text>
       </g>
-      <path d="M300 126 q 6 -8 12 0 q 6 -8 12 0 q 0 8 -12 16 q -12 -8 -12 -16Z" fill="none" stroke="#ffb3ba" strokeWidth="2" className="sc-fade" />
-      <rect x="20" y="160" width="360" height="40" fill="#c9a77c" stroke={INK} strokeWidth="2" />
+      <Spark x={312} y={56} r={6} className="fill-hl" delay={2600} />
+      <path {...pen} d="M30 166h340" />
       <g className="sc-hop">
-        <circle cx="96" cy="150" r="14" fill={RED} stroke={INK} strokeWidth="2" />
-        <path d="M96 136 q 2 -6 0 -10 M 97 132 q 8 -6 12 0 q -6 4 -12 0" fill="#3a8a4e" stroke={INK} strokeWidth="1.6" />
+        <circle cx="110" cy="152" r="13" className="fill-bad" {...line} />
+        <path {...pen} strokeWidth={2} d="M110 139q2-6 0-10" />
+        <path className="fill-ok" {...line} strokeWidth={1.8} d="M111 134q8-6 12 0q-6 4-12 0Z" />
       </g>
-      <g transform="rotate(-12 300 168)">
-        <rect x="250" y="162" width="80" height="10" fill={HL} stroke={INK} strokeWidth="1.8" />
-        <path d="M330 162 l 14 5 l -14 5 Z" fill="#f2d4b0" stroke={INK} strokeWidth="1.6" strokeLinejoin="round" />
+      <g transform="rotate(-10 290 156)">
+        <path className="fill-hl" {...line} d="M244 150h70v11h-70Z" />
+        <path className="fill-paper" {...line} d="M314 150l14 5.5-14 5.5Z" />
       </g>
-      <rect x="140" y="150" width="20" height="4" rx="1" fill="#fff" stroke={INK} strokeWidth="1" />
     </>
   );
 }
@@ -487,12 +437,12 @@ const SCENES: Record<string, (p: P) => React.ReactElement> = {
   "24-kasim": Teachers,
 };
 
-/** The day's drawing, 2:1, filling the top of its window. */
-export function DayScene({ id, year, years, label }: { id: string; year: number; years: number | null; label: string }) {
+/** The day's picture, 2:1. */
+export function DayScene({ id, year, years, label, className = "" }: { id: string; year: number; years: number | null; label: string; className?: string }) {
   const Scene = SCENES[id];
   if (!Scene) return null;
   return (
-    <svg viewBox="0 0 400 200" className="day-scene block h-auto w-full" role="img" aria-label={label}>
+    <svg viewBox="0 0 400 200" className={`day-scene block h-auto w-full text-ink ${className}`} role="img" aria-label={label}>
       <Scene year={year} years={years} />
     </svg>
   );

@@ -3,55 +3,144 @@
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useLearner } from "@/lib/store/LearnerProvider";
-import { dateLabel } from "@/lib/specialDays";
-import { anyModalOpen, Modal } from "../Modal";
-import { Flag, FLAG_RED } from "./Emblem";
-import { DayScene } from "./Scenes";
-import { Icon } from "../Icon";
+import { dateLabel, dayText, type SpecialDay } from "@/lib/specialDays";
 import { playDaySound } from "@/lib/daySound";
+import { anyModalOpen, Modal } from "../Modal";
+import { Icon } from "../Icon";
+import { Squiggle } from "../Scribble";
+import { DayScene } from "./Scenes";
 import { useSpecialDay } from "./useSpecialDay";
 
 const SEEN_KEY = "mimo.specialDaySeen";
 const SOUND_KEY = "mimo.daySound";
 const QUIET = [/^\/live/, /^\/login/, /^\/auth/];
-const CONFETTI = Array.from({ length: 18 }, (_, i) => i);
 
-/** Light confetti in the flag's colours, falling once. */
-function Confetti() {
+/** The title with MIMO's squiggle under the day's key words. */
+function Title({ day }: { day: SpecialDay }) {
+  const i = day.title.indexOf(day.mark);
+  if (i < 0) return <>{day.title}</>;
   return (
-    <div className="day-confetti pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-      {CONFETTI.map((i) => (
-        <span
-          key={i}
-          style={{
-            left: `${(i * 53) % 100}%`,
-            animationDelay: `${(i % 6) * 140}ms`,
-            animationDuration: `${1700 + ((i * 37) % 900)}ms`,
-            background: i % 3 === 0 ? FLAG_RED : "#fff",
-            transform: `rotate(${(i * 47) % 180}deg)`,
-          }}
-        />
-      ))}
-    </div>
+    <>
+      {day.title.slice(0, i)}
+      <Squiggle delay={500}>{day.mark}</Squiggle>
+      {day.title.slice(i + day.mark.length)}
+    </>
+  );
+}
+
+/** The day's window, in the same shape as MIMO's other windows. */
+export function DayWindow({ day, year, years, onClose }: { day: SpecialDay; year: number; years: number | null; onClose: () => void }) {
+  const celebrate = day.kind === "celebrate";
+  const [sound, setSound] = useState(false);
+  const stop = useRef<(() => void) | null>(null);
+  const played = useRef(false);
+
+  useEffect(() => {
+    try {
+      setSound(localStorage.getItem(SOUND_KEY) === "on");
+    } catch {}
+    return () => stop.current?.();
+  }, []);
+
+  const play = () => {
+    stop.current?.();
+    stop.current = playDaySound(day.id);
+    played.current = true;
+  };
+  const toggle = () => {
+    const next = !sound;
+    setSound(next);
+    try {
+      localStorage.setItem(SOUND_KEY, next ? "on" : "off");
+    } catch {}
+    if (next) play();
+    else stop.current?.();
+  };
+  // With sound left on, the first tap in the window plays it: browsers allow sound only after a tap.
+  const wake = (e: React.PointerEvent) => {
+    if (!sound || played.current) return;
+    if ((e.target as HTMLElement).closest("[data-sound]")) return;
+    play();
+  };
+  const close = () => {
+    stop.current?.();
+    onClose();
+  };
+
+  return (
+    <Modal onClose={close} labelledBy="day-title" describedBy="day-text" width={460}>
+      <div onPointerDownCapture={wake}>
+        <div className="flex items-start gap-3">
+          <div className="min-w-0 flex-1">
+            <p className="-rotate-1 font-hand text-[21px] leading-none text-co">{day.kicker}</p>
+            <h2 id="day-title" className="headword mt-1.5 text-[30px] leading-[1.1]">
+              <Title day={day} />
+            </h2>
+          </div>
+          <button
+            type="button"
+            data-sound=""
+            onClick={toggle}
+            aria-pressed={sound}
+            aria-label={sound ? "Sound off" : "Sound on"}
+            title={sound ? "Sound off" : "Sound on"}
+            className={`tap -mt-1 grid h-10 w-10 shrink-0 place-items-center rounded-xl hover:bg-soft ${sound ? "text-co" : "text-mute hover:text-ink"}`}
+          >
+            <Icon name={sound ? "sound" : "soundOff"} size={19} />
+          </button>
+          <button
+            type="button"
+            onClick={close}
+            aria-label="Close"
+            className="tap -mr-2 -mt-1 grid h-10 w-10 shrink-0 place-items-center rounded-xl text-mute hover:bg-soft hover:text-ink"
+          >
+            <Icon name="close" size={18} />
+          </button>
+        </div>
+
+        <div className="mt-4 -rotate-1 overflow-hidden rounded-[20px] border-2 border-ink bg-paper">
+          <DayScene id={day.id} year={year} years={years} label={day.name} />
+        </div>
+
+        <p className="mt-4 text-[14px] text-mute">
+          {dateLabel(day)}
+          {years !== null && (
+            <>
+              {" "}
+              · {years} {years === 1 ? "year" : "years"}
+            </>
+          )}
+        </p>
+        <p id="day-text" className="mt-1.5 text-[17px] leading-relaxed text-ink">
+          {dayText(day, years)}
+        </p>
+        <p lang="tr" className="mt-2 text-[14px] leading-snug text-mute">
+          {day.tr}
+        </p>
+
+        <button type="button" onClick={close} className={`press btn mt-5 w-full ${celebrate ? "btn-primary" : "btn-ghost"}`}>
+          {day.button}
+        </button>
+      </div>
+    </Modal>
   );
 }
 
 /**
- * On a national day, a window that marks it: once a day on this device, never over lessons or games.
- * Days of remembrance get a calm window with no effects. On 10 Kasım at 09.05 the page stops for a minute.
+ * On a national day, its window opens once a day on this device; never over lessons or games.
+ * A window the developer sends to everyone opens too (see DayBroadcast).
  */
 export function SpecialDayModal() {
   const now = useSpecialDay();
   const path = usePathname() || "/";
   const { ready, settings } = useLearner();
   const [open, setOpen] = useState(false);
-  const [moment, setMoment] = useState(false);
   const shownFor = useRef<string | null>(null);
   const quiet = QUIET.some((re) => re.test(path)) || !ready || !settings.onboarded;
   const key = now ? `${now.day.id}-${now.year}` : null;
 
   useEffect(() => {
-    if (!now || !key || quiet || open) return;
+    if (!now || !key || quiet || open || now.moment) return;
     if (shownFor.current === key && !now.preview) return;
     let seen = false;
     try {
@@ -60,7 +149,7 @@ export function SpecialDayModal() {
     if (seen) return;
     let t = 0;
     const tryOpen = () => {
-      if (anyModalOpen()) {
+      if (anyModalOpen() || document.querySelector("[data-respect-minute]")) {
         t = window.setTimeout(tryOpen, 3000);
         return;
       }
@@ -78,115 +167,6 @@ export function SpecialDayModal() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, quiet, now?.preview]);
 
-  // Sound: off until the learner turns it on; then it plays from their tap, never by itself.
-  const [sound, setSound] = useState(false);
-  const stopSound = useRef<(() => void) | null>(null);
-  const played = useRef(false);
-  useEffect(() => {
-    try {
-      setSound(localStorage.getItem(SOUND_KEY) === "on");
-    } catch {}
-    return () => stopSound.current?.();
-  }, []);
-  useEffect(() => {
-    if (open) played.current = false;
-  }, [open]);
-  const play = () => {
-    if (!now) return;
-    stopSound.current?.();
-    stopSound.current = playDaySound(now.day.id);
-    played.current = true;
-  };
-  const toggleSound = () => {
-    const next = !sound;
-    setSound(next);
-    try {
-      localStorage.setItem(SOUND_KEY, next ? "on" : "off");
-    } catch {}
-    if (next) play();
-    else stopSound.current?.();
-  };
-  // With sound left on, the first tap in the window plays it (browsers allow sound only after a tap).
-  const wake = (e: React.PointerEvent) => {
-    if (!sound || played.current) return;
-    if ((e.target as HTMLElement).closest("[aria-pressed]")) return;
-    play();
-  };
-
-  // 09.05 on 10 Kasım: once per minute it is on.
-  const momentDone = useRef(false);
-  useEffect(() => {
-    if (now?.moment && !momentDone.current && !QUIET.some((re) => re.test(path))) {
-      momentDone.current = true;
-      setOpen(false);
-      setMoment(true);
-    }
-    if (!now?.moment && !now?.preview) setMoment(false);
-  }, [now?.moment, now?.preview, path]);
-
-  if (moment)
-    return (
-      <div role="dialog" aria-modal="true" aria-labelledby="day-moment" className="day-moment fixed inset-0 z-[80] grid place-items-center bg-paper/95 px-6 text-center backdrop-blur-sm">
-        <div className="max-w-[420px]">
-          <Flag height={40} className="mx-auto" />
-          <p className="mt-6 font-serif text-[44px] leading-none text-ink">09.05</p>
-          <p id="day-moment" className="mt-4 text-[17px] leading-relaxed text-ink/80">
-            Gazi Mustafa Kemal Atatürk&apos;ü saygı, sevgi ve özlemle anıyoruz.
-          </p>
-          <button type="button" onClick={() => setMoment(false)} className="tap mt-8 min-h-[44px] px-4 text-[15px] text-mute hover:text-ink">
-            Kapat
-          </button>
-        </div>
-      </div>
-    );
-
   if (!open || !now) return null;
-  const { day, years } = now;
-  const celebrate = day.kind === "celebrate";
-  const close = () => {
-    stopSound.current?.();
-    setOpen(false);
-  };
-
-  return (
-    <Modal onClose={close} labelledBy="day-title" describedBy="day-text" width={440} className="!p-0">
-      <div onPointerDownCapture={wake}>
-        <div className={`relative overflow-hidden ${celebrate ? "" : "border-b border-line"}`}>
-          <DayScene id={day.id} year={now.year} years={years} label={day.name} />
-          {celebrate && <Confetti />}
-          <button
-            type="button"
-            onClick={toggleSound}
-            aria-pressed={sound}
-            aria-label={sound ? "Sesi kapat" : "Sesi aç"}
-            className="tap absolute right-2.5 top-2.5 grid h-10 w-10 place-items-center rounded-full border border-ink/20 bg-paper/90 text-ink backdrop-blur hover:bg-paper"
-          >
-            <Icon name={sound ? "sound" : "soundOff"} size={19} />
-          </button>
-        </div>
-
-        <div className="px-6 pb-6 pt-5 text-center">
-          <p className="text-[14px] text-mute">
-            {dateLabel(day)}
-            {years !== null && (
-              <>
-                {" "}
-                · {years}. {day.yearLabel ?? "yıl"}
-              </>
-            )}
-          </p>
-          <h2 id="day-title" className="mt-1.5 font-serif text-[27px] font-bold leading-tight text-ink">
-            {day.title}
-          </h2>
-          {day.title !== day.name && <p className="mt-1 text-[14px] font-medium text-ink/70">{day.name}</p>}
-          <p id="day-text" className="mt-3 text-[16px] leading-relaxed text-ink/85">
-            {day.text}
-          </p>
-          <button type="button" onClick={close} className={`press btn mt-6 w-full ${celebrate ? "btn-primary" : "btn-ghost"}`}>
-            {day.button}
-          </button>
-        </div>
-      </div>
-    </Modal>
-  );
+  return <DayWindow day={now.day} year={now.year} years={now.years} onClose={() => setOpen(false)} />;
 }
