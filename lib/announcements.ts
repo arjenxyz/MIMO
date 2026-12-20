@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 export const CHANNELS = [
   { id: "announcements", name: "announcements", topic: "News from MIMO, straight from the developer." },
   { id: "updates", name: "updates", topic: "What’s new on the site: new pages, fixes and small changes." },
+  { id: "word-of-the-day", name: "word-of-the-day", topic: "One Oxford 3000 word every day, with its meaning, an example and how to say it." },
 ] as const;
 export type ChannelId = (typeof CHANNELS)[number]["id"];
 
@@ -107,4 +108,21 @@ export function useReleaseCheck() {
     }, 4000);
     return () => window.clearTimeout(t);
   }, []);
+  // Once a day per tab: a backup for the morning schedule. The server posts only if today's word is due.
+  useEffect(() => {
+    const day = new Date().toISOString().slice(0, 10) + ":" + new Date().getUTCHours();
+    try {
+      if (sessionStorage.getItem(WORD_KEY) === day) return;
+    } catch {}
+    const t = window.setTimeout(() => {
+      void fetch("/api/word-of-the-day", { method: "POST", keepalive: true })
+        .then((r) => {
+          if (r.ok) sessionStorage.setItem(WORD_KEY, day);
+        })
+        .catch(() => {});
+    }, 6000);
+    return () => window.clearTimeout(t);
+  }, []);
 }
+
+const WORD_KEY = "mimo.wordChecked";

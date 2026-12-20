@@ -6,6 +6,9 @@ import { createClient } from "@/lib/supabase/client";
 import { useLearner } from "@/lib/store/LearnerProvider";
 import { CHANNELS, linkParts, markSeen, type ChannelId, type Post } from "@/lib/announcements";
 import { readEmbed, type ReleaseEmbed } from "@/lib/releases";
+import { readWordEmbed, type WordEmbed } from "@/lib/wordOfDay";
+import { SpeakButton } from "../ui/SpeakButton";
+import { speak } from "@/lib/speak";
 import { Icon } from "../ui/Icon";
 import { Mark } from "../ui/Mark";
 import { Avatar as UserPicture, userName } from "../ui/Avatar";
@@ -122,6 +125,75 @@ function ReleaseCard({ e }: { e: ReleaseEmbed }) {
                 </li>
               ))}
             </ul>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** The word of the day, like a dictionary card: the word and how to say it, then what it means and how to use it. */
+function WordCard({ e }: { e: WordEmbed }) {
+  return (
+    <div className="mt-1.5 max-w-[560px] overflow-hidden rounded-lg bg-soft">
+      <div className="flex">
+        <span className="w-1 shrink-0 bg-hl" aria-hidden="true" />
+        <div className="min-w-0 flex-1 px-3.5 py-3 md:px-4">
+          <p className="flex items-center gap-2 font-hand text-[16px] leading-none text-co">
+            <Icon name="cards" size={15} />
+            word of the day
+          </p>
+          <div className="mt-2 flex items-center gap-3">
+            <div className="min-w-0 flex-1">
+              <h3 className="headword text-[26px] leading-none md:text-[30px]">
+                <Link href={`/w/${encodeURIComponent(e.word)}`} className="hover:underline">
+                  {e.word}
+                </Link>
+              </h3>
+              <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px] text-mute">
+                {e.ipa && <span className="font-mono text-[13.5px] text-ink">{e.ipa}</span>}
+                {e.pos && <span className="italic">{e.pos}</span>}
+                {e.cefr && <span className="rounded-md bg-paper px-1.5 text-[12px] font-semibold not-italic text-ink">{e.cefr}</span>}
+              </p>
+            </div>
+            <SpeakButton text={e.word} label={`Listen to ${e.word}`} />
+          </div>
+          {e.meaning && <p className="mt-3 text-[15px] leading-relaxed">{e.meaning}</p>}
+          {e.meaning_tr && <p className="mt-0.5 text-[14px] leading-snug text-mute">{e.meaning_tr}</p>}
+          {e.example && (
+            <div className="mt-3 flex items-start gap-2 rounded-lg bg-paper px-3 py-2.5">
+              <div className="min-w-0 flex-1">
+                <p className="text-[14.5px] leading-snug">“{e.example}”</p>
+                {e.example_tr && <p className="mt-1 text-[13.5px] leading-snug text-mute">{e.example_tr}</p>}
+              </div>
+              <button type="button" onClick={() => void speak(e.example)} aria-label="Listen to the example" className="tap -mr-1 grid h-9 w-9 shrink-0 place-items-center rounded-full text-co hover:bg-soft">
+                <Icon name="sound" size={18} />
+              </button>
+            </div>
+          )}
+          {(e.collocations.length > 0 || e.forms.length > 0 || e.synonyms.length > 0) && (
+            <dl className="mt-3 flex flex-col gap-1.5 text-[14px] leading-snug">
+              {e.collocations.length > 0 && (
+                <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-1">
+                  <dt className="font-semibold">Use it like this:</dt>
+                  {e.collocations.map((c) => (
+                    <dd key={c} className="rounded-md bg-paper px-1.5 py-0.5">{c}</dd>
+                  ))}
+                </div>
+              )}
+              {e.forms.length > 0 && (
+                <div className="flex flex-wrap gap-x-1.5">
+                  <dt className="font-semibold">Other forms:</dt>
+                  <dd>{e.forms.join(", ")}</dd>
+                </div>
+              )}
+              {e.synonyms.length > 0 && (
+                <div className="flex flex-wrap gap-x-1.5">
+                  <dt className="font-semibold">Similar words:</dt>
+                  <dd>{e.synonyms.join(", ")}</dd>
+                </div>
+              )}
+            </dl>
           )}
         </div>
       </div>
@@ -457,8 +529,9 @@ export default function AnnouncementsPage() {
                         ) : (
                           <div className={grouped ? "" : "mt-0.5"}>
                             {(() => {
-                              const e = p.author_kind === "bot" ? readEmbed(p.embed) : null;
-                              return <div className="post-body">{e ? <ReleaseCard e={e} /> : <Body text={p.body} />}</div>;
+                              const w = p.author_kind === "bot" ? readWordEmbed(p.embed) : null;
+                              const e = p.author_kind === "bot" && !w ? readEmbed(p.embed) : null;
+                              return <div className="post-body">{w ? <WordCard e={w} /> : e ? <ReleaseCard e={e} /> : <Body text={p.body} />}</div>;
                             })()}
                             {p.edited_at && <span className="text-[12px] text-mute">(edited)</span>}
                             {p.hidden && (
@@ -548,7 +621,7 @@ export default function AnnouncementsPage() {
           ) : (
             <p className="flex items-center gap-2 rounded-xl bg-soft px-3.5 py-2.5 text-[13.5px] leading-snug text-mute md:px-4 md:py-3 md:text-[14px]">
               <Icon name="lock" size={15} />
-              {channel === "updates" ? "The MIMO bot posts here when something new is live." : "Only Arjen can post here."} New messages show up by themselves.
+              {channel === "updates" ? "The MIMO bot posts here when something new is live." : channel === "word-of-the-day" ? "The MIMO bot posts a new word here every morning at 9." : "Only Arjen can post here."} New messages show up by themselves.
             </p>
           )}
         </div>
