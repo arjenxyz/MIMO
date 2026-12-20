@@ -13,6 +13,17 @@ export type Release = {
 
 export const RELEASES: Release[] = [
   {
+    key: "2026-12-20-mute-channels",
+    title: "Mute a channel",
+    summary: "Too many messages? You can now mute any news or chat channel.",
+    points: [
+      "Open the channel and tap the bell at the top.",
+      "A muted channel shows no new marks and sends you no notifications.",
+      "Tap the bell again to hear from it again.",
+      "Arjen can now write @all to tell everyone in a channel.",
+    ],
+  },
+  {
     key: "2026-12-20-direct-messages",
     title: "Private messages and roles",
     summary: "Signed-in members can now send each other private messages, and some members get a coloured role.",

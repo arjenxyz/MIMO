@@ -21,6 +21,7 @@ import {
   topRole,
 } from "@/lib/chat";
 import { Icon } from "../ui/Icon";
+import { useMutedList } from "@/lib/mutes";
 import { ConfirmModal, Modal, ModalHead } from "../ui/Modal";
 import type { Account } from "./Members";
 
@@ -284,6 +285,7 @@ function Composer({
   onSend,
   disabled,
   note,
+  canAll = false,
 }: {
   placeholder: string;
   accounts: Account[];
@@ -293,6 +295,7 @@ function Composer({
   onSend: (body: string, mentions: string[]) => Promise<boolean>;
   disabled?: boolean;
   note?: string | null;
+  canAll?: boolean;
 }) {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -314,6 +317,19 @@ function Composer({
         .filter((a) => a.id !== me && a.name.toLowerCase().startsWith(typing.query.toLowerCase()))
         .slice(0, 6)
     : [];
+  // @all tells everyone who reads the channel; only the developer and moderators may use it.
+  const offerAll = Boolean(typing && canAll && "all".startsWith(typing.query.toLowerCase()));
+  function pickAll() {
+    if (!typing) return;
+    const next = `${text.slice(0, typing.start)}@all ${text.slice(caret)}`;
+    setText(next);
+    const pos = typing.start + 5;
+    requestAnimationFrame(() => {
+      box.current?.focus();
+      box.current?.setSelectionRange(pos, pos);
+      setCaret(pos);
+    });
+  }
   function pick(a: Account) {
     if (!typing) return;
     const name = a.name.replace(/\s+/g, "");
@@ -340,8 +356,19 @@ function Composer({
   }
   return (
     <div className="relative">
-      {options.length > 0 && (
+      {(options.length > 0 || offerAll) && (
         <ul role="listbox" aria-label="Members" className="absolute bottom-full left-0 right-0 mb-2 overflow-hidden rounded-xl bg-paper p-1 shadow-[0_4px_20px_rgb(var(--ink)/0.14)]">
+          {offerAll && (
+            <li>
+              <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={pickAll} className="tap flex min-h-[40px] w-full items-center gap-2 rounded-lg px-2 text-left text-[15px] hover:bg-soft">
+                <span className="grid h-[26px] w-[26px] place-items-center rounded-full bg-co text-white">
+                  <Icon name="users" size={15} />
+                </span>
+                <span className="font-semibold">all</span>
+                <span className="truncate text-[13px] text-mute">tell everyone in this channel</span>
+              </button>
+            </li>
+          )}
           {options.map((a) => (
             <li key={a.id}>
               <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => pick(a)} className="tap flex min-h-[40px] w-full items-center gap-2 rounded-lg px-2 text-left text-[15px] hover:bg-soft">
@@ -365,8 +392,8 @@ function Composer({
         </div>
       )}
       {note ? (
-        <p className="mx-auto flex w-fit items-center gap-1.5 rounded-none border border-line bg-transparent px-3 py-1.5 text-[12.5px] text-mute">
-          <Icon name="lock" size={12} />
+        <p className="flex min-h-[46px] w-full items-center gap-2.5 border border-line bg-transparent px-4 text-[14px] text-mute">
+          <Icon name="lock" size={16} className="shrink-0" />
           {note}
         </p>
       ) : (
@@ -783,7 +810,7 @@ export function ChatRoom({
           )}
           <div ref={end} />
         </div>
-        <div className={muteNote && !replyTo ? "flex shrink-0 justify-center px-3 pb-[calc(0.6rem+env(safe-area-inset-bottom))] pt-1.5 md:pb-4" : "shrink-0 bg-paper px-3 pb-[calc(0.6rem+env(safe-area-inset-bottom))] pt-2.5 md:px-6 md:pb-5 md:pt-3"}>
+        <div className={muteNote && !replyTo ? "shrink-0 px-3 pb-[calc(0.6rem+env(safe-area-inset-bottom))] pt-2.5 md:px-6 md:pb-5 md:pt-3" : "shrink-0 bg-paper px-3 pb-[calc(0.6rem+env(safe-area-inset-bottom))] pt-2.5 md:px-6 md:pb-5 md:pt-3"}>
           <Composer
             placeholder={`Message #${name}`}
             accounts={accounts}
@@ -796,6 +823,7 @@ export function ChatRoom({
               return ok;
             }}
             note={muteNote}
+            canAll={can.moderate}
           />
         </div>
       </div>
@@ -839,6 +867,7 @@ export function ChatRoom({
                 return ok;
               }}
               note={muteNote}
+              canAll={can.moderate}
             />
           </div>
         </aside>
@@ -1023,7 +1052,9 @@ export function NotificationBell({
       .subscribe();
     return () => void sb.removeChannel(live);
   }, [me, load]);
-  const unread = list.filter((n) => !n.read_at).length;
+  // A channel the member muted shows no new marks, even for notes from before the mute.
+  const muted = useMutedList();
+  const unread = list.filter((n) => !n.read_at && !(n.chat_messages && muted.includes(n.chat_messages.channel))).length;
   return (
     <>
       <button

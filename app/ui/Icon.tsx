@@ -1,7 +1,7 @@
 type Name =
   | "today" | "packs" | "practice" | "progress" | "search" | "sound" | "close" | "plus"
   | "check" | "arrow" | "back" | "download" | "upload" | "link" | "trash" | "flag" | "info" | "settings" | "user" | "bolt"
-  | "lock" | "eye" | "eyeOff" | "grid" | "wrench" | "refresh" | "users" | "edit" | "cards" | "pause" | "play" | "chevron" | "menu" | "help" | "mic" | "soundOff" | "megaphone" | "hash" | "send" | "reply" | "thread" | "pin" | "smile" | "bell" | "more" | "block";
+  | "lock" | "eye" | "eyeOff" | "grid" | "wrench" | "refresh" | "users" | "edit" | "cards" | "pause" | "play" | "chevron" | "menu" | "help" | "mic" | "soundOff" | "megaphone" | "hash" | "send" | "reply" | "thread" | "pin" | "smile" | "bell" | "bellOff" | "more" | "block";
 
 const paths: Record<Name, string> = {
   today: "M12 3v2M12 19v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M3 12h2M19 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z",
@@ -47,6 +47,7 @@ const paths: Record<Name, string> = {
   pin: "M9 4h6l-1 6 3.5 3.5h-11L10 10 9 4ZM12 13.5V20",
   smile: "M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17ZM8.5 14a4.5 4.5 0 0 0 7 0M9 9.5h.01M15 9.5h.01",
   bell: "M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15L6 16.5ZM10 20.5a2.2 2.2 0 0 0 4 0",
+  bellOff: "M8.5 6.2A6 6 0 0 1 18 11v4M6 11v5.5L4.5 18H17M10 20.5a2.2 2.2 0 0 0 4 0M4 4l16 16",
   more: "M6 12h.01M12 12h.01M18 12h.01",
   block: "M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17ZM6 6l12 12",
   cards: "M8 6.5V5a1.5 1.5 0 0 1 1.5-1.5h9A1.5 1.5 0 0 1 20 5v12a1.5 1.5 0 0 1-1.5 1.5H17M5.5 6.5h9A1.5 1.5 0 0 1 16 8v11.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 4 19.5V8a1.5 1.5 0 0 1 1.5-1.5ZM7.5 11h5M7.5 14.5h3",

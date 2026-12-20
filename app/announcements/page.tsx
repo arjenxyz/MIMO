@@ -16,6 +16,7 @@ import { useLoginModal } from "../ui/LoginModalProvider";
 import { ConfirmModal } from "../ui/Modal";
 import { ColumnHead, Drawer, MemberList, ProfileCard, SectionLabel, type Member, type RoleTag } from "./Members";
 import { CommunitySettingsSheet, RolePicker, type SettingsTab } from "./Manage";
+import { useMutedChannels } from "@/lib/mutes";
 import { guestIdentity } from "@/lib/presence";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { ChatRoom, ChatSignIn, NotificationBell, useChatAccounts, type ChatFocus } from "./Chat";
@@ -237,6 +238,7 @@ export default function AnnouncementsPage() {
   const [focus, setFocus] = useState<ChatFocus>(null);
   const clearFocus = useCallback(() => setFocus(null), []);
   const community = useCommunity();
+  const mutes = useMutedChannels(user?.id ?? null);
   reloadCommunity.current = community.reload;
   const staffChannel = isStaffChannel(channel);
   const [openTicket, setOpenTicket] = useState<number | null>(null);
@@ -359,9 +361,9 @@ export default function AnnouncementsPage() {
     try {
       seen = localStorage.getItem("mimo.announcementsSeen");
     } catch {}
-    for (const p of posts ?? []) if (!p.hidden && (!seen || p.created_at > seen) && p.channel !== channel) out[p.channel] = (out[p.channel] ?? 0) + 1;
+    for (const p of posts ?? []) if (!p.hidden && (!seen || p.created_at > seen) && p.channel !== channel && !mutes.muted.includes(p.channel)) out[p.channel] = (out[p.channel] ?? 0) + 1;
     return out;
-  }, [posts, channel]);
+  }, [posts, channel, mutes.muted]);
 
   // Reading the page marks everything up to the newest post as seen, and keeps the newest in view.
   useEffect(() => {
@@ -495,7 +497,8 @@ export default function AnnouncementsPage() {
               className={`tap flex min-h-[44px] w-full items-center gap-1.5 rounded-xl px-3 text-left text-[15px] ${on ? "bg-ink/[0.07] font-semibold text-ink" : "text-mute hover:bg-ink/[0.04] hover:text-ink"}`}
             >
               <Icon name={c.kind === "dm" ? "send" : "hash"} size={17} />
-              <span className="min-w-0 flex-1 truncate">{c.name}</span>
+              <span className={`min-w-0 flex-1 truncate ${mutes.isMuted(c.id) && !on ? "opacity-60" : ""}`}>{c.name}</span>
+              {mutes.isMuted(c.id) && <Icon name="bellOff" size={14} className="shrink-0 text-mute" />}
               {c.kind !== "news" && c.kind !== "staff" && authKnown && !user && <Icon name="lock" size={14} className="text-mute" />}
               {n > 0 && <span className="rounded-full bg-co px-1.5 text-[12px] font-semibold tabular-nums text-white">{n}</span>}
               {developer && c.kind === "chat" && <span className="w-7 shrink-0" aria-hidden="true" />}
@@ -562,6 +565,19 @@ export default function AnnouncementsPage() {
           <span className="mx-1 hidden h-5 w-[2px] shrink-0 rounded-full bg-line md:block" aria-hidden="true" />
           <span className="hidden min-w-0 flex-1 truncate text-[14px] text-mute md:inline">{info.topic}</span>
           <span className="ml-auto" />
+          {(info.kind === "news" || info.kind === "chat") && (
+            <button
+              type="button"
+              onClick={() => void mutes.toggle(channel)}
+              aria-pressed={mutes.isMuted(channel)}
+              aria-label={mutes.isMuted(channel) ? `Unmute #${info.name}` : `Mute #${info.name}`}
+              title={mutes.isMuted(channel) ? "Unmute channel" : "Mute channel"}
+              className={`tap inline-flex h-11 min-w-[44px] shrink-0 items-center justify-center gap-1.5 rounded-full px-2.5 text-[14px] font-semibold md:h-9 md:px-3 ${mutes.isMuted(channel) ? "bg-co/10 text-co" : "text-mute hover:bg-soft hover:text-ink"}`}
+            >
+              <Icon name="bellOff" size={18} />
+              <span className="hidden md:inline">{mutes.isMuted(channel) ? "Muted" : "Mute"}</span>
+            </button>
+          )}
           {user && (
             <NotificationBell
               me={user.id}
@@ -772,7 +788,7 @@ export default function AnnouncementsPage() {
         </div>
 
         {/* The message box: only the developer can post; everyone else sees why. */}
-        <div className={developer ? "shrink-0 bg-paper px-3 pb-[calc(0.6rem+env(safe-area-inset-bottom))] pt-2.5 md:px-6 md:pb-5 md:pt-3" : "flex shrink-0 justify-center px-3 pb-[calc(0.6rem+env(safe-area-inset-bottom))] pt-1.5 md:pb-4"}>
+        <div className={developer ? "shrink-0 bg-paper px-3 pb-[calc(0.6rem+env(safe-area-inset-bottom))] pt-2.5 md:px-6 md:pb-5 md:pt-3" : "shrink-0 px-3 pb-[calc(0.6rem+env(safe-area-inset-bottom))] pt-2.5 md:px-6 md:pb-5 md:pt-3"}>
           {developer ? (
             <form
               onSubmit={(e) => {
@@ -808,8 +824,8 @@ export default function AnnouncementsPage() {
               </button>
             </form>
           ) : (
-            <p className="inline-flex items-center gap-1.5 rounded-none border border-line bg-transparent px-3 py-1.5 text-[12.5px] text-mute">
-              <Icon name="lock" size={12} />
+            <p className="flex min-h-[46px] w-full items-center gap-2.5 border border-line bg-transparent px-4 text-[14px] text-mute">
+              <Icon name="lock" size={16} className="shrink-0" />
               {channel === "updates" || channel === "word-of-the-day" ? "Only the MIMO bot posts here." : "Only Arjen posts here."}
             </p>
           )}

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { useMutedList } from "@/lib/mutes";
 
 export const CHANNELS = [
   { id: "announcements", name: "announcements", kind: "news", topic: "News from MIMO, straight from the developer." },
@@ -41,10 +42,11 @@ export function markSeen(at: string) {
   window.dispatchEvent(new Event(SEEN_EVENT));
 }
 
-/** True when there is a post this device hasn't seen. Quiet if the page can't be reached. */
+/** True when there is a post this device hasn't seen, in a channel it hasn't muted. Quiet if the page can't be reached. */
 export function useUnreadAnnouncements(): boolean {
-  const [latest, setLatest] = useState<string | null>(null);
+  const [posts, setPosts] = useState<{ created_at: string; channel: string }[]>([]);
   const [seen, setSeen] = useState<string | null>(null);
+  const muted = useMutedList();
 
   useEffect(() => {
     let sb: ReturnType<typeof createClient>;
@@ -61,16 +63,16 @@ export function useUnreadAnnouncements(): boolean {
     readSeen();
     void sb
       .from("announcements")
-      .select("created_at")
+      .select("created_at,channel")
       .eq("hidden", false)
       .order("created_at", { ascending: false })
-      .limit(1)
-      .then(({ data }) => setLatest((data?.[0]?.created_at as string | undefined) ?? null));
+      .limit(30)
+      .then(({ data }) => setPosts((data as { created_at: string; channel: string }[] | null) ?? []));
     const channel = sb
       .channel(`announcements-unread-${Math.random().toString(36).slice(2)}`)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "announcements" }, (msg) => {
-        const at = (msg.new as { created_at?: string }).created_at;
-        if (at) setLatest(at);
+        const row = msg.new as { created_at?: string; channel?: string };
+        if (row.created_at && row.channel) setPosts((p) => [{ created_at: row.created_at!, channel: row.channel! }, ...p].slice(0, 30));
       })
       .subscribe();
     window.addEventListener(SEEN_EVENT, readSeen);
@@ -80,6 +82,7 @@ export function useUnreadAnnouncements(): boolean {
     };
   }, []);
 
+  const latest = posts.find((p) => !muted.includes(p.channel))?.created_at ?? null;
   return Boolean(latest && (!seen || seen < latest));
 }
 
