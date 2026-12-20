@@ -17,6 +17,19 @@ describe("member list", () => {
     expect(list[0].online).toBe(true);
     expect(list.find((m) => m.name === "Ali")?.you).toBe(true);
   });
+  it("puts away accounts last and never twice", () => {
+    const list = members(
+      [{ k: "u1", n: "Ali", a: null, v: true, d: false, j: null }],
+      null,
+      [
+        { id: "u1", name: "Ali", avatar: null, joined: null, developer: false },
+        { id: "u3", name: "Can", avatar: null, joined: "2026-12-01T00:00:00Z", developer: false },
+        { id: "dev", name: "Arjen", avatar: "https://x/a.png", joined: "2026-11-01T00:00:00Z", developer: true },
+      ],
+    );
+    expect(list.map((m) => `${m.name}:${m.online}`)).toEqual(["Arjen:false", "MIMO:true", "Ali:true", "Can:false"]);
+    expect(list[0].pic).toBe("https://x/a.png");
+  });
   it("shows the developer as away when not here", () => {
     expect(members([], null)[0]).toMatchObject({ role: "developer", online: false });
   });

@@ -2,9 +2,12 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { daysSince, useOnline, type Online } from "@/lib/presence";
+import { createClient } from "@/lib/supabase/client";
 import { Icon } from "../ui/Icon";
 
 type Role = "developer" | "bot" | "verified" | "guest";
+/** A registered account, as the server shares it: no email, nothing private. */
+export type Account = { id: string; name: string; avatar: string | null; joined: string | null; developer: boolean };
 export type Member = { key: string; name: string; pic: string | null; role: Role; joined: string | null; online: boolean; you: boolean };
 
 const ROLE: Record<Role, { group: string; chip: string; note: string }> = {
@@ -14,18 +17,53 @@ const ROLE: Record<Role, { group: string; chip: string; note: string }> = {
   guest: { group: "Unverified members", chip: "Unverified member", note: "Not signed in yet." },
 };
 
-/** Developer first, then the bot, then signed-in members, then guests. */
-export function members(online: Online[], myKey: string | null): Member[] {
+/** Developer first, then the bot, then signed-in members, then guests, then accounts that are away. */
+export function members(online: Online[], myKey: string | null, accounts: Account[] = []): Member[] {
   const dev = online.find((o) => o.d);
+  const devAccount = accounts.find((a) => a.developer);
   const out: Member[] = [
-    { key: "dev", name: "Arjen", pic: dev?.a ?? null, role: "developer", joined: dev?.j ?? null, online: Boolean(dev), you: Boolean(dev && dev.k === myKey) },
+    {
+      key: "dev",
+      name: "Arjen",
+      pic: dev?.a ?? devAccount?.avatar ?? null,
+      role: "developer",
+      joined: dev?.j ?? devAccount?.joined ?? null,
+      online: Boolean(dev),
+      you: Boolean(dev && dev.k === myKey),
+    },
     { key: "bot", name: "MIMO", pic: null, role: "bot", joined: null, online: true, you: false },
   ];
   const rest = online
     .filter((o) => !o.d)
     .map<Member>((o) => ({ key: o.k, name: o.n, pic: o.a, role: o.v ? "verified" : "guest", joined: o.j, online: true, you: o.k === myKey }))
     .sort((a, b) => (a.role === b.role ? a.name.localeCompare(b.name) : a.role === "verified" ? -1 : 1));
-  return [...out, ...rest];
+  const here = new Set(online.map((o) => o.k));
+  const away = accounts
+    .filter((a) => !a.developer && !here.has(a.id))
+    .map<Member>((a) => ({ key: a.id, name: a.name, pic: a.avatar, role: "verified", joined: a.joined, online: false, you: a.id === myKey }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  return [...out, ...rest, ...away];
+}
+
+/** Every registered account, read once when the list opens and again every few minutes. */
+function useAccounts(): Account[] {
+  const [list, setList] = useState<Account[]>([]);
+  useEffect(() => {
+    let stop = false;
+    const read = async () => {
+      try {
+        const { data } = await createClient().rpc("announcement_members");
+        if (!stop && Array.isArray(data)) setList(data as Account[]);
+      } catch {}
+    };
+    void read();
+    const t = window.setInterval(read, 5 * 60_000);
+    return () => {
+      stop = true;
+      window.clearInterval(t);
+    };
+  }, []);
+  return list;
 }
 
 function Face({ m, size }: { m: Member; size: number }) {
@@ -88,8 +126,17 @@ function Dot({ on, className = "" }: { on: boolean; className?: string }) {
 
 export function MemberList({ myKey, onPick }: { myKey: string | null; onPick: (m: Member) => void }) {
   const online = useOnline();
-  const all = useMemo(() => members(online, myKey), [online, myKey]);
-  const groups = (["developer", "bot", "verified", "guest"] as Role[]).map((r) => ({ r, list: all.filter((m) => m.role === r) })).filter((g) => g.list.length);
+  const accounts = useAccounts();
+  const all = useMemo(() => members(online, myKey, accounts), [online, myKey, accounts]);
+  // Online people sit in their role group; the developer row stays first either way.
+  const groups = [
+    ...(["developer", "bot", "verified", "guest"] as Role[]).map((r) => ({
+      id: r,
+      label: ROLE[r].group,
+      list: all.filter((m) => m.role === r && (m.online || r === "developer")),
+    })),
+    { id: "offline", label: "Offline", list: all.filter((m) => !m.online && m.role !== "developer") },
+  ].filter((g) => g.list.length);
   const here = all.filter((m) => m.online && m.role !== "bot").length;
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -102,9 +149,9 @@ export function MemberList({ myKey, onPick }: { myKey: string | null; onPick: (m
         </span>
       </ColumnHead>
       <div className="min-h-0 flex-1 overflow-y-auto">
-        {groups.map(({ r, list }) => (
-          <section key={r} className="mb-3">
-            <SectionLabel count={list.length}>{ROLE[r].group}</SectionLabel>
+        {groups.map(({ id, label, list }) => (
+          <section key={id} className="mb-3">
+            <SectionLabel count={list.length}>{label}</SectionLabel>
             <ul>
               {list.map((m) => (
                 <li key={m.key}>
@@ -118,18 +165,18 @@ export function MemberList({ myKey, onPick }: { myKey: string | null; onPick: (m
                       {m.role !== "bot" && <Dot on={m.online} />}
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className={`block truncate text-[14.5px] font-medium ${r === "developer" ? "text-co" : ""}`}>
+                      <span className={`block truncate text-[14.5px] font-medium ${m.role === "developer" ? "text-co" : ""}`}>
                         {m.name}
                         {m.you && <span className="font-normal text-mute"> (you)</span>}
                       </span>
                     </span>
-                    {r === "bot" && (
+                    {m.role === "bot" && (
                       <span className="inline-flex items-center gap-0.5 rounded-md border-2 border-ink bg-hl px-1 text-[10px] font-bold uppercase leading-[14px] text-ink">
                         <Icon name="check" size={10} />
                         bot
                       </span>
                     )}
-                    {r === "verified" && <Icon name="check" size={14} className="text-co" />}
+                    {m.role === "verified" && <Icon name="check" size={14} className="text-co" />}
                   </button>
                 </li>
               ))}
