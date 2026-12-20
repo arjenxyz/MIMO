@@ -80,6 +80,12 @@ function ensure(me: Me) {
   }
 }
 
+/** Stops saying "I'm here", for example once an account is suspended. */
+function leave() {
+  mine = null;
+  if (channel && joined) void channel.untrack();
+}
+
 const stripKey = (m: Me) => ({ n: m.n, a: m.a, v: m.v, d: m.d, j: m.j });
 
 /** Says "I'm here" for this page; call once near the top of the app. */
@@ -87,6 +93,7 @@ export function useAnnouncePresence(me: Me | null) {
   const sig = me ? JSON.stringify(me) : "";
   useEffect(() => {
     if (me) ensure(me);
+    else leave();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sig]);
 }

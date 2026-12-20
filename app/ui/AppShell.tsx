@@ -59,8 +59,40 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (authKnown && !user) setGuest(guestIdentity());
   }, [authKnown, user]);
+  // A banned account sees one page and nothing else. The server keeps them out too.
+  // When the developer bans someone, the server tells every open page to ask again,
+  // so the page changes at once; it also asks on return to the tab and every few minutes.
+  const [suspended, setSuspended] = useState(false);
+  useEffect(() => {
+    setSuspended(false);
+    if (!user || developer) return;
+    const sb = remote.supabase();
+    if (!sb) return;
+    let stop = false;
+    let last = 0;
+    const check = () => {
+      const now = Date.now();
+      if (now - last < 3000) return;
+      last = now;
+      void sb.rpc("my_ban_status").then(({ data }) => {
+        if (!stop && data === true) setSuspended(true);
+      });
+    };
+    check();
+    // The server broadcasts on this shared topic; anyone could, so it only makes the page ask again.
+    const shared = sb.channel("mimo-ban").on("broadcast", { event: "recheck" }, () => check()).subscribe();
+    const back = () => document.visibilityState === "visible" && check();
+    document.addEventListener("visibilitychange", back);
+    const t = window.setInterval(check, 3 * 60_000);
+    return () => {
+      stop = true;
+      document.removeEventListener("visibilitychange", back);
+      window.clearInterval(t);
+      void sb.removeChannel(shared);
+    };
+  }, [user, developer]);
   useAnnouncePresence(
-    !authKnown
+    !authKnown || suspended
       ? null
       : user
         ? { k: user.id, n: (settings.name ?? shortName(user)).slice(0, 40), a: userPicture(user), v: true, d: developer, j: user.created_at ?? null }
@@ -85,22 +117,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     children
   );
   const { openLogin } = useLoginModal();
-  // A banned account sees one page and nothing else. The server keeps them out too.
-  const [suspended, setSuspended] = useState(false);
-  useEffect(() => {
-    setSuspended(false);
-    if (!user || developer) return;
-    let stop = false;
-    void remote
-      .supabase()
-      ?.rpc("my_ban_status")
-      .then(({ data }) => {
-        if (!stop && data === true) setSuspended(true);
-      });
-    return () => {
-      stop = true;
-    };
-  }, [user, developer]);
   // The account (or sign-in) at the top right shows as soon as sign-in is known, like the phone top bar.
   const showAccount = authKnown && path !== "/login";
 

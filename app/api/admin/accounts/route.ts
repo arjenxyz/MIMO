@@ -11,6 +11,23 @@ export const dynamic = "force-dynamic";
 
 const FOREVER = "876000h";
 
+/** Tells every open MIMO page to ask whether its account is still allowed in. */
+async function tellPagesToRecheck() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+  const key = getSupabaseAdminKey();
+  if (!url || !key) return;
+  try {
+    await fetch(`${url}/realtime/v1/api/broadcast`, {
+      method: "POST",
+      headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ messages: [{ topic: "mimo-ban", event: "recheck", payload: {} }] }),
+      signal: AbortSignal.timeout(4000),
+    });
+  } catch {
+    // Pages also check on their own every few minutes.
+  }
+}
+
 async function gate(req: Request) {
   if (!getSupabaseAdminKey()) return { error: NextResponse.json({ ok: false, error: "server not ready" }, { status: 500 }) };
   const sb = createAdminClient();
@@ -67,6 +84,7 @@ export async function POST(req: Request) {
       if (upErr) return NextResponse.json({ ok: false, error: "could not change" }, { status: 500 });
     }
     await log({ action: body.action, target_id: id, target_name: name });
+    if (body.action === "ban") await tellPagesToRecheck();
     return NextResponse.json({ ok: true });
   }
 
@@ -94,6 +112,7 @@ export async function POST(req: Request) {
       }
     }
     await log({ action: "email_ban", target_pattern: pattern });
+    await tellPagesToRecheck();
     return NextResponse.json({ ok: true, banned });
   }
 
