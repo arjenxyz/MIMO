@@ -30,6 +30,7 @@ export function Users({ users, reload }: { users: AdminUser[] | null; reload: ()
   const [busy, setBusy] = useState<string | null>(null);
   const [removing, setRemoving] = useState<AdminUser | null>(null);
   const [typed, setTyped] = useState("");
+  const [blockToo, setBlockToo] = useState(true);
   const [pattern, setPattern] = useState("");
 
   const loadTools = useCallback(async () => {
@@ -175,6 +176,7 @@ export function Users({ users, reload }: { users: AdminUser[] | null; reload: ()
                               disabled={busy !== null}
                               onClick={() => {
                                 setTyped("");
+                                setBlockToo(true);
                                 setRemoving(u);
                               }}
                               className="tap btn min-h-[40px] border-2 border-bad px-3 text-[14px] font-semibold text-bad hover:bg-badbg disabled:opacity-50"
@@ -267,7 +269,7 @@ export function Users({ users, reload }: { users: AdminUser[] | null; reload: ()
             onSubmit={async (e) => {
               e.preventDefault();
               if (typed.trim() !== "DELETE") return;
-              if (await act(`del-${removing.id}`, { action: "delete", userId: removing.id, confirm: "DELETE" })) setRemoving(null);
+              if (await act(`del-${removing.id}`, { action: "delete", userId: removing.id, confirm: "DELETE", blockEmail: blockToo })) setRemoving(null);
             }}
             className="mt-4"
           >
@@ -275,6 +277,13 @@ export function Users({ users, reload }: { users: AdminUser[] | null; reload: ()
               Type DELETE to say yes
             </label>
             <input {...NO_FILL} id="dev-del" value={typed} onChange={(e) => setTyped(e.target.value)} className="input mt-1.5 tracking-widest" disabled={busy !== null} />
+            <label className="mt-3 flex items-start gap-2.5 text-[14px]">
+              <input type="checkbox" checked={blockToo} onChange={(e) => setBlockToo(e.target.checked)} disabled={busy !== null} className="mt-0.5 h-4 w-4 accent-[rgb(var(--co))]" />
+              <span>
+                <span className="font-semibold">Also block this email</span>
+                <span className="block text-mute">They can’t come back with the same Google or ArjenHub account.</span>
+              </span>
+            </label>
             {toolErr && <p className="mt-2 text-[14px] text-bad">{toolErr}</p>}
             <div className="mt-4 flex flex-col gap-2 sm:flex-row-reverse">
               <button type="button" disabled={busy !== null} onClick={() => setRemoving(null)} className="btn btn-primary press min-h-[48px] flex-1">

@@ -68,6 +68,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   // Once an account is found banned, this device remembers it: the page stays after a reload,
   // a sign-out or a new tab, and only lifts when the server says the ban is over.
   const [suspended, setSuspended] = useState(false);
+  // An account deleted from the developer panel while its page is open: the page says so and signs out.
+  const [deleted, setDeleted] = useState(false);
   useEffect(() => {
     let id: string | null = null;
     try {
@@ -113,8 +115,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       });
     };
     check();
+    // Is the account still there? Asked only when the server says something changed.
+    const stillThere = () =>
+      void sb.auth.getUser().then(({ data, error }) => {
+        if (stop || data?.user || !error) return;
+        if (error.status === 403 || error.status === 404 || /not exist|not found/i.test(error.message)) {
+          setDeleted(true);
+          void sb.auth.signOut({ scope: "local" });
+        }
+      });
     // The server broadcasts on this shared topic; anyone could, so it only makes the page ask again.
-    const shared = sb.channel("mimo-ban").on("broadcast", { event: "recheck" }, () => check()).subscribe();
+    const shared = sb
+      .channel("mimo-ban")
+      .on("broadcast", { event: "recheck" }, () => {
+        check();
+        stillThere();
+      })
+      .subscribe();
     const back = () => document.visibilityState === "visible" && check();
     document.addEventListener("visibilitychange", back);
     const t = window.setInterval(check, 3 * 60_000);
@@ -164,6 +181,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </span>
           <h1 className="headword text-[26px] leading-tight">Your account is banned</h1>
           <p className="text-[15px] leading-relaxed text-mute">This account can’t use MIMO. If you think this is a mistake, write to the developer.</p>
+        </div>
+      </main>
+    );
+
+  // Same rule as the banned page: nothing to press, nothing to close.
+  if (deleted && !developer)
+    return (
+      <main className="fixed inset-0 z-[200] grid place-items-center bg-paper px-6 py-10" role="alertdialog" aria-modal="true" aria-label="Your account was deleted">
+        <div className="card flex max-w-[420px] flex-col items-center gap-3 p-7 text-center">
+          <span className="grid h-14 w-14 -rotate-3 place-items-center rounded-2xl border-2 border-ink bg-badbg text-bad" aria-hidden="true">
+            <Icon name="trash" size={24} />
+          </span>
+          <h1 className="headword text-[26px] leading-tight">Your account was deleted</h1>
+          <p className="text-[15px] leading-relaxed text-mute">This MIMO account and its data were removed. If you think this is a mistake, write to the developer.</p>
         </div>
       </main>
     );

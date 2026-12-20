@@ -111,5 +111,11 @@ async function accounts<T>(init?: { method: "POST"; body: Record<string, unknown
 }
 
 export const accountTools = () => accounts<AccountTools>();
-export const accountAction = (body: { action: "delete" | "ban" | "unban" | "email_ban" | "email_unban"; userId?: string; pattern?: string; confirm?: string }) =>
+export const accountAction = (body: {
+  action: "delete" | "ban" | "unban" | "email_ban" | "email_unban";
+  userId?: string;
+  pattern?: string;
+  confirm?: string;
+  blockEmail?: boolean;
+}) =>
   accounts<{ banned?: number }>({ method: "POST", body });

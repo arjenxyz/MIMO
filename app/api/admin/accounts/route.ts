@@ -57,7 +57,7 @@ export async function GET(req: Request) {
   return NextResponse.json({ ok: true, banned, developers, emails: emails.data ?? [], log: log.data ?? [] });
 }
 
-type Body = { action?: string; userId?: string; pattern?: string; confirm?: string };
+type Body = { action?: string; userId?: string; pattern?: string; confirm?: string; blockEmail?: boolean };
 
 export async function POST(req: Request) {
   const g = await gate(req);
@@ -78,13 +78,22 @@ export async function POST(req: Request) {
     const name = await shownName(sb, target);
     if (body.action === "delete") {
       if (body.confirm !== "DELETE") return NextResponse.json({ ok: false, error: "not confirmed" }, { status: 400 });
+      // Blocking the email first means the same Google or ArjenHub account can't come back.
+      const email = (target.email ?? "").toLowerCase();
+      if (body.blockEmail && email) {
+        const { error: blockErr } = await sb.from("banned_emails").upsert({ pattern: email, added_by: me.user.email ?? null }, { onConflict: "pattern" });
+        if (blockErr) return NextResponse.json({ ok: false, error: "could not change" }, { status: 500 });
+        await log({ action: "email_ban", target_name: name, target_pattern: "their email" });
+      }
+      await sb.rpc("end_sessions", { p_user: id });
       if (!(await deleteAccount(sb, id))) return NextResponse.json({ ok: false, error: "could not delete" }, { status: 500 });
     } else {
       const { error: upErr } = await sb.auth.admin.updateUserById(id, { ban_duration: body.action === "ban" ? FOREVER : "none" });
       if (upErr) return NextResponse.json({ ok: false, error: "could not change" }, { status: 500 });
     }
     await log({ action: body.action, target_id: id, target_name: name });
-    if (body.action === "ban") await tellPagesToRecheck();
+    if (body.action === "ban") await sb.rpc("end_sessions", { p_user: id });
+    if (body.action === "ban" || body.action === "delete") await tellPagesToRecheck();
     return NextResponse.json({ ok: true });
   }
 
@@ -108,6 +117,7 @@ export async function POST(req: Request) {
       const { error: upErr } = await sb.auth.admin.updateUserById(u.id, { ban_duration: FOREVER });
       if (!upErr) {
         banned += 1;
+        await sb.rpc("end_sessions", { p_user: u.id });
         await log({ action: "ban", target_id: u.id, target_name: await shownName(sb, u) });
       }
     }
