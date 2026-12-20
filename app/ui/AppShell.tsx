@@ -11,7 +11,7 @@ import { useLoginModal } from "./LoginModalProvider";
 import { MobileMenu } from "./MobileMenu";
 import { SidebarNotes } from "./HandNotes";
 import { PageTours } from "./tour/tours";
-import { useUnreadAnnouncements } from "@/lib/announcements";
+import { useReleaseCheck, useUnreadAnnouncements } from "@/lib/announcements";
 import { InstallPrompt } from "./InstallPrompt";
 import { DayWordmark } from "./special/DayWordmark";
 import { SpecialDayModal } from "./special/SpecialDayModal";
@@ -50,6 +50,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const shown = settings.name ?? shortName(user);
   const locks = useSectionLocks();
   const annUnread = useUnreadAnnouncements();
+  useReleaseCheck();
   const isLocked = (k: SectionKey) => Boolean(locks[k]);
   const here = sectionOf(path);
   const lock = here && !path.startsWith("/dev") ? locks[here] : undefined;

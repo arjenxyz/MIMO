@@ -17,6 +17,9 @@ export type Post = {
   created_at: string;
   edited_at: string | null;
   hidden: boolean;
+  /** Missing on rows from before the bot came. */
+  author_kind?: "person" | "bot";
+  embed?: unknown;
 };
 
 export const SEEN_KEY = "mimo.announcementsSeen";
@@ -84,4 +87,24 @@ export function linkParts(text: string): { text: string; href?: string }[] {
   }
   if (last < text.length) out.push({ text: text.slice(last) });
   return out;
+}
+
+const CHECKED_KEY = "mimo.releaseChecked";
+
+/** Once per version per tab: lets the server post this version's note if it hasn't yet. */
+export function useReleaseCheck() {
+  useEffect(() => {
+    const build = process.env.NEXT_PUBLIC_BUILD_ID ?? "dev";
+    try {
+      if (sessionStorage.getItem(CHECKED_KEY) === build) return;
+    } catch {}
+    const t = window.setTimeout(() => {
+      void fetch("/api/release", { method: "POST", keepalive: true })
+        .then((r) => {
+          if (r.ok) sessionStorage.setItem(CHECKED_KEY, build);
+        })
+        .catch(() => {});
+    }, 4000);
+    return () => window.clearTimeout(t);
+  }, []);
 }

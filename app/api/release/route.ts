@@ -1,0 +1,35 @@
+import { NextResponse } from "next/server";
+import { createAdminClient, getSupabaseAdminKey } from "@/lib/supabase/admin";
+import { RELEASES, releasePost } from "@/lib/releases";
+
+/**
+ * The MIMO bot. Open pages knock here once per version; the server posts the newest
+ * release note in #updates if it isn't there yet. Nobody can choose what it says:
+ * the text comes from lib/releases.ts in this deployment, and only the server's own
+ * key can write as the bot. Preview deployments never post.
+ */
+export const dynamic = "force-dynamic";
+
+const NUMBER = process.env.NEXT_PUBLIC_BUILD_NUMBER ?? "";
+let posted: string | null = null;
+
+export async function POST() {
+  const latest = RELEASES[0];
+  if (!latest) return NextResponse.json({ ok: true, skipped: "no release" });
+  if (process.env.VERCEL_ENV !== "production" && process.env.RELEASE_BOT_LOCAL !== "1") {
+    return NextResponse.json({ ok: true, skipped: "not production" });
+  }
+  if (posted === latest.key) return NextResponse.json({ ok: true, key: latest.key, already: true });
+  if (!getSupabaseAdminKey()) return NextResponse.json({ ok: false, error: "no server key" }, { status: 500 });
+
+  const sb = createAdminClient();
+  const { data: have, error: readErr } = await sb.from("announcements").select("id").eq("release_key", latest.key).limit(1);
+  if (readErr) return NextResponse.json({ ok: false, error: "read failed" }, { status: 500 });
+  if (!have?.length) {
+    const { error } = await sb.from("announcements").insert(releasePost(latest, NUMBER ? `v${NUMBER}` : ""));
+    // A second server that lost the race gets "duplicate": that is fine.
+    if (error && error.code !== "23505") return NextResponse.json({ ok: false, error: "post failed" }, { status: 500 });
+  }
+  posted = latest.key;
+  return NextResponse.json({ ok: true, key: latest.key });
+}

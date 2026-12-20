@@ -5,6 +5,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { useLearner } from "@/lib/store/LearnerProvider";
 import { CHANNELS, linkParts, markSeen, type ChannelId, type Post } from "@/lib/announcements";
+import { readEmbed, type ReleaseEmbed } from "@/lib/releases";
 import { Icon } from "../ui/Icon";
 import { Mark } from "../ui/Mark";
 import { Avatar as UserPicture, userName } from "../ui/Avatar";
@@ -75,6 +76,56 @@ function Avatar({ name }: { name: string }) {
   );
 }
 
+/** The MIMO bot: a little drawn robot, in the same pen as the rest of the site. */
+function BotAvatar() {
+  return (
+    <span className="grid h-9 w-9 shrink-0 rotate-2 place-items-center rounded-xl border-2 border-ink bg-co text-white md:h-10 md:w-10" aria-hidden="true">
+      <svg viewBox="0 0 32 32" className="h-[26px] w-[26px] md:h-[28px] md:w-[28px]">
+        <path d="M16 4v4" {...pen} strokeWidth={2.2} />
+        <circle cx="16" cy="3.6" r="1.8" fill="rgb(var(--hl))" stroke="currentColor" strokeWidth={1.6} />
+        <rect x="6" y="9" width="20" height="16" rx="5" {...pen} strokeWidth={2.2} fill="rgb(var(--paper))" />
+        <circle cx="12" cy="16" r="2" fill="rgb(var(--ink))" />
+        <circle cx="20" cy="16" r="2" fill="rgb(var(--ink))" />
+        <path d="M12.5 20.8c2 1.3 5 1.3 7 0" fill="none" stroke="rgb(var(--ink))" strokeWidth={1.8} strokeLinecap="round" />
+        <path d="M3.5 15v4M28.5 15v4" {...pen} strokeWidth={2.2} />
+      </svg>
+    </span>
+  );
+}
+
+/** A release card, like a chat app's embed: a coloured edge, a title and short lines. */
+function ReleaseCard({ e }: { e: ReleaseEmbed }) {
+  return (
+    <div className="mt-1.5 max-w-[560px] overflow-hidden rounded-xl border-2 border-ink bg-paper shadow-[3px_4px_0_0_rgb(var(--ink)/0.9)]">
+      <div className="flex">
+        <span className="w-2 shrink-0 bg-co" aria-hidden="true" />
+        <div className="min-w-0 flex-1 px-3.5 py-3 md:px-4">
+          <p className="flex items-center gap-2 font-hand text-[16px] leading-none text-co">
+            <Icon name="bolt" size={15} />
+            new update{e.version ? ` · ${e.version}` : ""}
+          </p>
+          <h3 className="headword mt-1.5 text-[19px] leading-tight md:text-[21px]">
+            <Squiggle delay={200}>{e.title}</Squiggle>
+          </h3>
+          {e.summary && <p className="mt-1.5 text-[15px] leading-relaxed">{e.summary}</p>}
+          {e.points.length > 0 && (
+            <ul className="mt-2 flex flex-col gap-1.5">
+              {e.points.map((pt, i) => (
+                <li key={i} className="flex gap-2 text-[14.5px] leading-snug">
+                  <svg viewBox="0 0 20 20" className="mt-[3px] h-4 w-4 shrink-0 text-co" aria-hidden="true">
+                    <path d="M3.5 10.5l4 4 9-9.5" {...pen} strokeWidth={2.6} />
+                  </svg>
+                  <span>{pt}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 type Draft = { id: number; body: string } | null;
 
 export default function AnnouncementsPage() {
@@ -101,7 +152,7 @@ export default function AnnouncementsPage() {
     }
     const { data, error } = await sb
       .from("announcements")
-      .select("id,channel,body,author_name,created_at,edited_at,hidden")
+      .select("id,channel,body,author_name,author_kind,embed,created_at,edited_at,hidden")
       .order("created_at", { ascending: true })
       .limit(300);
     if (error) {
@@ -285,7 +336,7 @@ export default function AnnouncementsPage() {
                 const prev = shown[i - 1];
                 const prevAt = prev ? new Date(prev.created_at) : null;
                 const newDay = !prevAt || !sameDay(at, prevAt);
-                const grouped = !newDay && prev && prev.author_name === p.author_name && at.getTime() - prevAt!.getTime() < 7 * 60_000;
+                const grouped = !newDay && prev && prev.author_name === p.author_name && prev.author_kind === p.author_kind && at.getTime() - prevAt!.getTime() < 7 * 60_000;
                 return (
                   <li key={p.id}>
                     {newDay && (
@@ -299,13 +350,20 @@ export default function AnnouncementsPage() {
                       {grouped ? (
                         <span className="w-9 shrink-0 pt-1 text-right text-[11px] tabular-nums text-mute opacity-0 group-hover:opacity-100 md:w-10">{timeLabel(at)}</span>
                       ) : (
-                        <Avatar name={p.author_name} />
+                        p.author_kind === "bot" ? <BotAvatar /> : <Avatar name={p.author_name} />
                       )}
                       <div className="min-w-0 flex-1">
                         {!grouped && (
                           <p className="flex flex-wrap items-center gap-x-2 leading-tight">
                             <span className="font-semibold">{p.author_name}</span>
-                            <span className="rounded-md bg-co px-1.5 py-px text-[11px] font-semibold uppercase tracking-wide text-white">developer</span>
+                            {p.author_kind === "bot" ? (
+                              <span className="inline-flex items-center gap-0.5 rounded-md border-2 border-ink bg-hl px-1 text-[10.5px] font-bold uppercase leading-[15px] tracking-wide text-ink">
+                                <Icon name="check" size={11} />
+                                bot
+                              </span>
+                            ) : (
+                              <span className="rounded-md bg-co px-1.5 py-px text-[11px] font-semibold uppercase tracking-wide text-white">developer</span>
+                            )}
                             <time dateTime={p.created_at} className="text-[12.5px] text-mute">
                               {timeLabel(at)}
                             </time>
@@ -332,7 +390,10 @@ export default function AnnouncementsPage() {
                           </div>
                         ) : (
                           <div className={grouped ? "" : "mt-0.5"}>
-                            <Body text={p.body} />
+                            {(() => {
+                              const e = p.author_kind === "bot" ? readEmbed(p.embed) : null;
+                              return e ? <ReleaseCard e={e} /> : <Body text={p.body} />;
+                            })()}
                             {p.edited_at && <span className="text-[12px] text-mute">(edited)</span>}
                             {p.hidden && <span className="ml-2 chip">hidden</span>}
                           </div>
@@ -340,9 +401,11 @@ export default function AnnouncementsPage() {
                       </div>
                       {developer && editing?.id !== p.id && (
                         <div className="absolute -top-3 right-2 hidden gap-0.5 rounded-xl border border-line bg-paper p-0.5 shadow-sm group-focus-within:flex group-hover:flex">
-                          <button type="button" onClick={() => setEditing({ id: p.id, body: p.body })} aria-label="Edit" className="tap grid h-8 w-8 place-items-center rounded-lg hover:bg-soft">
-                            <Icon name="edit" size={16} />
-                          </button>
+                          {p.author_kind !== "bot" && (
+                            <button type="button" onClick={() => setEditing({ id: p.id, body: p.body })} aria-label="Edit" className="tap grid h-8 w-8 place-items-center rounded-lg hover:bg-soft">
+                              <Icon name="edit" size={16} />
+                            </button>
+                          )}
                           <button
                             type="button"
                             onClick={() => void setHidden(p, !p.hidden)}
@@ -401,7 +464,7 @@ export default function AnnouncementsPage() {
           ) : (
             <p className="flex items-center gap-2 rounded-[18px] border-2 border-dashed border-line px-3.5 py-2.5 text-[13.5px] leading-snug text-mute md:px-4 md:py-3 md:text-[14px]">
               <Icon name="lock" size={15} />
-              Only Arjen can post here. New messages show up by themselves.
+              {channel === "updates" ? "The MIMO bot posts here when something new is live." : "Only Arjen can post here."} New messages show up by themselves.
             </p>
           )}
         </div>

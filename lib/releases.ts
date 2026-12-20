@@ -1,0 +1,55 @@
+/**
+ * What's new, in easy English. The newest release comes first.
+ * When a version with a new first entry goes live, the MIMO bot posts it once in #updates.
+ * Write for learners: short lines, A1–A2 words, no code names.
+ */
+export type Release = {
+  /** Never change a key once it is live: the bot posts each key only once. */
+  key: string;
+  title: string;
+  summary: string;
+  points: string[];
+};
+
+export const RELEASES: Release[] = [
+  {
+    key: "2026-12-20-news-page",
+    title: "A new News page",
+    summary: "MIMO has a place for news now. You can find it in the menu.",
+    points: [
+      "#announcements: news from Arjen.",
+      "#updates: this bot tells you what is new.",
+      "On a phone it works like a chat app.",
+      "On a computer the channels are on the left.",
+    ],
+  },
+];
+
+export type ReleaseEmbed = { title: string; summary: string; points: string[]; version?: string };
+
+/** The card the bot posts, and the plain text that goes with it. */
+export function releasePost(r: Release, version: string) {
+  const embed: ReleaseEmbed = { title: r.title, summary: r.summary, points: r.points.slice(0, 8), ...(version ? { version } : {}) };
+  return {
+    channel: "updates" as const,
+    body: `${r.title}. ${r.summary}`.slice(0, 4000),
+    author_name: "MIMO",
+    author_kind: "bot" as const,
+    embed,
+    release_key: r.key,
+  };
+}
+
+/** Reads a stored card safely: anything odd is dropped. */
+export function readEmbed(v: unknown): ReleaseEmbed | null {
+  if (!v || typeof v !== "object") return null;
+  const o = v as Record<string, unknown>;
+  if (typeof o.title !== "string" || !o.title.trim()) return null;
+  const points = Array.isArray(o.points) ? o.points.filter((p): p is string => typeof p === "string" && p.trim() !== "").slice(0, 8) : [];
+  return {
+    title: o.title.slice(0, 120),
+    summary: typeof o.summary === "string" ? o.summary.slice(0, 600) : "",
+    points: points.map((p) => p.slice(0, 200)),
+    version: typeof o.version === "string" ? o.version.slice(0, 20) : undefined,
+  };
+}
