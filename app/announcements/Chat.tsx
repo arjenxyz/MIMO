@@ -365,7 +365,7 @@ function Composer({
         </div>
       )}
       {note ? (
-        <p className="flex items-center justify-center gap-1.5 py-1 text-[12.5px] text-mute">
+        <p className="mx-auto flex w-fit items-center gap-1.5 rounded-none border border-line bg-transparent px-3 py-1.5 text-[12.5px] text-mute">
           <Icon name="lock" size={12} />
           {note}
         </p>
@@ -783,7 +783,7 @@ export function ChatRoom({
           )}
           <div ref={end} />
         </div>
-        <div className="shrink-0 bg-paper px-3 pb-[calc(0.6rem+env(safe-area-inset-bottom))] pt-2.5 md:px-6 md:pb-5 md:pt-3">
+        <div className={muteNote && !replyTo ? "flex shrink-0 justify-center px-3 pb-[calc(0.6rem+env(safe-area-inset-bottom))] pt-1.5 md:pb-4" : "shrink-0 bg-paper px-3 pb-[calc(0.6rem+env(safe-area-inset-bottom))] pt-2.5 md:px-6 md:pb-5 md:pt-3"}>
           <Composer
             placeholder={`Message #${name}`}
             accounts={accounts}

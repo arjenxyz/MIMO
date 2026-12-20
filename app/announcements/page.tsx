@@ -772,7 +772,7 @@ export default function AnnouncementsPage() {
         </div>
 
         {/* The message box: only the developer can post; everyone else sees why. */}
-        <div className="shrink-0 bg-paper px-3 pb-[calc(0.6rem+env(safe-area-inset-bottom))] pt-2.5 md:px-6 md:pb-5 md:pt-3">
+        <div className={developer ? "shrink-0 bg-paper px-3 pb-[calc(0.6rem+env(safe-area-inset-bottom))] pt-2.5 md:px-6 md:pb-5 md:pt-3" : "flex shrink-0 justify-center px-3 pb-[calc(0.6rem+env(safe-area-inset-bottom))] pt-1.5 md:pb-4"}>
           {developer ? (
             <form
               onSubmit={(e) => {
@@ -808,7 +808,7 @@ export default function AnnouncementsPage() {
               </button>
             </form>
           ) : (
-            <p className="flex items-center justify-center gap-1.5 py-1 text-[12.5px] text-mute">
+            <p className="inline-flex items-center gap-1.5 rounded-none border border-line bg-transparent px-3 py-1.5 text-[12.5px] text-mute">
               <Icon name="lock" size={12} />
               {channel === "updates" || channel === "word-of-the-day" ? "Only the MIMO bot posts here." : "Only Arjen posts here."}
             </p>
