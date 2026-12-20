@@ -13,7 +13,7 @@ import { SidebarNotes } from "./HandNotes";
 import { PageTours } from "./tour/tours";
 import { useReleaseCheck, useUnreadAnnouncements } from "@/lib/announcements";
 import { guestIdentity, guestName, useAnnouncePresence } from "@/lib/presence";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import * as remote from "@/lib/store/remote";
 import { InstallPrompt } from "./InstallPrompt";
 import { DayWordmark } from "./special/DayWordmark";
@@ -67,37 +67,56 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   // so the page changes at once; it also asks on return to the tab and every few minutes.
   // Once an account is found banned, this device remembers it: the page stays after a reload,
   // a sign-out or a new tab, and only lifts when the server says the ban is over.
-  const [suspended, setSuspended] = useState(false);
+  // The id of the account this device found banned; null when there is none.
+  const [bannedId, setBannedId] = useState<string | null>(null);
+  const suspended = bannedId !== null;
+  const bannedRef = useRef<string | null>(null);
+  bannedRef.current = bannedId;
   // An account deleted from the developer panel while its page is open: the page says so and signs out.
   const [deleted, setDeleted] = useState(false);
-  useEffect(() => {
-    let id: string | null = null;
+  // The ban is over: forget it on this device and start fresh (signed out if the ban closed the sessions).
+  const lift = useCallback(() => {
     try {
-      id = localStorage.getItem(BANNED_KEY);
+      localStorage.removeItem(BANNED_KEY);
     } catch {}
-    if (!id) return;
-    setSuspended(true);
-    let stop = false;
-    const ask = () =>
-      void fetch(`/api/ban-status?id=${encodeURIComponent(id!)}`, { cache: "no-store" })
-        .then((r) => r.json())
-        .then((r: { ok?: boolean; banned?: boolean }) => {
-          if (stop || !r.ok || r.banned) return;
-          try {
-            localStorage.removeItem(BANNED_KEY);
-          } catch {}
-          window.location.reload();
-        })
-        .catch(() => {});
-    ask();
-    const t = window.setInterval(ask, 60_000);
-    return () => {
-      stop = true;
-      window.clearInterval(t);
-    };
+    window.location.reload();
   }, []);
   useEffect(() => {
-    if (!user || developer) return;
+    try {
+      const id = localStorage.getItem(BANNED_KEY);
+      if (id) setBannedId(id);
+    } catch {}
+  }, []);
+  // Asks the server about the remembered account; works signed in or out.
+  const askServer = useCallback(() => {
+    const id = bannedRef.current;
+    if (!id) return;
+    void fetch(`/api/ban-status?id=${encodeURIComponent(id)}`, { cache: "no-store" })
+      .then((r) => r.json())
+      .then((r: { ok?: boolean; banned?: boolean }) => {
+        if (bannedRef.current === id && r.ok && r.banned === false) lift();
+      })
+      .catch(() => {});
+  }, [lift]);
+  // While the banned page shows: ask now, every minute and on return to the tab.
+  useEffect(() => {
+    if (!bannedId) return;
+    askServer();
+    const t = window.setInterval(askServer, 60_000);
+    const back = () => document.visibilityState === "visible" && askServer();
+    document.addEventListener("visibilitychange", back);
+    return () => {
+      window.clearInterval(t);
+      document.removeEventListener("visibilitychange", back);
+    };
+  }, [bannedId, askServer]);
+  // Signed-in checks, kept in a ref so one broadcast listener serves both cases.
+  const signedInCheck = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    if (!user || developer) {
+      signedInCheck.current = null;
+      return;
+    }
     const sb = remote.supabase();
     if (!sb) return;
     let stop = false;
@@ -106,12 +125,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       const now = Date.now();
       if (now - last < 3000) return;
       last = now;
-      void sb.rpc("my_ban_status").then(({ data }) => {
-        if (stop || data !== true) return;
-        try {
-          localStorage.setItem(BANNED_KEY, user.id);
-        } catch {}
-        setSuspended(true);
+      void sb.rpc("my_ban_status").then(({ data, error }) => {
+        if (stop || error) return;
+        if (data === true) {
+          try {
+            localStorage.setItem(BANNED_KEY, user.id);
+          } catch {}
+          setBannedId(user.id);
+        } else if (data === false && bannedRef.current === user.id) {
+          lift();
+        }
       });
     };
     check();
@@ -124,24 +147,38 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           void sb.auth.signOut({ scope: "local" });
         }
       });
-    // The server broadcasts on this shared topic; anyone could, so it only makes the page ask again.
-    const shared = sb
-      .channel("mimo-ban")
-      .on("broadcast", { event: "recheck" }, () => {
-        check();
-        stillThere();
-      })
-      .subscribe();
+    signedInCheck.current = () => {
+      check();
+      stillThere();
+    };
     const back = () => document.visibilityState === "visible" && check();
     document.addEventListener("visibilitychange", back);
     const t = window.setInterval(check, 3 * 60_000);
     return () => {
       stop = true;
+      signedInCheck.current = null;
       document.removeEventListener("visibilitychange", back);
       window.clearInterval(t);
+    };
+  }, [user, developer, lift]);
+  // The server broadcasts on this shared topic after a ban, unban or delete; anyone could,
+  // so it only makes the page ask again. One listener, for signed-in pages and the banned page.
+  const listen = Boolean((user && !developer) || bannedId);
+  useEffect(() => {
+    if (!listen) return;
+    const sb = remote.supabase();
+    if (!sb) return;
+    const shared = sb
+      .channel("mimo-ban")
+      .on("broadcast", { event: "recheck" }, () => {
+        signedInCheck.current?.();
+        askServer();
+      })
+      .subscribe();
+    return () => {
       void sb.removeChannel(shared);
     };
-  }, [user, developer]);
+  }, [listen, askServer]);
   useAnnouncePresence(
     !authKnown || suspended
       ? null

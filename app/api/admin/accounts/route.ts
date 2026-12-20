@@ -93,7 +93,8 @@ export async function POST(req: Request) {
     }
     await log({ action: body.action, target_id: id, target_name: name });
     if (body.action === "ban") await sb.rpc("end_sessions", { p_user: id });
-    if (body.action === "ban" || body.action === "delete") await tellPagesToRecheck();
+    // Unban too, so a banned page that is still open closes at once.
+    await tellPagesToRecheck();
     return NextResponse.json({ ok: true });
   }
 
@@ -104,6 +105,7 @@ export async function POST(req: Request) {
       const { error } = await sb.from("banned_emails").delete().eq("pattern", pattern);
       if (error) return NextResponse.json({ ok: false, error: "could not change" }, { status: 500 });
       await log({ action: "email_unban", target_pattern: pattern });
+      await tellPagesToRecheck();
       return NextResponse.json({ ok: true });
     }
     if ([...devs].some((d) => patternMatches(pattern, d))) return NextResponse.json({ ok: false, error: "covers developer" }, { status: 403 });

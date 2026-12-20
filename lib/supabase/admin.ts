@@ -24,5 +24,8 @@ export function createAdminClient(): SupabaseClient {
 
   return createClient(url, key, {
     auth: { persistSession: false, autoRefreshToken: false },
+    // Next keeps fetch answers in its data cache unless told not to; admin reads must be fresh
+    // (a ban that was lifted would otherwise still read as banned).
+    global: { fetch: (input, init) => fetch(input, { ...init, cache: "no-store" }) },
   });
 }
