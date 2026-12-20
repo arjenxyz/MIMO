@@ -240,13 +240,14 @@ export function MobileMenu({ locks }: { locks: SectionLocks }) {
                   </>
                 )}
 
-                <p className="px-3 pb-0.5 pt-1.5 font-hand text-[19px] font-semibold leading-none text-co">Learn</p>
+                <p className="px-3 pb-0.5 pt-1.5 font-hand text-[19px] font-semibold leading-none text-co">News</p>
+                <ul>{row({ href: "/announcements", label: "Announcements", icon: "megaphone", tour: "announcements", dot: annUnread })}</ul>
+                <p className="px-3 pb-0.5 pt-2.5 font-hand text-[19px] font-semibold leading-none text-co">Learn</p>
                 <ul>{LEARN.map((r, i) => row(r, !user && i === 0))}</ul>
                 <p className="px-3 pb-0.5 pt-2.5 font-hand text-[19px] font-semibold leading-none text-co">Play</p>
                 <ul>{MORE.map((r) => row(r))}</ul>
                 <p className="px-3 pb-0.5 pt-2.5 font-hand text-[19px] font-semibold leading-none text-co">More</p>
                 <ul>
-                  {row({ href: "/announcements", label: "Announcements", icon: "megaphone", tour: "announcements", dot: annUnread })}
                   {row({
                     href: "/settings",
                     label: "Settings",

@@ -1,3 +1,6 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
 import { Spark } from "./art/Art";
 
 /**
@@ -134,11 +137,40 @@ export function Sparks({ className = "", style }: { className?: string; style?: 
  * Arjen's note always shows; the other notes join as the window gets taller.
  */
 export function SidebarNotes() {
+  // The notes only show when they fit whole in the space under the menu, so they never
+  // sit half-cut against the last menu item on a short window.
+  const box = useRef<HTMLDivElement>(null);
+  const inner = useRef<HTMLDivElement>(null);
+  // 2: every note, 1: only the "made with care" note, 0: nothing. Steps down until it fits.
+  const [level, setLevel] = useState(2);
+  const [fits, setFits] = useState(false);
+  const lastH = useRef(0);
+  useEffect(() => {
+    const b = box.current;
+    if (!b || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => {
+      // More room than before: try showing more again.
+      if (b.clientHeight > lastH.current + 4) setLevel(2);
+      lastH.current = b.clientHeight;
+    });
+    ro.observe(b);
+    return () => ro.disconnect();
+  }, []);
+  useEffect(() => {
+    const b = box.current;
+    const i = inner.current;
+    if (!b || !i) return;
+    const ok = i.scrollHeight + 8 <= b.clientHeight;
+    setFits(ok);
+    if (!ok && level > 0) setLevel(level - 1);
+  });
   return (
-    <div
-      className="pointer-events-none flex min-h-0 flex-1 flex-col justify-end gap-3 overflow-hidden px-3 pb-5 pt-6 [&>*]:shrink-0 [@media(max-height:640px)]:invisible"
-      aria-hidden="true"
-    >
+    <div ref={box} className="pointer-events-none relative min-h-0 flex-1 overflow-hidden" aria-hidden="true">
+      <div
+        ref={inner}
+        className={`absolute inset-x-0 bottom-0 flex flex-col justify-end gap-3 px-3 pb-5 pt-6 transition-opacity duration-200 [&>*]:shrink-0 ${fits && level > 0 ? "opacity-100" : "invisible opacity-0"}`}
+      >
+      {level > 1 && (
       <div className="hidden [@media(min-height:840px)]:block">
         <p
           className="mm-note -rotate-3 whitespace-nowrap font-hand text-[23px] font-semibold leading-none text-ink"
@@ -151,8 +183,10 @@ export function SidebarNotes() {
           hello → merhaba
         </p>
       </div>
-      <PaperPlane className="mm-note hidden h-[48px] w-[104px] self-end [@media(min-height:900px)]:block" style={{ animationDelay: "380ms" }} />
-      <ArjenNote stack live />
+      )}
+      {level > 1 && <PaperPlane className="mm-note hidden h-[48px] w-[104px] self-end [@media(min-height:900px)]:block" style={{ animationDelay: "380ms" }} />}
+      {level > 0 && <ArjenNote stack live />}
+      </div>
     </div>
   );
 }

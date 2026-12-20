@@ -110,6 +110,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </Link>
         <nav className="flex flex-col gap-1 [@media(max-height:720px)]:gap-0" aria-label="Main menu">
           {/* The same groups as the phone menu. */}
+          <p className="px-3 pb-1 pt-3 font-hand text-[18px] font-semibold leading-none text-co first:pt-0 [@media(max-height:720px)]:pt-1.5">News</p>
+          <Link
+            href="/announcements"
+            className={`tap flex min-h-[44px] items-center gap-3 rounded-xl px-3 text-[15px] font-medium ${active("/announcements") ? "bg-soft text-co" : "text-ink hover:bg-soft"}`}
+            aria-current={active("/announcements") ? "page" : undefined}
+          >
+            <Icon name="megaphone" />
+            Announcements
+            {annUnread && !active("/announcements") && (
+              <span className="ml-auto h-2.5 w-2.5 rounded-full bg-co" role="img" aria-label="New messages" />
+            )}
+          </Link>
           <p className="px-3 pb-1 pt-3 font-hand text-[18px] font-semibold leading-none text-co first:pt-0 [@media(max-height:720px)]:pt-1.5">
             Learn
           </p>
@@ -172,18 +184,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <Icon name="lock" size={14} />
                 <span className="sr-only">Locked</span>
               </span>
-            )}
-          </Link>
-          <p className="px-3 pb-1 pt-3 font-hand text-[18px] font-semibold leading-none text-co first:pt-0 [@media(max-height:720px)]:pt-1.5">News</p>
-          <Link
-            href="/announcements"
-            className={`tap flex min-h-[44px] items-center gap-3 rounded-xl px-3 text-[15px] font-medium ${active("/announcements") ? "bg-soft text-co" : "text-ink hover:bg-soft"}`}
-            aria-current={active("/announcements") ? "page" : undefined}
-          >
-            <Icon name="megaphone" />
-            Announcements
-            {annUnread && !active("/announcements") && (
-              <span className="ml-auto h-2.5 w-2.5 rounded-full bg-co" role="img" aria-label="New messages" />
             )}
           </Link>
         </nav>
