@@ -115,8 +115,34 @@ type Actions = {
   saveEdit: () => void;
   highlight: number | null;
   /** Written to this member: a reply to them, their @name, or @all from the developer or a moderator. */
-  forMe: (m: ChatMessage) => boolean;
+  forMe: (m: ChatMessage) => "reply" | "mention" | "all" | null;
 };
+
+/** MIMO's own mark for a message written to you: a pen line down the side and a hand-written note. */
+function ForYou({ kind }: { kind: "reply" | "mention" | "all" }) {
+  return (
+    <>
+      <svg aria-hidden="true" viewBox="0 0 8 100" preserveAspectRatio="none" className="pointer-events-none absolute left-0.5 top-1.5 h-[calc(100%-0.75rem)] w-2 overflow-visible text-co">
+        <path
+          className="scribble-draw"
+          pathLength={1}
+          d="M4 2C6.5 11 1.5 19 4 28s2.5 17 0 26-2.5 17 0 26 2 13 0 18"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.6"
+          strokeLinecap="round"
+          vectorEffect="non-scaling-stroke"
+        />
+      </svg>
+      <span className="pointer-events-none absolute right-2 top-1 hidden -rotate-2 items-center gap-1 font-hand text-[16px] leading-none text-co sm:inline-flex md:right-10">
+        <svg aria-hidden="true" viewBox="0 0 24 14" className="h-3 w-5 overflow-visible">
+          <path d="M2 10c5-1 9-5 13-6.5M15 3.5l-3.4-1M15 3.5l-1 3.3" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+        {kind === "all" ? "for everyone" : kind === "reply" ? "a reply to you" : "for you"}
+      </span>
+    </>
+  );
+}
 
 function Line({ m, prev, a, inThread = false }: { m: ChatMessage; prev: ChatMessage | undefined; a: Actions; inThread?: boolean }) {
   const at = new Date(m.created_at);
@@ -140,8 +166,9 @@ function Line({ m, prev, a, inThread = false }: { m: ChatMessage; prev: ChatMess
         </div>
       )}
       <article
-        className={`group relative rounded-md px-1.5 py-1 md:px-2 ${grouped ? "" : "mt-2"} ${mine ? "bg-hl/30 hover:bg-hl/45" : "hover:bg-ink/[0.025]"} ${a.highlight === m.id ? "bg-hl/50" : ""} ${(m.pinned && !inThread) || mine ? "shadow-[inset_3px_0_0_rgb(var(--co))]" : ""}`}
+        className={`group relative rounded-md px-1.5 py-1 md:px-2 ${grouped && !mine ? "" : "mt-2"} ${mine ? "rounded-xl bg-co/[0.05] pl-3 hover:bg-co/[0.08] md:pl-3.5" : "hover:bg-ink/[0.025]"} ${a.highlight === m.id ? "bg-hl/50" : ""} ${m.pinned && !inThread && !mine ? "shadow-[inset_3px_0_0_rgb(var(--co))]" : ""}`}
       >
+        {mine && <ForYou kind={mine} />}
         {replied !== undefined || m.reply_to ? (
           <p className="mb-0.5 ml-[46px] flex min-w-0 items-center gap-1.5 text-[13px] text-mute md:ml-[52px]">
             <Icon name="reply" size={13} className="shrink-0 -scale-x-100" />
@@ -685,10 +712,11 @@ export function ChatRoom({
   }, [accounts, me]);
   const forMe = useCallback(
     (m: ChatMessage) => {
-      if (m.author_id === me) return false;
-      if (m.reply_to && byId.get(m.reply_to)?.author_id === me) return true;
-      if (/(^|[^\p{L}\p{N}_])@all(?![\p{L}\p{N}_])/iu.test(m.body) && (devIds.has(m.author_id) || topRole(m.author_id, roles, given)?.can_moderate)) return true;
-      return Boolean(myTag?.test(m.body));
+      if (m.author_id === me) return null;
+      if (myTag?.test(m.body)) return "mention";
+      if (m.reply_to && byId.get(m.reply_to)?.author_id === me) return "reply";
+      if (/(^|[^\p{L}\p{N}_])@all(?![\p{L}\p{N}_])/iu.test(m.body) && (devIds.has(m.author_id) || topRole(m.author_id, roles, given)?.can_moderate)) return "all";
+      return null;
     },
     [me, byId, devIds, roles, given, myTag],
   );
