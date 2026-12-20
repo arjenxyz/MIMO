@@ -2,6 +2,7 @@ export const MODULES = [
   { id: "overview", label: "Overview", icon: "grid" },
   { id: "reports", label: "Reports", icon: "flag" },
   { id: "users", label: "Users", icon: "users" },
+  { id: "community", label: "Community", icon: "hash" },
   { id: "sections", label: "Menu sections", icon: "lock" },
   { id: "packs", label: "Packs", icon: "packs" },
   { id: "practice", label: "Practice", icon: "practice" },

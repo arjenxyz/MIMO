@@ -4,9 +4,11 @@ import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
 export const CHANNELS = [
-  { id: "announcements", name: "announcements", topic: "News from MIMO, straight from the developer." },
-  { id: "updates", name: "updates", topic: "What’s new on the site: new pages, fixes and small changes." },
-  { id: "word-of-the-day", name: "word-of-the-day", topic: "One Oxford 3000 word every day, with its meaning, an example and how to say it." },
+  { id: "announcements", name: "announcements", kind: "news", topic: "News from MIMO, straight from the developer." },
+  { id: "updates", name: "updates", kind: "news", topic: "What’s new on the site: new pages, fixes and small changes." },
+  { id: "word-of-the-day", name: "word-of-the-day", kind: "news", topic: "One Oxford 3000 word every day, with its meaning, an example and how to say it." },
+  { id: "general", name: "general", kind: "chat", topic: "Talk with other MIMO learners. Signed-in members only." },
+  { id: "english-practice", name: "english-practice", kind: "chat", topic: "Practise your English together. Mistakes are welcome." },
 ] as const;
 export type ChannelId = (typeof CHANNELS)[number]["id"];
 

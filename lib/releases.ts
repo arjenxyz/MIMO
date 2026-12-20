@@ -13,6 +13,17 @@ export type Release = {
 
 export const RELEASES: Release[] = [
   {
+    key: "2026-12-20-community",
+    title: "Chat with other learners",
+    summary: "The News page has two new channels for signed-in members: #general and #english-practice.",
+    points: [
+      "Write messages, reply and react with emoji.",
+      "Start a thread under a message to talk about it.",
+      "Name someone with @ and they get a notification.",
+      "Report or block anyone who isn’t kind.",
+    ],
+  },
+  {
     key: "2026-12-20-word-of-the-day",
     title: "Word of the day",
     summary: "A new channel, #word-of-the-day. Every morning at 9 the MIMO bot shares one Oxford 3000 word.",

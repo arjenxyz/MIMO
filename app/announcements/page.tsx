@@ -17,6 +17,9 @@ import { ConfirmModal } from "../ui/Modal";
 import { ColumnHead, Drawer, MemberList, ProfileCard, SectionLabel, type Member } from "./Members";
 import { guestIdentity } from "@/lib/presence";
 import type { RealtimeChannel } from "@supabase/supabase-js";
+import { ChatRoom, ChatSignIn, NotificationBell, useChatAccounts, type ChatFocus } from "./Chat";
+import { isChatChannel } from "@/lib/chat";
+import { useOnline } from "@/lib/presence";
 
 const pen = { fill: "none", stroke: "currentColor", strokeWidth: 2.5, strokeLinecap: "round", strokeLinejoin: "round" } as const;
 const line = { stroke: "currentColor", strokeWidth: 2.5, strokeLinejoin: "round" } as const;
@@ -221,6 +224,20 @@ export default function AnnouncementsPage() {
   const closeLeft = useCallback(() => setLeft(false), []);
   const closeRight = useCallback(() => setRight(false), []);
   const closePicked = useCallback(() => setPicked(null), []);
+  const [focus, setFocus] = useState<ChatFocus>(null);
+  const clearFocus = useCallback(() => setFocus(null), []);
+  const chat = isChatChannel(channel);
+  const accounts = useChatAccounts(Boolean(user));
+  const online = useOnline();
+  // A name in the chat opens the same card as the member list.
+  const showProfile = useCallback(
+    (id: string) => {
+      const a = accounts.find((x) => x.id === id);
+      if (!a) return;
+      setPicked({ key: a.id, name: a.developer ? "Arjen" : a.name, pic: a.avatar, role: a.developer ? "developer" : "verified", joined: a.joined, online: online.some((o) => o.k === a.id), you: a.id === user?.id });
+    },
+    [accounts, online, user?.id],
+  );
   const [guestKey, setGuestKey] = useState<string | null>(null);
   useEffect(() => {
     if (authKnown && !user) setGuestKey(guestIdentity().id);
@@ -372,13 +389,14 @@ export default function AnnouncementsPage() {
         </span>
       </div>
       <nav aria-label="Channels" className="mt-5 flex flex-col gap-1">
-        <SectionLabel>Channels</SectionLabel>
-        {CHANNELS.map((c) => {
+        {CHANNELS.map((c, i) => {
+          const head = i === 0 ? "News" : c.kind !== CHANNELS[i - 1].kind ? "Community" : null;
           const on = c.id === channel;
           const n = unread[c.id] ?? 0;
           return (
+            <div key={c.id} className="contents">
+            {head && <div className={i ? "mt-4" : ""}><SectionLabel>{head}</SectionLabel></div>}
             <button
-              key={c.id}
               type="button"
               onClick={() => {
                 setChannel(c.id);
@@ -389,8 +407,10 @@ export default function AnnouncementsPage() {
             >
               <Icon name="hash" size={17} />
               <span className="min-w-0 flex-1 truncate">{c.name}</span>
+              {c.kind === "chat" && authKnown && !user && <Icon name="lock" size={14} className="text-mute" />}
               {n > 0 && <span className="rounded-full bg-co px-1.5 text-[12px] font-semibold tabular-nums text-white">{n}</span>}
             </button>
+            </div>
           );
         })}
       </nav>
@@ -436,17 +456,37 @@ export default function AnnouncementsPage() {
           <h1 className="min-w-0 truncate text-[16px] font-bold">{info.name}</h1>
           <span className="mx-1 hidden h-5 w-[2px] shrink-0 rounded-full bg-line md:block" aria-hidden="true" />
           <span className="hidden min-w-0 flex-1 truncate text-[14px] text-mute md:inline">{info.topic}</span>
+          <span className="ml-auto" />
+          {user && (
+            <NotificationBell
+              me={user.id}
+              onGo={(c, id, thread) => {
+                setChannel(c);
+                setFocus({ id, thread });
+              }}
+            />
+          )}
           <button
             type="button"
             onClick={() => setRight(true)}
             aria-label="Members"
             title="Members"
-            className="tap ml-auto grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-soft lg:hidden"
+            className="tap grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-soft lg:hidden"
           >
             <Icon name="users" />
           </button>
         </header>
 
+        {chat ? (
+          user ? (
+            <ChatRoom key={channel} channel={channel} name={info.name} me={user.id} developer={developer} onProfile={showProfile} focus={focus} onFocused={clearFocus} />
+          ) : authKnown ? (
+            <ChatSignIn name={info.name} onSignIn={() => openLogin("/announcements")} />
+          ) : (
+            <p className="px-6 py-6 text-[15px] text-mute">Loading…</p>
+          )
+        ) : (
+        <>
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-3 md:px-6 md:pb-4">
           {/* The start of the channel. */}
           <div className="flex flex-col items-start gap-1.5 pb-2 pt-5 md:pt-7">
@@ -625,6 +665,8 @@ export default function AnnouncementsPage() {
             </p>
           )}
         </div>
+        </>
+        )}
       </section>
       {/* Who's here, like a chat app's member list. */}
       <aside className="hidden w-[256px] shrink-0 flex-col bg-[rgb(247_248_252)] px-4 pb-4 lg:flex">

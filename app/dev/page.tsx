@@ -22,6 +22,7 @@ import { Maintenance } from "./modules/Maintenance";
 import { SpecialDays } from "./modules/SpecialDays";
 import { Production } from "./modules/Production";
 import { Reports } from "./modules/Reports";
+import { Community } from "./modules/Community";
 import type { FeedbackItem } from "@/lib/feedback";
 import { KIND_LABEL } from "@/lib/feedback";
 
@@ -344,6 +345,8 @@ function Console({ email }: { email: string | null }) {
                 notify={notify}
                 onNotify={() => void askNotify()}
               />
+            ) : active === "community" ? (
+              <Community />
             ) : active === "users" ? (
               <Users users={users} reload={() => void loadUsers()} />
             ) : active === "sections" ? (

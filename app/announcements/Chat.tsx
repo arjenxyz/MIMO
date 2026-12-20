@@ -1,0 +1,1036 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createClient } from "@/lib/supabase/client";
+import {
+  EMOJIS,
+  MAX_LENGTH,
+  MESSAGE_COLUMNS,
+  chatError,
+  chatParts,
+  countReactions,
+  mentionedIds,
+  typingMention,
+  type ChatChannel,
+  type ChatMessage,
+  type ChatNotification,
+  type Reaction,
+  type ReactionCount,
+} from "@/lib/chat";
+import { Icon } from "../ui/Icon";
+import { ConfirmModal, Modal, ModalHead } from "../ui/Modal";
+import type { Account } from "./Members";
+
+type Sb = ReturnType<typeof createClient>;
+const client = (): Sb | null => {
+  try {
+    return createClient();
+  } catch {
+    return null;
+  }
+};
+
+const sameDay = (a: Date, b: Date) => a.toDateString() === b.toDateString();
+function dayLabel(d: Date) {
+  const now = new Date();
+  const y = new Date(now);
+  y.setDate(now.getDate() - 1);
+  if (sameDay(d, now)) return "today";
+  if (sameDay(d, y)) return "yesterday";
+  return d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: d.getFullYear() === now.getFullYear() ? undefined : "numeric" });
+}
+const timeLabel = (d: Date) => d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+
+/** Every registered account (name, picture, developer or not), for names, @ and search. */
+export function useChatAccounts(on: boolean): Account[] {
+  const [list, setList] = useState<Account[]>([]);
+  useEffect(() => {
+    if (!on) return;
+    let stop = false;
+    void client()
+      ?.rpc("announcement_members")
+      .then(({ data }) => {
+        if (!stop && Array.isArray(data)) setList(data as Account[]);
+      });
+    return () => {
+      stop = true;
+    };
+  }, [on]);
+  return list;
+}
+
+function Face({ name, pic, size = 40 }: { name: string; pic: string | null; size?: number }) {
+  const [broken, setBroken] = useState(false);
+  return pic && !broken ? (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={pic} alt="" width={size} height={size} referrerPolicy="no-referrer" onError={() => setBroken(true)} className="shrink-0 rounded-full object-cover" style={{ width: size, height: size }} />
+  ) : (
+    <span className="grid shrink-0 place-items-center rounded-full bg-hl font-serif font-bold uppercase text-ink" style={{ width: size, height: size, fontSize: size * 0.45 }} aria-hidden="true">
+      {Array.from(name)[0] ?? "?"}
+    </span>
+  );
+}
+
+function Text({ text }: { text: string }) {
+  return (
+    <p className="whitespace-pre-wrap break-words text-[16px] leading-relaxed text-ink">
+      {chatParts(text).map((p, i) =>
+        p.kind === "link" ? (
+          <a key={i} href={p.text} target="_blank" rel="noopener noreferrer nofollow ugc" className="text-co underline decoration-co/40 underline-offset-2 hover:decoration-co">
+            {p.text}
+          </a>
+        ) : p.kind === "mention" ? (
+          <span key={i} className="rounded bg-co/10 px-0.5 font-medium text-co">
+            {p.text}
+          </span>
+        ) : (
+          <span key={i}>{p.text}</span>
+        ),
+      )}
+    </p>
+  );
+}
+
+type Actions = {
+  me: string;
+  developer: boolean;
+  devIds: Set<string>;
+  blocked: Set<string>;
+  reactions: Map<number, ReactionCount[]>;
+  threadCount: Map<number, number>;
+  byId: Map<number, ChatMessage>;
+  react: (m: ChatMessage, emoji: string) => void;
+  reply: (m: ChatMessage) => void;
+  openThread: (m: ChatMessage) => void;
+  menu: (m: ChatMessage) => void;
+  profile: (id: string) => void;
+  showBlocked: Set<number>;
+  reveal: (id: number) => void;
+  editing: { id: number; body: string } | null;
+  setEditing: (e: { id: number; body: string } | null) => void;
+  saveEdit: () => void;
+  highlight: number | null;
+};
+
+function Line({ m, prev, a, inThread = false }: { m: ChatMessage; prev: ChatMessage | undefined; a: Actions; inThread?: boolean }) {
+  const at = new Date(m.created_at);
+  const prevAt = prev ? new Date(prev.created_at) : null;
+  const newDay = !prevAt || !sameDay(at, prevAt);
+  const grouped = !newDay && prev && prev.author_id === m.author_id && !m.reply_to && at.getTime() - prevAt!.getTime() < 7 * 60_000;
+  const dev = a.devIds.has(m.author_id);
+  const hiddenByBlock = a.blocked.has(m.author_id) && !a.showBlocked.has(m.id);
+  const replied = m.reply_to ? a.byId.get(m.reply_to) : undefined;
+  const reacts = a.reactions.get(m.id) ?? [];
+  const replies = a.threadCount.get(m.id) ?? 0;
+  return (
+    <li id={`chat-${m.id}`}>
+      {newDay && (
+        <div className="my-4 flex items-center gap-3" role="separator" aria-label={dayLabel(at)}>
+          <span className="h-px flex-1 bg-line" />
+          <span className="text-[12px] font-semibold text-mute">{dayLabel(at)}</span>
+          <span className="h-px flex-1 bg-line" />
+        </div>
+      )}
+      <article
+        className={`group relative rounded-md px-1.5 py-1 hover:bg-ink/[0.025] md:px-2 ${grouped ? "" : "mt-2"} ${a.highlight === m.id ? "bg-hl/40" : ""} ${m.pinned && !inThread ? "shadow-[inset_3px_0_0_rgb(var(--co))]" : ""}`}
+      >
+        {replied !== undefined || m.reply_to ? (
+          <p className="mb-0.5 ml-[46px] flex min-w-0 items-center gap-1.5 text-[13px] text-mute md:ml-[52px]">
+            <Icon name="reply" size={13} className="shrink-0 -scale-x-100" />
+            {replied ? (
+              <button type="button" onClick={() => document.getElementById(`chat-${replied.id}`)?.scrollIntoView({ block: "center", behavior: "smooth" })} className="flex min-w-0 items-center gap-1 hover:text-ink">
+                <span className="shrink-0 font-semibold">@{replied.author_name}</span>
+                <span className="truncate">{a.blocked.has(replied.author_id) ? "Blocked message" : replied.body}</span>
+              </button>
+            ) : (
+              <span className="italic">Original message not shown</span>
+            )}
+          </p>
+        ) : null}
+        <div className="flex gap-2.5 md:gap-3">
+          {grouped ? (
+            <span className="w-9 shrink-0 pt-1 text-right text-[11px] tabular-nums text-mute opacity-0 group-hover:opacity-100 md:w-10">{timeLabel(at)}</span>
+          ) : (
+            <button type="button" onClick={() => a.profile(m.author_id)} className="tap h-[38px] shrink-0 rounded-full" aria-label={`${m.author_name}’s profile`}>
+              <Face name={m.author_name} pic={m.author_avatar} size={38} />
+            </button>
+          )}
+          <div className="min-w-0 flex-1">
+            {!grouped && (
+              <p className="flex flex-wrap items-center gap-x-2 leading-tight">
+                <button type="button" onClick={() => a.profile(m.author_id)} className={`font-semibold hover:underline ${dev ? "text-co" : "text-ink"}`}>
+                  {m.author_name}
+                </button>
+                {dev && <span className="rounded-md bg-co px-1.5 py-px text-[11px] font-semibold uppercase tracking-wide text-white">developer</span>}
+                <time dateTime={m.created_at} className="text-[12.5px] text-mute">
+                  {timeLabel(at)}
+                </time>
+                {m.pinned && !inThread && (
+                  <span className="inline-flex items-center gap-0.5 text-[12px] font-semibold text-co">
+                    <Icon name="pin" size={12} /> pinned
+                  </span>
+                )}
+              </p>
+            )}
+            {hiddenByBlock ? (
+              <p className="text-[14px] italic text-mute">
+                Blocked message.{" "}
+                <button type="button" onClick={() => a.reveal(m.id)} className="tap font-semibold not-italic text-co">
+                  Show
+                </button>
+              </p>
+            ) : a.editing?.id === m.id ? (
+              <div className="mt-1">
+                <textarea
+                  value={a.editing.body}
+                  onChange={(e) => a.setEditing({ id: m.id, body: e.target.value })}
+                  rows={3}
+                  maxLength={MAX_LENGTH}
+                  aria-label="Edit message"
+                  className="w-full rounded-xl border-2 border-ink bg-paper px-3 py-2 text-[16px] outline-none focus:border-co"
+                />
+                <div className="mt-1 flex gap-3 text-[14px]">
+                  <button type="button" onClick={a.saveEdit} className="tap font-semibold text-co">
+                    Save
+                  </button>
+                  <button type="button" onClick={() => a.setEditing(null)} className="tap text-mute hover:text-ink">
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <>
+                <Text text={m.body} />
+                {m.edited_at && <span className="text-[12px] text-mute">(edited)</span>}
+              </>
+            )}
+            {(reacts.length > 0 || (replies > 0 && !inThread)) && !hiddenByBlock && (
+              <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                {reacts.map((r) => (
+                  <button
+                    key={r.emoji}
+                    type="button"
+                    onClick={() => a.react(m, r.emoji)}
+                    aria-pressed={r.mine}
+                    aria-label={`${r.emoji} ${r.count}`}
+                    className={`tap inline-flex h-7 items-center gap-1 rounded-full px-2 text-[13px] tabular-nums ${r.mine ? "bg-co/10 text-co ring-1 ring-co/50" : "bg-soft text-ink hover:bg-line"}`}
+                  >
+                    <span className="text-[15px] leading-none">{r.emoji}</span>
+                    {r.count}
+                  </button>
+                ))}
+                {replies > 0 && !inThread && (
+                  <button type="button" onClick={() => a.openThread(m)} className="tap inline-flex h-7 items-center gap-1 rounded-full px-2 text-[13px] font-semibold text-co hover:bg-co/10">
+                    <Icon name="thread" size={15} />
+                    {replies === 1 ? "1 reply" : `${replies} replies`}
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+          {/* A phone has no hover, so its menu button is always there. */}
+          {a.editing?.id !== m.id && (
+            <button type="button" onClick={() => a.menu(m)} aria-label="Message options" className="tap -mr-1 grid h-9 w-9 shrink-0 place-items-center rounded-full text-mute hover:bg-soft md:hidden">
+              <Icon name="more" size={22} />
+            </button>
+          )}
+        </div>
+        {a.editing?.id !== m.id && (
+          <div className="absolute -top-3.5 right-2 hidden gap-0.5 rounded-lg bg-paper p-0.5 shadow-[0_2px_10px_rgb(var(--ink)/0.12)] md:group-focus-within:flex md:group-hover:flex">
+            {EMOJIS.slice(0, 3).map((e) => (
+              <button key={e} type="button" onClick={() => a.react(m, e)} aria-label={`React ${e}`} className="tap grid h-8 w-8 place-items-center rounded-lg text-[16px] hover:bg-soft">
+                {e}
+              </button>
+            ))}
+            <button type="button" onClick={() => a.reply(m)} aria-label="Reply" title="Reply" className="tap grid h-8 w-8 place-items-center rounded-lg hover:bg-soft">
+              <Icon name="reply" size={16} />
+            </button>
+            {!inThread && (
+              <button type="button" onClick={() => a.openThread(m)} aria-label="Start a thread" title="Thread" className="tap grid h-8 w-8 place-items-center rounded-lg hover:bg-soft">
+                <Icon name="thread" size={16} />
+              </button>
+            )}
+            <button type="button" onClick={() => a.menu(m)} aria-label="More" title="More" className="tap grid h-8 w-8 place-items-center rounded-lg hover:bg-soft">
+              <Icon name="more" size={20} />
+            </button>
+          </div>
+        )}
+      </article>
+    </li>
+  );
+}
+
+/** The message box, with @ to name someone and a line for the message being answered. */
+function Composer({
+  placeholder,
+  accounts,
+  me,
+  replyTo,
+  onCancelReply,
+  onSend,
+  disabled,
+  note,
+}: {
+  placeholder: string;
+  accounts: Account[];
+  me: string;
+  replyTo: ChatMessage | null;
+  onCancelReply: () => void;
+  onSend: (body: string, mentions: string[]) => Promise<boolean>;
+  disabled?: boolean;
+  note?: string | null;
+}) {
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [caret, setCaret] = useState(0);
+  const [picked, setPicked] = useState<{ id: string; name: string }[]>([]);
+  const box = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 200)}px`;
+  }, [text]);
+  useEffect(() => {
+    if (replyTo) box.current?.focus();
+  }, [replyTo]);
+  const typing = typingMention(text, caret);
+  const options = typing
+    ? accounts
+        .filter((a) => a.id !== me && a.name.toLowerCase().startsWith(typing.query.toLowerCase()))
+        .slice(0, 6)
+    : [];
+  function pick(a: Account) {
+    if (!typing) return;
+    const name = a.name.replace(/\s+/g, "");
+    const next = `${text.slice(0, typing.start)}@${name} ${text.slice(caret)}`;
+    setText(next);
+    setPicked((p) => [...p.filter((x) => x.id !== a.id), { id: a.id, name }]);
+    const pos = typing.start + name.length + 2;
+    requestAnimationFrame(() => {
+      box.current?.focus();
+      box.current?.setSelectionRange(pos, pos);
+      setCaret(pos);
+    });
+  }
+  async function send() {
+    const body = text.trim();
+    if (!body || busy || disabled) return;
+    setBusy(true);
+    const ok = await onSend(body, mentionedIds(body, picked));
+    setBusy(false);
+    if (ok) {
+      setText("");
+      setPicked([]);
+    }
+  }
+  return (
+    <div className="relative">
+      {options.length > 0 && (
+        <ul role="listbox" aria-label="Members" className="absolute bottom-full left-0 right-0 mb-2 overflow-hidden rounded-xl bg-paper p-1 shadow-[0_4px_20px_rgb(var(--ink)/0.14)]">
+          {options.map((a) => (
+            <li key={a.id}>
+              <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => pick(a)} className="tap flex min-h-[40px] w-full items-center gap-2 rounded-lg px-2 text-left text-[15px] hover:bg-soft">
+                <Face name={a.name} pic={a.avatar} size={26} />
+                <span className="truncate font-medium">{a.name}</span>
+                {a.developer && <span className="text-[12px] font-semibold text-co">developer</span>}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {replyTo && (
+        <div className="mb-1.5 flex items-center gap-2 rounded-lg bg-soft px-3 py-1.5 text-[13.5px] text-mute">
+          <Icon name="reply" size={14} className="shrink-0" />
+          <span className="min-w-0 flex-1 truncate">
+            Replying to <span className="font-semibold text-ink">{replyTo.author_name}</span>: {replyTo.body}
+          </span>
+          <button type="button" onClick={onCancelReply} aria-label="Stop replying" className="tap grid h-7 w-7 shrink-0 place-items-center rounded-full hover:bg-line">
+            <Icon name="close" size={14} />
+          </button>
+        </div>
+      )}
+      {note ? (
+        <p className="flex items-center gap-2 rounded-xl bg-soft px-3.5 py-2.5 text-[14px] leading-snug text-mute">
+          <Icon name="lock" size={15} />
+          {note}
+        </p>
+      ) : (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void send();
+          }}
+          className="flex items-end gap-2 rounded-xl bg-soft py-1.5 pl-3 pr-1.5 ring-co/40 focus-within:ring-2"
+        >
+          <textarea
+            ref={box}
+            value={text}
+            onChange={(e) => {
+              setText(e.target.value);
+              setCaret(e.target.selectionStart ?? e.target.value.length);
+            }}
+            onSelect={(e) => setCaret((e.target as HTMLTextAreaElement).selectionStart ?? 0)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                e.preventDefault();
+                if (options.length) pick(options[0]);
+                else void send();
+              }
+              if (e.key === "Escape" && replyTo) onCancelReply();
+            }}
+            rows={1}
+            maxLength={MAX_LENGTH}
+            placeholder={placeholder}
+            aria-label={placeholder}
+            autoComplete="off"
+            className="max-h-[200px] min-h-[40px] flex-1 resize-none bg-transparent py-2 text-[16px] outline-none placeholder:text-mute"
+          />
+          <button type="submit" disabled={!text.trim() || busy || disabled} aria-label="Send" className="press tap grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-co text-white disabled:opacity-40">
+            <Icon name="send" size={18} />
+          </button>
+        </form>
+      )}
+    </div>
+  );
+}
+
+const REASONS = ["Rude or hurtful", "Bullying", "Not safe for kids", "Spam", "Something else"];
+
+export type ChatFocus = { id: number; thread: number | null } | null;
+
+export function ChatRoom({
+  channel,
+  name,
+  me,
+  developer,
+  onProfile,
+  focus,
+  onFocused,
+}: {
+  channel: ChatChannel;
+  name: string;
+  me: string;
+  developer: boolean;
+  onProfile: (id: string) => void;
+  focus: ChatFocus;
+  onFocused: () => void;
+}) {
+  const accounts = useChatAccounts(true);
+  const devIds = useMemo(() => new Set(accounts.filter((a) => a.developer).map((a) => a.id)), [accounts]);
+  const [msgs, setMsgs] = useState<ChatMessage[] | null>(null);
+  const [thread, setThread] = useState<ChatMessage | null>(null);
+  const [threadMsgs, setThreadMsgs] = useState<ChatMessage[]>([]);
+  const [reactions, setReactions] = useState<Reaction[]>([]);
+  const [threadCount, setThreadCount] = useState<Map<number, number>>(new Map());
+  const [blocked, setBlocked] = useState<Set<string>>(new Set());
+  const [showBlocked, setShowBlocked] = useState<Set<number>>(new Set());
+  const [mutedUntil, setMutedUntil] = useState<string | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
+  const [threadReplyTo, setThreadReplyTo] = useState<ChatMessage | null>(null);
+  const [menuFor, setMenuFor] = useState<ChatMessage | null>(null);
+  const [editing, setEditing] = useState<{ id: number; body: string } | null>(null);
+  const [removing, setRemoving] = useState<ChatMessage | null>(null);
+  const [reporting, setReporting] = useState<ChatMessage | null>(null);
+  const [reason, setReason] = useState(REASONS[0]);
+  const [pinsOpen, setPinsOpen] = useState(false);
+  const [pins, setPins] = useState<ChatMessage[]>([]);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [q, setQ] = useState("");
+  const [found, setFound] = useState<ChatMessage[] | null>(null);
+  const [highlight, setHighlight] = useState<number | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+  const end = useRef<HTMLDivElement>(null);
+  const scroller = useRef<HTMLDivElement>(null);
+  const threadRef = useRef<ChatMessage | null>(null);
+  threadRef.current = thread;
+
+  const load = useCallback(async () => {
+    const sb = client();
+    if (!sb) return setMsgs([]);
+    const { data, error } = await sb
+      .from("chat_messages")
+      .select(MESSAGE_COLUMNS)
+      .eq("channel", channel)
+      .is("thread_root", null)
+      .order("created_at", { ascending: false })
+      .limit(150);
+    if (error) {
+      setProblem("Messages can’t be loaded right now.");
+      return setMsgs((m) => m ?? []);
+    }
+    const roots = ((data as ChatMessage[]) ?? []).reverse();
+    const ids = roots.map((m) => m.id);
+    const t = threadRef.current;
+    const [{ data: inThreads }, { data: tm }, { data: pinned }, { data: bl }, { data: to }] = await Promise.all([
+      ids.length ? sb.from("chat_messages").select("thread_root").in("thread_root", ids) : Promise.resolve({ data: [] as { thread_root: number }[] }),
+      t ? sb.from("chat_messages").select(MESSAGE_COLUMNS).eq("thread_root", t.id).order("created_at", { ascending: true }).limit(300) : Promise.resolve({ data: [] as ChatMessage[] }),
+      sb.from("chat_messages").select(MESSAGE_COLUMNS).eq("channel", channel).eq("pinned", true).order("created_at", { ascending: false }).limit(50),
+      sb.from("chat_blocks").select("blocked_id"),
+      sb.from("chat_timeouts").select("until").eq("user_id", me).maybeSingle(),
+    ]);
+    const counts = new Map<number, number>();
+    for (const r of (inThreads as { thread_root: number }[] | null) ?? []) counts.set(r.thread_root, (counts.get(r.thread_root) ?? 0) + 1);
+    const threadList = (tm as ChatMessage[] | null) ?? [];
+    const allIds = [...ids, ...threadList.map((m) => m.id), ...(t ? [t.id] : [])];
+    const { data: rx } = allIds.length
+      ? await sb.from("chat_reactions").select("message_id,user_id,emoji").in("message_id", allIds)
+      : { data: [] as Reaction[] };
+    setProblem(null);
+    setMsgs(roots);
+    setThreadCount(counts);
+    setThreadMsgs(threadList);
+    setPins((pinned as ChatMessage[] | null) ?? []);
+    setReactions((rx as Reaction[] | null) ?? []);
+    setBlocked(new Set(((bl as { blocked_id: string }[] | null) ?? []).map((b) => b.blocked_id)));
+    const until = (to as { until: string } | null)?.until ?? null;
+    setMutedUntil(until && Date.parse(until) > Date.now() ? until : null);
+    if (t) {
+      const fresh = roots.find((m) => m.id === t.id);
+      if (fresh) setThread(fresh);
+    }
+  }, [channel, me]);
+
+  // Live: any change reloads (a little later, so a burst loads once).
+  useEffect(() => {
+    setMsgs(null);
+    setThread(null);
+    setReplyTo(null);
+    void load();
+    const sb = client();
+    if (!sb) return;
+    let t = 0;
+    const soon = () => {
+      window.clearTimeout(t);
+      t = window.setTimeout(() => void load(), 250);
+    };
+    const live = sb
+      .channel(`chat-${channel}-${Math.random().toString(36).slice(2)}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "chat_messages" }, soon)
+      .on("postgres_changes", { event: "*", schema: "public", table: "chat_reactions" }, soon)
+      .subscribe();
+    const back = () => document.visibilityState === "visible" && soon();
+    document.addEventListener("visibilitychange", back);
+    return () => {
+      window.clearTimeout(t);
+      document.removeEventListener("visibilitychange", back);
+      void sb.removeChannel(live);
+    };
+  }, [channel, load]);
+
+  useEffect(() => {
+    if (thread) void load();
+    // Only when another thread is opened.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [thread?.id]);
+
+  // Keep the newest message in view when you are near the bottom.
+  const lastId = msgs?.at(-1)?.id;
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    if (el.scrollHeight - el.scrollTop - el.clientHeight < 240 || el.dataset.first !== "done") {
+      end.current?.scrollIntoView({ block: "end" });
+      el.dataset.first = "done";
+    }
+  }, [lastId]);
+
+  // Coming from a notification or a search result.
+  useEffect(() => {
+    if (!focus || !msgs) return;
+    if (focus.thread) {
+      const root = msgs.find((m) => m.id === focus.thread);
+      if (root) setThread(root);
+    }
+    const id = focus.thread ?? focus.id;
+    requestAnimationFrame(() => document.getElementById(`chat-${id}`)?.scrollIntoView({ block: "center" }));
+    setHighlight(focus.id);
+    const t = window.setTimeout(() => setHighlight(null), 2500);
+    onFocused();
+    return () => window.clearTimeout(t);
+  }, [focus, msgs, onFocused]);
+
+  useEffect(() => {
+    if (!toast) return;
+    const t = window.setTimeout(() => setToast(null), 4000);
+    return () => window.clearTimeout(t);
+  }, [toast]);
+
+  const byId = useMemo(() => new Map([...(msgs ?? []), ...threadMsgs].map((m) => [m.id, m])), [msgs, threadMsgs]);
+  const counted = useMemo(() => countReactions(reactions, me), [reactions, me]);
+
+  async function post(body: string, mentions: string[], reply: ChatMessage | null, root: ChatMessage | null) {
+    const sb = client();
+    if (!sb) return false;
+    const { error } = await sb.rpc("chat_post", { p_channel: channel, p_body: body, p_reply_to: reply?.id ?? null, p_thread_root: root?.id ?? null, p_mentions: mentions });
+    if (error) {
+      setProblem(chatError(error.message));
+      if (error.message.includes("muted")) void load();
+      return false;
+    }
+    setProblem(null);
+    void load();
+    return true;
+  }
+
+  async function react(m: ChatMessage, emoji: string) {
+    setMenuFor(null);
+    const sb = client();
+    if (!sb) return;
+    // Show it at once; the reload confirms it.
+    setReactions((rs) => (rs.some((r) => r.message_id === m.id && r.user_id === me && r.emoji === emoji) ? rs.filter((r) => !(r.message_id === m.id && r.user_id === me && r.emoji === emoji)) : [...rs, { message_id: m.id, user_id: me, emoji }]));
+    const { error } = await sb.rpc("chat_react", { p_id: m.id, p_emoji: emoji });
+    if (error) setProblem(chatError(error.message));
+    void load();
+  }
+
+  async function saveEdit() {
+    if (!editing) return;
+    const { error } = (await client()?.rpc("chat_edit", { p_id: editing.id, p_body: editing.body })) ?? { error: null };
+    if (error) return setProblem(chatError(error.message));
+    setEditing(null);
+    void load();
+  }
+
+  async function remove(m: ChatMessage) {
+    const { error } = (await client()?.rpc("chat_delete", { p_id: m.id })) ?? { error: null };
+    setRemoving(null);
+    if (error) return setProblem(chatError(error.message));
+    if (thread?.id === m.id) setThread(null);
+    void load();
+  }
+
+  async function act(fn: string, args: Record<string, unknown>, done: string) {
+    setMenuFor(null);
+    const { error } = (await client()?.rpc(fn, args)) ?? { error: null };
+    if (error) return setProblem(error.message.includes("developer") ? "The developer account can’t be muted." : chatError(error.message));
+    setToast(done);
+    void load();
+  }
+
+  async function search(e: React.FormEvent) {
+    e.preventDefault();
+    const term = q.trim();
+    if (term.length < 2) return setFound([]);
+    const safe = term.replace(/[%_\\,()]/g, " ");
+    const { data } = (await client()
+      ?.from("chat_messages")
+      .select(MESSAGE_COLUMNS)
+      .ilike("body", `%${safe}%`)
+      .order("created_at", { ascending: false })
+      .limit(30)) ?? { data: [] };
+    setFound(((data as ChatMessage[] | null) ?? []).filter((m) => !blocked.has(m.author_id)));
+  }
+
+  const people = q.trim().length >= 1 && searchOpen ? accounts.filter((a) => a.name.toLowerCase().includes(q.trim().toLowerCase())).slice(0, 6) : [];
+
+  const actions: Actions = {
+    me,
+    developer,
+    devIds,
+    blocked,
+    reactions: counted,
+    threadCount,
+    byId,
+    react: (m, e) => void react(m, e),
+    reply: (m) => (m.thread_root ? setThreadReplyTo(m) : setReplyTo(m)),
+    openThread: (m) => {
+      setThreadReplyTo(null);
+      setThread(m);
+    },
+    menu: setMenuFor,
+    profile: onProfile,
+    showBlocked,
+    reveal: (id) => setShowBlocked((s) => new Set(s).add(id)),
+    editing,
+    setEditing,
+    saveEdit: () => void saveEdit(),
+    highlight,
+  };
+
+  const muteNote = mutedUntil ? `You can’t write until ${new Date(mutedUntil).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}. You can still read.` : null;
+
+  return (
+    <div className="flex min-h-0 flex-1">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <div className="flex shrink-0 items-center gap-1 px-3 pt-2 md:px-6">
+          <button type="button" onClick={() => setPinsOpen(true)} className="tap inline-flex min-h-[36px] items-center gap-1.5 rounded-full px-3 text-[13.5px] font-medium text-mute hover:bg-soft hover:text-ink">
+            <Icon name="pin" size={15} />
+            Pinned{pins.length ? ` (${pins.length})` : ""}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setSearchOpen((v) => !v);
+              setFound(null);
+            }}
+            aria-expanded={searchOpen}
+            className="tap inline-flex min-h-[36px] items-center gap-1.5 rounded-full px-3 text-[13.5px] font-medium text-mute hover:bg-soft hover:text-ink"
+          >
+            <Icon name="search" size={15} />
+            Search
+          </button>
+        </div>
+        {searchOpen && (
+          <div className="shrink-0 px-3 pt-2 md:px-6">
+            <form onSubmit={(e) => void search(e)} className="flex items-center gap-2 rounded-xl bg-soft px-3">
+              <Icon name="search" size={17} className="text-mute" />
+              <input
+                autoFocus
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder="Search messages and people"
+                aria-label="Search messages and people"
+                className="min-h-[42px] flex-1 bg-transparent text-[16px] outline-none placeholder:text-mute"
+              />
+            </form>
+            {(people.length > 0 || found) && (
+              <div className="mt-2 max-h-[40vh] overflow-y-auto rounded-xl bg-paper p-1 shadow-[0_4px_20px_rgb(var(--ink)/0.1)]">
+                {people.map((p) => (
+                  <button key={p.id} type="button" onClick={() => onProfile(p.id)} className="tap flex min-h-[40px] w-full items-center gap-2 rounded-lg px-2 text-left text-[15px] hover:bg-soft">
+                    <Face name={p.name} pic={p.avatar} size={26} />
+                    <span className="font-medium">{p.name}</span>
+                    <span className="text-[12.5px] text-mute">member</span>
+                  </button>
+                ))}
+                {found?.length === 0 && <p className="px-2 py-2 text-[14px] text-mute">No messages found. Press Enter to search.</p>}
+                {found?.map((m) => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => {
+                      setSearchOpen(false);
+                      if (m.channel !== channel) return setToast(`That message is in #${m.channel}.`);
+                      if (m.thread_root) {
+                        const root = msgs?.find((x) => x.id === m.thread_root);
+                        if (root) setThread(root);
+                      }
+                      const id = m.thread_root ?? m.id;
+                      document.getElementById(`chat-${id}`)?.scrollIntoView({ block: "center" });
+                      setHighlight(m.id);
+                      window.setTimeout(() => setHighlight(null), 2500);
+                    }}
+                    className="tap flex w-full flex-col rounded-lg px-2 py-1.5 text-left hover:bg-soft"
+                  >
+                    <span className="text-[12.5px] text-mute">
+                      <span className="font-semibold text-ink">{m.author_name}</span> in #{m.channel} · {dayLabel(new Date(m.created_at))}
+                    </span>
+                    <span className="line-clamp-2 text-[14.5px]">{m.body}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-3 md:px-6 md:pb-4">
+          <div className="flex flex-col items-start gap-1 pb-2 pt-5 md:pt-6">
+            <span className="grid h-14 w-14 -rotate-3 place-items-center rounded-2xl bg-hl text-ink">
+              <Icon name="hash" size={28} />
+            </span>
+            <h2 className="headword mt-2 text-[23px] leading-tight md:text-[28px]">Welcome to #{name}</h2>
+            <p className="max-w-[560px] text-[14px] text-mute md:text-[15px]">
+              {channel === "english-practice"
+                ? "Write in English and help each other. Mistakes are welcome: that’s how we learn. Start a thread under a sentence to talk about it."
+                : "Talk with other MIMO learners. Be kind, keep it safe and never share private things like your address or phone number."}
+            </p>
+          </div>
+          {problem && (
+            <p role="status" className="mb-3 rounded-xl bg-badbg px-3 py-2 text-[14px] text-bad">
+              {problem}
+            </p>
+          )}
+          {msgs === null ? (
+            <p className="py-6 text-[15px] text-mute">Loading…</p>
+          ) : msgs.length === 0 ? (
+            <p className="py-6 font-hand text-[20px] text-mute">no messages yet. say hello!</p>
+          ) : (
+            <ol className="flex flex-col">
+              {msgs.map((m, i) => (
+                <Line key={m.id} m={m} prev={msgs[i - 1]} a={actions} />
+              ))}
+            </ol>
+          )}
+          <div ref={end} />
+        </div>
+        <div className="shrink-0 bg-paper px-3 pb-[calc(0.6rem+env(safe-area-inset-bottom))] pt-2.5 md:px-6 md:pb-5 md:pt-3">
+          <Composer
+            placeholder={`Message #${name}`}
+            accounts={accounts}
+            me={me}
+            replyTo={replyTo}
+            onCancelReply={() => setReplyTo(null)}
+            onSend={async (body, mentions) => {
+              const ok = await post(body, mentions, replyTo, null);
+              if (ok) setReplyTo(null);
+              return ok;
+            }}
+            note={muteNote}
+          />
+        </div>
+      </div>
+
+      {thread && (
+        <aside
+          aria-label="Thread"
+          className="fixed inset-0 z-[55] flex flex-col bg-paper lg:static lg:z-auto lg:w-[380px] lg:shrink-0 lg:shadow-[-1px_0_0_rgb(var(--ink)/0.07)]"
+        >
+          <header className="flex h-14 shrink-0 items-center gap-2 px-3 pt-[env(safe-area-inset-top)] shadow-[0_1px_0_rgb(var(--ink)/0.06)] md:h-[64px] md:px-4 md:pt-0">
+            <Icon name="thread" size={20} className="text-co" />
+            <h2 className="flex-1 text-[16px] font-bold">Thread</h2>
+            <button type="button" onClick={() => setThread(null)} aria-label="Close thread" className="tap grid h-11 w-11 place-items-center rounded-full hover:bg-soft">
+              <Icon name="close" size={19} />
+            </button>
+          </header>
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-3 md:px-3">
+            <ol className="flex flex-col">
+              <Line m={thread} prev={undefined} a={actions} inThread />
+            </ol>
+            <div className="my-3 flex items-center gap-3">
+              <span className="text-[12.5px] font-semibold text-mute">{threadMsgs.length === 1 ? "1 reply" : `${threadMsgs.length} replies`}</span>
+              <span className="h-px flex-1 bg-line" />
+            </div>
+            <ol className="flex flex-col">
+              {threadMsgs.map((m, i) => (
+                <Line key={m.id} m={m} prev={threadMsgs[i - 1] ?? thread} a={actions} inThread />
+              ))}
+            </ol>
+          </div>
+          <div className="shrink-0 px-3 pb-[calc(0.6rem+env(safe-area-inset-bottom))] pt-2 md:pb-4">
+            <Composer
+              placeholder="Reply in the thread"
+              accounts={accounts}
+              me={me}
+              replyTo={threadReplyTo}
+              onCancelReply={() => setThreadReplyTo(null)}
+              onSend={async (body, mentions) => {
+                const ok = await post(body, mentions, threadReplyTo, thread);
+                if (ok) setThreadReplyTo(null);
+                return ok;
+              }}
+              note={muteNote}
+            />
+          </div>
+        </aside>
+      )}
+
+      {menuFor && (
+        <Modal onClose={() => setMenuFor(null)} label="Message options" place="center" width={380}>
+          <div className="grid grid-cols-8 gap-1 pb-3">
+            {EMOJIS.map((e) => (
+              <button key={e} type="button" onClick={() => void react(menuFor, e)} aria-label={`React ${e}`} className="tap grid h-11 w-full place-items-center rounded-xl bg-soft text-[19px] hover:bg-line">
+                {e}
+              </button>
+            ))}
+          </div>
+          <ul className="flex flex-col gap-0.5 text-[15.5px]">
+            {[
+              { icon: "reply" as const, label: "Reply", on: true, run: () => (setMenuFor(null), actions.reply(menuFor)) },
+              { icon: "thread" as const, label: "Open thread", on: !menuFor.thread_root, run: () => (setMenuFor(null), actions.openThread(menuFor)) },
+              { icon: "edit" as const, label: "Edit", on: menuFor.author_id === me, run: () => (setMenuFor(null), setEditing({ id: menuFor.id, body: menuFor.body })) },
+              { icon: "pin" as const, label: menuFor.pinned ? "Unpin" : "Pin to the channel", on: developer && !menuFor.thread_root, run: () => void act("chat_pin", { p_id: menuFor.id, p_on: !menuFor.pinned }, menuFor.pinned ? "Unpinned." : "Pinned.") },
+              { icon: "flag" as const, label: "Report", on: menuFor.author_id !== me, run: () => (setMenuFor(null), setReason(REASONS[0]), setReporting(menuFor)) },
+              {
+                icon: "block" as const,
+                label: blocked.has(menuFor.author_id) ? `Unblock ${menuFor.author_name}` : `Block ${menuFor.author_name}`,
+                on: menuFor.author_id !== me && !devIds.has(menuFor.author_id),
+                run: () =>
+                  void act(
+                    "chat_block",
+                    { p_user: menuFor.author_id, p_on: !blocked.has(menuFor.author_id) },
+                    blocked.has(menuFor.author_id) ? `${menuFor.author_name} is unblocked.` : `You won’t see ${menuFor.author_name}’s messages. Unblock any time from the same menu.`,
+                  ),
+              },
+              { icon: "lock" as const, label: "Mute for 1 hour", on: developer && menuFor.author_id !== me, run: () => void act("chat_timeout", { p_user: menuFor.author_id, p_minutes: 60 }, `${menuFor.author_name} can’t write for 1 hour.`) },
+              { icon: "lock" as const, label: "Mute for 1 day", on: developer && menuFor.author_id !== me, run: () => void act("chat_timeout", { p_user: menuFor.author_id, p_minutes: 1440 }, `${menuFor.author_name} can’t write for 1 day.`) },
+              { icon: "trash" as const, label: "Delete", on: menuFor.author_id === me || developer, run: () => (setMenuFor(null), setRemoving(menuFor)), danger: true },
+            ]
+              .filter((x) => x.on)
+              .map((x) => (
+                <li key={x.label}>
+                  <button type="button" onClick={x.run} className={`tap flex min-h-[46px] w-full items-center gap-3 rounded-xl px-3 text-left hover:bg-soft ${"danger" in x && x.danger ? "text-bad" : ""}`}>
+                    <Icon name={x.icon} size={19} />
+                    {x.label}
+                  </button>
+                </li>
+              ))}
+          </ul>
+        </Modal>
+      )}
+
+      {reporting && (
+        <Modal onClose={() => setReporting(null)} label="Report this message" width={420}>
+          <ModalHead id="report-title" title="Report this message" onClose={() => setReporting(null)} note="Only the developer sees reports. The writer isn’t told who reported it." />
+          <p className="mb-3 line-clamp-3 rounded-xl bg-soft px-3 py-2 text-[14px]">
+            <span className="font-semibold">{reporting.author_name}:</span> {reporting.body}
+          </p>
+          <fieldset className="flex flex-col gap-1">
+            <legend className="mb-1 text-[14px] font-semibold">What’s wrong?</legend>
+            {REASONS.map((r) => (
+              <label key={r} className="flex min-h-[40px] cursor-pointer items-center gap-2.5 rounded-lg px-2 text-[15px] hover:bg-soft">
+                <input type="radio" name="reason" checked={reason === r} onChange={() => setReason(r)} className="h-4 w-4 accent-[rgb(var(--co))]" />
+                {r}
+              </label>
+            ))}
+          </fieldset>
+          <div className="mt-4 flex justify-end gap-2">
+            <button type="button" onClick={() => setReporting(null)} className="tap min-h-[44px] rounded-xl px-4 font-semibold text-mute hover:bg-soft">
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const m = reporting;
+                setReporting(null);
+                void act("chat_report", { p_id: m.id, p_reason: reason }, "Thanks. The developer will look at it.");
+              }}
+              className="press tap min-h-[44px] rounded-xl bg-co px-4 font-semibold text-white"
+            >
+              Send report
+            </button>
+          </div>
+        </Modal>
+      )}
+
+      {pinsOpen && (
+        <Modal onClose={() => setPinsOpen(false)} label="Pinned messages" width={480}>
+          <ModalHead id="pins-title" title={`Pinned in #${name}`} onClose={() => setPinsOpen(false)} />
+          {pins.length === 0 ? (
+            <p className="text-[15px] text-mute">Nothing is pinned yet.</p>
+          ) : (
+            <ul className="flex max-h-[60vh] flex-col gap-2 overflow-y-auto">
+              {pins.map((m) => (
+                <li key={m.id}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPinsOpen(false);
+                      document.getElementById(`chat-${m.id}`)?.scrollIntoView({ block: "center" });
+                      setHighlight(m.id);
+                      window.setTimeout(() => setHighlight(null), 2500);
+                    }}
+                    className="tap w-full rounded-xl bg-soft px-3 py-2 text-left hover:bg-line"
+                  >
+                    <span className="text-[12.5px] text-mute">
+                      <span className="font-semibold text-ink">{m.author_name}</span> · {dayLabel(new Date(m.created_at))}
+                    </span>
+                    <span className="mt-0.5 line-clamp-3 block text-[14.5px]">{m.body}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Modal>
+      )}
+
+      {removing && (
+        <ConfirmModal
+          title="Delete this message?"
+          text={removing.thread_root ? "It goes away for everyone." : "It goes away for everyone, with its thread."}
+          confirm="Delete"
+          onConfirm={() => void remove(removing)}
+          onCancel={() => setRemoving(null)}
+        />
+      )}
+
+      {toast && (
+        <div role="status" className="pop fixed bottom-24 left-4 right-4 z-[70] mx-auto max-w-[420px] rounded-xl bg-ink px-4 py-3 text-[14.5px] text-paper shadow-lg">
+          {toast}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** What a guest sees in a members' channel: no messages, a way in. */
+export function ChatSignIn({ name, onSignIn }: { name: string; onSignIn: () => void }) {
+  return (
+    <div className="grid flex-1 place-items-center px-6 py-10">
+      <div className="flex max-w-[380px] flex-col items-center gap-3 text-center">
+        <span className="grid h-16 w-16 -rotate-3 place-items-center rounded-2xl bg-hl text-ink">
+          <Icon name="lock" size={28} />
+        </span>
+        <h2 className="headword text-[26px] leading-tight">#{name} is for members</h2>
+        <p className="text-[15px] leading-relaxed text-mute">Sign in to read and write here. It keeps the chat friendly and safe for everyone.</p>
+        <button type="button" onClick={onSignIn} className="press tap mt-1 inline-flex min-h-[46px] items-center gap-2 rounded-xl bg-co px-5 font-semibold text-white">
+          <Icon name="user" size={19} />
+          Sign in to join
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** Mentions and replies, newest first. Opening the list marks them read. */
+export function NotificationBell({ me, onGo }: { me: string; onGo: (channel: ChatChannel, id: number, thread: number | null) => void }) {
+  const [list, setList] = useState<ChatNotification[]>([]);
+  const [open, setOpen] = useState(false);
+  const load = useCallback(async () => {
+    const { data } = (await client()
+      ?.from("chat_notifications")
+      .select("id,kind,actor_name,created_at,read_at,message_id,chat_messages(body,channel,thread_root)")
+      .order("created_at", { ascending: false })
+      .limit(30)) ?? { data: null };
+    if (Array.isArray(data)) setList(data as unknown as ChatNotification[]);
+  }, []);
+  useEffect(() => {
+    void load();
+    const sb = client();
+    if (!sb) return;
+    const live = sb
+      .channel(`chat-notes-${Math.random().toString(36).slice(2)}`)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_notifications", filter: `user_id=eq.${me}` }, () => void load())
+      .subscribe();
+    return () => void sb.removeChannel(live);
+  }, [me, load]);
+  const unread = list.filter((n) => !n.read_at).length;
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => {
+          setOpen(true);
+          if (unread) void client()?.rpc("chat_read_notifications").then(() => void load());
+        }}
+        aria-label={unread ? `Notifications, ${unread} new` : "Notifications"}
+        title="Notifications"
+        className="tap relative grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-soft"
+      >
+        <Icon name="bell" />
+        {unread > 0 && <span className="absolute right-1.5 top-1.5 min-w-[18px] rounded-full bg-co px-1 text-center text-[11px] font-bold leading-[18px] text-white">{unread > 9 ? "9+" : unread}</span>}
+      </button>
+      {open && (
+        <Modal onClose={() => setOpen(false)} label="Notifications" place="corner" width={400}>
+          <ModalHead id="notes-title" title="Notifications" onClose={() => setOpen(false)} />
+          {list.length === 0 ? (
+            <p className="text-[15px] text-mute">When someone names you with @ or answers you, it shows up here.</p>
+          ) : (
+            <ul className="flex max-h-[60vh] flex-col gap-1 overflow-y-auto">
+              {list.map((n) => (
+                <li key={n.id}>
+                  <button
+                    type="button"
+                    disabled={!n.chat_messages}
+                    onClick={() => {
+                      if (!n.chat_messages) return;
+                      setOpen(false);
+                      onGo(n.chat_messages.channel, n.message_id, n.chat_messages.thread_root);
+                    }}
+                    className={`tap w-full rounded-xl px-3 py-2 text-left hover:bg-soft ${n.read_at ? "" : "bg-co/[0.06]"}`}
+                  >
+                    <span className="text-[13px] text-mute">
+                      <span className="font-semibold text-ink">{n.actor_name}</span> {n.kind === "mention" ? "named you" : "replied to you"}
+                      {n.chat_messages ? ` in #${n.chat_messages.channel}` : ""} · {dayLabel(new Date(n.created_at))} {timeLabel(new Date(n.created_at))}
+                    </span>
+                    <span className="mt-0.5 line-clamp-2 block text-[14.5px]">{n.chat_messages?.body ?? "This message was deleted."}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Modal>
+      )}
+    </>
+  );
+}
