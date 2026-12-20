@@ -92,6 +92,23 @@ function openDb(): Promise<IDBDatabase> {
   return dbPromise;
 }
 
+/** Removes everything MIMO keeps on this device: the saved answers, packs and settings, and its small notes. */
+export async function wipeDevice() {
+  try {
+    if (dbPromise) (await dbPromise).close();
+  } catch {}
+  dbPromise = null;
+  try {
+    for (const k of Object.keys(localStorage)) if (k.startsWith("mimo")) localStorage.removeItem(k);
+    for (const k of Object.keys(sessionStorage)) if (k.startsWith("mimo")) sessionStorage.removeItem(k);
+  } catch {}
+  if (typeof indexedDB === "undefined") return;
+  await new Promise<void>((resolve) => {
+    const req = indexedDB.deleteDatabase(DB_NAME);
+    req.onsuccess = req.onerror = req.onblocked = () => resolve();
+  });
+}
+
 function wrap<T>(req: IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {
     req.onsuccess = () => resolve(req.result);

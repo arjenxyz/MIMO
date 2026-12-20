@@ -13,6 +13,7 @@ import { PageHero } from "../ui/PageHero";
 import { Squiggle } from "../ui/Scribble";
 import { LinkRow, Section, ago } from "../ui/SettingsParts";
 import { AccountArt } from "../ui/art/Art";
+import { Modal } from "../ui/Modal";
 
 const DATA_LINES = [
   "Your answers are saved on this device.",
@@ -31,6 +32,10 @@ export default function AccountPage() {
   const [lastSync, setLastSync] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
   const [leaving, setLeaving] = useState(false);
+  const [askDelete, setAskDelete] = useState(false);
+  const [typed, setTyped] = useState("");
+  const [deleting, setDeleting] = useState(false);
+  const [deleteErr, setDeleteErr] = useState<string | null>(null);
 
   useEffect(() => {
     local
@@ -48,6 +53,38 @@ export default function AccountPage() {
     setLeaving(true);
     await remote.supabase()?.auth.signOut();
     window.location.href = "/";
+  };
+
+  // Deletes the account on the server, then everything MIMO kept on this device.
+  const deleteAccount = async () => {
+    if (typed.trim() !== "DELETE" || deleting) return;
+    setDeleting(true);
+    setDeleteErr(null);
+    try {
+      const sb = remote.supabase();
+      const token = (await sb?.auth.getSession())?.data.session?.access_token;
+      if (!token) throw new Error("signin");
+      const res = await fetch("/api/account/delete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ confirm: "DELETE" }),
+      });
+      const out = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+      if (!res.ok || !out.ok) throw new Error(out.error ?? "failed");
+      await sb?.auth.signOut({ scope: "local" }).catch(() => {});
+      await local.wipeDevice();
+      window.location.replace("/");
+    } catch (e) {
+      const why = e instanceof Error ? e.message : "";
+      setDeleteErr(
+        why === "developer"
+          ? "The developer account can’t be deleted here."
+          : why === "signin" || why === "not signed in"
+            ? "Please sign in again, then try once more."
+            : "It didn’t work. Nothing was deleted. Try again in a minute.",
+      );
+      setDeleting(false);
+    }
   };
 
   const doSync = async () => {
@@ -201,6 +238,84 @@ export default function AccountPage() {
             <p className="border-t border-line px-5 py-3 text-[14px] text-mute">Your words stay on this device after you sign out.</p>
           </div>
         </Section>
+      )}
+
+      {user && (
+        <Section title="Delete my account" id="delete" delay={200}>
+          <div className="card overflow-hidden border-bad/40">
+            <p className="px-5 pt-4 text-[15px] leading-relaxed">
+              This deletes your MIMO account and everything in it: your words, answers, packs, settings and reports. You leave the member list too. It can’t be undone.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setTyped("");
+                setDeleteErr(null);
+                setAskDelete(true);
+              }}
+              disabled={developer}
+              className="tap mt-3 flex min-h-[56px] w-full items-center gap-3 border-t border-line px-5 text-left font-semibold text-bad hover:bg-badbg/60 disabled:opacity-50"
+            >
+              <Icon name="trash" size={18} />
+              Delete my account and data
+            </button>
+            {developer && <p className="border-t border-line px-5 py-3 text-[14px] text-mute">The developer account can’t be deleted here.</p>}
+          </div>
+        </Section>
+      )}
+
+      {askDelete && (
+        <Modal role="alertdialog" label="Delete my account" onClose={deleting ? () => {} : () => setAskDelete(false)} width={440}>
+          <div className="flex items-start gap-4">
+            <span className="grid h-14 w-14 shrink-0 -rotate-3 place-items-center rounded-2xl border-2 border-ink bg-badbg text-bad" aria-hidden="true">
+              <Icon name="trash" size={24} />
+            </span>
+            <div className="min-w-0 flex-1">
+              <h2 className="headword text-[25px] leading-tight">Delete everything?</h2>
+              <p className="mt-1.5 text-[15px] leading-relaxed text-mute">
+                Your account and all your MIMO data go away now, on every device. This can’t be undone.
+              </p>
+            </div>
+          </div>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void deleteAccount();
+            }}
+            className="mt-4"
+          >
+            <label className="block text-[14px] font-semibold" htmlFor="delete-typed">
+              Type DELETE to say yes
+            </label>
+            <input
+              id="delete-typed"
+              value={typed}
+              onChange={(e) => setTyped(e.target.value)}
+              autoComplete="off"
+              autoCapitalize="characters"
+              spellCheck={false}
+              disabled={deleting}
+              className="mt-1.5 w-full rounded-xl border-2 border-ink bg-paper px-3 py-2.5 text-[16px] tracking-widest outline-none focus:border-bad"
+            />
+            {deleteErr && (
+              <p role="alert" className="mt-2 rounded-lg bg-badbg px-3 py-2 text-[14px] text-bad">
+                {deleteErr}
+              </p>
+            )}
+            <div className="mt-4 flex flex-col gap-2 sm:flex-row-reverse">
+              <button type="button" disabled={deleting} onClick={() => setAskDelete(false)} className="btn btn-primary press min-h-[52px] flex-1 text-[16px]">
+                Keep my account
+              </button>
+              <button
+                type="submit"
+                disabled={deleting || typed.trim() !== "DELETE"}
+                className="btn press min-h-[52px] flex-1 border-2 border-bad text-[16px] font-semibold text-bad hover:bg-badbg disabled:opacity-40"
+              >
+                {deleting ? "Deleting…" : "Delete forever"}
+              </button>
+            </div>
+          </form>
+        </Modal>
       )}
 
       <p className="px-1 text-[14px] text-mute">

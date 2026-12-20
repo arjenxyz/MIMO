@@ -13,6 +13,17 @@ export type Release = {
 
 export const RELEASES: Release[] = [
   {
+    key: "2026-12-20-delete-account",
+    title: "Delete your account",
+    summary: "You can now delete your MIMO account and all your data yourself.",
+    points: [
+      "Go to Account and find Delete my account.",
+      "Type DELETE to say yes.",
+      "Your words, answers, packs and reports go away for good.",
+      "You leave the member list too.",
+    ],
+  },
+  {
     key: "2026-12-20-members",
     title: "See who is here",
     summary: "The News page now shows who has MIMO open.",
