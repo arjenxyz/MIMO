@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
 import { useLearner } from "@/lib/store/LearnerProvider";
 import type { SectionKey, SectionLocks } from "@/lib/locks";
+import { useUnreadAnnouncements } from "@/lib/announcements";
 import { Avatar } from "./Avatar";
 import { Icon } from "./Icon";
 import { DayWordmark } from "./special/DayWordmark";
@@ -18,6 +19,7 @@ type Row = {
   href: string;
   label: string;
   icon: Parameters<typeof Icon>[0]["name"];
+  dot?: boolean;
   key?: SectionKey;
   /** Its name in the menu tour. */
   tour?: string;
@@ -75,6 +77,7 @@ export function MobileMenu({ locks }: { locks: SectionLocks }) {
   const { authKnown, user } = useLearner();
   const { openLogin } = useLoginModal();
   const [open, setOpen] = useState(false);
+  const annUnread = useUnreadAnnouncements();
   const button = useRef<HTMLButtonElement>(null);
   const dialog = useRef<HTMLDivElement>(null);
 
@@ -138,6 +141,7 @@ export function MobileMenu({ locks }: { locks: SectionLocks }) {
             <Icon name={r.icon} size={19} />
           </span>
           <span className={`min-w-0 flex-1 font-semibold ${on ? "text-co" : ""}`}>{r.label}</span>
+          {r.dot && !on && <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-co" role="img" aria-label="New messages" />}
           {locked ? (
             <span className="text-mute">
               <Icon name="lock" size={16} />
@@ -242,6 +246,7 @@ export function MobileMenu({ locks }: { locks: SectionLocks }) {
                 <ul>{MORE.map((r) => row(r))}</ul>
                 <p className="px-3 pb-0.5 pt-2.5 font-hand text-[19px] font-semibold leading-none text-co">More</p>
                 <ul>
+                  {row({ href: "/announcements", label: "Announcements", icon: "megaphone", tour: "announcements", dot: annUnread })}
                   {row({
                     href: "/settings",
                     label: "Settings",

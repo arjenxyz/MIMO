@@ -1,0 +1,374 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createClient } from "@/lib/supabase/client";
+import { useLearner } from "@/lib/store/LearnerProvider";
+import { CHANNELS, linkParts, markSeen, type ChannelId, type Post } from "@/lib/announcements";
+import { Icon } from "../ui/Icon";
+import { Mark } from "../ui/Mark";
+import { Squiggle } from "../ui/Scribble";
+
+const pen = { fill: "none", stroke: "currentColor", strokeWidth: 2.5, strokeLinecap: "round", strokeLinejoin: "round" } as const;
+const line = { stroke: "currentColor", strokeWidth: 2.5, strokeLinejoin: "round" } as const;
+
+/** A megaphone with two speech bubbles, in MIMO's pen style. */
+function WelcomeArt({ className = "" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 220 130" className={`text-ink ${className}`} aria-hidden="true">
+      <path className="fill-soft" d="M30 50c10-34 70-46 118-38 44 7 74 34 66 66-8 34-56 50-106 46-54-4-92-34-78-74Z" />
+      <g className="tb-bob">
+        <path className="fill-hl" {...line} d="M46 62v22l16 2 44 22V40L62 60Z" />
+        <path className="fill-paper" {...line} d="M38 60h10v26H38a4 4 0 0 1-4-4V64a4 4 0 0 1 4-4Z" />
+        <path {...pen} d="M58 86l6 20h10l-4-19" />
+        <path {...pen} className="stroke-co" d="M118 56q8 18 0 34M128 48q14 26 0 50" />
+      </g>
+      <g className="tb-bob" style={{ animationDelay: "500ms" }}>
+        <path className="fill-co" {...line} d="M146 14h56a8 8 0 0 1 8 8v20a8 8 0 0 1-8 8h-36l-12 10v-10h-8a8 8 0 0 1-8-8V22a8 8 0 0 1 8-8Z" />
+        <path stroke="white" strokeWidth="2.5" strokeLinecap="round" d="M154 28h40M154 37h26" />
+      </g>
+      <g className="tb-bob" style={{ animationDelay: "1000ms" }}>
+        <path className="fill-paper" {...line} d="M152 72h46a8 8 0 0 1 8 8v16a8 8 0 0 1-8 8h-8v9l-10-9h-28a8 8 0 0 1-8-8V80a8 8 0 0 1 8-8Z" />
+        <path {...pen} className="stroke-line" d="M160 84h32M160 92h20" />
+      </g>
+    </svg>
+  );
+}
+
+const sameDay = (a: Date, b: Date) => a.toDateString() === b.toDateString();
+function dayLabel(d: Date) {
+  const now = new Date();
+  const y = new Date(now);
+  y.setDate(now.getDate() - 1);
+  if (sameDay(d, now)) return "today";
+  if (sameDay(d, y)) return "yesterday";
+  return d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: d.getFullYear() === now.getFullYear() ? undefined : "numeric" });
+}
+const timeLabel = (d: Date) => d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+
+function Body({ text }: { text: string }) {
+  return (
+    <p className="whitespace-pre-wrap break-words text-[16px] leading-relaxed text-ink">
+      {linkParts(text).map((p, i) =>
+        p.href ? (
+          <a key={i} href={p.href} target="_blank" rel="noopener noreferrer nofollow" className="text-co underline decoration-co/40 underline-offset-2 hover:decoration-co">
+            {p.text}
+          </a>
+        ) : (
+          <span key={i}>{p.text}</span>
+        ),
+      )}
+    </p>
+  );
+}
+
+function Avatar({ name }: { name: string }) {
+  return (
+    <span
+      className="grid h-10 w-10 shrink-0 -rotate-3 place-items-center rounded-xl border-2 border-ink bg-hl font-serif text-[19px] font-bold uppercase text-ink"
+      aria-hidden="true"
+    >
+      {Array.from(name)[0] ?? "?"}
+    </span>
+  );
+}
+
+type Draft = { id: number; body: string } | null;
+
+export default function AnnouncementsPage() {
+  const { developer } = useLearner();
+  const [channel, setChannel] = useState<ChannelId>("announcements");
+  const [posts, setPosts] = useState<Post[] | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [text, setText] = useState("");
+  const [sending, setSending] = useState(false);
+  const [editing, setEditing] = useState<Draft>(null);
+  const end = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLTextAreaElement>(null);
+  const info = CHANNELS.find((c) => c.id === channel)!;
+
+  const load = useCallback(async () => {
+    let sb: ReturnType<typeof createClient>;
+    try {
+      sb = createClient();
+    } catch {
+      setPosts([]);
+      return;
+    }
+    const { data, error } = await sb
+      .from("announcements")
+      .select("id,channel,body,author_name,created_at,edited_at,hidden")
+      .order("created_at", { ascending: true })
+      .limit(300);
+    if (error) {
+      setPosts([]);
+      setProblem("Announcements can’t be loaded right now.");
+      return;
+    }
+    setProblem(null);
+    setPosts((data as Post[]) ?? []);
+  }, []);
+
+  useEffect(() => {
+    void load();
+    let sb: ReturnType<typeof createClient>;
+    try {
+      sb = createClient();
+    } catch {
+      return;
+    }
+    const ch = sb
+      .channel(`announcements-page-${Math.random().toString(36).slice(2)}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "announcements" }, () => void load())
+      .subscribe();
+    return () => {
+      void sb.removeChannel(ch);
+    };
+  }, [load]);
+
+  const shown = useMemo(() => (posts ?? []).filter((p) => p.channel === channel && (developer || !p.hidden)), [posts, channel, developer]);
+  const unread = useMemo(() => {
+    const out: Partial<Record<ChannelId, number>> = {};
+    let seen: string | null = null;
+    try {
+      seen = localStorage.getItem("mimo.announcementsSeen");
+    } catch {}
+    for (const p of posts ?? []) if (!p.hidden && (!seen || p.created_at > seen) && p.channel !== channel) out[p.channel] = (out[p.channel] ?? 0) + 1;
+    return out;
+  }, [posts, channel]);
+
+  // Reading the page marks everything up to the newest post as seen, and keeps the newest in view.
+  useEffect(() => {
+    const newest = (posts ?? []).filter((p) => !p.hidden).at(-1);
+    if (newest) markSeen(newest.created_at);
+    end.current?.scrollIntoView({ block: "end" });
+  }, [posts, channel]);
+
+  async function send() {
+    const body = text.trim();
+    if (!body || sending) return;
+    setSending(true);
+    const { error } = await createClient().rpc("post_announcement", { p_channel: channel, p_body: body });
+    setSending(false);
+    if (error) {
+      setProblem(error.message === "not allowed" ? "Only the developer account can post here." : "It didn’t send. Try again.");
+      return;
+    }
+    setText("");
+    void load();
+  }
+
+  async function saveEdit() {
+    if (!editing || !editing.body.trim()) return;
+    const { error } = await createClient().rpc("edit_announcement", { p_id: editing.id, p_body: editing.body });
+    if (error) return setProblem("The change didn’t save. Try again.");
+    setEditing(null);
+    void load();
+  }
+
+  async function setHidden(p: Post, hidden: boolean) {
+    const { error } = await createClient().rpc("hide_announcement", { p_id: p.id, p_hidden: hidden });
+    if (error) return setProblem("That didn’t work. Try again.");
+    void load();
+  }
+
+  // Auto-size the box as the message grows.
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 220)}px`;
+  }, [text]);
+
+  return (
+    <div lang="en" className="-mx-4 flex min-h-[calc(100dvh-8rem)] flex-col md:mx-0 md:min-h-[calc(100dvh-7rem)] md:flex-row md:gap-5">
+      {/* The server and its channels, like a chat app, drawn like the rest of MIMO. */}
+      <aside className="shrink-0 px-4 md:w-[210px] md:px-0">
+        <div className="flex items-center gap-2.5 rounded-2xl border-2 border-ink bg-paper px-3 py-2.5 shadow-[3px_4px_0_0_rgb(var(--ink)/0.9)]">
+          <Mark size={30} className="-rotate-3 rounded-[8px]" />
+          <span className="min-w-0">
+            <span className="block font-serif text-[19px] font-bold leading-none">mimo</span>
+            <span className="mt-0.5 block font-hand text-[15px] leading-none text-co">news & updates</span>
+          </span>
+        </div>
+        <nav aria-label="Channels" className="mt-3 flex gap-2 md:flex-col md:gap-1">
+          <p className="hidden px-2 pt-1 font-hand text-[17px] font-semibold leading-none text-co md:block">channels</p>
+          {CHANNELS.map((c) => {
+            const on = c.id === channel;
+            const n = unread[c.id] ?? 0;
+            return (
+              <button
+                key={c.id}
+                type="button"
+                onClick={() => setChannel(c.id)}
+                aria-current={on ? "page" : undefined}
+                className={`tap flex min-h-[44px] flex-1 items-center gap-2 rounded-xl px-3 text-left text-[15px] md:flex-none ${
+                  on ? "bg-soft font-semibold text-ink" : "text-mute hover:bg-soft hover:text-ink"
+                }`}
+              >
+                <Icon name="hash" size={17} />
+                <span className="min-w-0 flex-1 truncate">{c.name}</span>
+                {n > 0 && <span className="rounded-full bg-co px-1.5 text-[12px] font-semibold tabular-nums text-white">{n}</span>}
+              </button>
+            );
+          })}
+        </nav>
+      </aside>
+
+      <section aria-label={`#${info.name}`} className="flex min-w-0 flex-1 flex-col border-t border-line md:rounded-2xl md:border">
+        <header className="flex items-center gap-2 border-b border-line px-4 py-3">
+          <Icon name="hash" size={20} className="text-mute" />
+          <h1 className="font-semibold">{info.name}</h1>
+          <span className="hidden truncate border-l border-line pl-3 text-[14px] text-mute sm:inline">{info.topic}</span>
+        </header>
+
+        <div className="flex-1 px-4 pb-4">
+          {/* The start of the channel. */}
+          <div className="flex flex-col items-start gap-1 pb-4 pt-6">
+            <WelcomeArt className="w-[180px]" />
+            <h2 className="headword mt-2 text-[28px] leading-tight">
+              Welcome to <Squiggle delay={400}>#{info.name}</Squiggle>
+            </h2>
+            <p className="text-[15px] text-mute">{info.topic}</p>
+          </div>
+
+          {problem && (
+            <p role="status" className="mb-3 rounded-xl bg-badbg px-3 py-2 text-[14px] text-bad">
+              {problem}
+            </p>
+          )}
+
+          {posts === null ? (
+            <p className="py-6 text-[15px] text-mute">Loading…</p>
+          ) : shown.length === 0 ? (
+            <p className="py-6 font-hand text-[20px] text-mute">nothing here yet. come back soon!</p>
+          ) : (
+            <ol className="flex flex-col">
+              {shown.map((p, i) => {
+                const at = new Date(p.created_at);
+                const prev = shown[i - 1];
+                const prevAt = prev ? new Date(prev.created_at) : null;
+                const newDay = !prevAt || !sameDay(at, prevAt);
+                const grouped = !newDay && prev && prev.author_name === p.author_name && at.getTime() - prevAt!.getTime() < 7 * 60_000;
+                return (
+                  <li key={p.id}>
+                    {newDay && (
+                      <div className="my-4 flex items-center gap-3" role="separator" aria-label={dayLabel(at)}>
+                        <span className="h-0 flex-1 border-t-2 border-dashed border-line" />
+                        <span className="-rotate-1 font-hand text-[17px] leading-none text-mute">{dayLabel(at)}</span>
+                        <span className="h-0 flex-1 border-t-2 border-dashed border-line" />
+                      </div>
+                    )}
+                    <article className={`group relative flex gap-3 rounded-xl px-2 py-1.5 hover:bg-soft/60 ${grouped ? "" : "mt-1.5"} ${p.hidden ? "opacity-50" : ""}`}>
+                      {grouped ? (
+                        <span className="w-10 shrink-0 pt-1 text-right text-[11px] tabular-nums text-mute opacity-0 group-hover:opacity-100">{timeLabel(at)}</span>
+                      ) : (
+                        <Avatar name={p.author_name} />
+                      )}
+                      <div className="min-w-0 flex-1">
+                        {!grouped && (
+                          <p className="flex flex-wrap items-center gap-x-2 leading-tight">
+                            <span className="font-semibold">{p.author_name}</span>
+                            <span className="rounded-md bg-co px-1.5 py-px text-[11px] font-semibold uppercase tracking-wide text-white">developer</span>
+                            <time dateTime={p.created_at} className="text-[12.5px] text-mute">
+                              {dayLabel(at)} at {timeLabel(at)}
+                            </time>
+                          </p>
+                        )}
+                        {editing?.id === p.id ? (
+                          <div className="mt-1">
+                            <textarea
+                              value={editing.body}
+                              onChange={(e) => setEditing({ id: p.id, body: e.target.value })}
+                              rows={3}
+                              maxLength={4000}
+                              aria-label="Edit message"
+                              className="w-full rounded-xl border-2 border-ink bg-paper px-3 py-2 text-[16px] outline-none focus:border-co"
+                            />
+                            <div className="mt-1 flex gap-2 text-[14px]">
+                              <button type="button" onClick={() => void saveEdit()} className="tap font-semibold text-co">
+                                Save
+                              </button>
+                              <button type="button" onClick={() => setEditing(null)} className="tap text-mute hover:text-ink">
+                                Cancel
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className={grouped ? "" : "mt-0.5"}>
+                            <Body text={p.body} />
+                            {p.edited_at && <span className="text-[12px] text-mute">(edited)</span>}
+                            {p.hidden && <span className="ml-2 chip">hidden</span>}
+                          </div>
+                        )}
+                      </div>
+                      {developer && editing?.id !== p.id && (
+                        <div className="absolute -top-3 right-2 hidden gap-0.5 rounded-xl border border-line bg-paper p-0.5 shadow-sm group-focus-within:flex group-hover:flex">
+                          <button type="button" onClick={() => setEditing({ id: p.id, body: p.body })} aria-label="Edit" className="tap grid h-8 w-8 place-items-center rounded-lg hover:bg-soft">
+                            <Icon name="edit" size={16} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void setHidden(p, !p.hidden)}
+                            aria-label={p.hidden ? "Show again" : "Hide"}
+                            className="tap grid h-8 w-8 place-items-center rounded-lg hover:bg-soft"
+                          >
+                            <Icon name={p.hidden ? "eye" : "eyeOff"} size={16} />
+                          </button>
+                        </div>
+                      )}
+                    </article>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+          <div ref={end} />
+        </div>
+
+        {/* The message box: only the developer can post; everyone else sees why. */}
+        <div className="sticky bottom-0 border-t border-line bg-paper/95 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 backdrop-blur md:rounded-b-2xl">
+          {developer ? (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void send();
+              }}
+              className="flex items-end gap-2 rounded-[18px] border-2 border-ink bg-paper py-1.5 pl-3 pr-1.5 focus-within:border-co"
+            >
+              <textarea
+                ref={box}
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                    e.preventDefault();
+                    void send();
+                  }
+                }}
+                rows={1}
+                maxLength={4000}
+                placeholder={`Message #${info.name}`}
+                aria-label={`Message #${info.name}`}
+                autoComplete="off"
+                className="max-h-[220px] min-h-[40px] flex-1 resize-none bg-transparent py-2 text-[16px] outline-none placeholder:text-mute"
+              />
+              <button
+                type="submit"
+                disabled={!text.trim() || sending}
+                aria-label="Send"
+                className="press tap grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-co text-white disabled:opacity-40"
+              >
+                <Icon name="send" size={18} />
+              </button>
+            </form>
+          ) : (
+            <p className="flex items-center gap-2 rounded-[18px] border-2 border-dashed border-line px-4 py-3 text-[14px] text-mute">
+              <Icon name="lock" size={15} />
+              Only Arjen can post here. New messages show up by themselves.
+            </p>
+          )}
+        </div>
+      </section>
+    </div>
+  );
+}

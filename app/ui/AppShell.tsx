@@ -11,6 +11,7 @@ import { useLoginModal } from "./LoginModalProvider";
 import { MobileMenu } from "./MobileMenu";
 import { SidebarNotes } from "./HandNotes";
 import { PageTours } from "./tour/tours";
+import { useUnreadAnnouncements } from "@/lib/announcements";
 import { InstallPrompt } from "./InstallPrompt";
 import { DayWordmark } from "./special/DayWordmark";
 import { SpecialDayModal } from "./special/SpecialDayModal";
@@ -46,6 +47,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   // The name the learner chose (the account keeps the same one), else the start of the Google name.
   const shown = settings.name ?? shortName(user);
   const locks = useSectionLocks();
+  const annUnread = useUnreadAnnouncements();
   const isLocked = (k: SectionKey) => Boolean(locks[k]);
   const here = sectionOf(path);
   const lock = here && !path.startsWith("/dev") ? locks[here] : undefined;
@@ -149,6 +151,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <Icon name="lock" size={14} />
                 <span className="sr-only">Locked</span>
               </span>
+            )}
+          </Link>
+          <p className="px-3 pb-1 pt-3 font-hand text-[18px] font-semibold leading-none text-co first:pt-0 [@media(max-height:720px)]:pt-1.5">News</p>
+          <Link
+            href="/announcements"
+            className={`tap flex min-h-[44px] items-center gap-3 rounded-xl px-3 text-[15px] font-medium ${active("/announcements") ? "bg-soft text-co" : "text-ink hover:bg-soft"}`}
+            aria-current={active("/announcements") ? "page" : undefined}
+          >
+            <Icon name="megaphone" />
+            Announcements
+            {annUnread && !active("/announcements") && (
+              <span className="ml-auto h-2.5 w-2.5 rounded-full bg-co" role="img" aria-label="New messages" />
             )}
           </Link>
         </nav>

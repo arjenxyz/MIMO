@@ -26,7 +26,7 @@ export function DayBroadcast() {
       return;
     }
     const channel = sb
-      .channel("day-broadcasts")
+      .channel(`day-broadcasts-${Math.random().toString(36).slice(2)}`)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "day_broadcasts" }, (msg) => {
         const row = msg.new as { day_id?: string; moment?: boolean; sent_at?: string };
         const sent = row.sent_at ? Date.parse(row.sent_at) : 0;
