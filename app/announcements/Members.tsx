@@ -61,6 +61,22 @@ function Face({ m, size }: { m: Member; size: number }) {
   );
 }
 
+/** One label style for every group in the side columns: small caps, a count, and a line to the edge. */
+export function SectionLabel({ children, count }: { children: React.ReactNode; count?: number }) {
+  return (
+    <h3 className="flex items-center gap-2 px-2 pb-1.5 pt-1">
+      <span className="text-[11.5px] font-bold uppercase tracking-[0.08em] text-mute">{children}</span>
+      {count !== undefined && <span className="rounded-md bg-soft px-1.5 text-[11px] font-semibold tabular-nums text-mute">{count}</span>}
+      <span className="h-[2px] flex-1 rounded-full bg-line" aria-hidden="true" />
+    </h3>
+  );
+}
+
+/** The top of a side column: the same height and line as the chat's own header. */
+export function ColumnHead({ children }: { children: React.ReactNode }) {
+  return <div className="-mx-4 mb-3 flex h-14 shrink-0 items-center gap-2 border-b-2 border-line px-4 md:h-[64px]">{children}</div>;
+}
+
 function Dot({ on, className = "" }: { on: boolean; className?: string }) {
   return (
     <span
@@ -77,16 +93,18 @@ export function MemberList({ myKey, onPick }: { myKey: string | null; onPick: (m
   const here = all.filter((m) => m.online && m.role !== "bot").length;
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <p className="px-2 font-hand text-[17px] font-semibold leading-none text-co">members</p>
-      <p className="mt-1 px-2 text-[12.5px] text-mute">
-        {here} {here === 1 ? "person has" : "people have"} MIMO open now
-      </p>
-      <div className="mt-3 min-h-0 flex-1 overflow-y-auto">
+      <ColumnHead>
+        <Icon name="users" size={20} className="text-co" />
+        <h2 className="text-[16px] font-bold">Members</h2>
+        <span className="ml-auto inline-flex items-center gap-1.5 rounded-full border-2 border-line px-2 py-0.5 text-[12px] font-semibold text-mute">
+          <span className="h-2 w-2 rounded-full bg-ok" aria-hidden="true" />
+          {here} online
+        </span>
+      </ColumnHead>
+      <div className="min-h-0 flex-1 overflow-y-auto">
         {groups.map(({ r, list }) => (
           <section key={r} className="mb-3">
-            <h3 className="px-2 pb-1 text-[11.5px] font-semibold uppercase tracking-wide text-mute">
-              {ROLE[r].group} — {list.length}
-            </h3>
+            <SectionLabel count={list.length}>{ROLE[r].group}</SectionLabel>
             <ul>
               {list.map((m) => (
                 <li key={m.key}>
@@ -176,7 +194,7 @@ export function ProfileCard({ m, onClose }: { m: Member; onClose: () => void }) 
             </span>
           </p>
           <p className="mt-2 text-[14px] text-mute">{ROLE[m.role].note}</p>
-          <dl className="mt-3 grid gap-2 rounded-xl border border-line p-3 text-[14px]">
+          <dl className="mt-3 grid gap-2 rounded-xl border-2 border-line p-3 text-[14px]">
             <div className="flex justify-between gap-3">
               <dt className="text-mute">{m.role === "guest" ? "First visit" : "Member since"}</dt>
               <dd className="text-right font-medium">{m.role === "bot" ? "20 December 2026" : since ?? "—"}</dd>
@@ -211,7 +229,7 @@ export function Drawer({ side, label, open, onClose, children }: { side: "left" 
     <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label={label}>
       <button type="button" aria-label="Close" onClick={onClose} className="absolute inset-0 h-full w-full bg-ink/30" />
       <div
-        className={`absolute inset-y-0 flex w-[84%] max-w-[320px] flex-col bg-paper px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-[calc(1rem+env(safe-area-inset-top))] shadow-xl ${
+        className={`absolute inset-y-0 flex w-[84%] max-w-[320px] flex-col bg-paper px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-[env(safe-area-inset-top)] shadow-xl ${
           side === "left" ? "drawer-l left-0 border-r-2 border-ink" : "drawer-r right-0 border-l-2 border-ink"
         }`}
       >
