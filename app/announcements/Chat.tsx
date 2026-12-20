@@ -114,6 +114,8 @@ type Actions = {
   setEditing: (e: { id: number; body: string } | null) => void;
   saveEdit: () => void;
   highlight: number | null;
+  /** Written to this member: a reply to them, their @name, or @all from the developer or a moderator. */
+  forMe: (m: ChatMessage) => boolean;
 };
 
 function Line({ m, prev, a, inThread = false }: { m: ChatMessage; prev: ChatMessage | undefined; a: Actions; inThread?: boolean }) {
@@ -127,6 +129,7 @@ function Line({ m, prev, a, inThread = false }: { m: ChatMessage; prev: ChatMess
   const replied = m.reply_to ? a.byId.get(m.reply_to) : undefined;
   const reacts = a.reactions.get(m.id) ?? [];
   const replies = a.threadCount.get(m.id) ?? 0;
+  const mine = a.forMe(m);
   return (
     <li id={`chat-${m.id}`}>
       {newDay && (
@@ -137,7 +140,7 @@ function Line({ m, prev, a, inThread = false }: { m: ChatMessage; prev: ChatMess
         </div>
       )}
       <article
-        className={`group relative rounded-md px-1.5 py-1 hover:bg-ink/[0.025] md:px-2 ${grouped ? "" : "mt-2"} ${a.highlight === m.id ? "bg-hl/40" : ""} ${m.pinned && !inThread ? "shadow-[inset_3px_0_0_rgb(var(--co))]" : ""}`}
+        className={`group relative rounded-md px-1.5 py-1 md:px-2 ${grouped ? "" : "mt-2"} ${mine ? "bg-hl/30 hover:bg-hl/45" : "hover:bg-ink/[0.025]"} ${a.highlight === m.id ? "bg-hl/50" : ""} ${(m.pinned && !inThread) || mine ? "shadow-[inset_3px_0_0_rgb(var(--co))]" : ""}`}
       >
         {replied !== undefined || m.reply_to ? (
           <p className="mb-0.5 ml-[46px] flex min-w-0 items-center gap-1.5 text-[13px] text-mute md:ml-[52px]">
@@ -676,7 +679,21 @@ export function ChatRoom({
 
   const people = q.trim().length >= 1 && searchOpen ? accounts.filter((a) => a.name.toLowerCase().includes(q.trim().toLowerCase())).slice(0, 6) : [];
 
+  const myTag = useMemo(() => {
+    const n = accounts.find((x) => x.id === me)?.name;
+    return n ? new RegExp(`(^|[^\\p{L}\\p{N}_])@${n.replace(/\s+/g, "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}_])`, "iu") : null;
+  }, [accounts, me]);
+  const forMe = useCallback(
+    (m: ChatMessage) => {
+      if (m.author_id === me) return false;
+      if (m.reply_to && byId.get(m.reply_to)?.author_id === me) return true;
+      if (/(^|[^\p{L}\p{N}_])@all(?![\p{L}\p{N}_])/iu.test(m.body) && (devIds.has(m.author_id) || topRole(m.author_id, roles, given)?.can_moderate)) return true;
+      return Boolean(myTag?.test(m.body));
+    },
+    [me, byId, devIds, roles, given, myTag],
+  );
   const actions: Actions = {
+    forMe,
     me,
     roleOf: (id) => topRole(id, roles, given),
     devIds,
