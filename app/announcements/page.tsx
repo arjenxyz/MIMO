@@ -15,6 +15,7 @@ import { Avatar as UserPicture, userName } from "../ui/Avatar";
 import { useLoginModal } from "../ui/LoginModalProvider";
 import { ConfirmModal } from "../ui/Modal";
 import { ColumnHead, Drawer, MemberList, ProfileCard, SectionLabel, type Member, type RoleTag } from "./Members";
+import { CommunitySettingsSheet, RolePicker, type SettingsTab } from "./Manage";
 import { guestIdentity } from "@/lib/presence";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { ChatRoom, ChatSignIn, NotificationBell, useChatAccounts, type ChatFocus } from "./Chat";
@@ -224,12 +225,19 @@ export default function AnnouncementsPage() {
   const [left, setLeft] = useState(false);
   const [right, setRight] = useState(false);
   const [picked, setPicked] = useState<Member | null>(null);
+  const [sheet, setSheet] = useState<{ tab: SettingsTab; edit?: string } | null>(null);
+  const reloadCommunity = useRef<() => void>(() => {});
+  const closeSheet = useCallback(() => {
+    setSheet(null);
+    reloadCommunity.current();
+  }, []);
   const closeLeft = useCallback(() => setLeft(false), []);
   const closeRight = useCallback(() => setRight(false), []);
   const closePicked = useCallback(() => setPicked(null), []);
   const [focus, setFocus] = useState<ChatFocus>(null);
   const clearFocus = useCallback(() => setFocus(null), []);
   const community = useCommunity();
+  reloadCommunity.current = community.reload;
   const staffChannel = isStaffChannel(channel);
   const [openTicket, setOpenTicket] = useState<number | null>(null);
   const ticketOpened = useCallback(() => setOpenTicket(null), []);
@@ -426,6 +434,20 @@ export default function AnnouncementsPage() {
           <span className="block font-serif text-[19px] font-bold leading-none">mimo</span>
           <span className="mt-0.5 block font-hand text-[15px] leading-none text-co">news & updates</span>
         </span>
+        {developer && (
+          <button
+            type="button"
+            onClick={() => {
+              setSheet({ tab: "channels" });
+              setLeft(false);
+            }}
+            aria-label="Community settings"
+            title="Community settings"
+            className="tap ml-auto grid h-9 w-9 shrink-0 place-items-center rounded-lg text-mute hover:bg-soft hover:text-ink"
+          >
+            <Icon name="settings" size={18} />
+          </button>
+        )}
       </div>
       <nav aria-label="Channels" className="-mx-1 mt-5 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-1 pb-3">
         {visible.map((c, i) => {
@@ -435,7 +457,28 @@ export default function AnnouncementsPage() {
           const n = unread[c.id] ?? 0;
           return (
             <div key={c.id} className="contents">
-            {head && <div className={i ? "mt-4" : ""}><SectionLabel>{head}</SectionLabel></div>}
+            {head && (
+              <div className={`flex items-center ${i ? "mt-4" : ""}`}>
+                <div className="min-w-0 flex-1">
+                  <SectionLabel>{head}</SectionLabel>
+                </div>
+                {developer && head === "Community" && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSheet({ tab: "channels", edit: "new" });
+                      setLeft(false);
+                    }}
+                    aria-label="Make a channel"
+                    title="Make a channel"
+                    className="tap mr-1 grid h-8 w-8 place-items-center rounded-lg text-mute hover:bg-ink/[0.05] hover:text-ink"
+                  >
+                    <Icon name="plus" size={16} />
+                  </button>
+                )}
+              </div>
+            )}
+            <div className="group relative">
             <button
               type="button"
               onClick={() => {
@@ -443,13 +486,29 @@ export default function AnnouncementsPage() {
                 setLeft(false);
               }}
               aria-current={on ? "page" : undefined}
-              className={`tap flex min-h-[44px] items-center gap-1.5 rounded-xl px-3 text-left text-[15px] ${on ? "bg-ink/[0.07] font-semibold text-ink" : "text-mute hover:bg-ink/[0.04] hover:text-ink"}`}
+              className={`tap flex min-h-[44px] w-full items-center gap-1.5 rounded-xl px-3 text-left text-[15px] ${on ? "bg-ink/[0.07] font-semibold text-ink" : "text-mute hover:bg-ink/[0.04] hover:text-ink"}`}
             >
               <Icon name={c.kind === "dm" ? "send" : "hash"} size={17} />
               <span className="min-w-0 flex-1 truncate">{c.name}</span>
               {c.kind !== "news" && c.kind !== "staff" && authKnown && !user && <Icon name="lock" size={14} className="text-mute" />}
               {n > 0 && <span className="rounded-full bg-co px-1.5 text-[12px] font-semibold tabular-nums text-white">{n}</span>}
+              {developer && c.kind === "chat" && <span className="w-7 shrink-0" aria-hidden="true" />}
             </button>
+            {developer && c.kind === "chat" && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSheet({ tab: "channels", edit: c.id });
+                  setLeft(false);
+                }}
+                aria-label={`Edit #${c.name}`}
+                title={`Edit #${c.name}`}
+                className={`tap absolute right-1.5 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-lg text-mute hover:bg-ink/[0.06] hover:text-ink focus:opacity-100 ${on ? "opacity-100" : "opacity-0 group-hover:opacity-100 max-lg:opacity-100"}`}
+              >
+                <Icon name="settings" size={15} />
+              </button>
+            )}
+            </div>
             </div>
           );
         })}
@@ -761,10 +820,12 @@ export default function AnnouncementsPage() {
       <Drawer side="right" label="Members" open={right} onClose={closeRight}>
         <MemberList myKey={myKey} onPick={setPicked} tag={tagOf} />
       </Drawer>
+      {sheet && developer && <CommunitySettingsSheet tab={sheet.tab} edit={sheet.edit} onClose={closeSheet} />}
       {picked && (
         <ProfileCard
           m={picked}
           tag={tagOf(picked)}
+          manage={developer && picked.role === "verified" && !picked.you && accounts.some((a) => a.id === picked.key) ? <RolePicker user={picked.key} /> : undefined}
           onClose={closePicked}
           onMessage={
             user && community.settings.dm_on && !picked.you && (picked.role === "verified" || picked.role === "developer") && accounts.some((a) => a.id === picked.key || (picked.role === "developer" && a.developer))

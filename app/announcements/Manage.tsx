@@ -1,10 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { DEFAULT_SETTINGS, chatError, readSettings, type ChatChannelRow, type CommunitySettings, type MemberRole, type Role } from "@/lib/chat";
-import { Icon } from "../../ui/Icon";
-import { ErrorNote, Panel, Switch } from "../ui";
+import { Icon } from "../ui/Icon";
+import { ErrorNote, Panel, Switch } from "../dev/ui";
 
 type Account = { id: string; name: string; avatar: string | null; developer: boolean };
 
@@ -60,11 +60,28 @@ function RoleSelect({ value, roles, onChange, label }: { value: number | null; r
 }
 
 /** Channels: add, rename, reorder, archive, and who may read or write. */
-export function ChannelsAdmin() {
+export function ChannelsAdmin({ edit }: { edit?: string | null }) {
   const { channels, roles, load } = useData();
   const [draft, setDraft] = useState<ChatChannelRow | null>(null);
   const [isNew, setIsNew] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  // Opened from a channel's gear or the + beside Community: start editing straight away.
+  const started = useRef(false);
+  useEffect(() => {
+    if (started.current || !edit) return;
+    if (edit === "new") {
+      started.current = true;
+      setIsNew(true);
+      setDraft({ id: "", name: "", topic: "", position: (channels.at(-1)?.position ?? 0) + 1, archived: false, read_role: null, write_role: null });
+      return;
+    }
+    const c = channels.find((x) => x.id === edit);
+    if (c) {
+      started.current = true;
+      setIsNew(false);
+      setDraft({ ...c });
+    }
+  }, [edit, channels]);
   async function save() {
     if (!draft) return;
     const e = await call("channel_save", {
@@ -114,13 +131,14 @@ export function ChannelsAdmin() {
         {channels.map((c) => (
           <li key={c.id} className={`flex flex-wrap items-center gap-2 rounded-xl border border-line px-3 py-2 ${c.archived ? "opacity-60" : ""}`}>
             <Icon name="hash" size={17} className="text-mute" />
-            <span className="min-w-0 flex-1">
+            <span className="min-w-[200px] flex-1">
               <span className="font-semibold">{c.name}</span>
               {c.archived && <span className="ml-2 text-[12.5px] text-mute">archived</span>}
               <span className="block text-[13px] text-mute">
                 read: {roleName(c.read_role)} · write: {roleName(c.write_role)}
               </span>
             </span>
+            <span className="ml-auto flex items-center gap-1">
             {!c.archived && (
               <>
                 <button type="button" onClick={() => void move(c, -1)} aria-label="Move up" className="tap grid h-9 w-9 place-items-center rounded-lg hover:bg-soft">
@@ -141,6 +159,7 @@ export function ChannelsAdmin() {
             >
               <Icon name="edit" size={15} /> Edit
             </button>
+            </span>
           </li>
         ))}
       </ul>
@@ -224,7 +243,7 @@ export function RolesAdmin() {
             <li key={r.id} className="rounded-xl border border-line px-3 py-2">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="h-4 w-4 shrink-0 rounded-full" style={{ backgroundColor: r.color }} aria-hidden="true" />
-                <span className="min-w-0 flex-1">
+                <span className="min-w-[200px] flex-1">
                   <span className="font-semibold" style={{ color: r.color }}>
                     {r.name}
                   </span>
@@ -232,6 +251,7 @@ export function RolesAdmin() {
                     {count} {count === 1 ? "member" : "members"} · {r.can_moderate ? "can delete messages and mute" : r.can_pin ? "can pin messages" : "colour only"}
                   </span>
                 </span>
+                <span className="ml-auto flex items-center gap-1.5">
                 <button type="button" onClick={() => setMembers(members === r.id ? null : r.id)} className={`${small} bg-soft`}>
                   <Icon name="users" size={15} /> Members
                 </button>
@@ -249,6 +269,7 @@ export function RolesAdmin() {
                 >
                   <Icon name="trash" size={16} />
                 </button>
+                </span>
               </div>
               {members === r.id && (
                 <div className="mt-2 rounded-lg bg-soft p-2">
@@ -380,5 +401,145 @@ export function SettingsAdmin() {
         </label>
       </div>
     </Panel>
+  );
+}
+
+type Timeout = { user_id: string; until: string; reason: string | null };
+
+/** Who is muted now, and a way to unmute. Reported messages live in #reports. */
+export function MutesAdmin() {
+  const { accounts } = useData();
+  const [mutes, setMutes] = useState<Timeout[]>([]);
+  const [err, setErr] = useState<string | null>(null);
+  const load = useCallback(async () => {
+    const { data } = await createClient().from("chat_timeouts").select("user_id,until,reason").gt("until", new Date().toISOString());
+    setMutes((data as Timeout[] | null) ?? []);
+  }, []);
+  useEffect(() => {
+    void load();
+  }, [load]);
+  const nameOf = (id: string) => accounts.find((a) => a.id === id)?.name ?? "A member";
+  return (
+    <Panel title="Muted members" aside={`${mutes.length}`}>
+      <ErrorNote>{err}</ErrorNote>
+      {mutes.length === 0 ? (
+        <p className="text-[15px] text-mute">Nobody is muted. A muted member can read but can’t write or react. Mute someone from a message’s menu or from #reports.</p>
+      ) : (
+        <ul className="flex flex-col gap-2">
+          {mutes.map((m) => (
+            <li key={m.user_id} className="flex flex-wrap items-center gap-3 rounded-xl border border-line px-3 py-2">
+              <span className="min-w-0 flex-1">
+                <span className="font-semibold">{nameOf(m.user_id)}</span>
+                <span className="block text-[13px] text-mute">
+                  until {new Date(m.until).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
+                  {m.reason ? ` · ${m.reason}` : ""}
+                </span>
+              </span>
+              <button
+                type="button"
+                onClick={() => void call("chat_timeout", { p_user: m.user_id, p_minutes: 0 }).then((e) => (e ? setErr(e) : load()))}
+                className={`${small} bg-soft`}
+              >
+                Unmute
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Panel>
+  );
+}
+
+/** A member's roles, ticked on and off from their profile card. */
+export function RolePicker({ user }: { user: string }) {
+  const { roles, given, load } = useData();
+  const [err, setErr] = useState<string | null>(null);
+  if (!roles.length) return <p className="text-[13.5px] text-mute">No roles yet. Make one in Community settings.</p>;
+  return (
+    <div>
+      <ErrorNote>{err}</ErrorNote>
+      <div className="flex flex-wrap gap-1.5">
+        {roles.map((r) => {
+          const has = given.some((g) => g.user_id === user && g.role_id === r.id);
+          return (
+            <button
+              key={r.id}
+              type="button"
+              aria-pressed={has}
+              onClick={() => void call("role_give", { p_user: user, p_role: r.id, p_on: !has }).then((e) => (e ? setErr(e) : load()))}
+              className={`tap inline-flex min-h-[34px] items-center gap-1.5 rounded-full border px-3 text-[13.5px] font-semibold ${has ? "border-transparent text-white" : "border-line bg-paper text-ink hover:bg-soft"}`}
+              style={has ? { backgroundColor: r.color } : undefined}
+            >
+              {has ? <Icon name="check" size={13} /> : <span className="h-2 w-2 rounded-full" style={{ backgroundColor: r.color }} aria-hidden="true" />}
+              {r.name}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+const SETTINGS_TABS = [
+  { id: "channels", label: "Channels", icon: "hash" },
+  { id: "roles", label: "Roles", icon: "users" },
+  { id: "bot", label: "Bot and settings", icon: "bolt" },
+  { id: "mutes", label: "Muted members", icon: "lock" },
+] as const;
+export type SettingsTab = (typeof SETTINGS_TABS)[number]["id"];
+
+/** Community settings, opened from the channel list, like a chat app's server settings. */
+export function CommunitySettingsSheet({ tab: first, edit, onClose }: { tab: SettingsTab; edit?: string | null; onClose: () => void }) {
+  const [tab, setTab] = useState<SettingsTab>(first);
+  const closeBtn = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    closeBtn.current?.focus();
+    const key = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [onClose]);
+  return (
+    <div role="dialog" aria-modal="true" aria-label="Community settings" className="fixed inset-0 z-[70] flex flex-col bg-paper md:flex-row">
+      <aside className="shrink-0 border-line bg-[rgb(247_248_252)] px-3 pb-2 pt-3 md:flex md:w-[260px] md:flex-col md:border-r md:px-4 md:pt-6">
+        <div className="flex items-center gap-2 md:block">
+          <div className="min-w-0 flex-1">
+            <p className="font-hand text-[16px] leading-none text-co">only you can change this</p>
+            <h2 className="headword mt-1 text-[22px] leading-tight md:text-[24px]">Community settings</h2>
+          </div>
+          <button ref={closeBtn} type="button" onClick={onClose} aria-label="Close settings" className="tap grid h-10 w-10 shrink-0 place-items-center rounded-full bg-paper text-ink shadow-[0_1px_2px_rgb(var(--ink)/0.08)] md:hidden">
+            <Icon name="close" size={20} />
+          </button>
+        </div>
+        <nav aria-label="Settings" className="-mx-1 mt-3 flex gap-1 overflow-x-auto px-1 pb-1 md:mt-5 md:flex-col md:overflow-visible">
+          {SETTINGS_TABS.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setTab(t.id)}
+              aria-current={tab === t.id ? "page" : undefined}
+              className={`tap flex min-h-[42px] shrink-0 items-center gap-2 rounded-xl px-3 text-left text-[15px] ${tab === t.id ? "bg-ink/[0.07] font-semibold text-ink" : "text-mute hover:bg-ink/[0.04] hover:text-ink"}`}
+            >
+              <Icon name={t.icon} size={17} />
+              {t.label}
+            </button>
+          ))}
+        </nav>
+        <p className="mt-auto hidden text-[13px] leading-snug text-mute md:block">Every change is written to #audit-log. Reported messages are in #reports.</p>
+      </aside>
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-10 pt-3 md:px-8 md:pt-6">
+        <div className="mx-auto flex max-w-[760px] flex-col gap-4">
+          <div className="hidden justify-end md:flex">
+            <button type="button" onClick={onClose} className="tap inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-line px-3.5 text-[14px] font-semibold hover:bg-soft">
+              <Icon name="close" size={16} /> Close
+              <span className="text-[12px] font-normal text-mute">Esc</span>
+            </button>
+          </div>
+          {tab === "channels" && <ChannelsAdmin edit={edit} />}
+          {tab === "roles" && <RolesAdmin />}
+          {tab === "bot" && <SettingsAdmin />}
+          {tab === "mutes" && <MutesAdmin />}
+        </div>
+      </div>
+    </div>
   );
 }

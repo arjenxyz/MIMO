@@ -205,7 +205,7 @@ export function MemberList({ myKey, onPick, tag }: { myKey: string | null; onPic
 const fmt = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric" });
 
 /** A member's card, like a chat app's profile: picture, role, and how long they've been here. */
-export function ProfileCard({ m, onClose, onMessage, tag }: { m: Member; onClose: () => void; onMessage?: () => void; tag?: RoleTag }) {
+export function ProfileCard({ m, onClose, onMessage, tag, manage }: { m: Member; onClose: () => void; onMessage?: () => void; tag?: RoleTag; manage?: React.ReactNode }) {
   const close = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     close.current?.focus();
@@ -281,6 +281,12 @@ export function ProfileCard({ m, onClose, onMessage, tag }: { m: Member; onClose
             <button type="button" onClick={onMessage} className="press tap mt-3 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-co font-semibold text-white">
               <Icon name="send" size={17} /> Send a message request
             </button>
+          )}
+          {manage && (
+            <div className="mt-3 border-t border-line pt-3">
+              <p className="mb-2 text-[12px] font-bold uppercase tracking-[0.06em] text-mute">Roles</p>
+              {manage}
+            </div>
           )}
         </div>
       </div>
