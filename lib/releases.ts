@@ -13,6 +13,17 @@ export type Release = {
 
 export const RELEASES: Release[] = [
   {
+    key: "2026-12-20-word-of-the-day",
+    title: "Word of the day",
+    summary: "A new channel, #word-of-the-day. Every morning at 9 the MIMO bot shares one Oxford 3000 word.",
+    points: [
+      "See what it means, in English and Turkish.",
+      "Read an example and listen to it.",
+      "Learn how people use the word.",
+      "A new word every day, never the same one twice.",
+    ],
+  },
+  {
     key: "2026-12-20-delete-account",
     title: "Delete your account",
     summary: "You can now delete your MIMO account and all your data yourself.",
