@@ -42,6 +42,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const focus = FOCUS.some((re) => re.test(path));
   // On phones Settings and Account show an arrow in the top bar that leads back.
   const onSettings = path.startsWith("/settings") || path.startsWith("/account");
+  // Chat pages bring their own channel column on a wide screen, in place of the main menu.
+  const chat = path.startsWith("/announcements");
   const active = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
   const { authKnown, user, developer, settings } = useLearner();
   // The name the learner chose (the account keeps the same one), else the start of the Google name.
@@ -79,7 +81,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-[100dvh] md:flex">
-      <aside className="app-side sticky top-0 hidden h-[100dvh] w-[232px] shrink-0 flex-col border-r border-line px-4 py-6 md:flex">
+      <aside
+        className={`app-side sticky top-0 hidden h-[100dvh] w-[232px] shrink-0 flex-col border-r border-line px-4 py-6 ${chat ? "" : "md:flex"}`}
+      >
         <Link
           href="/"
           className="tap mb-8 flex items-center gap-2.5 px-3 [@media(max-height:720px)]:mb-4 font-serif text-[28px] font-bold tracking-tight"
@@ -190,11 +194,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {/* On a wide screen the empty sides get the dotted notebook paper, fading out toward the page. */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 hidden [background-image:radial-gradient(rgb(var(--line))_1.2px,transparent_1.2px)] [background-size:22px_22px] [mask-image:linear-gradient(90deg,#000_0%,transparent_26%,transparent_74%,#000_100%)] xl:block"
+          className={`pointer-events-none absolute inset-0 hidden ${chat ? "" : "xl:block"} [background-image:radial-gradient(rgb(var(--line))_1.2px,transparent_1.2px)] [background-size:22px_22px] [mask-image:linear-gradient(90deg,#000_0%,transparent_26%,transparent_74%,#000_100%)]`}
         />
         {/* Account first, Settings at the far right; level with the logo, in the sidebar's own type. */}
         <header
-          className="app-head sticky top-0 z-20 hidden h-[78px] items-center justify-end gap-1 bg-paper/90 px-6 backdrop-blur md:flex"
+          className={`app-head sticky top-0 z-20 hidden h-[78px] items-center justify-end gap-1 bg-paper/90 px-6 backdrop-blur ${chat ? "" : "md:flex"}`}
           aria-label="Account and settings"
         >
           {!showAccount ? (
@@ -281,7 +285,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </header>
 
         <main
-          className={`mx-auto w-full relative max-w-[760px] flex-1 px-4 pt-5 md:px-8 md:pb-16 md:pt-2 xl:max-w-[860px] 2xl:max-w-[960px] ${
+          className={`mx-auto w-full relative flex-1 px-4 pt-5 ${
+            chat ? "md:p-0" : "max-w-[760px] md:px-8 md:pb-16 md:pt-2 xl:max-w-[860px] 2xl:max-w-[960px]"
+          } ${
             // Settings' footer pulls itself down into this space; other pages just end with some air.
             onSettings ? "pb-28" : "pb-[calc(2.5rem+env(safe-area-inset-bottom))]"
           }`}

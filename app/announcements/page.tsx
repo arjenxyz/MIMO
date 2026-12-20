@@ -1,11 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { useLearner } from "@/lib/store/LearnerProvider";
 import { CHANNELS, linkParts, markSeen, type ChannelId, type Post } from "@/lib/announcements";
 import { Icon } from "../ui/Icon";
 import { Mark } from "../ui/Mark";
+import { Avatar as UserPicture, userName } from "../ui/Avatar";
+import { useLoginModal } from "../ui/LoginModalProvider";
 import { Squiggle } from "../ui/Scribble";
 
 const pen = { fill: "none", stroke: "currentColor", strokeWidth: 2.5, strokeLinecap: "round", strokeLinejoin: "round" } as const;
@@ -75,7 +78,9 @@ function Avatar({ name }: { name: string }) {
 type Draft = { id: number; body: string } | null;
 
 export default function AnnouncementsPage() {
-  const { developer } = useLearner();
+  const { developer, user, authKnown, settings } = useLearner();
+  const { openLogin } = useLoginModal();
+  const me = settings.name ?? (userName(user)?.split(/\s+/)[0] || (user?.email ?? "").split("@")[0]);
   const [channel, setChannel] = useState<ChannelId>("announcements");
   const [posts, setPosts] = useState<Post[] | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -182,10 +187,18 @@ export default function AnnouncementsPage() {
   return (
     <div
       lang="en"
-      className="-mx-4 -mb-[calc(2.5rem+env(safe-area-inset-bottom))] -mt-5 flex h-[calc(100dvh-3.5rem)] flex-col md:mx-0 md:mb-0 md:mt-0 md:h-[calc(100dvh-8.5rem)] md:flex-row md:gap-5"
+      className="-mx-4 -mb-[calc(2.5rem+env(safe-area-inset-bottom))] -mt-5 flex h-[calc(100dvh-3.5rem)] flex-col md:m-0 md:h-[100dvh] md:flex-row"
     >
       {/* The server and its channels, like a chat app, drawn like the rest of MIMO. */}
-      <aside className="shrink-0 border-b border-line bg-paper px-3 py-2 md:w-[210px] md:border-0 md:p-0">
+      <aside className="shrink-0 border-b border-line bg-paper px-3 py-2 md:flex md:w-[264px] md:flex-col md:border-b-0 md:border-r md:px-4 md:py-5">
+        {/* On a wide screen this column stands in for the main menu, so it carries the way back. */}
+        <Link
+          href="/"
+          className="tap mb-4 hidden min-h-[40px] items-center gap-2 self-start rounded-xl px-2 text-[14px] font-medium text-mute hover:bg-soft hover:text-ink md:flex"
+        >
+          <Icon name="back" size={18} />
+          Back to MIMO
+        </Link>
         <div className="hidden items-center gap-2.5 rounded-2xl border-2 border-ink bg-paper px-3 py-2.5 shadow-[3px_4px_0_0_rgb(var(--ink)/0.9)] md:flex">
           <Mark size={30} className="-rotate-3 rounded-[8px]" />
           <span className="min-w-0">
@@ -215,16 +228,37 @@ export default function AnnouncementsPage() {
             );
           })}
         </nav>
+        {/* Who you are, like the bottom of a chat app's channel list. */}
+        <div className="mt-auto hidden items-center gap-1 border-t border-line pt-3 md:flex">
+          {!authKnown ? null : user ? (
+            <Link href="/account" className="tap flex min-h-[44px] min-w-0 flex-1 items-center gap-2.5 rounded-xl px-2 hover:bg-soft">
+              <UserPicture user={user} size={30} />
+              <span className="min-w-0 truncate text-[15px] font-medium">{me}</span>
+            </Link>
+          ) : (
+            <button
+              type="button"
+              onClick={() => openLogin("/announcements")}
+              className="tap flex min-h-[44px] flex-1 items-center gap-2 rounded-xl px-2 text-[15px] font-semibold text-co hover:bg-soft"
+            >
+              <Icon name="user" size={20} />
+              Sign in
+            </button>
+          )}
+          <Link href="/settings" aria-label="Settings" title="Settings" className="tap grid h-11 w-11 shrink-0 place-items-center rounded-xl text-ink hover:bg-soft hover:text-co">
+            <Icon name="settings" size={20} />
+          </Link>
+        </div>
       </aside>
 
-      <section aria-label={`#${info.name}`} className="flex min-h-0 min-w-0 flex-1 flex-col md:rounded-2xl md:border md:border-line">
-        <header className="hidden items-center gap-2 border-b border-line px-4 py-3 md:flex">
+      <section aria-label={`#${info.name}`} className="flex min-h-0 min-w-0 flex-1 flex-col bg-paper">
+        <header className="hidden h-[64px] shrink-0 items-center gap-2 border-b border-line px-6 md:flex">
           <Icon name="hash" size={20} className="text-mute" />
           <h1 className="font-semibold">{info.name}</h1>
           <span className="hidden truncate border-l border-line pl-3 text-[14px] text-mute sm:inline">{info.topic}</span>
         </header>
 
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-3 md:px-4 md:pb-4">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-3 md:px-6 md:pb-4">
           {/* The start of the channel. */}
           <div className="flex flex-col items-start gap-1 pb-3 pt-4 md:pb-4 md:pt-6">
             <WelcomeArt className="w-[130px] md:w-[180px]" />
@@ -329,7 +363,7 @@ export default function AnnouncementsPage() {
         </div>
 
         {/* The message box: only the developer can post; everyone else sees why. */}
-        <div className="shrink-0 border-t border-line bg-paper px-3 pb-[calc(0.6rem+env(safe-area-inset-bottom))] pt-2.5 md:rounded-b-2xl md:px-4 md:pb-3 md:pt-3">
+        <div className="shrink-0 border-t border-line bg-paper px-3 pb-[calc(0.6rem+env(safe-area-inset-bottom))] pt-2.5 md:px-6 md:pb-5 md:pt-3">
           {developer ? (
             <form
               onSubmit={(e) => {
