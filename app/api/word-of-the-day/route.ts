@@ -3,7 +3,8 @@ import { timingSafeEqual } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient, getSupabaseAdminKey } from "@/lib/supabase/admin";
 import { logSystem } from "@/lib/server/log";
-import { WOTD_CHANNEL, WOTD_HOUR, pickWord, turkeyNow, wordPost } from "@/lib/wordOfDay";
+import { WOTD_CHANNEL, pickWord, turkeyNow, wordPost } from "@/lib/wordOfDay";
+import { readSettings } from "@/lib/chat";
 
 /**
  * Word of the day. Once a day, from 09:00 Turkey time, the MIMO bot posts one Oxford 3000
@@ -87,10 +88,14 @@ async function run() {
     return NextResponse.json({ ok: true, skipped: "not production" });
   }
   const { day, hour } = turkeyNow();
-  if (hour < WOTD_HOUR) return NextResponse.json({ ok: true, skipped: "not yet" });
   if (doneDay === day) return NextResponse.json({ ok: true, day, already: true });
   if (!getSupabaseAdminKey()) return NextResponse.json({ ok: false, error: "no server key" }, { status: 500 });
   const sb = createAdminClient();
+  // The developer can turn the word off or move its hour in the panel.
+  const { data: flag } = await sb.from("app_flags").select("value").eq("key", "community_settings").maybeSingle();
+  const settings = readSettings((flag as { value?: unknown } | null)?.value);
+  if (!settings.wotd_on) return NextResponse.json({ ok: true, skipped: "turned off" });
+  if (hour < settings.wotd_hour) return NextResponse.json({ ok: true, skipped: "not yet" });
   // Today's lock: the first server to write it posts; the others stop here.
   const { error: lockErr } = await sb.from("app_flags").insert({ key: DAY_KEY(day), value: { channel: WOTD_CHANNEL } });
   if (lockErr) {

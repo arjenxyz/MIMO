@@ -131,7 +131,10 @@ function Dot({ on, className = "" }: { on: boolean; className?: string }) {
   );
 }
 
-export function MemberList({ myKey, onPick }: { myKey: string | null; onPick: (m: Member) => void }) {
+/** A custom role from the community settings, shown as a coloured name and a chip. */
+export type RoleTag = { name: string; color: string } | null;
+
+export function MemberList({ myKey, onPick, tag }: { myKey: string | null; onPick: (m: Member) => void; tag?: (m: Member) => RoleTag }) {
   const online = useOnline();
   const accounts = useAccounts();
   const all = useMemo(() => members(online, myKey, accounts), [online, myKey, accounts]);
@@ -172,7 +175,10 @@ export function MemberList({ myKey, onPick }: { myKey: string | null; onPick: (m
                       {m.role !== "bot" && <Dot on={m.online} />}
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className={`block truncate text-[14.5px] font-medium ${m.role === "developer" ? "text-co" : m.role === "bot" ? "text-co" : ""}`}>
+                      <span
+                        className={`block truncate text-[14.5px] font-medium ${m.role === "developer" ? "text-co" : m.role === "bot" ? "text-co" : ""}`}
+                        style={m.role === "verified" && tag?.(m) ? { color: tag(m)?.color } : undefined}
+                      >
                         {m.name}
                         {m.you && <span className="font-normal text-mute"> (you)</span>}
                       </span>
@@ -199,7 +205,7 @@ export function MemberList({ myKey, onPick }: { myKey: string | null; onPick: (m
 const fmt = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric" });
 
 /** A member's card, like a chat app's profile: picture, role, and how long they've been here. */
-export function ProfileCard({ m, onClose }: { m: Member; onClose: () => void }) {
+export function ProfileCard({ m, onClose, onMessage, tag }: { m: Member; onClose: () => void; onMessage?: () => void; tag?: RoleTag }) {
   const close = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     close.current?.focus();
@@ -247,6 +253,12 @@ export function ProfileCard({ m, onClose }: { m: Member; onClose: () => void }) 
               {m.role === "verified" && <Icon name="check" size={12} />}
               {ROLE[m.role].chip}
             </span>
+            {tag && (
+              <span className="ml-1.5 inline-flex items-center gap-1 rounded-lg bg-soft px-2 py-0.5 text-[12.5px] font-semibold" style={{ color: tag.color }}>
+                <span className="h-2 w-2 rounded-full" style={{ backgroundColor: tag.color }} aria-hidden="true" />
+                {tag.name}
+              </span>
+            )}
           </p>
           <p className="mt-2 text-[14px] text-mute">{ROLE[m.role].note}</p>
           <dl className="mt-3 grid gap-2 rounded-xl bg-soft p-3 text-[14px]">
@@ -265,6 +277,11 @@ export function ProfileCard({ m, onClose }: { m: Member; onClose: () => void }) 
               <dd className="font-medium">{m.online ? "online" : "away"}</dd>
             </div>
           </dl>
+          {onMessage && (
+            <button type="button" onClick={onMessage} className="press tap mt-3 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-co font-semibold text-white">
+              <Icon name="send" size={17} /> Send a message request
+            </button>
+          )}
         </div>
       </div>
     </div>

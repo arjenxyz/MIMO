@@ -14,8 +14,11 @@ import {
   type ChatChannel,
   type ChatMessage,
   type ChatNotification,
+  type MemberRole,
   type Reaction,
   type ReactionCount,
+  type Role,
+  topRole,
 } from "@/lib/chat";
 import { Icon } from "../ui/Icon";
 import { ConfirmModal, Modal, ModalHead } from "../ui/Modal";
@@ -93,7 +96,7 @@ function Text({ text }: { text: string }) {
 
 type Actions = {
   me: string;
-  developer: boolean;
+  roleOf: (id: string) => Role | null;
   devIds: Set<string>;
   blocked: Set<string>;
   reactions: Map<number, ReactionCount[]>;
@@ -118,6 +121,7 @@ function Line({ m, prev, a, inThread = false }: { m: ChatMessage; prev: ChatMess
   const newDay = !prevAt || !sameDay(at, prevAt);
   const grouped = !newDay && prev && prev.author_id === m.author_id && !m.reply_to && at.getTime() - prevAt!.getTime() < 7 * 60_000;
   const dev = a.devIds.has(m.author_id);
+  const role = dev ? null : a.roleOf(m.author_id);
   const hiddenByBlock = a.blocked.has(m.author_id) && !a.showBlocked.has(m.id);
   const replied = m.reply_to ? a.byId.get(m.reply_to) : undefined;
   const reacts = a.reactions.get(m.id) ?? [];
@@ -158,10 +162,20 @@ function Line({ m, prev, a, inThread = false }: { m: ChatMessage; prev: ChatMess
           <div className="min-w-0 flex-1">
             {!grouped && (
               <p className="flex flex-wrap items-center gap-x-2 leading-tight">
-                <button type="button" onClick={() => a.profile(m.author_id)} className={`font-semibold hover:underline ${dev ? "text-co" : "text-ink"}`}>
+                <button
+                  type="button"
+                  onClick={() => a.profile(m.author_id)}
+                  className={`font-semibold hover:underline ${dev ? "text-co" : "text-ink"}`}
+                  style={role ? { color: role.color } : undefined}
+                >
                   {m.author_name}
                 </button>
                 {dev && <span className="rounded-md bg-co px-1.5 py-px text-[11px] font-semibold uppercase tracking-wide text-white">developer</span>}
+                {role && (
+                  <span className="rounded-md px-1.5 py-px text-[11px] font-semibold uppercase tracking-wide text-white" style={{ backgroundColor: role.color }}>
+                    {role.name}
+                  </span>
+                )}
                 <time dateTime={m.created_at} className="text-[12.5px] text-mute">
                   {timeLabel(at)}
                 </time>
@@ -402,16 +416,24 @@ export type ChatFocus = { id: number; thread: number | null } | null;
 export function ChatRoom({
   channel,
   name,
+  topic,
   me,
-  developer,
+  can,
+  roles,
+  given,
+  welcome,
   onProfile,
   focus,
   onFocused,
 }: {
   channel: ChatChannel;
   name: string;
+  topic: string;
   me: string;
-  developer: boolean;
+  can: { moderate: boolean; pin: boolean };
+  roles: Role[];
+  given: MemberRole[];
+  welcome: string;
   onProfile: (id: string) => void;
   focus: ChatFocus;
   onFocused: () => void;
@@ -627,7 +649,7 @@ export function ChatRoom({
 
   const actions: Actions = {
     me,
-    developer,
+    roleOf: (id) => topRole(id, roles, given),
     devIds,
     blocked,
     reactions: counted,
@@ -733,8 +755,13 @@ export function ChatRoom({
             <p className="max-w-[560px] text-[14px] text-mute md:text-[15px]">
               {channel === "english-practice"
                 ? "Write in English and help each other. Mistakes are welcome: that’s how we learn. Start a thread under a sentence to talk about it."
-                : "Talk with other MIMO learners. Be kind, keep it safe and never share private things like your address or phone number."}
+                : channel === "general"
+                  ? "Talk with other MIMO learners. Be kind, keep it safe and never share private things like your address or phone number."
+                  : topic || "Be kind, keep it safe and never share private things like your address or phone number."}
             </p>
+            {welcome && (
+              <p className="mt-2 max-w-[560px] whitespace-pre-wrap rounded-xl bg-hl/40 px-3.5 py-2.5 text-[14.5px] leading-relaxed">{welcome}</p>
+            )}
           </div>
           {problem && (
             <p role="status" className="mb-3 rounded-xl bg-badbg px-3 py-2 text-[14px] text-bad">
@@ -829,7 +856,7 @@ export function ChatRoom({
               { icon: "reply" as const, label: "Reply", on: true, run: () => (setMenuFor(null), actions.reply(menuFor)) },
               { icon: "thread" as const, label: "Open thread", on: !menuFor.thread_root, run: () => (setMenuFor(null), actions.openThread(menuFor)) },
               { icon: "edit" as const, label: "Edit", on: menuFor.author_id === me, run: () => (setMenuFor(null), setEditing({ id: menuFor.id, body: menuFor.body })) },
-              { icon: "pin" as const, label: menuFor.pinned ? "Unpin" : "Pin to the channel", on: developer && !menuFor.thread_root, run: () => void act("chat_pin", { p_id: menuFor.id, p_on: !menuFor.pinned }, menuFor.pinned ? "Unpinned." : "Pinned.") },
+              { icon: "pin" as const, label: menuFor.pinned ? "Unpin" : "Pin to the channel", on: can.pin && !menuFor.thread_root, run: () => void act("chat_pin", { p_id: menuFor.id, p_on: !menuFor.pinned }, menuFor.pinned ? "Unpinned." : "Pinned.") },
               { icon: "flag" as const, label: "Report", on: menuFor.author_id !== me, run: () => (setMenuFor(null), setReason(REASONS[0]), setReporting(menuFor)) },
               {
                 icon: "block" as const,
@@ -842,9 +869,9 @@ export function ChatRoom({
                     blocked.has(menuFor.author_id) ? `${menuFor.author_name} is unblocked.` : `You won’t see ${menuFor.author_name}’s messages. Unblock any time from the same menu.`,
                   ),
               },
-              { icon: "lock" as const, label: "Mute for 1 hour", on: developer && menuFor.author_id !== me, run: () => void act("chat_timeout", { p_user: menuFor.author_id, p_minutes: 60 }, `${menuFor.author_name} can’t write for 1 hour.`) },
-              { icon: "lock" as const, label: "Mute for 1 day", on: developer && menuFor.author_id !== me, run: () => void act("chat_timeout", { p_user: menuFor.author_id, p_minutes: 1440 }, `${menuFor.author_name} can’t write for 1 day.`) },
-              { icon: "trash" as const, label: "Delete", on: menuFor.author_id === me || developer, run: () => (setMenuFor(null), setRemoving(menuFor)), danger: true },
+              { icon: "lock" as const, label: "Mute for 1 hour", on: can.moderate && menuFor.author_id !== me && !devIds.has(menuFor.author_id), run: () => void act("chat_timeout", { p_user: menuFor.author_id, p_minutes: 60 }, `${menuFor.author_name} can’t write for 1 hour.`) },
+              { icon: "lock" as const, label: "Mute for 1 day", on: can.moderate && menuFor.author_id !== me && !devIds.has(menuFor.author_id), run: () => void act("chat_timeout", { p_user: menuFor.author_id, p_minutes: 1440 }, `${menuFor.author_name} can’t write for 1 day.`) },
+              { icon: "trash" as const, label: "Delete", on: menuFor.author_id === me || can.moderate, run: () => (setMenuFor(null), setRemoving(menuFor)), danger: true },
             ]
               .filter((x) => x.on)
               .map((x) => (
@@ -963,13 +990,23 @@ export function ChatSignIn({ name, onSignIn }: { name: string; onSignIn: () => v
 }
 
 /** Mentions and replies, newest first. Opening the list marks them read. */
-export function NotificationBell({ me, onGo, onTicket }: { me: string; onGo: (channel: ChatChannel, id: number, thread: number | null) => void; onTicket: (id: number) => void }) {
+export function NotificationBell({
+  me,
+  onGo,
+  onTicket,
+  onDm,
+}: {
+  me: string;
+  onGo: (channel: ChatChannel, id: number, thread: number | null) => void;
+  onTicket: (id: number) => void;
+  onDm: (id: number) => void;
+}) {
   const [list, setList] = useState<ChatNotification[]>([]);
   const [open, setOpen] = useState(false);
   const load = useCallback(async () => {
     const { data } = (await client()
       ?.from("chat_notifications")
-      .select("id,kind,actor_name,created_at,read_at,message_id,ticket_id,chat_messages(body,channel,thread_root),support_tickets(subject)")
+      .select("id,kind,actor_name,created_at,read_at,message_id,ticket_id,conversation_id,chat_messages(body,channel,thread_root),support_tickets(subject)")
       .order("created_at", { ascending: false })
       .limit(30)) ?? { data: null };
     if (Array.isArray(data)) setList(data as unknown as ChatNotification[]);
@@ -1004,26 +1041,41 @@ export function NotificationBell({ me, onGo, onTicket }: { me: string; onGo: (ch
         <Modal onClose={() => setOpen(false)} label="Notifications" place="corner" width={400}>
           <ModalHead id="notes-title" title="Notifications" onClose={() => setOpen(false)} />
           {list.length === 0 ? (
-            <p className="text-[15px] text-mute">When someone names you with @, answers you or writes in your ticket, it shows up here.</p>
+            <p className="text-[15px] text-mute">When someone names you with @, answers you, writes to you or writes in your ticket, it shows up here.</p>
           ) : (
             <ul className="flex max-h-[60vh] flex-col gap-1 overflow-y-auto">
               {list.map((n) => (
                 <li key={n.id}>
                   <button
                     type="button"
-                    disabled={!n.chat_messages && !n.ticket_id}
+                    disabled={!n.chat_messages && !n.ticket_id && !n.conversation_id}
                     onClick={() => {
                       setOpen(false);
+                      if (n.conversation_id) return onDm(n.conversation_id);
                       if (n.ticket_id) return onTicket(n.ticket_id);
                       if (n.chat_messages && n.message_id) onGo(n.chat_messages.channel, n.message_id, n.chat_messages.thread_root);
                     }}
                     className={`tap w-full rounded-xl px-3 py-2 text-left hover:bg-soft ${n.read_at ? "" : "bg-co/[0.06]"}`}
                   >
                     <span className="text-[13px] text-mute">
-                      <span className="font-semibold text-ink">{n.actor_name}</span> {n.kind === "ticket" ? "wrote in a ticket" : n.kind === "mention" ? "named you" : "replied to you"}
+                      <span className="font-semibold text-ink">{n.actor_name}</span> {n.kind === "ticket"
+                        ? "wrote in a ticket"
+                        : n.kind === "dm_request"
+                          ? "wants to send you messages"
+                          : n.kind === "dm_accepted"
+                            ? "accepted your message request"
+                            : n.kind === "dm"
+                              ? "sent you a message"
+                              : n.kind === "mention"
+                                ? "named you"
+                                : "replied to you"}
                       {n.chat_messages ? ` in #${n.chat_messages.channel}` : ""} · {dayLabel(new Date(n.created_at))} {timeLabel(new Date(n.created_at))}
                     </span>
-                    <span className="mt-0.5 line-clamp-2 block text-[14.5px]">{n.kind === "ticket" ? n.support_tickets?.subject ?? "A ticket" : n.chat_messages?.body ?? "This message was deleted."}</span>
+                    <span className="mt-0.5 line-clamp-2 block text-[14.5px]">{n.kind === "ticket"
+                        ? n.support_tickets?.subject ?? "A ticket"
+                        : n.kind.startsWith("dm")
+                          ? "Open direct messages"
+                          : n.chat_messages?.body ?? "This message was deleted."}</span>
                   </button>
                 </li>
               ))}

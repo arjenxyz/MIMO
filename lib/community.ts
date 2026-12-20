@@ -1,0 +1,51 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { createClient } from "@/lib/supabase/client";
+import { DEFAULT_SETTINGS, readSettings, type ChatChannelRow, type CommunitySettings, type MemberRole, type Role } from "./chat";
+
+const client = () => {
+  try {
+    return createClient();
+  } catch {
+    return null;
+  }
+};
+
+/** Chat channels, roles and community settings, kept fresh while the page is open. */
+export function useCommunity(): { channels: ChatChannelRow[] | null; roles: Role[]; given: MemberRole[]; settings: CommunitySettings; reload: () => void } {
+  const [channels, setChannels] = useState<ChatChannelRow[] | null>(null);
+  const [roles, setRoles] = useState<Role[]>([]);
+  const [given, setGiven] = useState<MemberRole[]>([]);
+  const [settings, setSettings] = useState<CommunitySettings>(DEFAULT_SETTINGS);
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    const sb = client();
+    if (!sb) return setChannels([]);
+    let stop = false;
+    const load = async () => {
+      const [c, r, g, s] = await Promise.all([
+        sb.from("chat_channels").select("id,name,topic,position,archived,read_role,write_role").order("position").order("id"),
+        sb.from("chat_roles").select("id,name,color,position,can_pin,can_moderate").order("position"),
+        sb.from("chat_member_roles").select("user_id,role_id"),
+        sb.from("app_flags").select("value").eq("key", "community_settings").maybeSingle(),
+      ]);
+      if (stop) return;
+      setChannels(((c.data as ChatChannelRow[] | null) ?? []).filter((x) => !x.archived));
+      setRoles((r.data as Role[] | null) ?? []);
+      setGiven((g.data as MemberRole[] | null) ?? []);
+      setSettings(readSettings((s.data as { value?: unknown } | null)?.value));
+    };
+    void load();
+    const live = sb
+      .channel(`community-${Math.random().toString(36).slice(2)}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "chat_channels" }, () => void load())
+      .on("postgres_changes", { event: "*", schema: "public", table: "chat_member_roles" }, () => void load())
+      .subscribe();
+    return () => {
+      stop = true;
+      void sb.removeChannel(live);
+    };
+  }, [tick]);
+  return { channels, roles, given, settings, reload: () => setTick((t) => t + 1) };
+}

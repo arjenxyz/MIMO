@@ -3,9 +3,47 @@
  * the database checks every write (filter, pace, mutes, bans), so this file only shapes data.
  */
 
-export const CHAT_CHANNELS = ["general", "english-practice"] as const;
-export type ChatChannel = (typeof CHAT_CHANNELS)[number];
-export const isChatChannel = (c: string): c is ChatChannel => (CHAT_CHANNELS as readonly string[]).includes(c);
+/** A chat channel's id. Channels come from the database, so any short slug can be one. */
+export type ChatChannel = string;
+
+export type ChatChannelRow = {
+  id: string;
+  name: string;
+  topic: string;
+  position: number;
+  archived: boolean;
+  read_role: number | null;
+  write_role: number | null;
+};
+export type Role = { id: number; name: string; color: string; position: number; can_pin: boolean; can_moderate: boolean };
+export type MemberRole = { user_id: string; role_id: number };
+
+/** The role shown next to a name: the one highest in the list (lowest position). */
+export function topRole(user: string, roles: Role[], given: MemberRole[]): Role | null {
+  const mine = given.filter((g) => g.user_id === user).map((g) => roles.find((r) => r.id === g.role_id)).filter((r): r is Role => Boolean(r));
+  return mine.sort((a, b) => a.position - b.position || a.id - b.id)[0] ?? null;
+}
+
+/** What a member may do in the chat, from their roles. The database checks it again. */
+export function powers(user: string | null, developer: boolean, roles: Role[], given: MemberRole[]) {
+  if (developer) return { moderate: true, pin: true };
+  const mine = given.filter((g) => g.user_id === user).map((g) => roles.find((r) => r.id === g.role_id));
+  const moderate = mine.some((r) => r?.can_moderate);
+  return { moderate, pin: moderate || mine.some((r) => r?.can_pin) };
+}
+
+export type CommunitySettings = { wotd_on: boolean; wotd_hour: number; updates_on: boolean; welcome: string; dm_on: boolean };
+export const DEFAULT_SETTINGS: CommunitySettings = { wotd_on: true, wotd_hour: 9, updates_on: true, welcome: "", dm_on: true };
+export function readSettings(v: unknown): CommunitySettings {
+  const o = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
+  return {
+    wotd_on: typeof o.wotd_on === "boolean" ? o.wotd_on : true,
+    wotd_hour: typeof o.wotd_hour === "number" && o.wotd_hour >= 0 && o.wotd_hour <= 23 ? Math.floor(o.wotd_hour) : 9,
+    updates_on: typeof o.updates_on === "boolean" ? o.updates_on : true,
+    welcome: typeof o.welcome === "string" ? o.welcome.slice(0, 500) : "",
+    dm_on: typeof o.dm_on === "boolean" ? o.dm_on : true,
+  };
+}
 
 export const EMOJIS = ["👍", "❤️", "😂", "😮", "🎉", "🙏", "👏", "🤔"] as const;
 export const MAX_LENGTH = 2000;
@@ -29,12 +67,13 @@ export type ReactionCount = { emoji: string; count: number; mine: boolean };
 
 export type ChatNotification = {
   id: number;
-  kind: "mention" | "reply" | "ticket";
+  kind: "mention" | "reply" | "ticket" | "dm_request" | "dm_accepted" | "dm";
   actor_name: string;
   created_at: string;
   read_at: string | null;
   message_id: number | null;
   ticket_id: number | null;
+  conversation_id: number | null;
   chat_messages: { body: string; channel: ChatChannel; thread_root: number | null } | null;
   support_tickets: { subject: string } | null;
 };
@@ -104,5 +143,10 @@ export function chatError(message: string | undefined): string {
   if (m.includes("sign in")) return "Sign in to write here.";
   if (m.includes("account banned")) return "This account can’t use MIMO.";
   if (m.includes("not yours")) return "You can only change your own messages.";
+  if (m.includes("dm off")) return "Direct messages are turned off right now.";
+  if (m.includes("not available")) return "You can’t send messages to this person.";
+  if (m.includes("not accepted")) return "They haven’t accepted your request yet.";
+  if (m.includes("bad channel")) return "You can’t write in this channel.";
+  if (m.includes("reserved")) return "That channel name is already used by MIMO.";
   return "That didn’t work. Try again.";
 }

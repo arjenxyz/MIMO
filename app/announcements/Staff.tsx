@@ -103,6 +103,7 @@ function Act({ onClick, children, tone = "" }: { onClick: () => void; children: 
 type Log = { id: number; at: string; level: "info" | "warn" | "error"; source: string; message: string; detail: Record<string, unknown>; build: string | null };
 type Beat = { id: number; checked_at: string; ok: boolean; ms: number | null; error: string | null; source: string };
 type Audit = { id: number; action: string; target_name: string | null; target_pattern: string | null; at: string };
+type DmReport = { id: number; message_id: number | null; message_body: string; reported_user: string | null; reported_name: string; reason: string; status: "open" | "closed"; created_at: string };
 type ChatReport = { id: number; message_id: number | null; message_body: string; channel: string; reported_user: string | null; reported_name: string; reason: string; status: "open" | "closed"; created_at: string };
 
 const AUDIT: Record<string, string> = {
@@ -118,6 +119,12 @@ const AUDIT: Record<string, string> = {
   delete_message: "Deleted a message by",
   close_report: "Closed a report about",
   ticket_close: "Closed a ticket from",
+  channel: "Changed the channel",
+  role: "Changed the role",
+  role_give: "Gave a role to",
+  role_take: "Took a role from",
+  settings: "Changed the",
+  delete_dm: "Deleted a reported direct message by",
 };
 
 /** A developer-only channel: each record from the logs as its own card. */
@@ -127,6 +134,7 @@ export function StaffFeed({ channel }: { channel: Exclude<StaffChannel, "tickets
   const [audit, setAudit] = useState<Audit[]>([]);
   const [feedback, setFeedback] = useState<FeedbackItem[]>([]);
   const [reports, setReports] = useState<ChatReport[]>([]);
+  const [dmReports, setDmReports] = useState<DmReport[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [showDone, setShowDone] = useState(false);
@@ -149,14 +157,18 @@ export function StaffFeed({ channel }: { channel: Exclude<StaffChannel, "tickets
         if (error) throw error;
         setAudit((data as Audit[]) ?? []);
       } else {
-        const [f, r] = await Promise.all([
+        const [f, r, d] = await Promise.all([
           admin.feedback(),
           channel === "reports"
             ? sb.from("chat_reports").select("id,message_id,message_body,channel,reported_user,reported_name,reason,status,created_at").order("created_at", { ascending: false }).limit(200)
             : Promise.resolve({ data: [] as ChatReport[], error: null }),
+          channel === "reports"
+            ? sb.from("dm_reports").select("id,message_id,message_body,reported_user,reported_name,reason,status,created_at").order("created_at", { ascending: false }).limit(200)
+            : Promise.resolve({ data: [] as DmReport[], error: null }),
         ]);
         setFeedback(f ?? []);
         setReports((r.data as ChatReport[]) ?? []);
+        setDmReports((d.data as DmReport[]) ?? []);
       }
       setProblem(null);
     } catch {
@@ -174,6 +186,7 @@ export function StaffFeed({ channel }: { channel: Exclude<StaffChannel, "tickets
       ?.channel(`staff-${channel}-${Math.random().toString(36).slice(2)}`)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "system_logs" }, () => void load())
       .on("postgres_changes", { event: "*", schema: "public", table: "chat_reports" }, () => void load())
+      .on("postgres_changes", { event: "*", schema: "public", table: "dm_reports" }, () => void load())
       .subscribe();
     return () => {
       window.clearInterval(t);
@@ -246,7 +259,7 @@ export function StaffFeed({ channel }: { channel: Exclude<StaffChannel, "tickets
           key: `a${a.id}`,
           node: (
             <Card tone={a.action.includes("ban") || a.action.includes("delete") ? "bad" : a.action === "mute" ? "warn" : "co"} label={a.action.replace("_", " ")} title={`${AUDIT[a.action] ?? a.action} ${a.target_name ?? a.target_pattern ?? ""}`.trim()} at={a.at}>
-              <Fields rows={[["done by", "Arjen"]]} />
+              <Fields rows={[["role", a.action === "role_give" || a.action === "role_take" ? a.target_pattern ?? "" : ""]]} />
             </Card>
           ),
         });
@@ -340,8 +353,58 @@ export function StaffFeed({ channel }: { channel: Exclude<StaffChannel, "tickets
         }
       }
     }
+    if (channel === "reports") {
+      const groups = new Map<string, DmReport[]>();
+      for (const r of dmReports) {
+        if (!showDone && r.status === "closed") continue;
+        const k = r.message_id ? `d${r.message_id}` : `dr${r.id}`;
+        groups.set(k, [...(groups.get(k) ?? []), r]);
+      }
+      for (const [k, rs] of groups) {
+        const r = rs[rs.length - 1];
+        const open = rs.some((x) => x.status === "open");
+        out.push({
+          at: rs[0].created_at,
+          key: k,
+          node: (
+            <Card
+              tone={open ? "bad" : "mute"}
+              label={`direct message report${rs.length > 1 ? ` · ${rs.length} reports` : ""}`}
+              title={
+                <span className="font-normal">
+                  <span className="font-semibold">{r.reported_name}:</span> <span className="whitespace-pre-wrap">{r.message_body}</span>
+                </span>
+              }
+              at={rs[0].created_at}
+              actions={
+                open ? (
+                  <>
+                    {r.message_id && (
+                      <Act onClick={() => void rpc("dm_delete", { p_id: r.message_id }).then(() => Promise.all(rs.map((x) => rpc("dm_close_report", { p_id: x.id }))))} tone="text-bad">
+                        <Icon name="trash" size={14} /> Delete message
+                      </Act>
+                    )}
+                    {r.reported_user && (
+                      <>
+                        <Act onClick={() => void rpc("chat_timeout", { p_user: r.reported_user, p_minutes: 1440, p_reason: r.reason })}>Mute 1 day</Act>
+                        <Act onClick={() => void rpc("chat_timeout", { p_user: r.reported_user, p_minutes: 10080, p_reason: r.reason })}>Mute 7 days</Act>
+                      </>
+                    )}
+                    <Act onClick={() => void Promise.all(rs.map((x) => rpc("dm_close_report", { p_id: x.id })))}>
+                      <Icon name="check" size={14} /> It’s fine
+                    </Act>
+                  </>
+                ) : undefined
+              }
+            >
+              <Fields rows={[["reason", [...new Set(rs.map((x) => x.reason))].join(", ")], ["only this", "You see the reported message, not the conversation."], ["message", r.message_id ? "" : "already deleted"]]} />
+            </Card>
+          ),
+        });
+      }
+    }
     return out.sort((a, b) => (a.at < b.at ? -1 : 1));
-  }, [channel, logs, beats, audit, feedback, reports, showDone]);
+  }, [channel, logs, beats, audit, feedback, reports, dmReports, showDone]);
 
   useEffect(() => {
     end.current?.scrollIntoView({ block: "end" });
@@ -349,9 +412,9 @@ export function StaffFeed({ channel }: { channel: Exclude<StaffChannel, "tickets
 
   const intro: Record<typeof channel, string> = {
     "system-logs": "Errors on people’s screens and on the server, the daily database check, the word of the day and new versions.",
-    reports: "Problem reports, word reports and reported chat messages. Act on them right here.",
+    reports: "Problem reports, word reports, and reported chat and direct messages. Act on them right here.",
     suggestions: "Ideas people sent from the Report a problem page.",
-    "audit-log": "Everything done with the developer tools: bans, deletes, mutes, pins, closed reports and tickets.",
+    "audit-log": "Everything done with the developer and moderator tools: bans, deletes, mutes, pins, roles, channels, settings, closed reports and tickets.",
   };
 
   return (

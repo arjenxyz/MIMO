@@ -14,11 +14,13 @@ import { Mark } from "../ui/Mark";
 import { Avatar as UserPicture, userName } from "../ui/Avatar";
 import { useLoginModal } from "../ui/LoginModalProvider";
 import { ConfirmModal } from "../ui/Modal";
-import { ColumnHead, Drawer, MemberList, ProfileCard, SectionLabel, type Member } from "./Members";
+import { ColumnHead, Drawer, MemberList, ProfileCard, SectionLabel, type Member, type RoleTag } from "./Members";
 import { guestIdentity } from "@/lib/presence";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { ChatRoom, ChatSignIn, NotificationBell, useChatAccounts, type ChatFocus } from "./Chat";
-import { isChatChannel } from "@/lib/chat";
+import { powers, topRole } from "@/lib/chat";
+import { useCommunity } from "@/lib/community";
+import { DirectMessages, requestDm } from "./Dm";
 import { useOnline } from "@/lib/presence";
 import { StaffFeed, Tickets, isStaffChannel } from "./Staff";
 
@@ -227,15 +229,38 @@ export default function AnnouncementsPage() {
   const closePicked = useCallback(() => setPicked(null), []);
   const [focus, setFocus] = useState<ChatFocus>(null);
   const clearFocus = useCallback(() => setFocus(null), []);
-  const chat = isChatChannel(channel);
+  const community = useCommunity();
   const staffChannel = isStaffChannel(channel);
   const [openTicket, setOpenTicket] = useState<number | null>(null);
   const ticketOpened = useCallback(() => setOpenTicket(null), []);
-  // Staff channels for the developer only; the developer answers tickets in #tickets, not #support.
-  const visible = useMemo(() => CHANNELS.filter((c) => (c.kind === "staff" ? developer : c.kind === "support" ? !developer : true)), [developer]);
+  const [openDm, setOpenDm] = useState<number | null>(null);
+  const dmOpened = useCallback(() => setOpenDm(null), []);
+  // News first, then the chat channels from the database, help, direct messages, and Staff for the developer.
+  type NavChannel = { id: string; name: string; kind: "news" | "chat" | "support" | "dm" | "staff"; topic: string };
+  const visible = useMemo<NavChannel[]>(
+    () => [
+      ...CHANNELS.filter((c) => c.kind === "news"),
+      ...(community.channels ?? []).map((c) => ({ id: c.id, name: c.name, kind: "chat" as const, topic: c.topic })),
+      ...(developer ? [] : CHANNELS.filter((c) => c.kind === "support")),
+      { id: "dm", name: "direct-messages", kind: "dm" as const, topic: "Private messages between two members, after a request is accepted." },
+      ...(developer ? CHANNELS.filter((c) => c.kind === "staff") : []),
+    ],
+    [community.channels, developer],
+  );
+  const chat = Boolean(community.channels?.some((c) => c.id === channel));
+  const can = powers(user?.id ?? null, developer, community.roles, community.given);
+  const tagOf = useCallback(
+    (m: Member): RoleTag => {
+      if (m.role !== "verified") return null;
+      const r = topRole(m.key, community.roles, community.given);
+      return r ? { name: r.name, color: r.color } : null;
+    },
+    [community.roles, community.given],
+  );
   useEffect(() => {
     const c = new URLSearchParams(window.location.search).get("c");
-    if (c && CHANNELS.some((x) => x.id === c)) setChannel(c as ChannelId);
+    if (c === "direct-messages") setChannel("dm");
+    else if (c && /^[a-z0-9-]{2,30}$/.test(c)) setChannel(c);
   }, []);
   // A staff channel is never left open on a device that isn't the developer's.
   useEffect(() => {
@@ -260,7 +285,7 @@ export default function AnnouncementsPage() {
   const live = useRef<RealtimeChannel | null>(null);
   const end = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLTextAreaElement>(null);
-  const info = CHANNELS.find((c) => c.id === channel)!;
+  const info = visible.find((c) => c.id === channel) ?? { id: channel, name: channel, kind: "chat" as const, topic: "" };
 
   const load = useCallback(async () => {
     let sb: ReturnType<typeof createClient>;
@@ -420,9 +445,9 @@ export default function AnnouncementsPage() {
               aria-current={on ? "page" : undefined}
               className={`tap flex min-h-[44px] items-center gap-1.5 rounded-xl px-3 text-left text-[15px] ${on ? "bg-ink/[0.07] font-semibold text-ink" : "text-mute hover:bg-ink/[0.04] hover:text-ink"}`}
             >
-              <Icon name="hash" size={17} />
+              <Icon name={c.kind === "dm" ? "send" : "hash"} size={17} />
               <span className="min-w-0 flex-1 truncate">{c.name}</span>
-              {(c.kind === "chat" || c.kind === "support") && authKnown && !user && <Icon name="lock" size={14} className="text-mute" />}
+              {c.kind !== "news" && c.kind !== "staff" && authKnown && !user && <Icon name="lock" size={14} className="text-mute" />}
               {n > 0 && <span className="rounded-full bg-co px-1.5 text-[12px] font-semibold tabular-nums text-white">{n}</span>}
             </button>
             </div>
@@ -483,6 +508,10 @@ export default function AnnouncementsPage() {
                 setChannel(developer ? "tickets" : "support");
                 setOpenTicket(id);
               }}
+              onDm={(id) => {
+                setChannel("dm");
+                setOpenDm(id);
+              }}
             />
           )}
           <button
@@ -502,6 +531,14 @@ export default function AnnouncementsPage() {
           ) : (
             <StaffFeed key={channel} channel={channel} />
           )
+        ) : channel === "dm" ? (
+          user ? (
+            <DirectMessages me={user.id} accounts={accounts} open={openDm} onOpened={dmOpened} dmOn={community.settings.dm_on} />
+          ) : authKnown ? (
+            <ChatSignIn name="direct-messages" onSignIn={() => openLogin("/announcements?c=dm")} />
+          ) : (
+            <p className="px-6 py-6 text-[15px] text-mute">Loading…</p>
+          )
         ) : channel === "support" ? (
           user ? (
             <Tickets me={user.id} staff={false} open={openTicket} onOpened={ticketOpened} />
@@ -512,9 +549,22 @@ export default function AnnouncementsPage() {
           )
         ) : chat ? (
           user ? (
-            <ChatRoom key={channel} channel={channel} name={info.name} me={user.id} developer={developer} onProfile={showProfile} focus={focus} onFocused={clearFocus} />
+            <ChatRoom
+              key={channel}
+              channel={channel}
+              name={info.name}
+              topic={info.topic}
+              me={user.id}
+              can={can}
+              roles={community.roles}
+              given={community.given}
+              welcome={channel === "general" ? community.settings.welcome : ""}
+              onProfile={showProfile}
+              focus={focus}
+              onFocused={clearFocus}
+            />
           ) : authKnown ? (
-            <ChatSignIn name={info.name} onSignIn={() => openLogin("/announcements")} />
+            <ChatSignIn name={info.name} onSignIn={() => openLogin(`/announcements?c=${channel}`)} />
           ) : (
             <p className="px-6 py-6 text-[15px] text-mute">Loading…</p>
           )
@@ -694,7 +744,7 @@ export default function AnnouncementsPage() {
           ) : (
             <p className="flex items-center gap-2 rounded-xl bg-soft px-3.5 py-2.5 text-[13.5px] leading-snug text-mute md:px-4 md:py-3 md:text-[14px]">
               <Icon name="lock" size={15} />
-              {channel === "updates" ? "The MIMO bot posts here when something new is live." : channel === "word-of-the-day" ? "The MIMO bot posts a new word here every morning at 9." : "Only Arjen can post here."} New messages show up by themselves.
+              {channel === "updates" ? "The MIMO bot posts here when something new is live." : channel === "word-of-the-day" ? (community.settings.wotd_on ? `The MIMO bot posts a new word here every day at ${community.settings.wotd_hour}:00.` : "The word of the day is paused right now.") : "Only Arjen can post here."} New messages show up by themselves.
             </p>
           )}
         </div>
@@ -703,15 +753,34 @@ export default function AnnouncementsPage() {
       </section>
       {/* Who's here, like a chat app's member list. */}
       <aside className="hidden w-[256px] shrink-0 flex-col bg-[rgb(247_248_252)] px-4 pb-4 lg:flex">
-        <MemberList myKey={myKey} onPick={setPicked} />
+        <MemberList myKey={myKey} onPick={setPicked} tag={tagOf} />
       </aside>
       <Drawer side="left" label="Channels" open={left} onClose={closeLeft}>
         {column}
       </Drawer>
       <Drawer side="right" label="Members" open={right} onClose={closeRight}>
-        <MemberList myKey={myKey} onPick={setPicked} />
+        <MemberList myKey={myKey} onPick={setPicked} tag={tagOf} />
       </Drawer>
-      {picked && <ProfileCard m={picked} onClose={closePicked} />}
+      {picked && (
+        <ProfileCard
+          m={picked}
+          tag={tagOf(picked)}
+          onClose={closePicked}
+          onMessage={
+            user && community.settings.dm_on && !picked.you && (picked.role === "verified" || picked.role === "developer") && accounts.some((a) => a.id === picked.key || (picked.role === "developer" && a.developer))
+              ? () => {
+                  const target = picked.role === "developer" ? accounts.find((a) => a.developer)?.id : picked.key;
+                  setPicked(null);
+                  if (!target) return;
+                  void requestDm(target).then((r) => {
+                    setChannel("dm");
+                    if ("id" in r) setOpenDm(r.id);
+                  });
+                }
+              : undefined
+          }
+        />
+      )}
 
       {removing && (
         <ConfirmModal

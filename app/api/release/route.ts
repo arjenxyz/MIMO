@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createAdminClient, getSupabaseAdminKey } from "@/lib/supabase/admin";
 import { RELEASES, releasePost } from "@/lib/releases";
 import { logSystem } from "@/lib/server/log";
+import { readSettings } from "@/lib/chat";
 
 /**
  * The MIMO bot. Open pages knock here once per version; the server posts the newest
@@ -24,6 +25,8 @@ export async function POST() {
   if (!getSupabaseAdminKey()) return NextResponse.json({ ok: false, error: "no server key" }, { status: 500 });
 
   const sb = createAdminClient();
+  const { data: flag } = await sb.from("app_flags").select("value").eq("key", "community_settings").maybeSingle();
+  if (!readSettings((flag as { value?: unknown } | null)?.value).updates_on) return NextResponse.json({ ok: true, skipped: "turned off" });
   // A marker remembers each release the bot has sent, so a post the developer deleted never comes back.
   const marker = `bot_release:${latest.key}`;
   const { data: sent, error: markErr } = await sb.from("app_flags").select("key").eq("key", marker).limit(1);

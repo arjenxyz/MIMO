@@ -13,6 +13,17 @@ export type Release = {
 
 export const RELEASES: Release[] = [
   {
+    key: "2026-12-20-direct-messages",
+    title: "Private messages and roles",
+    summary: "Signed-in members can now send each other private messages, and some members get a coloured role.",
+    points: [
+      "Tap a name and choose Send a message request.",
+      "You can only write after the other person says yes.",
+      "Block or report anyone, or turn requests off in Direct messages.",
+      "Helpers with a coloured name can keep the chat kind.",
+    ],
+  },
+  {
     key: "2026-12-20-support",
     title: "Get help from the developer",
     summary: "Signed-in members can now open a support ticket and talk to Arjen in private.",

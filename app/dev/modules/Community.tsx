@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { Icon } from "../../ui/Icon";
 import { ErrorNote, ModuleHeader, Panel, ago } from "../ui";
+import { ChannelsAdmin, RolesAdmin, SettingsAdmin } from "./CommunityAdmin";
 
 type Report = {
   id: number;
@@ -19,8 +20,44 @@ type Report = {
 type Timeout = { user_id: string; until: string; reason: string | null };
 type Account = { id: string; name: string };
 
-/** Reported chat messages and muted members, for the developer. */
+const TABS = [
+  { id: "reports", label: "Reports" },
+  { id: "channels", label: "Channels" },
+  { id: "roles", label: "Roles" },
+  { id: "settings", label: "Bot and settings" },
+] as const;
+type Tab = (typeof TABS)[number]["id"];
+
+/** The community in one place: reports and mutes, channels, roles and the bot. */
 export function Community() {
+  const [tab, setTab] = useState<Tab>("reports");
+  return (
+    <div className="flex flex-col gap-5">
+      <ModuleHeader title="Community" lead="Reports, muted members, channels, roles and the MIMO bot. Every change here is written to #audit-log." />
+      <div role="tablist" aria-label="Community" className="flex flex-wrap gap-1.5">
+        {TABS.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            role="tab"
+            aria-selected={tab === t.id}
+            onClick={() => setTab(t.id)}
+            className={`tap min-h-[40px] rounded-full px-4 text-[14.5px] font-semibold ${tab === t.id ? "bg-ink text-paper" : "bg-soft text-mute hover:text-ink"}`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+      {tab === "reports" && <Reports />}
+      {tab === "channels" && <ChannelsAdmin />}
+      {tab === "roles" && <RolesAdmin />}
+      {tab === "settings" && <SettingsAdmin />}
+    </div>
+  );
+}
+
+/** Reported chat messages and muted members. */
+function Reports() {
   const [reports, setReports] = useState<Report[] | null>(null);
   const [mutes, setMutes] = useState<Timeout[]>([]);
   const [names, setNames] = useState<Account[]>([]);
@@ -74,16 +111,10 @@ export function Community() {
 
   return (
     <div className="flex flex-col gap-5">
-      <ModuleHeader
-        title="Community"
-        lead="Messages people reported in #general and #english-practice, and who is muted. Deleting a message removes it for everyone."
-        action={
-          <label className="flex items-center gap-2 text-[14px]">
-            <input type="checkbox" checked={showClosed} onChange={(e) => setShowClosed(e.target.checked)} className="h-4 w-4 accent-[rgb(var(--co))]" />
-            Show closed
-          </label>
-        }
-      />
+      <label className="flex items-center gap-2 self-end text-[14px]">
+        <input type="checkbox" checked={showClosed} onChange={(e) => setShowClosed(e.target.checked)} className="h-4 w-4 accent-[rgb(var(--co))]" />
+        Show closed reports
+      </label>
       <ErrorNote>{err}</ErrorNote>
       <Panel title="Reports" aside={reports === null ? "loading…" : `${open} open`}>
         {reports !== null && groups.length === 0 && <p className="text-[15px] text-mute">Nothing to look at. Reported messages show up here.</p>}
