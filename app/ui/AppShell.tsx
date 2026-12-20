@@ -24,6 +24,9 @@ import { useSectionLocks } from "@/lib/store/sectionLocks";
 import { sectionOf, type SectionKey } from "@/lib/locks";
 import { SectionLocked, SectionLockedNote } from "./SectionLocked";
 
+/** Set on a device once its account is found banned; see the banned page below. */
+const BANNED_KEY = "mimo.bannedAccount";
+
 const tabs = [
   { href: "/", label: "Today", icon: "today", key: "today" },
   { href: "/packs", label: "Packs", icon: "packs", key: "packs" },
@@ -62,9 +65,36 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   // A banned account sees one page and nothing else. The server keeps them out too.
   // When the developer bans someone, the server tells every open page to ask again,
   // so the page changes at once; it also asks on return to the tab and every few minutes.
+  // Once an account is found banned, this device remembers it: the page stays after a reload,
+  // a sign-out or a new tab, and only lifts when the server says the ban is over.
   const [suspended, setSuspended] = useState(false);
   useEffect(() => {
-    setSuspended(false);
+    let id: string | null = null;
+    try {
+      id = localStorage.getItem(BANNED_KEY);
+    } catch {}
+    if (!id) return;
+    setSuspended(true);
+    let stop = false;
+    const ask = () =>
+      void fetch(`/api/ban-status?id=${encodeURIComponent(id!)}`, { cache: "no-store" })
+        .then((r) => r.json())
+        .then((r: { ok?: boolean; banned?: boolean }) => {
+          if (stop || !r.ok || r.banned) return;
+          try {
+            localStorage.removeItem(BANNED_KEY);
+          } catch {}
+          window.location.reload();
+        })
+        .catch(() => {});
+    ask();
+    const t = window.setInterval(ask, 60_000);
+    return () => {
+      stop = true;
+      window.clearInterval(t);
+    };
+  }, []);
+  useEffect(() => {
     if (!user || developer) return;
     const sb = remote.supabase();
     if (!sb) return;
@@ -75,7 +105,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       if (now - last < 3000) return;
       last = now;
       void sb.rpc("my_ban_status").then(({ data }) => {
-        if (!stop && data === true) setSuspended(true);
+        if (stop || data !== true) return;
+        try {
+          localStorage.setItem(BANNED_KEY, user.id);
+        } catch {}
+        setSuspended(true);
       });
     };
     check();
@@ -120,25 +154,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   // The account (or sign-in) at the top right shows as soon as sign-in is known, like the phone top bar.
   const showAccount = authKnown && path !== "/login";
 
-  if (suspended)
+  // No button, no close: this page is all a banned account sees until the ban is lifted.
+  if (suspended && !developer)
     return (
-      <main className="grid min-h-[100dvh] place-items-center px-6 py-10">
+      <main className="fixed inset-0 z-[200] grid place-items-center bg-paper px-6 py-10" role="alertdialog" aria-modal="true" aria-label="Your account is banned">
         <div className="card flex max-w-[420px] flex-col items-center gap-3 p-7 text-center">
           <span className="grid h-14 w-14 -rotate-3 place-items-center rounded-2xl border-2 border-ink bg-badbg text-bad" aria-hidden="true">
             <Icon name="lock" size={24} />
           </span>
-          <h1 className="headword text-[26px] leading-tight">Account suspended</h1>
-          <p className="text-[15px] leading-relaxed text-mute">This account can’t use MIMO right now. If you think this is a mistake, write to the developer.</p>
-          <button
-            type="button"
-            onClick={async () => {
-              await remote.supabase()?.auth.signOut({ scope: "local" });
-              window.location.replace("/");
-            }}
-            className="tap btn btn-primary press mt-2 min-h-[48px] px-5"
-          >
-            Sign out
-          </button>
+          <h1 className="headword text-[26px] leading-tight">Your account is banned</h1>
+          <p className="text-[15px] leading-relaxed text-mute">This account can’t use MIMO. If you think this is a mistake, write to the developer.</p>
         </div>
       </main>
     );

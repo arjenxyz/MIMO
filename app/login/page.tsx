@@ -34,7 +34,15 @@ function LoginRoute() {
       const via = params.get("via") === "google" ? "google" : "arjenhub";
       const to = via === "arjenhub" ? safeNext(sessionStorage.getItem("mimo.auth.next") ?? next) : next;
       sessionStorage.removeItem("mimo.auth.next");
-      signIn.failed(via, to, via === "arjenhub" && error === "access_denied" ? "The sign-in was cancelled on ArjenHub." : null);
+      signIn.failed(
+        via,
+        to,
+        params.get("reason") === "banned"
+          ? "Your account is banned from MIMO."
+          : via === "arjenhub" && error === "access_denied"
+            ? "The sign-in was cancelled on ArjenHub."
+            : null,
+      );
       router.replace(to);
       return;
     }

@@ -234,7 +234,7 @@ export function ArjenHubReturn({ next }: { next: string }) {
       if (!response.ok || !result.tokenHash) throw new Error(result.error || "MIMO couldn't open your account.");
 
       const { data, error: authError } = await remote.supabase()!.auth.verifyOtp({ token_hash: result.tokenHash, type: "magiclink" });
-      if (authError) throw new Error("MIMO couldn't open your account.");
+      if (authError) throw new Error(authError.code === "user_banned" || /banned/i.test(authError.message) ? "Your account is banned from MIMO." : "MIMO couldn't open your account.");
 
       signIn.done(data.user?.email);
       router.replace(to);

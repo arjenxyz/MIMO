@@ -57,6 +57,11 @@ export async function POST(request: NextRequest) {
 
   try {
     const admin = createAdminClient();
+    // A blocked email gets a clear answer and no account.
+    const { data: blocked } = await admin.from("banned_emails").select("pattern");
+    if ((blocked ?? []).some((b: { pattern: string }) => (b.pattern.startsWith("@") ? email.endsWith(b.pattern) : email === b.pattern))) {
+      return json({ error: "Your account is banned from MIMO.", reason: "banned" }, 403);
+    }
     const { error: createError } = await admin.auth.admin.createUser({
       email,
       email_confirm: true,
@@ -67,6 +72,8 @@ export async function POST(request: NextRequest) {
 
     const { data, error } = await admin.auth.admin.generateLink({ type: "magiclink", email });
     const tokenHash = data?.properties?.hashed_token;
+    const until = (data?.user as { banned_until?: string | null } | undefined)?.banned_until;
+    if (until && Date.parse(until) > Date.now()) return json({ error: "Your account is banned from MIMO.", reason: "banned" }, 403);
     if (error || !tokenHash) return json({ error: "We could not finish your sign-in." }, 500);
 
     return json({ tokenHash });
