@@ -19,7 +19,7 @@ async function tellPagesToRecheck() {
   try {
     await fetch(`${url}/realtime/v1/api/broadcast`, {
       method: "POST",
-      headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      headers: { apikey: key, "Content-Type": "application/json" },
       body: JSON.stringify({ messages: [{ topic: "mimo-ban", event: "recheck", payload: {} }] }),
       signal: AbortSignal.timeout(4000),
     });
