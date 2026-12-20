@@ -64,7 +64,7 @@ function Body({ text }: { text: string }) {
 function Avatar({ name }: { name: string }) {
   return (
     <span
-      className="grid h-10 w-10 shrink-0 -rotate-3 place-items-center rounded-xl border-2 border-ink bg-hl font-serif text-[19px] font-bold uppercase text-ink"
+      className="grid h-9 w-9 shrink-0 -rotate-3 place-items-center rounded-xl border-2 border-ink bg-hl font-serif text-[17px] font-bold uppercase text-ink md:h-10 md:w-10 md:text-[19px]"
       aria-hidden="true"
     >
       {Array.from(name)[0] ?? "?"}
@@ -140,7 +140,7 @@ export default function AnnouncementsPage() {
   useEffect(() => {
     const newest = (posts ?? []).filter((p) => !p.hidden).at(-1);
     if (newest) markSeen(newest.created_at);
-    end.current?.scrollIntoView({ block: "end" });
+    end.current?.scrollIntoView({ block: "end", inline: "nearest" });
   }, [posts, channel]);
 
   async function send() {
@@ -180,17 +180,20 @@ export default function AnnouncementsPage() {
   }, [text]);
 
   return (
-    <div lang="en" className="-mx-4 flex min-h-[calc(100dvh-8rem)] flex-col md:mx-0 md:min-h-[calc(100dvh-7rem)] md:flex-row md:gap-5">
+    <div
+      lang="en"
+      className="-mx-4 -mb-[calc(2.5rem+env(safe-area-inset-bottom))] -mt-5 flex h-[calc(100dvh-3.5rem)] flex-col md:mx-0 md:mb-0 md:mt-0 md:h-[calc(100dvh-8.5rem)] md:flex-row md:gap-5"
+    >
       {/* The server and its channels, like a chat app, drawn like the rest of MIMO. */}
-      <aside className="shrink-0 px-4 md:w-[210px] md:px-0">
-        <div className="flex items-center gap-2.5 rounded-2xl border-2 border-ink bg-paper px-3 py-2.5 shadow-[3px_4px_0_0_rgb(var(--ink)/0.9)]">
+      <aside className="shrink-0 border-b border-line bg-paper px-3 py-2 md:w-[210px] md:border-0 md:p-0">
+        <div className="hidden items-center gap-2.5 rounded-2xl border-2 border-ink bg-paper px-3 py-2.5 shadow-[3px_4px_0_0_rgb(var(--ink)/0.9)] md:flex">
           <Mark size={30} className="-rotate-3 rounded-[8px]" />
           <span className="min-w-0">
             <span className="block font-serif text-[19px] font-bold leading-none">mimo</span>
             <span className="mt-0.5 block font-hand text-[15px] leading-none text-co">news & updates</span>
           </span>
         </div>
-        <nav aria-label="Channels" className="mt-3 flex gap-2 md:flex-col md:gap-1">
+        <nav aria-label="Channels" className="flex gap-1.5 md:mt-3 md:flex-col md:gap-1">
           <p className="hidden px-2 pt-1 font-hand text-[17px] font-semibold leading-none text-co md:block">channels</p>
           {CHANNELS.map((c) => {
             const on = c.id === channel;
@@ -201,12 +204,12 @@ export default function AnnouncementsPage() {
                 type="button"
                 onClick={() => setChannel(c.id)}
                 aria-current={on ? "page" : undefined}
-                className={`tap flex min-h-[44px] flex-1 items-center gap-2 rounded-xl px-3 text-left text-[15px] md:flex-none ${
-                  on ? "bg-soft font-semibold text-ink" : "text-mute hover:bg-soft hover:text-ink"
+                className={`tap flex min-h-[40px] items-center gap-1.5 rounded-full border-2 px-3 text-left text-[15px] md:min-h-[44px] md:flex-none md:rounded-xl md:border-0 ${
+                  on ? "border-ink bg-hl font-semibold text-ink md:bg-soft" : "border-line text-mute hover:bg-soft hover:text-ink"
                 }`}
               >
                 <Icon name="hash" size={17} />
-                <span className="min-w-0 flex-1 truncate">{c.name}</span>
+                <span className="min-w-0 truncate md:flex-1">{c.name}</span>
                 {n > 0 && <span className="rounded-full bg-co px-1.5 text-[12px] font-semibold tabular-nums text-white">{n}</span>}
               </button>
             );
@@ -214,21 +217,21 @@ export default function AnnouncementsPage() {
         </nav>
       </aside>
 
-      <section aria-label={`#${info.name}`} className="flex min-w-0 flex-1 flex-col border-t border-line md:rounded-2xl md:border">
-        <header className="flex items-center gap-2 border-b border-line px-4 py-3">
+      <section aria-label={`#${info.name}`} className="flex min-h-0 min-w-0 flex-1 flex-col md:rounded-2xl md:border md:border-line">
+        <header className="hidden items-center gap-2 border-b border-line px-4 py-3 md:flex">
           <Icon name="hash" size={20} className="text-mute" />
           <h1 className="font-semibold">{info.name}</h1>
           <span className="hidden truncate border-l border-line pl-3 text-[14px] text-mute sm:inline">{info.topic}</span>
         </header>
 
-        <div className="flex-1 px-4 pb-4">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-3 md:px-4 md:pb-4">
           {/* The start of the channel. */}
-          <div className="flex flex-col items-start gap-1 pb-4 pt-6">
-            <WelcomeArt className="w-[180px]" />
-            <h2 className="headword mt-2 text-[28px] leading-tight">
+          <div className="flex flex-col items-start gap-1 pb-3 pt-4 md:pb-4 md:pt-6">
+            <WelcomeArt className="w-[130px] md:w-[180px]" />
+            <h2 className="headword mt-1 text-[23px] leading-tight md:mt-2 md:text-[28px]">
               Welcome to <Squiggle delay={400}>#{info.name}</Squiggle>
             </h2>
-            <p className="text-[15px] text-mute">{info.topic}</p>
+            <p className="text-[14px] text-mute md:text-[15px]">{info.topic}</p>
           </div>
 
           {problem && (
@@ -252,15 +255,15 @@ export default function AnnouncementsPage() {
                 return (
                   <li key={p.id}>
                     {newDay && (
-                      <div className="my-4 flex items-center gap-3" role="separator" aria-label={dayLabel(at)}>
+                      <div className="my-3 flex items-center gap-3 md:my-4" role="separator" aria-label={dayLabel(at)}>
                         <span className="h-0 flex-1 border-t-2 border-dashed border-line" />
                         <span className="-rotate-1 font-hand text-[17px] leading-none text-mute">{dayLabel(at)}</span>
                         <span className="h-0 flex-1 border-t-2 border-dashed border-line" />
                       </div>
                     )}
-                    <article className={`group relative flex gap-3 rounded-xl px-2 py-1.5 hover:bg-soft/60 ${grouped ? "" : "mt-1.5"} ${p.hidden ? "opacity-50" : ""}`}>
+                    <article className={`group relative flex gap-2.5 rounded-xl px-1.5 py-1 hover:bg-soft/60 md:gap-3 md:px-2 md:py-1.5 ${grouped ? "" : "mt-2"} ${p.hidden ? "opacity-50" : ""}`}>
                       {grouped ? (
-                        <span className="w-10 shrink-0 pt-1 text-right text-[11px] tabular-nums text-mute opacity-0 group-hover:opacity-100">{timeLabel(at)}</span>
+                        <span className="w-9 shrink-0 pt-1 text-right text-[11px] tabular-nums text-mute opacity-0 group-hover:opacity-100 md:w-10">{timeLabel(at)}</span>
                       ) : (
                         <Avatar name={p.author_name} />
                       )}
@@ -270,7 +273,7 @@ export default function AnnouncementsPage() {
                             <span className="font-semibold">{p.author_name}</span>
                             <span className="rounded-md bg-co px-1.5 py-px text-[11px] font-semibold uppercase tracking-wide text-white">developer</span>
                             <time dateTime={p.created_at} className="text-[12.5px] text-mute">
-                              {dayLabel(at)} at {timeLabel(at)}
+                              {timeLabel(at)}
                             </time>
                           </p>
                         )}
@@ -326,7 +329,7 @@ export default function AnnouncementsPage() {
         </div>
 
         {/* The message box: only the developer can post; everyone else sees why. */}
-        <div className="sticky bottom-0 border-t border-line bg-paper/95 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 backdrop-blur md:rounded-b-2xl">
+        <div className="shrink-0 border-t border-line bg-paper px-3 pb-[calc(0.6rem+env(safe-area-inset-bottom))] pt-2.5 md:rounded-b-2xl md:px-4 md:pb-3 md:pt-3">
           {developer ? (
             <form
               onSubmit={(e) => {
@@ -362,7 +365,7 @@ export default function AnnouncementsPage() {
               </button>
             </form>
           ) : (
-            <p className="flex items-center gap-2 rounded-[18px] border-2 border-dashed border-line px-4 py-3 text-[14px] text-mute">
+            <p className="flex items-center gap-2 rounded-[18px] border-2 border-dashed border-line px-3.5 py-2.5 text-[13.5px] leading-snug text-mute md:px-4 md:py-3 md:text-[14px]">
               <Icon name="lock" size={15} />
               Only Arjen can post here. New messages show up by themselves.
             </p>
