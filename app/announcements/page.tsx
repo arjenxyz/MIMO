@@ -11,6 +11,7 @@ import { Mark } from "../ui/Mark";
 import { Avatar as UserPicture, userName } from "../ui/Avatar";
 import { useLoginModal } from "../ui/LoginModalProvider";
 import { Squiggle } from "../ui/Scribble";
+import { ConfirmModal } from "../ui/Modal";
 
 const pen = { fill: "none", stroke: "currentColor", strokeWidth: 2.5, strokeLinecap: "round", strokeLinejoin: "round" } as const;
 const line = { stroke: "currentColor", strokeWidth: 2.5, strokeLinejoin: "round" } as const;
@@ -138,6 +139,8 @@ export default function AnnouncementsPage() {
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const [editing, setEditing] = useState<Draft>(null);
+  const [removing, setRemoving] = useState<Post | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const end = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLTextAreaElement>(null);
   const info = CHANNELS.find((c) => c.id === channel)!;
@@ -224,6 +227,19 @@ export default function AnnouncementsPage() {
   async function setHidden(p: Post, hidden: boolean) {
     const { error } = await createClient().rpc("hide_announcement", { p_id: p.id, p_hidden: hidden });
     if (error) return setProblem("That didn’t work. Try again.");
+    setProblem(null);
+    setPosts((all) => all?.map((x) => (x.id === p.id ? { ...x, hidden } : x)) ?? all);
+    void load();
+  }
+
+  async function remove(p: Post) {
+    setDeleting(true);
+    const { error } = await createClient().rpc("delete_announcement", { p_id: p.id });
+    setDeleting(false);
+    setRemoving(null);
+    if (error) return setProblem("The message wasn’t deleted. Try again.");
+    setProblem(null);
+    setPosts((all) => all?.filter((x) => x.id !== p.id) ?? all);
     void load();
   }
 
@@ -346,7 +362,7 @@ export default function AnnouncementsPage() {
                         <span className="h-0 flex-1 border-t-2 border-dashed border-line" />
                       </div>
                     )}
-                    <article className={`group relative flex gap-2.5 rounded-xl px-1.5 py-1 hover:bg-soft/60 md:gap-3 md:px-2 md:py-1.5 ${grouped ? "" : "mt-2"} ${p.hidden ? "opacity-50" : ""}`}>
+                    <article className={`group relative flex gap-2.5 rounded-xl px-1.5 py-1 hover:bg-soft/60 md:gap-3 md:px-2 md:py-1.5 ${grouped ? "" : "mt-2"} ${p.hidden ? "[&_.post-body]:opacity-50" : ""}`}>
                       {grouped ? (
                         <span className="w-9 shrink-0 pt-1 text-right text-[11px] tabular-nums text-mute opacity-0 group-hover:opacity-100 md:w-10">{timeLabel(at)}</span>
                       ) : (
@@ -392,10 +408,18 @@ export default function AnnouncementsPage() {
                           <div className={grouped ? "" : "mt-0.5"}>
                             {(() => {
                               const e = p.author_kind === "bot" ? readEmbed(p.embed) : null;
-                              return e ? <ReleaseCard e={e} /> : <Body text={p.body} />;
+                              return <div className="post-body">{e ? <ReleaseCard e={e} /> : <Body text={p.body} />}</div>;
                             })()}
                             {p.edited_at && <span className="text-[12px] text-mute">(edited)</span>}
-                            {p.hidden && <span className="ml-2 chip">hidden</span>}
+                            {p.hidden && (
+                              <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border-2 border-dashed border-line px-2.5 py-1.5 text-[13px] text-mute">
+                                <Icon name="eyeOff" size={14} />
+                                Hidden from everyone. Only you can see it.
+                                <button type="button" onClick={() => void setHidden(p, false)} className="tap font-semibold text-co">
+                                  Show again
+                                </button>
+                              </p>
+                            )}
                           </div>
                         )}
                       </div>
@@ -409,10 +433,20 @@ export default function AnnouncementsPage() {
                           <button
                             type="button"
                             onClick={() => void setHidden(p, !p.hidden)}
-                            aria-label={p.hidden ? "Show again" : "Hide"}
+                            aria-label={p.hidden ? "Show again" : "Hide from everyone"}
+                            title={p.hidden ? "Show again" : "Hide from everyone"}
                             className="tap grid h-8 w-8 place-items-center rounded-lg hover:bg-soft"
                           >
                             <Icon name={p.hidden ? "eye" : "eyeOff"} size={16} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setRemoving(p)}
+                            aria-label="Delete"
+                            title="Delete"
+                            className="tap grid h-8 w-8 place-items-center rounded-lg text-bad hover:bg-badbg"
+                          >
+                            <Icon name="trash" size={16} />
                           </button>
                         </div>
                       )}
@@ -469,6 +503,17 @@ export default function AnnouncementsPage() {
           )}
         </div>
       </section>
+      {removing && (
+        <ConfirmModal
+          title="Delete this message?"
+          text="It goes away for everyone and can’t be brought back. To keep it, hide it instead."
+          confirm="Delete"
+          busy={deleting}
+          busyLabel="Deleting…"
+          onConfirm={() => void remove(removing)}
+          onCancel={() => setRemoving(null)}
+        />
+      )}
     </div>
   );
 }

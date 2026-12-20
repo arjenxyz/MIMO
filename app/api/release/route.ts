@@ -23,12 +23,19 @@ export async function POST() {
   if (!getSupabaseAdminKey()) return NextResponse.json({ ok: false, error: "no server key" }, { status: 500 });
 
   const sb = createAdminClient();
-  const { data: have, error: readErr } = await sb.from("announcements").select("id").eq("release_key", latest.key).limit(1);
-  if (readErr) return NextResponse.json({ ok: false, error: "read failed" }, { status: 500 });
-  if (!have?.length) {
-    const { error } = await sb.from("announcements").insert(releasePost(latest, NUMBER ? `v${NUMBER}` : ""));
-    // A second server that lost the race gets "duplicate": that is fine.
-    if (error && error.code !== "23505") return NextResponse.json({ ok: false, error: "post failed" }, { status: 500 });
+  // A marker remembers each release the bot has sent, so a post the developer deleted never comes back.
+  const marker = `bot_release:${latest.key}`;
+  const { data: sent, error: markErr } = await sb.from("app_flags").select("key").eq("key", marker).limit(1);
+  if (markErr) return NextResponse.json({ ok: false, error: "read failed" }, { status: 500 });
+  if (!sent?.length) {
+    const { data: have, error: readErr } = await sb.from("announcements").select("id").eq("release_key", latest.key).limit(1);
+    if (readErr) return NextResponse.json({ ok: false, error: "read failed" }, { status: 500 });
+    if (!have?.length) {
+      const { error } = await sb.from("announcements").insert(releasePost(latest, NUMBER ? `v${NUMBER}` : ""));
+      // A second server that lost the race gets "duplicate": that is fine.
+      if (error && error.code !== "23505") return NextResponse.json({ ok: false, error: "post failed" }, { status: 500 });
+    }
+    await sb.from("app_flags").upsert({ key: marker, value: { sent: true } }, { onConflict: "key", ignoreDuplicates: true });
   }
   posted = latest.key;
   return NextResponse.json({ ok: true, key: latest.key });
