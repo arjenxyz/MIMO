@@ -71,7 +71,7 @@ function Body({ text }: { text: string }) {
 function Avatar({ name }: { name: string }) {
   return (
     <span
-      className="grid h-9 w-9 shrink-0 -rotate-3 place-items-center rounded-xl border-2 border-ink bg-hl font-serif text-[17px] font-bold uppercase text-ink md:h-10 md:w-10 md:text-[19px]"
+      className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-hl font-serif text-[17px] font-bold uppercase text-ink md:h-10 md:w-10 md:text-[19px]"
       aria-hidden="true"
     >
       {Array.from(name)[0] ?? "?"}
@@ -82,7 +82,7 @@ function Avatar({ name }: { name: string }) {
 /** The MIMO bot: a little drawn robot, in the same pen as the rest of the site. */
 function BotAvatar() {
   return (
-    <span className="grid h-9 w-9 shrink-0 rotate-2 place-items-center rounded-xl border-2 border-ink bg-co text-white md:h-10 md:w-10" aria-hidden="true">
+    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-co text-white md:h-10 md:w-10" aria-hidden="true">
       <svg viewBox="0 0 32 32" className="h-[26px] w-[26px] md:h-[28px] md:w-[28px]">
         <path d="M16 4v4" {...pen} strokeWidth={2.2} />
         <circle cx="16" cy="3.6" r="1.8" fill="rgb(var(--hl))" stroke="currentColor" strokeWidth={1.6} />
@@ -99,9 +99,9 @@ function BotAvatar() {
 /** A release card, like a chat app's embed: a coloured edge, a title and short lines. */
 function ReleaseCard({ e }: { e: ReleaseEmbed }) {
   return (
-    <div className="mt-1.5 max-w-[560px] overflow-hidden rounded-xl border-2 border-ink bg-paper shadow-[3px_4px_0_0_rgb(var(--ink)/0.9)]">
+    <div className="mt-1.5 max-w-[560px] overflow-hidden rounded-lg bg-soft">
       <div className="flex">
-        <span className="w-2 shrink-0 bg-co" aria-hidden="true" />
+        <span className="w-1 shrink-0 bg-co" aria-hidden="true" />
         <div className="min-w-0 flex-1 px-3.5 py-3 md:px-4">
           <p className="flex items-center gap-2 font-hand text-[16px] leading-none text-co">
             <Icon name="bolt" size={15} />
@@ -287,12 +287,12 @@ export default function AnnouncementsPage() {
   const column = (
     <>
       <ColumnHead>
-        <Link href="/" className="tap -ml-2 flex min-h-[40px] items-center gap-2 rounded-xl px-2 text-[15px] font-semibold text-ink hover:bg-soft hover:text-co">
+        <Link href="/" className="tap -ml-2 flex min-h-[40px] items-center gap-2 rounded-lg px-2 text-[15px] font-semibold text-ink hover:bg-ink/[0.05] hover:text-co">
           <Icon name="back" size={19} />
           Back to MIMO
         </Link>
       </ColumnHead>
-      <div className="flex items-center gap-2.5 rounded-2xl border-2 border-ink bg-paper px-3 py-2.5 shadow-[3px_4px_0_0_rgb(var(--ink)/0.9)]">
+      <div className="flex items-center gap-2.5 rounded-xl bg-paper px-3 py-2.5 shadow-[0_1px_2px_rgb(var(--ink)/0.06)]">
         <Mark size={30} className="-rotate-3 rounded-[8px]" />
         <span className="min-w-0">
           <span className="block font-serif text-[19px] font-bold leading-none">mimo</span>
@@ -313,7 +313,7 @@ export default function AnnouncementsPage() {
                 setLeft(false);
               }}
               aria-current={on ? "page" : undefined}
-              className={`tap flex min-h-[44px] items-center gap-1.5 rounded-xl px-3 text-left text-[15px] ${on ? "bg-soft font-semibold text-ink" : "text-mute hover:bg-soft hover:text-ink"}`}
+              className={`tap flex min-h-[44px] items-center gap-1.5 rounded-xl px-3 text-left text-[15px] ${on ? "bg-ink/[0.07] font-semibold text-ink" : "text-mute hover:bg-ink/[0.04] hover:text-ink"}`}
             >
               <Icon name="hash" size={17} />
               <span className="min-w-0 flex-1 truncate">{c.name}</span>
@@ -323,7 +323,7 @@ export default function AnnouncementsPage() {
         })}
       </nav>
       {/* Who you are, like the bottom of a chat app's channel list. */}
-      <div className="-mx-4 mt-auto flex items-center gap-1 border-t-2 border-line px-4 pt-3">
+      <div className="-mx-4 -mb-4 mt-auto flex items-center gap-1 bg-ink/[0.035] px-3 py-2.5">
         {!authKnown ? null : user ? (
           <Link href="/account" className="tap flex min-h-[44px] min-w-0 flex-1 items-center gap-2.5 rounded-xl px-2 hover:bg-soft">
             <UserPicture user={user} size={30} />
@@ -352,10 +352,10 @@ export default function AnnouncementsPage() {
       className="-mx-4 -mb-[calc(2.5rem+env(safe-area-inset-bottom))] -mt-5 flex h-[100dvh] flex-col md:m-0 md:h-[100dvh] md:flex-row"
     >
       {/* The server and its channels, like a chat app, drawn like the rest of MIMO. */}
-      <aside className="hidden w-[264px] shrink-0 flex-col border-r-2 border-line bg-paper px-4 pb-4 md:flex">{column}</aside>
+      <aside className="hidden w-[264px] shrink-0 flex-col bg-[rgb(247_248_252)] px-4 pb-4 md:flex">{column}</aside>
 
       <section aria-label={`#${info.name}`} className="flex min-h-0 min-w-0 flex-1 flex-col bg-paper">
-        <header className="flex h-14 shrink-0 items-center gap-1 border-b-2 border-line bg-paper/95 px-2 pt-[env(safe-area-inset-top)] md:h-[64px] md:gap-2 md:px-6 md:pt-0">
+        <header className="relative z-[1] flex h-14 shrink-0 items-center gap-1 bg-paper/95 shadow-[0_1px_0_rgb(var(--ink)/0.06),0_2px_6px_rgb(var(--ink)/0.03)] px-2 pt-[env(safe-area-inset-top)] md:h-[64px] md:gap-2 md:px-6 md:pt-0">
           <button type="button" onClick={() => setLeft(true)} aria-label="Channels" className="tap relative grid h-11 w-11 place-items-center rounded-full hover:bg-soft md:hidden">
             <Icon name="menu" />
             {Object.values(unread).some(Boolean) && <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-co" aria-hidden="true" />}
@@ -407,12 +407,12 @@ export default function AnnouncementsPage() {
                   <li key={p.id}>
                     {newDay && (
                       <div className="my-4 flex items-center gap-3 md:my-5" role="separator" aria-label={dayLabel(at)}>
-                        <span className="h-[2px] flex-1 rounded-full bg-line" />
-                        <span className="rounded-full border-2 border-line bg-paper px-3 py-0.5 text-[11.5px] font-bold uppercase tracking-[0.08em] text-mute">{dayLabel(at)}</span>
-                        <span className="h-[2px] flex-1 rounded-full bg-line" />
+                        <span className="h-px flex-1 bg-line" />
+                        <span className="text-[12px] font-semibold text-mute">{dayLabel(at)}</span>
+                        <span className="h-px flex-1 bg-line" />
                       </div>
                     )}
-                    <article className={`group relative flex gap-2.5 rounded-xl px-1.5 py-1 hover:bg-soft/60 md:gap-3 md:px-2 md:py-1.5 ${grouped ? "" : "mt-2"} ${p.hidden ? "[&_.post-body]:opacity-50" : ""}`}>
+                    <article className={`group relative flex gap-2.5 rounded-md px-1.5 py-1 hover:bg-ink/[0.025] md:gap-3 md:px-2 md:py-1.5 ${grouped ? "" : "mt-2"} ${p.hidden ? "[&_.post-body]:opacity-50" : ""}`}>
                       {grouped ? (
                         <span className="w-9 shrink-0 pt-1 text-right text-[11px] tabular-nums text-mute opacity-0 group-hover:opacity-100 md:w-10">{timeLabel(at)}</span>
                       ) : (
@@ -421,9 +421,9 @@ export default function AnnouncementsPage() {
                       <div className="min-w-0 flex-1">
                         {!grouped && (
                           <p className="flex flex-wrap items-center gap-x-2 leading-tight">
-                            <span className="font-semibold">{p.author_name}</span>
+                            <span className="font-semibold text-co">{p.author_name}</span>
                             {p.author_kind === "bot" ? (
-                              <span className="inline-flex items-center gap-0.5 rounded-md border-2 border-ink bg-hl px-1 text-[10.5px] font-bold uppercase leading-[15px] tracking-wide text-ink">
+                              <span className="inline-flex items-center gap-0.5 rounded bg-co px-1 text-[10.5px] font-bold uppercase leading-[16px] tracking-wide text-white">
                                 <Icon name="check" size={11} />
                                 bot
                               </span>
@@ -474,7 +474,7 @@ export default function AnnouncementsPage() {
                         )}
                       </div>
                       {developer && editing?.id !== p.id && (
-                        <div className="absolute -top-3 right-2 hidden gap-0.5 rounded-xl border-2 border-line bg-paper p-0.5 shadow-sm group-focus-within:flex group-hover:flex">
+                        <div className="absolute -top-3 right-2 hidden gap-0.5 rounded-lg bg-paper p-0.5 shadow-[0_2px_10px_rgb(var(--ink)/0.12)] group-focus-within:flex group-hover:flex">
                           {p.author_kind !== "bot" && (
                             <button type="button" onClick={() => setEditing({ id: p.id, body: p.body })} aria-label="Edit" className="tap grid h-8 w-8 place-items-center rounded-lg hover:bg-soft">
                               <Icon name="edit" size={16} />
@@ -510,14 +510,14 @@ export default function AnnouncementsPage() {
         </div>
 
         {/* The message box: only the developer can post; everyone else sees why. */}
-        <div className="shrink-0 border-t-2 border-line bg-paper px-3 pb-[calc(0.6rem+env(safe-area-inset-bottom))] pt-2.5 md:px-6 md:pb-5 md:pt-3">
+        <div className="shrink-0 bg-paper px-3 pb-[calc(0.6rem+env(safe-area-inset-bottom))] pt-2.5 md:px-6 md:pb-5 md:pt-3">
           {developer ? (
             <form
               onSubmit={(e) => {
                 e.preventDefault();
                 void send();
               }}
-              className="flex items-end gap-2 rounded-[18px] border-2 border-ink bg-paper py-1.5 pl-3 pr-1.5 focus-within:border-co"
+              className="flex items-end gap-2 rounded-xl bg-soft py-1.5 pl-3 pr-1.5 ring-co/40 focus-within:ring-2"
             >
               <textarea
                 ref={box}
@@ -546,7 +546,7 @@ export default function AnnouncementsPage() {
               </button>
             </form>
           ) : (
-            <p className="flex items-center gap-2 rounded-[18px] border-2 border-dashed border-line px-3.5 py-2.5 text-[13.5px] leading-snug text-mute md:px-4 md:py-3 md:text-[14px]">
+            <p className="flex items-center gap-2 rounded-xl bg-soft px-3.5 py-2.5 text-[13.5px] leading-snug text-mute md:px-4 md:py-3 md:text-[14px]">
               <Icon name="lock" size={15} />
               {channel === "updates" ? "The MIMO bot posts here when something new is live." : "Only Arjen can post here."} New messages show up by themselves.
             </p>
@@ -554,7 +554,7 @@ export default function AnnouncementsPage() {
         </div>
       </section>
       {/* Who's here, like a chat app's member list. */}
-      <aside className="hidden w-[256px] shrink-0 flex-col border-l-2 border-line bg-paper px-4 pb-4 lg:flex">
+      <aside className="hidden w-[256px] shrink-0 flex-col bg-[rgb(247_248_252)] px-4 pb-4 lg:flex">
         <MemberList myKey={myKey} onPick={setPicked} />
       </aside>
       <Drawer side="left" label="Channels" open={left} onClose={closeLeft}>
