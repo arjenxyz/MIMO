@@ -13,6 +13,17 @@ export type Release = {
 
 export const RELEASES: Release[] = [
   {
+    key: "2026-12-20-support",
+    title: "Get help from the developer",
+    summary: "Signed-in members can now open a support ticket and talk to Arjen in private.",
+    points: [
+      "Find #support on the News page, or Get help in Settings.",
+      "Only you and Arjen can see your ticket.",
+      "You get a notification when Arjen answers.",
+      "Close it when your problem is solved.",
+    ],
+  },
+  {
     key: "2026-12-20-community",
     title: "Chat with other learners",
     summary: "The News page has two new channels for signed-in members: #general and #english-practice.",

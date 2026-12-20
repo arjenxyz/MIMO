@@ -20,6 +20,7 @@ import type { RealtimeChannel } from "@supabase/supabase-js";
 import { ChatRoom, ChatSignIn, NotificationBell, useChatAccounts, type ChatFocus } from "./Chat";
 import { isChatChannel } from "@/lib/chat";
 import { useOnline } from "@/lib/presence";
+import { StaffFeed, Tickets, isStaffChannel } from "./Staff";
 
 const pen = { fill: "none", stroke: "currentColor", strokeWidth: 2.5, strokeLinecap: "round", strokeLinejoin: "round" } as const;
 const line = { stroke: "currentColor", strokeWidth: 2.5, strokeLinejoin: "round" } as const;
@@ -227,6 +228,19 @@ export default function AnnouncementsPage() {
   const [focus, setFocus] = useState<ChatFocus>(null);
   const clearFocus = useCallback(() => setFocus(null), []);
   const chat = isChatChannel(channel);
+  const staffChannel = isStaffChannel(channel);
+  const [openTicket, setOpenTicket] = useState<number | null>(null);
+  const ticketOpened = useCallback(() => setOpenTicket(null), []);
+  // Staff channels for the developer only; the developer answers tickets in #tickets, not #support.
+  const visible = useMemo(() => CHANNELS.filter((c) => (c.kind === "staff" ? developer : c.kind === "support" ? !developer : true)), [developer]);
+  useEffect(() => {
+    const c = new URLSearchParams(window.location.search).get("c");
+    if (c && CHANNELS.some((x) => x.id === c)) setChannel(c as ChannelId);
+  }, []);
+  // A staff channel is never left open on a device that isn't the developer's.
+  useEffect(() => {
+    if (authKnown && !developer && isStaffChannel(channel)) setChannel("announcements");
+  }, [authKnown, developer, channel]);
   const accounts = useChatAccounts(Boolean(user));
   const online = useOnline();
   // A name in the chat opens the same card as the member list.
@@ -388,9 +402,10 @@ export default function AnnouncementsPage() {
           <span className="mt-0.5 block font-hand text-[15px] leading-none text-co">news & updates</span>
         </span>
       </div>
-      <nav aria-label="Channels" className="mt-5 flex flex-col gap-1">
-        {CHANNELS.map((c, i) => {
-          const head = i === 0 ? "News" : c.kind !== CHANNELS[i - 1].kind ? "Community" : null;
+      <nav aria-label="Channels" className="-mx-1 mt-5 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-1 pb-3">
+        {visible.map((c, i) => {
+          const group = (k: string) => (k === "news" ? "News" : k === "staff" ? "Staff" : "Community");
+          const head = i === 0 || group(c.kind) !== group(visible[i - 1].kind) ? group(c.kind) : null;
           const on = c.id === channel;
           const n = unread[c.id] ?? 0;
           return (
@@ -407,7 +422,7 @@ export default function AnnouncementsPage() {
             >
               <Icon name="hash" size={17} />
               <span className="min-w-0 flex-1 truncate">{c.name}</span>
-              {c.kind === "chat" && authKnown && !user && <Icon name="lock" size={14} className="text-mute" />}
+              {(c.kind === "chat" || c.kind === "support") && authKnown && !user && <Icon name="lock" size={14} className="text-mute" />}
               {n > 0 && <span className="rounded-full bg-co px-1.5 text-[12px] font-semibold tabular-nums text-white">{n}</span>}
             </button>
             </div>
@@ -415,7 +430,7 @@ export default function AnnouncementsPage() {
         })}
       </nav>
       {/* Who you are, like the bottom of a chat app's channel list. */}
-      <div className="-mx-4 -mb-4 mt-auto flex items-center gap-1 bg-ink/[0.035] px-3 py-2.5">
+      <div className="-mx-4 -mb-4 flex shrink-0 items-center gap-1 bg-ink/[0.035] px-3 py-2.5">
         {!authKnown ? null : user ? (
           <Link href="/account" className="tap flex min-h-[44px] min-w-0 flex-1 items-center gap-2.5 rounded-xl px-2 hover:bg-soft">
             <UserPicture user={user} size={30} />
@@ -464,6 +479,10 @@ export default function AnnouncementsPage() {
                 setChannel(c);
                 setFocus({ id, thread });
               }}
+              onTicket={(id) => {
+                setChannel(developer ? "tickets" : "support");
+                setOpenTicket(id);
+              }}
             />
           )}
           <button
@@ -477,7 +496,21 @@ export default function AnnouncementsPage() {
           </button>
         </header>
 
-        {chat ? (
+        {staffChannel ? (
+          !developer ? null : channel === "tickets" ? (
+            <Tickets me={user?.id ?? ""} staff open={openTicket} onOpened={ticketOpened} />
+          ) : (
+            <StaffFeed key={channel} channel={channel} />
+          )
+        ) : channel === "support" ? (
+          user ? (
+            <Tickets me={user.id} staff={false} open={openTicket} onOpened={ticketOpened} />
+          ) : authKnown ? (
+            <ChatSignIn name="support" onSignIn={() => openLogin("/announcements?c=support")} />
+          ) : (
+            <p className="px-6 py-6 text-[15px] text-mute">Loading…</p>
+          )
+        ) : chat ? (
           user ? (
             <ChatRoom key={channel} channel={channel} name={info.name} me={user.id} developer={developer} onProfile={showProfile} focus={focus} onFocused={clearFocus} />
           ) : authKnown ? (

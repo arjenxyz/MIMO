@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createAdminClient, getSupabaseAdminKey } from "@/lib/supabase/admin";
 import { RELEASES, releasePost } from "@/lib/releases";
+import { logSystem } from "@/lib/server/log";
 
 /**
  * The MIMO bot. Open pages knock here once per version; the server posts the newest
@@ -33,7 +34,11 @@ export async function POST() {
     if (!have?.length) {
       const { error } = await sb.from("announcements").insert(releasePost(latest, NUMBER ? `v${NUMBER}` : ""));
       // A second server that lost the race gets "duplicate": that is fine.
-      if (error && error.code !== "23505") return NextResponse.json({ ok: false, error: "post failed" }, { status: 500 });
+      if (error && error.code !== "23505") {
+        await logSystem("error", "release", `Release note failed: ${latest.title}`, { key: latest.key });
+        return NextResponse.json({ ok: false, error: "post failed" }, { status: 500 });
+      }
+      if (!error) await logSystem("info", "release", `New version live: ${latest.title}`, { key: latest.key, version: NUMBER ? `v${NUMBER}` : "" });
     }
     await sb.from("app_flags").upsert({ key: marker, value: { sent: true } }, { onConflict: "key", ignoreDuplicates: true });
   }

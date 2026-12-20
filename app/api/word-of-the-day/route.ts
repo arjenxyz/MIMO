@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { timingSafeEqual } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient, getSupabaseAdminKey } from "@/lib/supabase/admin";
+import { logSystem } from "@/lib/server/log";
 import { WOTD_CHANNEL, WOTD_HOUR, pickWord, turkeyNow, wordPost } from "@/lib/wordOfDay";
 
 /**
@@ -103,6 +104,7 @@ async function run() {
   // A failed post frees the day, so the next knock or run can try again.
   if (!r.ok) await sb.from("app_flags").delete().eq("key", DAY_KEY(day));
   else doneDay = day;
+  await logSystem(r.ok ? "info" : "error", "word of the day", r.ok ? ("word" in r ? `Posted “${r.word}”` : r.skipped ?? "Nothing posted") : `Word of the day failed: ${r.error}`, { day });
   return NextResponse.json({ ...r, day }, { status: r.ok ? 200 : 500, headers: { "Cache-Control": "no-store" } });
 }
 

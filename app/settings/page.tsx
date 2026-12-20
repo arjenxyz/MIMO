@@ -191,6 +191,7 @@ export default function SettingsPage() {
             <Icon name="arrow" size={18} className="shrink-0 text-mute" />
           </button>
           <LinkRow href="/feedback?from=/settings" icon="flag" title="Report a problem or share an idea" hint="It goes straight to the developer." />
+          <LinkRow href="/announcements?c=support" icon="help" title="Get help from the developer" hint="Open a support ticket. Only you and Arjen see it." />
           <LinkRow href="/about" icon="info" title="About MIMO" hint="What it is, what it's built with and who makes it." />
           <LinkRow href="/taboo" icon="cards" title="Taboo" hint="A word game for teams." />
         </div>

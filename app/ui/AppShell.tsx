@@ -12,6 +12,7 @@ import { MobileMenu } from "./MobileMenu";
 import { SidebarNotes } from "./HandNotes";
 import { PageTours } from "./tour/tours";
 import { useReleaseCheck, useUnreadAnnouncements } from "@/lib/announcements";
+import { useErrorReporting } from "@/lib/errorReport";
 import { guestIdentity, guestName, useAnnouncePresence } from "@/lib/presence";
 import { useEffect, useState, useCallback, useRef } from "react";
 import * as remote from "@/lib/store/remote";
@@ -57,6 +58,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const locks = useSectionLocks();
   const annUnread = useUnreadAnnouncements();
   useReleaseCheck();
+  useErrorReporting();
   // Being on MIMO shows you in the member list on the news page: name, picture and since when, never an email.
   const [guest, setGuest] = useState<{ id: string; first: string } | null>(null);
   useEffect(() => {

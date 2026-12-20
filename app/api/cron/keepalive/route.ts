@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { timingSafeEqual } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { logSystem } from "@/lib/server/log";
 
 /**
  * The daily check that keeps the free Supabase project awake.
@@ -82,6 +83,10 @@ async function run(source: "cron" | "manual") {
     error = e instanceof Error ? e.message : "Unknown error";
   }
   const discord = await toDiscord(ok, ms, error, source, packs);
+  await logSystem(ok ? "info" : "error", "database check", ok ? `Database is up (${ms} ms)` : `Database check failed: ${error ?? "unknown"}`, {
+    run: source === "manual" ? "Check now" : "daily schedule",
+    discord: discord ?? "not set",
+  });
   let saved = false;
   if (admin) {
     const { error: e } = await admin.from("app_heartbeat").insert({ ok, ms, error, discord, source });

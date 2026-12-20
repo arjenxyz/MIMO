@@ -29,12 +29,14 @@ export type ReactionCount = { emoji: string; count: number; mine: boolean };
 
 export type ChatNotification = {
   id: number;
-  kind: "mention" | "reply";
+  kind: "mention" | "reply" | "ticket";
   actor_name: string;
   created_at: string;
   read_at: string | null;
-  message_id: number;
+  message_id: number | null;
+  ticket_id: number | null;
   chat_messages: { body: string; channel: ChatChannel; thread_root: number | null } | null;
+  support_tickets: { subject: string } | null;
 };
 
 export const MESSAGE_COLUMNS = "id,channel,author_id,author_name,author_avatar,body,reply_to,thread_root,pinned,created_at,edited_at";

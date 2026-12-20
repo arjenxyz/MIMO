@@ -963,13 +963,13 @@ export function ChatSignIn({ name, onSignIn }: { name: string; onSignIn: () => v
 }
 
 /** Mentions and replies, newest first. Opening the list marks them read. */
-export function NotificationBell({ me, onGo }: { me: string; onGo: (channel: ChatChannel, id: number, thread: number | null) => void }) {
+export function NotificationBell({ me, onGo, onTicket }: { me: string; onGo: (channel: ChatChannel, id: number, thread: number | null) => void; onTicket: (id: number) => void }) {
   const [list, setList] = useState<ChatNotification[]>([]);
   const [open, setOpen] = useState(false);
   const load = useCallback(async () => {
     const { data } = (await client()
       ?.from("chat_notifications")
-      .select("id,kind,actor_name,created_at,read_at,message_id,chat_messages(body,channel,thread_root)")
+      .select("id,kind,actor_name,created_at,read_at,message_id,ticket_id,chat_messages(body,channel,thread_root),support_tickets(subject)")
       .order("created_at", { ascending: false })
       .limit(30)) ?? { data: null };
     if (Array.isArray(data)) setList(data as unknown as ChatNotification[]);
@@ -1004,26 +1004,26 @@ export function NotificationBell({ me, onGo }: { me: string; onGo: (channel: Cha
         <Modal onClose={() => setOpen(false)} label="Notifications" place="corner" width={400}>
           <ModalHead id="notes-title" title="Notifications" onClose={() => setOpen(false)} />
           {list.length === 0 ? (
-            <p className="text-[15px] text-mute">When someone names you with @ or answers you, it shows up here.</p>
+            <p className="text-[15px] text-mute">When someone names you with @, answers you or writes in your ticket, it shows up here.</p>
           ) : (
             <ul className="flex max-h-[60vh] flex-col gap-1 overflow-y-auto">
               {list.map((n) => (
                 <li key={n.id}>
                   <button
                     type="button"
-                    disabled={!n.chat_messages}
+                    disabled={!n.chat_messages && !n.ticket_id}
                     onClick={() => {
-                      if (!n.chat_messages) return;
                       setOpen(false);
-                      onGo(n.chat_messages.channel, n.message_id, n.chat_messages.thread_root);
+                      if (n.ticket_id) return onTicket(n.ticket_id);
+                      if (n.chat_messages && n.message_id) onGo(n.chat_messages.channel, n.message_id, n.chat_messages.thread_root);
                     }}
                     className={`tap w-full rounded-xl px-3 py-2 text-left hover:bg-soft ${n.read_at ? "" : "bg-co/[0.06]"}`}
                   >
                     <span className="text-[13px] text-mute">
-                      <span className="font-semibold text-ink">{n.actor_name}</span> {n.kind === "mention" ? "named you" : "replied to you"}
+                      <span className="font-semibold text-ink">{n.actor_name}</span> {n.kind === "ticket" ? "wrote in a ticket" : n.kind === "mention" ? "named you" : "replied to you"}
                       {n.chat_messages ? ` in #${n.chat_messages.channel}` : ""} · {dayLabel(new Date(n.created_at))} {timeLabel(new Date(n.created_at))}
                     </span>
-                    <span className="mt-0.5 line-clamp-2 block text-[14.5px]">{n.chat_messages?.body ?? "This message was deleted."}</span>
+                    <span className="mt-0.5 line-clamp-2 block text-[14.5px]">{n.kind === "ticket" ? n.support_tickets?.subject ?? "A ticket" : n.chat_messages?.body ?? "This message was deleted."}</span>
                   </button>
                 </li>
               ))}
