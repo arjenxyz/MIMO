@@ -257,6 +257,12 @@ export default function AnnouncementsPage() {
   );
   const chat = Boolean(community.channels?.some((c) => c.id === channel));
   const can = powers(user?.id ?? null, developer, community.roles, community.given);
+  // A channel only one role may write in: say so in one short line instead of the message box.
+  const writeRole = community.channels?.find((c) => c.id === channel)?.write_role ?? null;
+  const writeNote =
+    writeRole !== null && !developer && !community.given.some((g) => g.user_id === user?.id && g.role_id === writeRole)
+      ? `Only ${community.roles.find((r) => r.id === writeRole)?.name ?? "some members"} can write here.`
+      : null;
   const tagOf = useCallback(
     (m: Member): RoleTag => {
       if (m.role !== "verified") return null;
@@ -618,6 +624,7 @@ export default function AnnouncementsPage() {
               roles={community.roles}
               given={community.given}
               welcome={channel === "general" ? community.settings.welcome : ""}
+              readOnly={writeNote}
               onProfile={showProfile}
               focus={focus}
               onFocused={clearFocus}
@@ -801,9 +808,9 @@ export default function AnnouncementsPage() {
               </button>
             </form>
           ) : (
-            <p className="flex items-center gap-2 rounded-xl bg-soft px-3.5 py-2.5 text-[13.5px] leading-snug text-mute md:px-4 md:py-3 md:text-[14px]">
-              <Icon name="lock" size={15} />
-              {channel === "updates" ? "The MIMO bot posts here when something new is live." : channel === "word-of-the-day" ? (community.settings.wotd_on ? `The MIMO bot posts a new word here every day at ${community.settings.wotd_hour}:00.` : "The word of the day is paused right now.") : "Only Arjen can post here."} New messages show up by themselves.
+            <p className="flex items-center justify-center gap-1.5 py-1 text-[12.5px] text-mute">
+              <Icon name="lock" size={12} />
+              {channel === "updates" || channel === "word-of-the-day" ? "Only the MIMO bot posts here." : "Only Arjen posts here."}
             </p>
           )}
         </div>

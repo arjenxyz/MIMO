@@ -365,8 +365,8 @@ function Composer({
         </div>
       )}
       {note ? (
-        <p className="flex items-center gap-2 rounded-xl bg-soft px-3.5 py-2.5 text-[14px] leading-snug text-mute">
-          <Icon name="lock" size={15} />
+        <p className="flex items-center justify-center gap-1.5 py-1 text-[12.5px] text-mute">
+          <Icon name="lock" size={12} />
           {note}
         </p>
       ) : (
@@ -422,6 +422,7 @@ export function ChatRoom({
   roles,
   given,
   welcome,
+  readOnly = null,
   onProfile,
   focus,
   onFocused,
@@ -434,6 +435,7 @@ export function ChatRoom({
   roles: Role[];
   given: MemberRole[];
   welcome: string;
+  readOnly?: string | null;
   onProfile: (id: string) => void;
   focus: ChatFocus;
   onFocused: () => void;
@@ -671,7 +673,7 @@ export function ChatRoom({
     highlight,
   };
 
-  const muteNote = mutedUntil ? `You can’t write until ${new Date(mutedUntil).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}. You can still read.` : null;
+  const muteNote = mutedUntil ? `Muted until ${new Date(mutedUntil).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}.` : readOnly;
 
   return (
     <div className="flex min-h-0 flex-1">
