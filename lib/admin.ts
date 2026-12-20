@@ -73,3 +73,43 @@ export const feedback = (status?: import("./feedback").FeedbackStatus) =>
   call<import("./feedback").FeedbackItem[]>("admin_feedback", { p_status: status ?? null, p_limit: 500 });
 export const setFeedback = (id: number, status: import("./feedback").FeedbackStatus, note?: string) =>
   call<unknown>("admin_feedback_set", { p_id: id, p_status: status, p_note: note || null });
+
+// --- account tools (server route; the server checks the developer sign-in again) ---
+
+export type AccountTools = {
+  banned: string[];
+  developers: string[];
+  emails: { pattern: string; note: string | null; added_at: string }[];
+  log: { id: number; action: string; target_name: string | null; target_pattern: string | null; done_by_email: string | null; at: string }[];
+};
+
+async function accounts<T>(init?: { method: "POST"; body: Record<string, unknown> }): Promise<T> {
+  const sb = supabase();
+  const token = (await sb?.auth.getSession())?.data.session?.access_token;
+  if (!token) throw new Error("Your developer sign-in has ended. Sign in with ArjenHub again.");
+  const res = await fetch("/api/admin/accounts", {
+    method: init?.method ?? "GET",
+    headers: { Authorization: `Bearer ${token}`, ...(init ? { "Content-Type": "application/json" } : {}) },
+    body: init ? JSON.stringify(init.body) : undefined,
+  });
+  const out = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string } & T;
+  if (!res.ok || !out.ok) {
+    const why = out.error ?? "";
+    throw new Error(
+      why === "developers only"
+        ? "Your developer sign-in has ended. Sign in with ArjenHub again."
+        : why === "developer account"
+          ? "A developer account can’t be changed here."
+          : why === "covers developer"
+            ? "That would block a developer email."
+            : why === "bad pattern"
+              ? "Write a full email, or a domain starting with @, like @school.edu."
+              : "It didn’t work. Nothing changed. Try again.",
+    );
+  }
+  return out;
+}
+
+export const accountTools = () => accounts<AccountTools>();
+export const accountAction = (body: { action: "delete" | "ban" | "unban" | "email_ban" | "email_unban"; userId?: string; pattern?: string; confirm?: string }) =>
+  accounts<{ banned?: number }>({ method: "POST", body });

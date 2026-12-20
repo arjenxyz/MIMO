@@ -14,6 +14,7 @@ import { PageTours } from "./tour/tours";
 import { useReleaseCheck, useUnreadAnnouncements } from "@/lib/announcements";
 import { guestIdentity, guestName, useAnnouncePresence } from "@/lib/presence";
 import { useEffect, useState } from "react";
+import * as remote from "@/lib/store/remote";
 import { InstallPrompt } from "./InstallPrompt";
 import { DayWordmark } from "./special/DayWordmark";
 import { SpecialDayModal } from "./special/SpecialDayModal";
@@ -84,8 +85,47 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     children
   );
   const { openLogin } = useLoginModal();
+  // A banned account sees one page and nothing else. The server keeps them out too.
+  const [suspended, setSuspended] = useState(false);
+  useEffect(() => {
+    setSuspended(false);
+    if (!user || developer) return;
+    let stop = false;
+    void remote
+      .supabase()
+      ?.rpc("my_ban_status")
+      .then(({ data }) => {
+        if (!stop && data === true) setSuspended(true);
+      });
+    return () => {
+      stop = true;
+    };
+  }, [user, developer]);
   // The account (or sign-in) at the top right shows as soon as sign-in is known, like the phone top bar.
   const showAccount = authKnown && path !== "/login";
+
+  if (suspended)
+    return (
+      <main className="grid min-h-[100dvh] place-items-center px-6 py-10">
+        <div className="card flex max-w-[420px] flex-col items-center gap-3 p-7 text-center">
+          <span className="grid h-14 w-14 -rotate-3 place-items-center rounded-2xl border-2 border-ink bg-badbg text-bad" aria-hidden="true">
+            <Icon name="lock" size={24} />
+          </span>
+          <h1 className="headword text-[26px] leading-tight">Account suspended</h1>
+          <p className="text-[15px] leading-relaxed text-mute">This account can’t use MIMO right now. If you think this is a mistake, write to the developer.</p>
+          <button
+            type="button"
+            onClick={async () => {
+              await remote.supabase()?.auth.signOut({ scope: "local" });
+              window.location.replace("/");
+            }}
+            className="tap btn btn-primary press mt-2 min-h-[48px] px-5"
+          >
+            Sign out
+          </button>
+        </div>
+      </main>
+    );
 
   if (focus)
     return (
