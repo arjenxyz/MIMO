@@ -13,6 +13,17 @@ export type Release = {
 
 export const RELEASES: Release[] = [
   {
+    key: "2026-12-20-members",
+    title: "See who is here",
+    summary: "The News page now shows who has MIMO open.",
+    points: [
+      "Developer, bot, verified members and guests each have a group.",
+      "Tap a name to see their picture and how long they have been here.",
+      "On a phone, open channels at the top left and members at the top right.",
+      "Hidden news now goes away for everyone at once.",
+    ],
+  },
+  {
     key: "2026-12-20-news-page",
     title: "A new News page",
     summary: "MIMO has a place for news now. You can find it in the menu.",

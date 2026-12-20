@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useLearner } from "@/lib/store/LearnerProvider";
-import { Avatar, userName } from "./Avatar";
+import { Avatar, userName, userPicture } from "./Avatar";
 import { Squiggle } from "./Scribble";
 import { Icon } from "./Icon";
 import { Mark } from "./Mark";
@@ -12,6 +12,8 @@ import { MobileMenu } from "./MobileMenu";
 import { SidebarNotes } from "./HandNotes";
 import { PageTours } from "./tour/tours";
 import { useReleaseCheck, useUnreadAnnouncements } from "@/lib/announcements";
+import { guestIdentity, guestName, useAnnouncePresence } from "@/lib/presence";
+import { useEffect, useState } from "react";
 import { InstallPrompt } from "./InstallPrompt";
 import { DayWordmark } from "./special/DayWordmark";
 import { SpecialDayModal } from "./special/SpecialDayModal";
@@ -51,6 +53,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const locks = useSectionLocks();
   const annUnread = useUnreadAnnouncements();
   useReleaseCheck();
+  // Being on MIMO shows you in the member list on the news page: name, picture and since when, never an email.
+  const [guest, setGuest] = useState<{ id: string; first: string } | null>(null);
+  useEffect(() => {
+    if (authKnown && !user) setGuest(guestIdentity());
+  }, [authKnown, user]);
+  useAnnouncePresence(
+    !authKnown
+      ? null
+      : user
+        ? { k: user.id, n: (settings.name ?? shortName(user)).slice(0, 40), a: userPicture(user), v: true, d: developer, j: user.created_at ?? null }
+        : guest
+          ? { k: guest.id, n: guestName(guest.id), a: null, v: false, d: false, j: guest.first }
+          : null,
+  );
   const isLocked = (k: SectionKey) => Boolean(locks[k]);
   const here = sectionOf(path);
   const lock = here && !path.startsWith("/dev") ? locks[here] : undefined;
@@ -258,7 +274,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             {active("/settings") && <span className="absolute bottom-1 h-1 w-1 rounded-full bg-co" aria-hidden="true" />}
           </Link>
         </header>
-        <header className="app-top sticky top-0 z-20 flex h-14 items-center justify-between border-b border-line bg-paper/95 px-4 backdrop-blur md:hidden">
+        <header
+          className={`app-top sticky top-0 z-20 h-14 items-center justify-between border-b border-line bg-paper/95 px-4 backdrop-blur md:hidden ${chat ? "hidden" : "flex"}`}
+        >
           <div className="flex min-w-0 items-center gap-1">
             {onSettings && (
               <Link href="/" aria-label="Back to Today" className="tap -ml-2 grid h-11 w-11 place-items-center rounded-full hover:bg-soft">

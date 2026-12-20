@@ -1142,3 +1142,10 @@ html[data-bare] .app-head {
   }
   .day-scene .sc-bunting { animation: sc-bob 3s ease-in-out infinite; }
 }
+
+/* Side menus on the news page slide in from their edge. */
+@keyframes drawer-l { from { transform: translateX(-100%); } }
+@keyframes drawer-r { from { transform: translateX(100%); } }
+.drawer-l { animation: drawer-l 0.22s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.drawer-r { animation: drawer-r 0.22s cubic-bezier(0.2, 0.8, 0.2, 1); }
+@media (prefers-reduced-motion: reduce) { .drawer-l, .drawer-r { animation: none; } }
