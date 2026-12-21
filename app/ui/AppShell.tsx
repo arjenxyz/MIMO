@@ -36,7 +36,7 @@ const tabs = [
 ] as const;
 
 /** Focus screens (a study session, a practice run) hide the navigation. */
-const FOCUS = [/^\/study/, /^\/check/, /^\/practice\/.+/, /^\/drill\/run/, /^\/dev/, /^\/taboo\/play/, /^\/live\/host/, /^\/play/];
+const FOCUS = [/^\/study/, /^\/check/, /^\/practice\/.+/, /^\/drill\/run/, /^\/dev/, /^\/taboo\/play/, /^\/live\/host/, /^\/play/, /^\/speaking/];
 
 /** A first name to show next to the picture: Google's name, or the start of the email. */
 function shortName(user: Parameters<typeof userName>[0]) {
@@ -319,6 +319,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           >
             <Icon name="users" />
             Live game
+          </Link>
+          <Link
+            href="/speaking"
+            className={`tap flex min-h-[44px] items-center gap-3 rounded-xl px-3 text-[15px] font-medium ${active("/speaking") ? "bg-soft text-co" : "text-ink hover:bg-soft"}`}
+            aria-current={active("/speaking") ? "page" : undefined}
+          >
+            <Icon name="mic" />
+            Speaking exam
           </Link>
           <p className="px-3 pb-1 pt-3 font-hand text-[18px] font-semibold leading-none text-co first:pt-0 [@media(max-height:720px)]:pt-1.5">
             Look up
