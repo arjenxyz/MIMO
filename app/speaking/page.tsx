@@ -28,7 +28,6 @@ const EMPTY: Exam = { speakers: [], current: null, shown: null };
 const DEFAULTS: Settings = { perSpeaker: 0, seconds: 0, topics: [] };
 /** How long buttons stay locked after a step, so a double click counts once. */
 const AFTER_MS = 900;
-const FOLLOW_UPS = ["Why?", "Can you give an example?", "Tell me more."];
 const BY_N = new Map(SPEAKING_QUESTIONS.map((q) => [q.n, q]));
 const TOPIC_LABEL = new Map<string, string>(SPEAKING_TOPICS.map((t) => [t.key, t.label]));
 
@@ -54,7 +53,6 @@ export default function SpeakingPage() {
   const [ready, setReady] = useState(false);
   const [spinning, setSpinning] = useState<string | null>(null);
   const [locked, setLocked] = useState(false);
-  const [follow, setFollow] = useState<string | null>(null);
   const [left, setLeft] = useState<number | null>(null);
   const [panel, setPanel] = useState<"settings" | "summary" | "reset" | null>(null);
   const lock = useRef(false);
@@ -107,7 +105,6 @@ export default function SpeakingPage() {
     if (lock.current) return;
     hold(AFTER_MS);
     playSfx("join", 0.7);
-    setFollow(null);
     setLeft(null);
     setExam((e) => ({ speakers: [...e.speakers, { n: e.speakers.length + 1, had: [] }], current: e.speakers.length, shown: null }));
   }, []);
@@ -118,7 +115,6 @@ export default function SpeakingPage() {
     if (pick === null) return;
     lock.current = true;
     setLocked(true);
-    setFollow(null);
     setLeft(null);
     // The question is already chosen; the spin only shows other questions flying past.
     let step = 0;
@@ -254,21 +250,7 @@ export default function SpeakingPage() {
             <p className="mt-3 text-[clamp(13px,1.2vw,16px)] text-mute">
               {TOPIC_LABEL.get(question.t)} · number {question.n} on the list
             </p>
-            {follow && <p className="pop mt-5 -rotate-1 font-hand text-[clamp(30px,3.6vw,52px)] text-co">{follow}</p>}
             {left !== null && <Timer left={left} total={settings.seconds} />}
-            <div className="mt-6 flex flex-wrap justify-center gap-2">
-              {FOLLOW_UPS.map((f) => (
-                <button
-                  key={f}
-                  type="button"
-                  aria-pressed={follow === f}
-                  onClick={() => setFollow((x) => (x === f ? null : f))}
-                  className={`tap rounded-full border-2 px-4 py-2 text-[clamp(14px,1.3vw,18px)] font-semibold ${follow === f ? "border-ink bg-hl" : "border-line bg-paper hover:border-ink/40"}`}
-                >
-                  {f}
-                </button>
-              ))}
-            </div>
             <div className="mt-8 flex flex-wrap justify-center gap-3">
               {!atLimit && !noneLeft && (
                 <button type="button" onClick={draw} disabled={!canDraw} className="btn btn-ghost press min-h-[56px] px-6 text-[18px] disabled:opacity-50">
@@ -315,7 +297,6 @@ export default function SpeakingPage() {
           onCancel={() => setPanel(null)}
           onConfirm={() => {
             setExam(EMPTY);
-            setFollow(null);
             setLeft(null);
             setPanel(null);
           }}
