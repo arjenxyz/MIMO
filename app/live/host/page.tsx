@@ -584,12 +584,17 @@ function FullIcon({ out }: { out: boolean }) {
   );
 }
 
+/** The address the phones join at when the board runs on a vercel.app address. */
+const PHONE_ORIGIN = "https://mimo.arjenofficial.com";
+
 function Lobby({ view, busy, onStart, onKick }: { view: LiveView; busy: boolean; onStart: () => void; onKick: (id: string) => void }) {
   const [qr, setQr] = useState<string | null>(null);
   const [joinUrl, setJoinUrl] = useState("");
   useEffect(() => {
-    const url = `${window.location.origin}/play?code=${view.code}`;
-    setJoinUrl(`${window.location.host}/play`);
+    // Phones always go to MIMO's own address: some networks and phone lines can't open vercel.app.
+    const origin = window.location.hostname.endsWith(".vercel.app") ? PHONE_ORIGIN : window.location.origin;
+    const url = `${origin}/play?code=${view.code}`;
+    setJoinUrl(`${new URL(origin).host}/play`);
     QRCode.toDataURL(url, { margin: 1, width: 480, color: { dark: "#15171e", light: "#ffffff" } })
       .then(setQr)
       .catch(() => setQr(null));
