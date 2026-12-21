@@ -70,7 +70,8 @@ export default function CheckPage() {
   }, [ready, cards, senses, items]);
 
   // The first letter is already in the box, so the learner just goes on typing.
-  const lead = items?.[index]?.lemma.charAt(0) ?? "";
+  const word = items?.[index]?.lemma ?? "";
+  const lead = word.length > 1 ? word.charAt(0) : "";
   useEffect(() => {
     setInput(lead);
   }, [index, lead]);
@@ -246,7 +247,7 @@ export default function CheckPage() {
 /** Typing the whole word after the given first letter doubles it: count that letter once. */
 function fixDoubled(typed: string, word: string): string {
   const t = typed.trim();
-  const a = word.charAt(0).toLowerCase();
+  const a = word.length > 1 ? word.charAt(0).toLowerCase() : "";
   return a && t.toLowerCase().startsWith(a + a) && !word.toLowerCase().startsWith(a + a) ? t.slice(1) : typed;
 }
 

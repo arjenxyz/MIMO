@@ -41,7 +41,8 @@ const DONT_KNOW = "tap press min-h-[48px] w-full rounded-2xl border-2 border-das
 
 /** The first letter a typed question starts with, already in the answer box. Listening gives none. */
 function leadOf(q: { facet: string; expected?: string } | null | undefined): string {
-  if (!q || (q.facet !== "recall" && q.facet !== "context") || !q.expected) return "";
+  // A one-letter word like "a" would be answered already, so it gets no letter.
+  if (!q || (q.facet !== "recall" && q.facet !== "context") || !q.expected || q.expected.length < 2) return "";
   return q.expected.charAt(0);
 }
 
