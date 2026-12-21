@@ -5,6 +5,8 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { CHOICE_STYLE, joinRoom, LiveError, secondsLeft, secs, sendAnswer, startsIn, useLiveRoom } from "@/lib/live/client";
 import { GetReady } from "../live/GetReady";
+import { SoundToggle } from "../live/parts";
+import { playSfx, preloadSfx } from "@/lib/live/sound";
 import { NICK_MESSAGE, nickProblem } from "@/lib/live/nick";
 import { useLearner } from "@/lib/store/LearnerProvider";
 import { Icon } from "../ui/Icon";
@@ -212,6 +214,21 @@ function InGame({
     onPlaying(!!view && view.state !== "done" && !!view.me && !view.me.kicked);
   }, [view, onPlaying]);
 
+  // A sound for right or wrong when the answer shows.
+  const result =
+    view && (view.state === "reveal" || view.state === "board") && view.me && !view.me.kicked
+      ? `${view.index}:${view.me.answer?.correct ? "right" : "wrong"}`
+      : "";
+  const heardFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (!result) return;
+    const [index, how] = result.split(":");
+    if (heardFor.current === index) return;
+    heardFor.current = index;
+    playSfx(how === "right" ? "correct" : "wrong", 0.7);
+  }, [result]);
+  useEffect(() => preloadSfx(["tap", "correct", "wrong"]), []);
+
   if (view === undefined)
     return (
       <Middle>
@@ -247,6 +264,7 @@ function InGame({
   async function answer(i: number) {
     if (!q || mine || startsIn(view!, clock()) > 0) return;
     setPicked({ q: view!.index, choice: i });
+    playSfx("tap", 0.7);
     setSendErr(false);
     try {
       await sendAnswer(seat.player, seat.token, view!.index, i);
@@ -270,6 +288,7 @@ function InGame({
           <span className="block truncate text-[17px] font-bold leading-tight">{me?.nick ?? seat.nick}</span>
           {me && view.state !== "lobby" && <span className="block text-[13px] leading-tight text-mute">number {me.rank}</span>}
         </span>
+        <SoundToggle className="-my-1" />
         <span className="flex items-baseline gap-1">
           <span className="font-serif text-[24px] font-bold tabular-nums leading-none">{me?.score ?? 0}</span>
           <span className="text-[13px] font-semibold text-mute">pts</span>

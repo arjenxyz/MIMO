@@ -13,6 +13,17 @@ export type Release = {
 
 export const RELEASES: Release[] = [
   {
+    key: "2026-12-21-live-sound",
+    title: "Music in the live game",
+    summary: "The live game now has music and sounds.",
+    points: [
+      "Music plays while players join, during each question and for the winners.",
+      "You hear a tick in the last five seconds.",
+      "Your phone makes a sound for a right or wrong answer.",
+      "Tap the speaker at the top to turn sound off.",
+    ],
+  },
+  {
     key: "2026-12-20-mute-channels",
     title: "Mute a channel",
     summary: "Too many messages? You can now mute any news or chat channel.",

@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import QRCode from "qrcode";
 import {
   CHOICE_STYLE,
+  LIVE_COUNTDOWN,
   LIVE_CURRENT,
   LIVE_MAX_PLAYERS,
   compactTitle,
@@ -20,6 +21,8 @@ import {
 } from "@/lib/live/client";
 import { Icon } from "../../ui/Icon";
 import { GetReady } from "../GetReady";
+import { SoundToggle } from "../parts";
+import { playSfx, preloadSfx, useMusic, type Music } from "@/lib/live/sound";
 import { Marker } from "../../ui/Scribble";
 import { Mark } from "../../ui/Mark";
 import { ConfirmModal, MenuRow, Modal, ModalHead, anyModalOpen } from "../../ui/Modal";
@@ -147,6 +150,8 @@ function LiveHost() {
     }
   }
 
+  useGameSounds(view, now);
+
   // Time is up, or everyone answered: show the answer.
   useEffect(() => {
     if (!view || view.state !== "question" || revealed.current === view.index || startsIn(view, now) > 0) return;
@@ -249,18 +254,71 @@ function LiveHost() {
           title="End the game?"
           text="The game needs this screen. If you leave it, the game ends for everyone and the phones show why."
           icon={<Icon name="flag" size={24} />}
-          confirm="End and show the winners"
+          confirm="End the game and leave"
           cancel="Stay in the game"
           onCancel={() => setLeaving(false)}
           onConfirm={async () => {
             setLeaving(false);
             await act("end");
+            try {
+              if (sessionStorage.getItem(LIVE_CURRENT) === room) sessionStorage.removeItem(LIVE_CURRENT);
+            } catch {
+              // Nothing saved.
+            }
+            if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
+            router.push("/live");
           }}
         />
       )}
       {(view.banned?.length ?? 0) > 0 && view.state === "lobby" && <Banned view={view} onUnban={(id) => void act("unban", id)} />}
     </div>
   );
+}
+
+/** Music for each part of the game, and short sounds when something happens on the board. */
+function useGameSounds(view: LiveView | null | undefined, now: number) {
+  const before = startsIn(view ?? ({} as LiveView), now);
+  const counting = !!view && view.state === "question" && before > 0;
+  const music: Music | null = !view
+    ? null
+    : view.state === "lobby"
+      ? "lobby"
+      : view.state === "question" && !counting
+        ? "question"
+        : view.state === "done" && view.ended !== "host_left"
+          ? "podium"
+          : null;
+  useMusic(music);
+
+  useEffect(() => preloadSfx(["tick", "time-up", "question", "join", "board"]), []);
+
+  // A new player in the lobby.
+  const joined = view?.state === "lobby" ? view.players.length : -1;
+  const lastJoined = useRef(-1);
+  useEffect(() => {
+    if (joined > lastJoined.current && lastJoined.current >= 0) playSfx("join", 0.7);
+    lastJoined.current = joined;
+  }, [joined]);
+
+  // Ticks: the "get ready" count, then the last five seconds of each question.
+  const left = view ? secondsLeft(view, now) : 0;
+  const tick = counting ? `r${Math.min(LIVE_COUNTDOWN, Math.ceil(before))}` : view?.state === "question" && left > 0 && left <= 5 ? `q${view.index}-${Math.ceil(left)}` : "";
+  useEffect(() => {
+    if (tick) playSfx("tick", 0.6);
+  }, [tick]);
+
+  // A question opens, the answer shows, the leaderboard shows.
+  const step = view && !counting ? `${view.state}:${view.index}` : "";
+  const lastStep = useRef("");
+  useEffect(() => {
+    if (!step || step === lastStep.current) return;
+    const first = lastStep.current === "";
+    lastStep.current = step;
+    if (first) return;
+    if (step.startsWith("question:")) playSfx("question", 0.7);
+    else if (step.startsWith("reveal:")) playSfx("time-up", 0.8);
+    else if (step.startsWith("board:")) playSfx("board", 0.7);
+  }, [step]);
 }
 
 function Centered({ children }: { children: React.ReactNode }) {
@@ -315,6 +373,7 @@ function TopBar({
         </span>
       </span>
       <span className="flex-1" />
+      <SoundToggle />
       {running && <span className="shrink-0 rounded-xl border-2 border-ink bg-hl px-2.5 py-0.5 text-[15px] font-bold tabular-nums">{view.code}</span>}
       <button
         type="button"
