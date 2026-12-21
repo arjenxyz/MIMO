@@ -136,15 +136,18 @@ function LiveHost() {
     return () => clearInterval(t);
   }, [clock]);
 
+  /** Sends a step of the game; says whether the server took it. */
   async function act(action: HostAction, player?: string) {
-    if (!room || !key) return;
+    if (!room || !key) return false;
     setBusy(true);
     try {
       const v = await hostAction(room, key, action, player);
       setView(v);
       ping();
+      return true;
     } catch {
       // The next refresh shows where things stand.
+      return false;
     } finally {
       setBusy(false);
     }
@@ -157,8 +160,12 @@ function LiveHost() {
     if (!view || view.state !== "question" || revealed.current === view.index || startsIn(view, now) > 0) return;
     const everyone = view.players.length > 0 && view.answered >= view.players.length;
     if (secondsLeft(view, now) <= 0 || everyone) {
-      revealed.current = view.index;
-      void act("reveal");
+      const index = view.index;
+      revealed.current = index;
+      // A lost request must not leave the board stuck at 0 seconds: try again shortly.
+      void act("reveal").then((ok) => {
+        if (!ok) setTimeout(() => revealed.current === index && (revealed.current = -1), 1500);
+      });
     }
     // act only reads refs and the room.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -171,8 +178,12 @@ function LiveHost() {
   useEffect(() => {
     if (!view || !showing || held || busy || advanced.current === view.index) return;
     if (holdLeft <= 0) {
-      advanced.current = view.index;
-      void act("next");
+      const index = view.index;
+      advanced.current = index;
+      // A lost request must not leave the board stuck on the answer: try again shortly.
+      void act("next").then((ok) => {
+        if (!ok) setTimeout(() => advanced.current === index && (advanced.current = -1), 1500);
+      });
     }
     // act only reads refs and the room.
     // eslint-disable-next-line react-hooks/exhaustive-deps

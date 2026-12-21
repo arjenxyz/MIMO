@@ -71,6 +71,17 @@ function codeOf(e: { message?: string } | null) {
   return "error";
 }
 
+/**
+ * Gives up on a request after `ms`. On a weak school network a request can hang without
+ * ever failing; without this, one hung request stops the board (or a phone) from updating.
+ */
+function giveUpAfter(ms: number): AbortSignal | undefined {
+  if (typeof AbortController === "undefined") return undefined;
+  const c = new AbortController();
+  setTimeout(() => c.abort(), ms);
+  return c.signal;
+}
+
 export async function createRoom(title: string, questions: LiveQuestion[], seconds: number) {
   const { data, error } = await sb().rpc("live_create", { p_title: title, p_questions: questions, p_seconds: seconds });
   if (error) throw new LiveError(codeOf(error));
@@ -78,7 +89,9 @@ export async function createRoom(title: string, questions: LiveQuestion[], secon
 }
 
 export async function hostAction(room: string, key: string, action: HostAction, player?: string) {
-  const { data, error } = await sb().rpc("live_host", { p_room: room, p_key: key, p_action: action, p_player: player ?? null });
+  const { data, error } = await sb()
+    .rpc("live_host", { p_room: room, p_key: key, p_action: action, p_player: player ?? null })
+    .abortSignal(giveUpAfter(8000)!);
   if (error) throw new LiveError(codeOf(error));
   return data as LiveView;
 }
@@ -104,14 +117,18 @@ export async function joinRoom(code: string, nick: string) {
 }
 
 export async function sendAnswer(player: string, token: string, q: number, choice: number) {
-  const { error } = await sb().rpc("live_answer", { p_player: player, p_token: token, p_q: q, p_choice: choice });
+  const { error } = await sb()
+    .rpc("live_answer", { p_player: player, p_token: token, p_q: q, p_choice: choice })
+    .abortSignal(giveUpAfter(10000)!);
   if (error) throw new LiveError(codeOf(error));
 }
 
 async function fetchView(room: string, player?: string, token?: string, hostKey?: string) {
   const { data, error } = hostKey
-    ? await sb().rpc("live_host_view", { p_room: room, p_key: hostKey })
-    : await sb().rpc("live_view", { p_room: room, p_player: player ?? null, p_token: token ?? null });
+    ? await sb().rpc("live_host_view", { p_room: room, p_key: hostKey }).abortSignal(giveUpAfter(8000)!)
+    : await sb()
+        .rpc("live_view", { p_room: room, p_player: player ?? null, p_token: token ?? null })
+        .abortSignal(giveUpAfter(8000)!);
   if (error) throw new LiveError(codeOf(error));
   return data as LiveView | null;
 }
