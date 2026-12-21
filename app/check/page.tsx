@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { POS_LABEL } from "@/lib/content/types";
 import { gradeTyped, type GradeResult } from "@/lib/engine/grade";
-import { letterHint } from "@/lib/engine/questions";
 import { createScheduler } from "@/lib/engine/scheduler";
 import { cardKey } from "@/lib/engine/types";
 import { useLearner } from "@/lib/store/LearnerProvider";
@@ -70,9 +69,17 @@ export default function CheckPage() {
     setItems(pool.filter((p) => !lemmas.has(p.lemma) && lemmas.add(p.lemma)).slice(0, CHECK_SIZE));
   }, [ready, cards, senses, items]);
 
+  // The first letter is already in the box, so the learner just goes on typing.
+  const lead = items?.[index]?.lemma.charAt(0) ?? "";
   useEffect(() => {
-    if (!shown) box.current?.focus();
-  }, [index, shown]);
+    setInput(lead);
+  }, [index, lead]);
+  useEffect(() => {
+    if (shown) return;
+    const el = box.current;
+    el?.focus();
+    requestAnimationFrame(() => el?.setSelectionRange(el.value.length, el.value.length));
+  }, [index, shown, lead]);
 
   if (!ready || !items) return <Loading />;
 
@@ -138,7 +145,7 @@ export default function CheckPage() {
     }
     const g = dontKnow
       ? ({ verdict: "wrong", grade: 1, correct: false, expected: it.lemma } as GradeResult)
-      : gradeTyped({ facet: "recall", expected: it.lemma }, input, 0);
+      : gradeTyped({ facet: "recall", expected: it.lemma }, fixDoubled(input, it.lemma), 0);
     setAnswers((a) => [...a, g]);
     setShown(g);
   }
@@ -158,7 +165,6 @@ export default function CheckPage() {
       return;
     }
     setIndex(index + 1);
-    setInput("");
     setShown(null);
   }
 
@@ -180,7 +186,7 @@ export default function CheckPage() {
         className="mt-6 flex flex-1 flex-col"
         onSubmit={(e) => {
           e.preventDefault();
-          if (shown || input.trim()) submit();
+          if (shown || input.trim().length > lead.length) submit();
         }}
       >
         <p className="tb-hand">monthly check · write the English word</p>
@@ -190,9 +196,6 @@ export default function CheckPage() {
           </h1>
           <p className="mt-1 text-[15px] text-mute">{POS_LABEL[it.pos] ?? it.pos}</p>
         </div>
-        <p className="mt-4 self-start font-mono text-[18px] tracking-[0.2em] text-co" aria-label="hint">
-          {letterHint(it.lemma).split(" ")[0]} …
-        </p>
         <label htmlFor="check-answer" className="sr-only">
           Your answer
         </label>
@@ -204,7 +207,10 @@ export default function CheckPage() {
             shown ? (shown.correct ? "border-ok bg-okbg" : "border-bad bg-badbg") : "border-ink"
           }`}
           value={input}
-          onChange={(e) => setInput(e.target.value)}
+          onChange={(e) => {
+            const v = e.target.value;
+            setInput(!lead || v.toLowerCase().startsWith(lead.toLowerCase()) ? v : lead + v);
+          }}
           readOnly={!!shown}
           autoCapitalize="off"
           autoCorrect="off"
@@ -219,7 +225,7 @@ export default function CheckPage() {
           </p>
         )}
         <div className="mt-auto flex flex-col gap-2 pt-6">
-          <button type="submit" className="btn btn-primary press w-full" disabled={!shown && !input.trim()}>
+          <button type="submit" className="btn btn-primary press w-full" disabled={!shown && input.trim().length <= lead.length}>
             {shown ? (index + 1 >= items.length ? "See the result" : "Next") : "Check"}
           </button>
           {!shown && (
@@ -235,6 +241,13 @@ export default function CheckPage() {
       </form>
     </Frame>
   );
+}
+
+/** Typing the whole word after the given first letter doubles it: count that letter once. */
+function fixDoubled(typed: string, word: string): string {
+  const t = typed.trim();
+  const a = word.charAt(0).toLowerCase();
+  return a && t.toLowerCase().startsWith(a + a) && !word.toLowerCase().startsWith(a + a) ? t.slice(1) : typed;
 }
 
 function Frame({ children }: { children: React.ReactNode }) {

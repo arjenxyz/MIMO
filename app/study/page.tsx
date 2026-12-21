@@ -39,6 +39,12 @@ type Outcome = GradeResult & { input: string; picked?: string };
 const PROMPT = "mt-3 rounded-[24px] border-2 border-ink bg-paper p-5 shadow-[4px_5px_0_0_rgb(var(--ink)/0.9)]";
 const DONT_KNOW = "tap press min-h-[48px] w-full rounded-2xl border-2 border-dashed border-line text-[16px] font-semibold text-mute hover:border-ink/40 hover:text-ink";
 
+/** The first letter a typed question starts with, already in the answer box. Listening gives none. */
+function leadOf(q: { facet: string; expected?: string } | null | undefined): string {
+  if (!q || (q.facet !== "recall" && q.facet !== "context") || !q.expected) return "";
+  return q.expected.charAt(0);
+}
+
 export default function StudyPage() {
   return (
     <Suspense fallback={<Loading />}>
@@ -140,7 +146,12 @@ function Study() {
       resumeInput.current = null;
     } else {
       if (resume && resume.index !== index) resumeInput.current = null;
-      setInput("");
+      // The first letter is already in the box, so the learner just goes on typing.
+      setInput(leadOf(question));
+      requestAnimationFrame(() => {
+        const el = document.getElementById("answer") as HTMLInputElement | null;
+        if (el) el.setSelectionRange(el.value.length, el.value.length);
+      });
       setRetryNote(null);
       setUsedRetry(false);
     }
@@ -225,6 +236,10 @@ function Study() {
   function submitTyped(dontKnow = false) {
     if (!question || !info || question.facet === "recognize") return;
     const ms = Date.now() - started.current;
+    // Someone who types the whole word after the letter we gave gets the letter twice: count it once.
+    const lead = leadOf(question).toLowerCase();
+    const doubled = lead && input.trim().toLowerCase().startsWith(lead + lead) && !question.expected.toLowerCase().startsWith(lead + lead);
+    const answer = dontKnow ? "" : doubled ? input.trim().slice(1) : input;
     const result = dontKnow
       ? ({ verdict: "wrong", grade: 1, correct: false, expected: question.expected } as GradeResult)
       : gradeTyped(
@@ -237,23 +252,23 @@ function Study() {
             isKnownWord: (w) => knownWords.has(w),
             synonymFits: false,
           },
-          input,
+          answer,
           ms
         );
     if (result.verdict === "synonym") {
       if (!usedRetry) {
         setUsedRetry(true);
-        setRetryNote(`“${input.trim()}” is also a right translation, but we're looking for a different word here. You have one more try.`);
-        setInput("");
+        setRetryNote(`“${answer.trim()}” is also a right translation, but we're looking for a different word here. You have one more try.`);
+        setInput(leadOf(question));
         return;
       }
       const missed = { ...result, verdict: "wrong", grade: 1, correct: false } as GradeResult;
-      if (item?.kind === "verification") void finishVerification(input, missed);
-      else void finish(missed, input);
+      if (item?.kind === "verification") void finishVerification(answer, missed);
+      else void finish(missed, answer);
       return;
     }
-    if (item?.kind === "verification") void finishVerification(input, result);
-    else void finish(result, input);
+    if (item?.kind === "verification") void finishVerification(answer, result);
+    else void finish(result, answer);
   }
 
   if (done) {
@@ -426,11 +441,6 @@ function Study() {
                     <p className="text-[15px] text-mute">Type the word you hear · {question.letters} letters</p>
                   </div>
                 )}
-                {question.facet !== "listen" && (
-                  <p className="mt-5 self-start -rotate-1 rounded-xl border-2 border-dashed border-co/50 bg-co/5 px-3 py-1.5 font-mono text-[20px] tracking-[0.2em] text-co" aria-label="hint">
-                    {question.hint}
-                  </p>
-                )}
 
                 <label htmlFor="answer" className="sr-only">Your answer</label>
                 <input {...NO_FILL}
@@ -439,7 +449,12 @@ function Study() {
                     outcome ? (outcome.correct ? "border-ok bg-okbg" : "border-bad bg-badbg") : "border-ink"
                   }`}
                   value={input}
-                  onChange={(e) => setInput(e.target.value)}
+                  onChange={(e) => {
+                    // The given first letter stays at the front.
+                    const lead = leadOf(question);
+                    const v = e.target.value;
+                    setInput(!lead || v.toLowerCase().startsWith(lead.toLowerCase()) ? v : lead + v);
+                  }}
                   autoFocus
                   autoCapitalize="off"
                   autoCorrect="off"
@@ -457,7 +472,7 @@ function Study() {
                     <NextButton submit auto={outcome.verdict === "correct"} onNext={next} />
                   ) : (
                     <>
-                      <button type="submit" className="btn btn-primary press w-full" disabled={!input.trim()}>
+                      <button type="submit" className="btn btn-primary press w-full" disabled={input.trim().length <= leadOf(question).length}>
                         Check
                       </button>
                       <button type="button" className={DONT_KNOW} onClick={() => submitTyped(true)}>
