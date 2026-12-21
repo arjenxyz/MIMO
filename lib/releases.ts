@@ -13,17 +13,6 @@ export type Release = {
 
 export const RELEASES: Release[] = [
   {
-    key: "2026-12-21-speaking-scores",
-    title: "Speaking exam: names, scores and a phone remote",
-    summary: "The speaking exam can now keep names and scores, and you can run it from your phone.",
-    points: [
-      "After speaking, each speaker can write their name on the board, or skip.",
-      "Give a score to each answer. The summary shows the average, and you can print it or open it in Excel.",
-      "Tap “Use a phone” and scan the code to run the exam from your phone. Only that phone can control it.",
-      "Names and scores stay on the board’s computer only.",
-    ],
-  },
-  {
     key: "2026-12-21-speaking-exam",
     title: "Speaking exam on the board",
     summary: "A new page for speaking exams in class: each speaker draws their own question.",

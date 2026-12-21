@@ -1,7 +1,7 @@
 // Keeps the speaking exam page working without internet once it has been opened.
 // Only pages under /speaking are controlled. The page itself is asked from the network
 // first (so updates arrive), and its files and sounds come from this device when offline.
-const CACHE = "mimo-speaking-v2";
+const CACHE = "mimo-speaking-v3";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
