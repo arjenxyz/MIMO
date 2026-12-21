@@ -275,7 +275,7 @@ function LiveHost() {
   );
 }
 
-/** Music for each part of the game, and short sounds when something happens on the board. */
+/** Music for each part of the game (the question music runs on through the whole game), and short sounds when something happens on the board. */
 function useGameSounds(view: LiveView | null | undefined, now: number) {
   const before = startsIn(view ?? ({} as LiveView), now);
   const counting = !!view && view.state === "question" && before > 0;
@@ -283,7 +283,7 @@ function useGameSounds(view: LiveView | null | undefined, now: number) {
     ? null
     : view.state === "lobby"
       ? "lobby"
-      : view.state === "question" && !counting
+      : (view.state === "question" && !counting) || view.state === "reveal" || view.state === "board"
         ? "question"
         : view.state === "done" && view.ended !== "host_left"
           ? "podium"
