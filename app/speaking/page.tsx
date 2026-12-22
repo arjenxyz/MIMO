@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Icon } from "../ui/Icon";
@@ -19,7 +19,7 @@ import { SPEAKING_QUESTIONS, SPEAKING_TOPICS, type SpeakingTopic } from "@/lib/s
  */
 
 type Speaker = { n: number; had: number[] };
-type Exam = { speakers: Speaker[]; current: number | null; shown: number | null };
+type Exam = { speakers: Speaker[]; current: number | null; shown: number | null; ended?: boolean };
 type Settings = { perSpeaker: number; seconds: number; topics: SpeakingTopic[] };
 
 const EXAM_KEY = "mimo.speaking.exam";
@@ -54,8 +54,9 @@ export default function SpeakingPage() {
   const [spinning, setSpinning] = useState<string | null>(null);
   const [locked, setLocked] = useState(false);
   const [left, setLeft] = useState<number | null>(null);
-  const [panel, setPanel] = useState<"settings" | "summary" | "reset" | null>(null);
+  const [panel, setPanel] = useState<"settings" | "summary" | "reset" | "leave" | "end" | null>(null);
   const lock = useRef(false);
+  const router = useRouter();
 
   useEffect(() => {
     setExam(load(EXAM_KEY, EMPTY));
@@ -159,7 +160,7 @@ export default function SpeakingPage() {
   // Space, Enter, Page Down and the right arrow (a presenter remote sends these) do the main step.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (panel || e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
+      if (panel || exam.ended || e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
       const main = [" ", "Enter", "PageDown", "ArrowRight"].includes(e.key);
       if (!main && e.key.toLowerCase() !== "n") return;
       e.preventDefault();
@@ -169,22 +170,55 @@ export default function SpeakingPage() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [panel, speaker, atLimit, noneLeft, exam.shown, nextSpeaker, draw]);
+  }, [panel, speaker, atLimit, noneLeft, exam.shown, exam.ended, nextSpeaker, draw]);
 
   const question = exam.shown !== null ? BY_N.get(exam.shown) : null;
   const total = exam.speakers.reduce((a, s) => a + s.had.length, 0);
+  const running = exam.speakers.length > 0 && !exam.ended;
+
+  const leave = () => (running ? setPanel("leave") : router.push("/"));
+  const newExam = () => {
+    setExam(EMPTY);
+    setLeft(null);
+    setPanel(null);
+  };
+  const endExam = () => {
+    setExam((e) => ({ ...e, current: null, shown: null, ended: true }));
+    setLeft(null);
+    setPanel(null);
+  };
 
   if (!ready) return null;
 
   return (
     <div lang="en" className="mx-auto flex min-h-[100dvh] max-w-[1400px] flex-col px-4 py-4 sm:px-8 sm:py-6 print:hidden">
       <header className="flex items-center gap-2">
-        <Link href="/" aria-label="MIMO home" className="tap flex min-w-0 items-center gap-2 rounded-xl pr-2">
+        <button
+          type="button"
+          onClick={leave}
+          aria-label="Leave the speaking exam"
+          className="tap -ml-2 grid h-11 w-11 shrink-0 place-items-center rounded-xl text-mute hover:bg-soft hover:text-ink"
+        >
+          <Icon name="back" size={22} />
+        </button>
+        <span className="flex min-w-0 items-center gap-2 pr-2">
           <Mark size={26} className="shrink-0 rounded-[7px]" />
-          <span className="truncate -rotate-1 font-hand text-[21px] text-co">speaking exam</span>
-        </Link>
+          <span className={`truncate -rotate-1 font-hand text-[21px] text-co ${running ? "hidden sm:inline" : ""}`}>speaking exam</span>
+        </span>
         <span className="flex-1" />
-        {exam.speakers.length > 0 && (
+        {running && (
+          <button
+            type="button"
+            onClick={() => setPanel("end")}
+            className="tap inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl border-2 border-ink bg-paper px-3 text-[14.5px] font-semibold text-ink shadow-[2px_2px_0_var(--ink)] hover:bg-hl"
+          >
+            <Icon name="flag" size={17} />
+            <span>
+              End<span className="hidden sm:inline"> exam</span>
+            </span>
+          </button>
+        )}
+        {running && (
           <button
             type="button"
             onClick={() => setPanel("summary")}
@@ -206,7 +240,32 @@ export default function SpeakingPage() {
       </header>
 
       <main className="flex flex-1 flex-col items-center justify-center py-6 text-center">
-        {!speaker && (
+        {exam.ended && (
+          <div className="rise flex w-full max-w-[720px] flex-col items-center">
+            <p className="-rotate-1 font-hand text-[clamp(24px,3vw,36px)] text-co">well done, everyone ✦</p>
+            <h1 className="headword mt-2 text-[clamp(40px,6vw,84px)] leading-none">Exam finished</h1>
+            <p className="mt-3 text-[clamp(16px,1.6vw,21px)] text-mute">
+              {exam.speakers.length} {exam.speakers.length === 1 ? "speaker" : "speakers"} · {total} {total === 1 ? "question" : "questions"}
+            </p>
+            <div className="mt-6 w-full">
+              <SummaryList exam={exam} />
+            </div>
+            <div className="mt-6 flex flex-wrap justify-center gap-3">
+              <button type="button" onClick={newExam} className="btn btn-primary press min-h-[56px] px-6 text-[18px]">
+                <Icon name="refresh" size={20} /> New exam
+              </button>
+              <button type="button" onClick={() => window.print()} className="btn btn-ghost press min-h-[56px] px-6 text-[18px]">
+                <Icon name="download" size={20} /> Print
+              </button>
+              <button type="button" onClick={() => router.push("/")} className="btn btn-ghost press min-h-[56px] px-6 text-[18px]">
+                <Icon name="back" size={20} /> Leave
+              </button>
+            </div>
+            <PrintSheet exam={exam} />
+          </div>
+        )}
+
+        {!speaker && !exam.ended && (
           <div className="rise flex flex-col items-center">
             <p className="-rotate-1 font-hand text-[clamp(24px,3vw,36px)] text-co">ready when you are</p>
             <h1 className="headword mt-2 text-[clamp(44px,7vw,96px)] leading-none">Speaking exam</h1>
@@ -272,9 +331,11 @@ export default function SpeakingPage() {
         <span>
           {exam.speakers.length} {exam.speakers.length === 1 ? "speaker" : "speakers"} · {total} {total === 1 ? "question" : "questions"}
         </span>
-        <span>
-          <Kbd>Space</Kbd> or remote: draw · <Kbd>N</Kbd> next speaker
-        </span>
+        {!exam.ended && (
+          <span>
+            <Kbd>Space</Kbd> or remote: draw · <Kbd>N</Kbd> next speaker
+          </span>
+        )}
       </footer>
 
       {panel === "settings" && (
@@ -295,11 +356,31 @@ export default function SpeakingPage() {
           confirm="Start a new exam"
           cancel="Keep this exam"
           onCancel={() => setPanel(null)}
-          onConfirm={() => {
-            setExam(EMPTY);
-            setLeft(null);
-            setPanel(null);
-          }}
+          onConfirm={newExam}
+        />
+      )}
+      {panel === "end" && (
+        <ConfirmModal
+          tone="plain"
+          title="End the exam?"
+          text="You see the summary of all speakers. Nobody can draw more questions."
+          icon={<Icon name="flag" size={24} />}
+          confirm="End exam"
+          cancel="Keep going"
+          onCancel={() => setPanel(null)}
+          onConfirm={endExam}
+        />
+      )}
+      {panel === "leave" && (
+        <ConfirmModal
+          tone="plain"
+          title="Leave the exam?"
+          text="The exam stays saved on this screen, so you can come back and go on."
+          icon={<Icon name="back" size={24} />}
+          confirm="Leave"
+          cancel="Stay"
+          onCancel={() => setPanel(null)}
+          onConfirm={() => router.push("/")}
         />
       )}
     </div>
@@ -470,19 +551,24 @@ function Summary({ exam, onClose }: { exam: Exam; onClose: () => void }) {
           <Icon name="download" size={18} /> Print
         </button>
       </Modal>
-      {/* What the printer gets: the list alone, outside the page. */}
-      {createPortal(
-        <div id="sp-print" className="hidden p-6 text-black print:block">
-          <style>{"@media print { body > *:not(#sp-print) { display: none !important; } }"}</style>
-        <h1 className="mb-1 text-[22px] font-bold">Speaking exam summary</h1>
-        <p className="mb-4 text-[13px]">
-          {new Date().toLocaleDateString()} · {exam.speakers.length} speakers · {total} questions · drawn at random, no question twice for the same speaker
-        </p>
-          <SummaryList exam={exam} />
-        </div>,
-        document.body,
-      )}
+      <PrintSheet exam={exam} />
     </>
+  );
+}
+
+/** What the printer gets: the list alone, outside the page. */
+function PrintSheet({ exam }: { exam: Exam }) {
+  const total = exam.speakers.reduce((a, s) => a + s.had.length, 0);
+  return createPortal(
+    <div id="sp-print" className="hidden p-6 text-black print:block">
+      <style>{"@media print { body > *:not(#sp-print) { display: none !important; } }"}</style>
+      <h1 className="mb-1 text-[22px] font-bold">Speaking exam summary</h1>
+      <p className="mb-4 text-[13px]">
+        {new Date().toLocaleDateString()} · {exam.speakers.length} speakers · {total} questions · drawn at random, no question twice for the same speaker
+      </p>
+      <SummaryList exam={exam} />
+    </div>,
+    document.body,
   );
 }
 

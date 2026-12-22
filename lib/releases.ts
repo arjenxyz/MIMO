@@ -13,6 +13,16 @@ export type Release = {
 
 export const RELEASES: Release[] = [
   {
+    key: "2026-12-22-speaking-end",
+    title: "Speaking exam: end and leave",
+    summary: "You can now end a speaking exam and leave the page with one button.",
+    points: [
+      "End exam shows the summary of all speakers.",
+      "From the summary you can start a new exam, print it or leave.",
+      "The back button asks first, so nobody leaves by mistake.",
+    ],
+  },
+  {
     key: "2026-12-22-live-podium",
     title: "A new ending for the live game",
     summary: "The end of the live game now shows the winners one by one, on a podium.",
