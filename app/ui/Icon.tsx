@@ -2,9 +2,10 @@ export type IconName = Name;
 type Name =
   | "today" | "packs" | "practice" | "progress" | "search" | "sound" | "close" | "plus"
   | "check" | "arrow" | "back" | "download" | "upload" | "link" | "trash" | "flag" | "info" | "settings" | "user" | "bolt"
-  | "lock" | "eye" | "eyeOff" | "grid" | "wrench" | "refresh" | "users" | "edit" | "cards" | "pause" | "play" | "chevron" | "menu" | "help" | "mic" | "soundOff" | "megaphone" | "hash" | "send" | "reply" | "thread" | "pin" | "smile" | "bell" | "bellOff" | "more" | "block" | "headphones" | "micOff" | "sidebar";
+  | "lock" | "eye" | "eyeOff" | "grid" | "wrench" | "refresh" | "users" | "edit" | "cards" | "pause" | "play" | "chevron" | "menu" | "help" | "mic" | "soundOff" | "megaphone" | "hash" | "send" | "reply" | "thread" | "pin" | "smile" | "bell" | "bellOff" | "more" | "block" | "headphones" | "micOff" | "sidebar" | "case";
 
 const paths: Record<Name, string> = {
+  case: "M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2ZM13.8 15.2a2.3 2.3 0 1 0 0-.01M15.5 16.9l2 2",
   sidebar: "M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1ZM9.5 4v16M13 10l2 2-2 2",
   today: "M12 3v2M12 19v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M3 12h2M19 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z",
   packs: "M4 7.5 12 4l8 3.5-8 3.5-8-3.5ZM4 12l8 3.5 8-3.5M4 16.5 12 20l8-3.5",

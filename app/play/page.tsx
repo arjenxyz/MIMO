@@ -15,6 +15,8 @@ import { Marker } from "../ui/Scribble";
 import { Mark } from "../ui/Mark";
 import { ConfirmModal, Modal } from "../ui/Modal";
 import { NO_FILL } from "@/lib/noFill";
+import { caseFromTitle, caseWords } from "@/lib/live/cases";
+import { CaseAnswer, CaseLobby, CaseQuestion } from "../live/case/Phone";
 
 type Seat = { room: string; player: string; token: string; nick: string; code?: string };
 const SEAT = "mimo.live.seat";
@@ -260,6 +262,8 @@ function InGame({
     );
 
   const q = view.question;
+  // A detective case: the same game, told as a story.
+  const kase = caseFromTitle(view.title);
   const mine = me?.answer ?? (picked && picked.q === view.index ? { choice: picked.choice, correct: null, points: null } : null);
 
   async function answer(i: number) {
@@ -307,7 +311,9 @@ function InGame({
         />
       )}
 
-      {view.state === "lobby" && (
+      {view.state === "lobby" && kase && <CaseLobby kase={kase} />}
+
+      {view.state === "lobby" && !kase && (
         <Middle>
           <p className="mm-write -rotate-1 font-hand text-[30px] text-co">you’re in!</p>
           <p className="mt-2 text-[22px] font-bold">Look at the big screen.</p>
@@ -320,7 +326,20 @@ function InGame({
 
       {view.state === "question" && startsIn(view, now) > 0 && <GetReady left={startsIn(view, now)} total={view.total} seconds={view.seconds} />}
 
-      {view.state === "question" && q && startsIn(view, now) <= 0 && (
+      {kase && view.state === "question" && q && startsIn(view, now) <= 0 && (
+        <CaseQuestion
+          kase={kase}
+          index={view.index}
+          prompt={q.p}
+          options={q.o}
+          left={Math.ceil(secondsLeft(view, now))}
+          picked={mine ? mine.choice : null}
+          failed={sendErr}
+          onPick={(i) => void answer(i)}
+        />
+      )}
+
+      {!kase && view.state === "question" && q && startsIn(view, now) <= 0 && (
         <div className="flex flex-1 flex-col">
           <div className="mt-4 flex items-center justify-between gap-3">
             <p className="font-hand text-[21px] text-co">
@@ -365,7 +384,11 @@ function InGame({
         </div>
       )}
 
-      {(view.state === "reveal" || view.state === "board") && q && (
+      {kase && (view.state === "reveal" || view.state === "board") && q && (
+        <CaseAnswer kase={kase} index={view.index} right={!!mine?.correct} answered={!!mine} points={mine?.points ?? 0} rank={me?.rank ?? null} options={q.o} a={q.a} />
+      )}
+
+      {!kase && (view.state === "reveal" || view.state === "board") && q && (
         <Middle>
           {mine?.correct ? (
             <>
@@ -399,7 +422,13 @@ function InGame({
       {view.state === "done" && view.ended === "host_left" && <ScreenGone me={me} onLeave={onLeave} />}
 
       {view.state === "done" && view.ended !== "host_left" && (
-        <Finish me={me} total={view.players.length} fastest={!!me && !!view.speedy?.some((p) => p.nick === me.nick)} onLeave={onLeave} />
+        <Finish
+          me={me}
+          total={view.players.length}
+          fastest={!kase && !!me && !!view.speedy?.some((p) => p.nick === me.nick)}
+          words={kase ? caseWords(kase) : undefined}
+          onLeave={onLeave}
+        />
       )}
     </main>
   );
@@ -461,7 +490,20 @@ function ScreenGone({ me, onLeave }: { me: { rank: number; score: number } | nul
  * Where this phone finished. While the board shows the winners one by one, the phone asks
  * the player to look up; then it shows their own place, big, so nobody has to find their name on the board.
  */
-function Finish({ me, total, fastest, onLeave }: { me: { rank: number; score: number } | null; total: number; fastest: boolean; onLeave: () => void }) {
+function Finish({
+  me,
+  total,
+  fastest,
+  words,
+  onLeave,
+}: {
+  me: { rank: number; score: number } | null;
+  total: number;
+  fastest: boolean;
+  /** After a detective case: the words it taught. */
+  words?: { word: string; meaning: string; tr: string }[];
+  onLeave: () => void;
+}) {
   const [open, setOpen] = useState(false);
   useEffect(() => {
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -499,6 +541,21 @@ function Finish({ me, total, fastest, onLeave }: { me: { rank: number; score: nu
       <p className="mt-1 rounded-full border-2 border-ink bg-paper px-4 py-1 font-serif text-[26px] font-bold tabular-nums">{me.score} points</p>
       {fastest && (
         <p className="mm-pop mt-4 -rotate-2 rounded-xl border-2 border-ink bg-hl px-3 py-1 font-hand text-[22px] font-semibold">⚡ one of the fastest hands</p>
+      )}
+      {words && (
+        <div className="mt-6 w-full max-w-[360px] rounded-2xl border-2 border-ink bg-paper p-3 text-left">
+          <p className="font-hand text-[20px] leading-none text-co">words from the case</p>
+          <ul className="mt-2 flex flex-col divide-y divide-line">
+            {words.map((w) => (
+              <li key={w.word} className="py-1.5 text-[15px] leading-snug">
+                <b>{w.word}</b> <span className="text-mute">= {w.meaning}</span>{" "}
+                <span lang="tr" className="text-mute">
+                  · {w.tr}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
       <button type="button" onClick={onLeave} className="btn btn-primary mt-8">
         Join another game

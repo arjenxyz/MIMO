@@ -27,6 +27,8 @@ import { Marker } from "../../ui/Scribble";
 import { ordinal } from "@/lib/live/ordinal";
 import { Mark } from "../../ui/Mark";
 import { ConfirmModal, MenuRow, Modal, ModalHead, anyModalOpen } from "../../ui/Modal";
+import { caseFromTitle } from "@/lib/live/cases";
+import { CaseBoard, type CaseStage } from "../case/Board";
 
 /** How long the answer stays on the screen before the next question, in ms. */
 const NEXT_AFTER = 4000;
@@ -80,6 +82,9 @@ function LiveHost() {
   const advanced = useRef(-1);
   const revealed = useRef(-1);
   const router = useRouter();
+  // A detective case: the board tells a story between the questions, and the host moves it on.
+  const kase = caseFromTitle(view?.title);
+  const [stage, setStage] = useState<CaseStage>(null);
 
   // A running game can be found again from the live game home; a finished one can't.
   useEffect(() => {
@@ -117,14 +122,14 @@ function LiveHost() {
         if (document.fullscreenElement) return;
         if (leaving) setLeaving(false);
         else setMenu((m) => !m);
-      } else if (e.key === " " && (view?.state === "reveal" || view?.state === "board") && !leaving && !menu && !anyModalOpen()) {
+      } else if (!kase && e.key === " " && (view?.state === "reveal" || view?.state === "board") && !leaving && !menu && !anyModalOpen()) {
         e.preventDefault();
         setHeld((h) => !h);
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [leaving, menu, view?.state]);
+  }, [leaving, menu, view?.state, kase]);
 
   // The results show in the normal window again.
   const done = view?.state === "done";
@@ -154,7 +159,7 @@ function LiveHost() {
     }
   }
 
-  useGameSounds(view, now);
+  useGameSounds(view, now, !!kase && stage !== null);
 
   // Time is up, or everyone answered: show the answer.
   useEffect(() => {
@@ -177,7 +182,7 @@ function LiveHost() {
   if (showing && shownAt.current?.index !== view.index) shownAt.current = { index: view.index, at: Date.now() };
   const holdLeft = showing && shownAt.current ? Math.max(0, NEXT_AFTER - (Date.now() - shownAt.current.at)) : NEXT_AFTER;
   useEffect(() => {
-    if (!view || !showing || held || busy || advanced.current === view.index) return;
+    if (!view || kase || !showing || held || busy || advanced.current === view.index) return;
     if (holdLeft <= 0) {
       const index = view.index;
       advanced.current = index;
@@ -188,7 +193,7 @@ function LiveHost() {
     }
     // act only reads refs and the room.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [view, showing, held, busy, holdLeft]);
+  }, [view, showing, held, busy, holdLeft, kase]);
   useEffect(() => {
     if (!showing) setHeld(false);
   }, [showing]);
@@ -234,22 +239,41 @@ function LiveHost() {
         onKick={(id) => void act("kick", id)}
         onUnban={(id) => void act("unban", id)}
       />
-      {view.state === "lobby" && (
+      {view.state === "lobby" && !(kase && stage) && (
         <Lobby
           view={view}
           busy={busy}
+          startLabel={kase ? "Open the case" : undefined}
           onStart={() => {
             // The browser allows full screen only from a click, so it happens with Start.
             if (!document.fullscreenElement) void document.documentElement.requestFullscreen?.().catch(() => {});
-            void act("start");
+            if (kase) setStage("intro");
+            else void act("start");
           }}
           onKick={(id) => void act("kick", id)}
+        />
+      )}
+      {kase && view.state !== "done" && (stage || ((view.state === "question" || view.state === "reveal" || view.state === "board") && startsIn(view, now) <= 0)) && (
+        <CaseBoard
+          kase={kase}
+          view={view}
+          now={now}
+          stage={stage}
+          busy={busy}
+          onAsk={(i) => {
+            if (i < 0) return setStage({ scene: 0 });
+            void act(i === 0 ? "start" : "next").then((ok) => ok && setStage(null));
+          }}
+          onNext={() => {
+            if (view.index + 1 < view.total) setStage({ scene: view.index + 1 });
+            else void act("next");
+          }}
         />
       )}
       {view.state === "question" && startsIn(view, now) > 0 && (
         <GetReady left={startsIn(view, now)} total={view.total} seconds={view.seconds} title={view.title} big />
       )}
-      {(view.state === "question" || view.state === "reveal" || view.state === "board") && view.question && startsIn(view, now) <= 0 && (
+      {!kase && (view.state === "question" || view.state === "reveal" || view.state === "board") && view.question && startsIn(view, now) <= 0 && (
         <QuestionBoard
           view={view}
           left={secondsLeft(view, now)}
@@ -288,12 +312,14 @@ function LiveHost() {
 }
 
 /** Music for each part of the game (the question music runs on through the whole game), and short sounds when something happens on the board. */
-function useGameSounds(view: LiveView | null | undefined, now: number) {
+function useGameSounds(view: LiveView | null | undefined, now: number, story = false) {
   const before = startsIn(view ?? ({} as LiveView), now);
   const counting = !!view && view.state === "question" && before > 0;
   const music: Music | null = !view
     ? null
-    : view.state === "lobby"
+    : story
+      ? "question"
+      : view.state === "lobby"
       ? "lobby"
       : (view.state === "question" && !counting) || view.state === "reveal" || view.state === "board"
         ? "question"
@@ -599,7 +625,19 @@ function FullIcon({ out }: { out: boolean }) {
 /** The address the phones join at when the board runs on a vercel.app address. */
 const PHONE_ORIGIN = "https://mimo.arjenofficial.com";
 
-function Lobby({ view, busy, onStart, onKick }: { view: LiveView; busy: boolean; onStart: () => void; onKick: (id: string) => void }) {
+function Lobby({
+  view,
+  busy,
+  startLabel = "Start the game",
+  onStart,
+  onKick,
+}: {
+  view: LiveView;
+  busy: boolean;
+  startLabel?: string;
+  onStart: () => void;
+  onKick: (id: string) => void;
+}) {
   const [qr, setQr] = useState<string | null>(null);
   const [joinUrl, setJoinUrl] = useState("");
   useEffect(() => {
@@ -669,7 +707,7 @@ function Lobby({ view, busy, onStart, onKick }: { view: LiveView; busy: boolean;
           onClick={onStart}
           className="btn btn-primary cta-sheen press mt-auto min-h-[64px] w-full gap-2 text-[22px]"
         >
-          Start the game <Icon name="arrow" size={24} />
+          {startLabel} <Icon name="arrow" size={24} />
         </button>
       </section>
       {asking && (
