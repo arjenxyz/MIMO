@@ -22,6 +22,7 @@ export const RELEASES: Release[] = [
       "Writing today's new words is spread through the session, not all at the end.",
       "Miss a new word and you see its card again before you try once more.",
       "At the end you see the words to watch, and you can do one more round.",
+      "Messages in #general are now deleted after 24 hours.",
     ],
   },
   {

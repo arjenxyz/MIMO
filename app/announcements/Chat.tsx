@@ -840,6 +840,11 @@ export function ChatRoom({
             {welcome && (
               <p className="mt-2 max-w-[560px] whitespace-pre-wrap rounded-xl bg-hl/40 px-3.5 py-2.5 text-[14.5px] leading-relaxed">{welcome}</p>
             )}
+            {channel === "general" && (
+              <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-soft px-3 py-1 text-[13px] font-semibold text-mute">
+                <Icon name="refresh" size={14} /> Messages here are deleted after 24 hours.
+              </p>
+            )}
           </div>
           {problem && (
             <p role="status" className="mb-3 rounded-xl bg-badbg px-3 py-2 text-[14px] text-bad">
@@ -874,6 +879,7 @@ export function ChatRoom({
             note={muteNote}
             canAll={can.moderate}
           />
+          {channel === "general" && !muteNote && <p className="mt-1.5 text-center text-[12px] text-mute">Messages in #general are deleted after 24 hours.</p>}
         </div>
       </div>
 
