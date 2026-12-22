@@ -33,7 +33,7 @@ const BANNED_KEY = "mimo.bannedAccount";
 
 
 /** Focus screens (a study session, a practice run) hide the navigation. */
-const FOCUS = [/^\/study/, /^\/check/, /^\/practice\/(?!levels$).+/, /^\/drill\/run/, /^\/dev/, /^\/taboo\/play/, /^\/live\/host/, /^\/play/, /^\/speaking/];
+const FOCUS = [/^\/study/, /^\/check/, /^\/practice\/(?!levels$).+/, /^\/drill\/run/, /^\/dev/, /^\/taboo\/play/, /^\/live\/host/, /^\/play/, /^\/speaking/, /^\/place/];
 
 /** A first name to show next to the picture: Google's name, or the start of the email. */
 function shortName(user: Parameters<typeof userName>[0]) {

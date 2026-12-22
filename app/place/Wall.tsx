@@ -43,7 +43,8 @@ export function Wall({
   const canvas = useRef<HTMLCanvasElement>(null);
   const wallImg = useRef<HTMLCanvasElement | null>(null);
   const guideImg = useRef<HTMLCanvasElement | null>(null);
-  const [px, setPx] = useState(0); // the canvas size on screen, in CSS pixels
+  const [dim, setDim] = useState({ w: 0, h: 0 }); // the canvas size on screen, in CSS pixels
+  const px = Math.min(dim.w, dim.h); // the side of the biggest square that fits
   const view = useRef({ scale: 1, ox: 0, oy: 0 });
   const [, redraw] = useState(0);
   const fitted = useRef(false);
@@ -52,17 +53,19 @@ export function Wall({
   useEffect(() => {
     const el = wrap.current;
     if (!el) return;
-    const ro = new ResizeObserver(() => setPx(Math.floor(el.clientWidth)));
+    const read = () => setDim({ w: Math.floor(el.clientWidth), h: Math.floor(el.clientHeight) });
+    const ro = new ResizeObserver(read);
     ro.observe(el);
-    setPx(Math.floor(el.clientWidth));
+    read();
     return () => ro.disconnect();
   }, []);
 
   const fit = useCallback(() => {
     if (!px) return;
-    view.current = { scale: px / SIZE, ox: 0, oy: 0 };
+    const scale = (px * 0.96) / SIZE;
+    view.current = { scale, ox: (dim.w - SIZE * scale) / 2, oy: (dim.h - SIZE * scale) / 2 };
     redraw((n) => n + 1);
-  }, [px]);
+  }, [px, dim.w, dim.h]);
 
   useEffect(() => {
     if (!px) return;
@@ -76,15 +79,19 @@ export function Wall({
       clamp();
       redraw((n) => n + 1);
     }
-  }, [px]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [px, dim.w, dim.h]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  /** Keeps the wall on screen: centred while it is smaller than the screen, edge to edge when bigger. */
   function clamp() {
     const v = view.current;
-    const min = px / SIZE;
-    v.scale = Math.min(MAX_SCALE, Math.max(min, v.scale));
+    v.scale = Math.min(MAX_SCALE, Math.max(minScale(), v.scale));
     const w = SIZE * v.scale;
-    v.ox = Math.min(0, Math.max(px - w, v.ox));
-    v.oy = Math.min(0, Math.max(px - w, v.oy));
+    const pad = 24;
+    v.ox = w + pad * 2 <= dim.w ? (dim.w - w) / 2 : Math.min(pad, Math.max(dim.w - w - pad, v.ox));
+    v.oy = w + pad * 2 <= dim.h ? (dim.h - w) / 2 : Math.min(pad, Math.max(dim.h - w - pad, v.oy));
+  }
+  function minScale() {
+    return (px * 0.96) / SIZE;
   }
 
   // The wall as a tiny 64 x 64 picture, drawn big later.
@@ -137,17 +144,23 @@ export function Wall({
     const src = wallImg.current;
     if (!c || !src || !px) return;
     const dpr = Math.min(3, window.devicePixelRatio || 1);
-    if (c.width !== Math.round(px * dpr)) {
-      c.width = Math.round(px * dpr);
-      c.height = Math.round(px * dpr);
+    if (c.width !== Math.round(dim.w * dpr) || c.height !== Math.round(dim.h * dpr)) {
+      c.width = Math.round(dim.w * dpr);
+      c.height = Math.round(dim.h * dpr);
     }
     const ctx = c.getContext("2d");
     if (!ctx) return;
     const { scale: s, ox, oy } = view.current;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.imageSmoothingEnabled = false;
-    ctx.clearRect(0, 0, px, px);
+    ctx.clearRect(0, 0, dim.w, dim.h);
+    // A soft shadow under the wall.
+    ctx.fillStyle = "rgba(0,0,0,.06)";
+    ctx.fillRect(ox + 3, oy + 4, SIZE * s, SIZE * s);
     ctx.drawImage(src, ox, oy, SIZE * s, SIZE * s);
+    ctx.strokeStyle = "rgba(0,0,0,.35)";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(Math.round(ox) - 0.5, Math.round(oy) - 0.5, Math.round(SIZE * s) + 1, Math.round(SIZE * s) + 1);
 
     const g = guideImg.current;
     if (g && guide && guideOn) {
@@ -162,19 +175,14 @@ export function Wall({
               y = guide.y + gy;
             const sx = ox + x * s,
               sy = oy + y * s;
-            if (sx + s < 0 || sy + s < 0 || sx > px || sy > px) continue;
+            if (sx + s < 0 || sy + s < 0 || sx > dim.w || sy > dim.h) continue;
             const now = board[y * SIZE + x];
             const done = now === col;
             // Someone put another colour here: show it in red, so you can fix it.
             if (damage.has(y * SIZE + x)) {
               ctx.strokeStyle = "#e50000";
               ctx.lineWidth = Math.max(2.5, s * 0.17);
-              ctx.strokeRect(
-                sx + ctx.lineWidth / 2,
-                sy + ctx.lineWidth / 2,
-                s - ctx.lineWidth,
-                s - ctx.lineWidth,
-              );
+              ctx.strokeRect(sx + ctx.lineWidth / 2, sy + ctx.lineWidth / 2, s - ctx.lineWidth, s - ctx.lineWidth);
             }
             ctx.fillStyle = PALETTE[col].hex;
             ctx.globalAlpha = done ? 0.25 : 1;
@@ -183,24 +191,13 @@ export function Wall({
               ctx.globalAlpha = 0.5;
               ctx.strokeStyle = "#222";
               ctx.lineWidth = 1;
-              ctx.strokeRect(
-                sx + (s - k) / 2 + 0.5,
-                sy + (s - k) / 2 + 0.5,
-                k - 1,
-                k - 1,
-              );
+              ctx.strokeRect(sx + (s - k) / 2 + 0.5, sy + (s - k) / 2 + 0.5, k - 1, k - 1);
             }
           }
         ctx.globalAlpha = 1;
       } else {
         ctx.globalAlpha = 0.55;
-        ctx.drawImage(
-          g,
-          ox + guide.x * s,
-          oy + guide.y * s,
-          guide.w * s,
-          guide.h * s,
-        );
+        ctx.drawImage(g, ox + guide.x * s, oy + guide.y * s, guide.w * s, guide.h * s);
         ctx.globalAlpha = 1;
         // Far away: squares that someone changed show as small red marks.
         ctx.fillStyle = "#e50000";
@@ -210,25 +207,14 @@ export function Wall({
             const x = guide.x + gx,
               y = guide.y + gy;
             if (col < 0 || x >= SIZE || y >= SIZE) continue;
-            if (damage.has(y * SIZE + x))
-              ctx.fillRect(
-                ox + x * s + s * 0.2,
-                oy + y * s + s * 0.2,
-                s * 0.6,
-                s * 0.6,
-              );
+            if (damage.has(y * SIZE + x)) ctx.fillRect(ox + x * s + s * 0.2, oy + y * s + s * 0.2, s * 0.6, s * 0.6);
           }
       }
       // The edge of the guide.
       ctx.setLineDash([4, 4]);
       ctx.strokeStyle = "rgba(36,80,164,.7)";
       ctx.lineWidth = 1.5;
-      ctx.strokeRect(
-        ox + guide.x * s,
-        oy + guide.y * s,
-        guide.w * s,
-        guide.h * s,
-      );
+      ctx.strokeRect(ox + guide.x * s, oy + guide.y * s, guide.w * s, guide.h * s);
       ctx.setLineDash([]);
     }
 
@@ -239,14 +225,14 @@ export function Wall({
       ctx.beginPath();
       for (let i = 0; i <= SIZE; i++) {
         const p = Math.round(ox + i * s) + 0.5;
-        if (p >= 0 && p <= px) {
+        if (p >= 0 && p <= dim.w) {
           ctx.moveTo(p, Math.max(0, oy));
-          ctx.lineTo(p, Math.min(px, oy + SIZE * s));
+          ctx.lineTo(p, Math.min(dim.h, oy + SIZE * s));
         }
         const q = Math.round(oy + i * s) + 0.5;
-        if (q >= 0 && q <= px) {
+        if (q >= 0 && q <= dim.h) {
           ctx.moveTo(Math.max(0, ox), q);
-          ctx.lineTo(Math.min(px, ox + SIZE * s), q);
+          ctx.lineTo(Math.min(dim.w, ox + SIZE * s), q);
         }
       }
       ctx.stroke();
@@ -301,7 +287,7 @@ export function Wall({
 
   function zoomAt(p: Pt, factor: number) {
     const v = view.current;
-    const next = Math.min(MAX_SCALE, Math.max(px / SIZE, v.scale * factor));
+    const next = Math.min(MAX_SCALE, Math.max(minScale(), v.scale * factor));
     const k = next / v.scale;
     v.ox = p.x - (p.x - v.ox) * k;
     v.oy = p.y - (p.y - v.oy) * k;
@@ -358,10 +344,7 @@ export function Wall({
       const [a, b] = [...pointers.current.values()];
       const d = Math.hypot(a.x - b.x, a.y - b.y) || 1;
       const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-      const next = Math.min(
-        MAX_SCALE,
-        Math.max(px / SIZE, g.pinch.scale * (d / g.pinch.d)),
-      );
+      const next = Math.min(MAX_SCALE, Math.max(minScale(), g.pinch.scale * (d / g.pinch.d)));
       const k = next / g.pinch.scale;
       v.scale = next;
       v.ox = mid.x - (g.pinch.mid.x - g.pinch.ox) * k;
@@ -370,8 +353,7 @@ export function Wall({
       redraw((n) => n + 1);
       return;
     }
-    if (!g.moved && Math.hypot(p.x - g.start.x, p.y - g.start.y) > 6)
-      g.moved = true;
+    if (!g.moved && Math.hypot(p.x - g.start.x, p.y - g.start.y) > 6) g.moved = true;
     if (!g.moved) return;
     if (g.boxFrom && onBox) {
       const sq = square(p);
@@ -411,50 +393,36 @@ export function Wall({
     const sx = v.ox + selected.x * v.scale,
       sy = v.oy + selected.y * v.scale;
     const m = v.scale * 1.5;
-    if (sx < m || sy < m || sx > px - m - v.scale || sy > px - m - v.scale) {
+    if (sx < m || sy < m || sx > dim.w - m - v.scale || sy > dim.h - m - v.scale) {
       if (v.scale < 10) v.scale = Math.min(MAX_SCALE, Math.max(10, px / 24));
-      v.ox = px / 2 - (selected.x + 0.5) * v.scale;
-      v.oy = px / 2 - (selected.y + 0.5) * v.scale;
+      v.ox = dim.w / 2 - (selected.x + 0.5) * v.scale;
+      v.oy = dim.h / 2 - (selected.y + 0.5) * v.scale;
       clamp();
       redraw((n) => n + 1);
     }
   }, [selected, px]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const zoomed = view.current.scale > px / SIZE + 0.01;
+  const zoomed = view.current.scale > minScale() + 0.01;
 
   return (
-    <div
-      ref={wrap}
-      className="relative aspect-square w-full select-none overflow-hidden rounded-[14px] border border-ink/70 bg-paper"
-    >
+    <div ref={wrap} className="absolute inset-0 select-none overflow-hidden">
       <canvas
         ref={canvas}
         role="img"
         aria-label={`The pixel wall, ${SIZE} by ${SIZE} squares. ${selected ? `Square ${selected.x + 1}, ${selected.y + 1} is picked.` : ""}`}
-        className={`block h-full w-full touch-none ${boxMode ? "cursor-crosshair" : "cursor-pointer"}`}
-        style={{ width: px || "100%", height: px || "100%" }}
+        className={`absolute inset-0 block h-full w-full touch-none ${boxMode ? "cursor-crosshair" : "cursor-pointer"}`}
+        style={{ width: dim.w || "100%", height: dim.h || "100%" }}
         onPointerDown={down}
         onPointerMove={move}
         onPointerUp={up}
         onPointerCancel={up}
       />
-      <div className="absolute bottom-2 right-2 flex flex-col gap-1.5">
-        <ZoomButton
-          label="Zoom in"
-          onClick={() =>
-            zoomAt(
-              selected ? centerOf(selected) : { x: px / 2, y: px / 2 },
-              1.6,
-            )
-          }
-        >
+      <div className="absolute bottom-3 right-3 flex flex-col gap-1.5">
+        <ZoomButton label="Zoom in" onClick={() => zoomAt(selected ? centerOf(selected) : { x: px / 2, y: px / 2 }, 1.6)}>
           <Icon name="plus" size={18} />
         </ZoomButton>
         {zoomed && (
-          <ZoomButton
-            label="Zoom out"
-            onClick={() => zoomAt({ x: px / 2, y: px / 2 }, 1 / 1.6)}
-          >
+          <ZoomButton label="Zoom out" onClick={() => zoomAt({ x: dim.w / 2, y: dim.h / 2 }, 1 / 1.6)}>
             <svg
               width="18"
               height="18"
@@ -496,17 +464,7 @@ export function Wall({
   }
 }
 
-function ZoomButton({
-  label,
-  onClick,
-  disabled,
-  children,
-}: {
-  label: string;
-  onClick: () => void;
-  disabled?: boolean;
-  children: React.ReactNode;
-}) {
+function ZoomButton({ label, onClick, disabled, children }: { label: string; onClick: () => void; disabled?: boolean; children: React.ReactNode }) {
   return (
     <button
       type="button"

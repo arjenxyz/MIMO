@@ -18,9 +18,10 @@ export const RELEASES: Release[] = [
     summary: "One big picture that everybody draws together, one pixel at a time.",
     points: [
       "Find it in the menu under Play.",
-      "Answer word questions to get pixels. Each right answer gives 2.",
-      "Tap a square, pick a colour and place your pixel. Everyone sees it at once.",
-      "Draw from a photo: MIMO turns it into a guide that only you see.",
+      "A big wall: 256 by 256 squares and 64 colours.",
+      "Answer word questions to get pixels. A right answer gives 10, and three in a row give 10 more.",
+      "Tap a square, pick a colour and place your pixel. Everyone sees it in a few seconds.",
+      "Draw from a photo: MIMO turns it into a guide that only you see. Auto puts your pixels on it for you.",
       "Red squares on your guide show where someone changed your picture.",
     ],
   },
