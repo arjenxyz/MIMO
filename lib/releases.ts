@@ -13,6 +13,19 @@ export type Release = {
 
 export const RELEASES: Release[] = [
   {
+    key: "2026-12-22-detective-mystery",
+    title: "Detective case: a new mystery every time",
+    summary: "The detective game is new. Every case is different, and the room must talk to find the thief.",
+    points: [
+      "Every case is new: four people, four rooms, four things and one thief.",
+      "Pick the English level, from A1 to B2, and up to four teams.",
+      "Each team gets different clues on their phones. Share them to solve the case!",
+      "Use the notes on your phone: tap ✓ or ✗ to see who was where.",
+      "After each answer, the screen shows the clues that prove it.",
+      "New music for the detective game, and a report at the end.",
+    ],
+  },
+  {
     key: "2026-12-22-detective-case",
     title: "Detective case: solve a mystery together",
     summary: "A new live game for the whole room. Read the clues, learn the words and find the thief.",

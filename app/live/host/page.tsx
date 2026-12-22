@@ -29,6 +29,8 @@ import { Mark } from "../../ui/Mark";
 import { ConfirmModal, MenuRow, Modal, ModalHead, anyModalOpen } from "../../ui/Modal";
 import { caseFromTitle } from "@/lib/live/cases";
 import { CaseBoard, type CaseStage } from "../case/Board";
+import { mysteryFromTitle } from "@/lib/live/mystery";
+import { MysteryBoard } from "../mystery/Board";
 
 /** How long the answer stays on the screen before the next question, in ms. */
 const NEXT_AFTER = 4000;
@@ -83,7 +85,10 @@ function LiveHost() {
   const revealed = useRef(-1);
   const router = useRouter();
   // A detective case: the board tells a story between the questions, and the host moves it on.
-  const kase = caseFromTitle(view?.title);
+  const story = caseFromTitle(view?.title);
+  // A detective mystery made from a seed: the same kind of board, with its own steps.
+  const mystery = mysteryFromTitle(view?.title);
+  const kase = story ?? mystery;
   const [stage, setStage] = useState<CaseStage>(null);
 
   // A running game can be found again from the live game home; a finished one can't.
@@ -253,9 +258,28 @@ function LiveHost() {
           onKick={(id) => void act("kick", id)}
         />
       )}
-      {kase && view.state !== "done" && (stage || ((view.state === "question" || view.state === "reveal" || view.state === "board") && startsIn(view, now) <= 0)) && (
+      {mystery && view.state !== "done" && (stage || ((view.state === "question" || view.state === "reveal" || view.state === "board") && startsIn(view, now) <= 0)) && (
+        <MysteryBoard
+          m={mystery}
+          view={view}
+          now={now}
+          stage={stage}
+          busy={busy}
+          onAsk={(i) => {
+            // After the story the first question (a word) opens at once; a talk time opens its question when the board says so.
+            if (i < 0 && mystery.questions[0].talk) return setStage({ scene: 0 });
+            void act(i <= 0 ? "start" : "next").then((ok) => ok && setStage(null));
+          }}
+          onNext={() => {
+            const next = mystery.questions[view.index + 1];
+            if (next?.talk) setStage({ scene: view.index + 1 });
+            else void act("next");
+          }}
+        />
+      )}
+      {story && view.state !== "done" && (stage || ((view.state === "question" || view.state === "reveal" || view.state === "board") && startsIn(view, now) <= 0)) && (
         <CaseBoard
-          kase={kase}
+          kase={story}
           view={view}
           now={now}
           stage={stage}

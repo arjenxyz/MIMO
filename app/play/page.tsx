@@ -17,6 +17,8 @@ import { ConfirmModal, Modal } from "../ui/Modal";
 import { NO_FILL } from "@/lib/noFill";
 import { caseFromTitle, caseWords } from "@/lib/live/cases";
 import { CaseAnswer, CaseLobby, CaseQuestion } from "../live/case/Phone";
+import { mysteryFromTitle, mysteryWords } from "@/lib/live/mystery";
+import { MysteryPlay } from "../live/mystery/Phone";
 
 type Seat = { room: string; player: string; token: string; nick: string; code?: string };
 const SEAT = "mimo.live.seat";
@@ -264,6 +266,8 @@ function InGame({
   const q = view.question;
   // A detective case: the same game, told as a story.
   const kase = caseFromTitle(view.title);
+  // A detective mystery: the phone holds the team's clues and a notes grid.
+  const mystery = kase ? null : mysteryFromTitle(view.title);
   const mine = me?.answer ?? (picked && picked.q === view.index ? { choice: picked.choice, correct: null, points: null } : null);
 
   async function answer(i: number) {
@@ -313,7 +317,23 @@ function InGame({
 
       {view.state === "lobby" && kase && <CaseLobby kase={kase} />}
 
-      {view.state === "lobby" && !kase && (
+      {view.state !== "done" && mystery && !(view.state === "question" && startsIn(view, now) > 0) && (
+        <MysteryPlay
+          m={mystery}
+          code={seat.room}
+          player={seat.player}
+          state={view.state === "lobby" ? "lobby" : view.state === "question" && startsIn(view, now) <= 0 ? "question" : view.state === "question" ? "wait" : "reveal"}
+          index={view.index}
+          question={q ? { p: q.p, o: q.o, a: q.a } : null}
+          left={Math.ceil(secondsLeft(view, now))}
+          picked={mine ? mine.choice : null}
+          failed={sendErr}
+          result={mine || view.state === "reveal" || view.state === "board" ? { right: !!mine?.correct, answered: !!mine, points: mine?.points ?? 0, rank: me?.rank ?? null } : null}
+          onPick={(i) => void answer(i)}
+        />
+      )}
+
+      {view.state === "lobby" && !kase && !mystery && (
         <Middle>
           <p className="mm-write -rotate-1 font-hand text-[30px] text-co">you’re in!</p>
           <p className="mt-2 text-[22px] font-bold">Look at the big screen.</p>
@@ -339,7 +359,7 @@ function InGame({
         />
       )}
 
-      {!kase && view.state === "question" && q && startsIn(view, now) <= 0 && (
+      {!kase && !mystery && view.state === "question" && q && startsIn(view, now) <= 0 && (
         <div className="flex flex-1 flex-col">
           <div className="mt-4 flex items-center justify-between gap-3">
             <p className="font-hand text-[21px] text-co">
@@ -388,7 +408,7 @@ function InGame({
         <CaseAnswer kase={kase} index={view.index} right={!!mine?.correct} answered={!!mine} points={mine?.points ?? 0} rank={me?.rank ?? null} options={q.o} a={q.a} />
       )}
 
-      {!kase && (view.state === "reveal" || view.state === "board") && q && (
+      {!kase && !mystery && (view.state === "reveal" || view.state === "board") && q && (
         <Middle>
           {mine?.correct ? (
             <>
@@ -425,8 +445,8 @@ function InGame({
         <Finish
           me={me}
           total={view.players.length}
-          fastest={!kase && !!me && !!view.speedy?.some((p) => p.nick === me.nick)}
-          words={kase ? caseWords(kase) : undefined}
+          fastest={!kase && !mystery && !!me && !!view.speedy?.some((p) => p.nick === me.nick)}
+          words={kase ? caseWords(kase) : mystery ? mysteryWords(mystery) : undefined}
           onLeave={onLeave}
         />
       )}
@@ -548,7 +568,7 @@ function Finish({
           <ul className="mt-2 flex flex-col divide-y divide-line">
             {words.map((w) => (
               <li key={w.word} className="py-1.5 text-[15px] leading-snug">
-                <b>{w.word}</b> <span className="text-mute">= {w.meaning}</span>{" "}
+                <b>{w.word}</b> {w.meaning && <span className="text-mute">= {w.meaning}</span>}{" "}
                 <span lang="tr" className="text-mute">
                   · {w.tr}
                 </span>

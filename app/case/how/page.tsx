@@ -1,30 +1,32 @@
 "use client";
 
 import Link from "next/link";
-import { CASE_POINTS } from "@/lib/live/cases";
+import { M_POINTS } from "@/lib/live/mystery";
 import { CHOICE_STYLE } from "@/lib/live/client";
 import { LiveSubTop } from "../../live/parts";
 import { NotesArt } from "../Art";
 
 const STEPS = [
-  { title: "Open", text: "Someone opens a case on a big screen. It shows a code and a QR code." },
-  { title: "Read", text: "The story and the four suspects come on the screen. Read them together." },
-  { title: "Find the clues", text: "Every clue has one yellow word. Answer what it means on your phone. Then the clue makes sense." },
-  { title: "Find the thief", text: "Clear the suspects one by one. At the end, everyone names the thief." },
+  { title: "Open", text: "Someone opens a new case on a big screen. Pick the English level and the number of teams. Every case is new." },
+  { title: "Read", text: "The story, the house, the four people and their things come on the screen. Phones join with the code." },
+  { title: "Your clues", text: "Your phone puts you in a team and shows your team’s clues. Other teams have other clues!" },
+  { title: "Talk", text: "Read your clues to the other teams. Mark ✓ and ✗ in your notes to see who was where." },
+  { title: "Answer", text: "Seven steps: a word, reading a clue, who was where, who had what, and at the end: who took it?" },
+  { title: "See why", text: "After each answer, the screen shows which clues prove it. Then it goes into the house plan." },
 ];
 
 const POINTS = [
-  { sign: String(CASE_POINTS.clue), name: "A clue word", text: "Know what the yellow word means.", cls: "bg-hl text-ink" },
-  { sign: String(CASE_POINTS.deduce), name: "Clear a suspect", text: "Find the person who could not do it.", cls: "bg-okbg text-ok" },
-  { sign: String(CASE_POINTS.final), name: "Name the thief", text: "Choose the right person at the end.", cls: "bg-co/15 text-co" },
+  { sign: String(M_POINTS.vocab), name: "A word", text: "Know the Turkish for a word from the case.", cls: "bg-hl text-ink" },
+  { sign: String(M_POINTS.reading), name: "Reading or thinking", text: "Find the same meaning, or work out who was where.", cls: "bg-okbg text-ok" },
+  { sign: String(M_POINTS.final), name: "Name the thief", text: "Choose the right person at the end.", cls: "bg-co/15 text-co" },
 ];
 
 const TIPS = [
   "Points come from right answers, not from fast fingers. Take your time and read.",
-  "Talk with the people next to you before you answer. Good detectives work together.",
-  "Look at the notes under each photo on the board. They tell you who was where.",
-  "After each clue, your phone shows the new word, its meaning and its Turkish.",
-  "At the end, your phone keeps a list of all the words from the case.",
+  "Small words matter: not, or, upstairs, next to, neither… nor. One word can change the answer.",
+  "Use your notes: if a person was in the kitchen, they were not in the other three rooms.",
+  "A guess can be right, but the clues are always enough to be sure. Find the proof!",
+  "At the end, the screen shows a report: words, reading, logic and solving.",
   "Up to 60 players can join one case.",
 ];
 
@@ -37,8 +39,8 @@ export default function CaseHow() {
         <ol className="stagger grid gap-3 sm:grid-cols-2">
           {STEPS.map(({ title, text }, i) => (
             <li key={title} className="card flex items-start gap-4 p-4">
-              <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl border-2 border-ink text-[22px] ${CHOICE_STYLE[i].bg}`} aria-hidden="true">
-                {CHOICE_STYLE[i].shape}
+              <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl border-2 border-ink text-[22px] ${CHOICE_STYLE[i % 4].bg}`} aria-hidden="true">
+                {CHOICE_STYLE[i % 4].shape}
               </span>
               <span className="min-w-0">
                 <span className="block text-[17px] font-bold">
@@ -86,7 +88,7 @@ export default function CaseHow() {
       </section>
 
       <Link href="/case" className="press btn btn-primary min-h-[56px] w-full text-[18px]">
-        Pick a case
+        Open a case
       </Link>
     </div>
   );
