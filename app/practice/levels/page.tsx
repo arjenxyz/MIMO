@@ -7,6 +7,7 @@ import type { DetItem } from "@/lib/content/sample";
 import { useLearner } from "@/lib/store/LearnerProvider";
 import { detAnswers, type DetAnswer } from "@/lib/store/local";
 import * as remote from "@/lib/store/remote";
+import { solvedPassages } from "@/lib/store/readingSolved";
 import { PageHero } from "@/app/ui/PageHero";
 import { Squiggle } from "@/app/ui/Scribble";
 import { ReadSpot } from "@/app/ui/art/Art";
@@ -29,6 +30,7 @@ export default function LevelsPage() {
   const allowed = access === "open" || access === "developer";
   const [items, setItems] = useState<DetItem[] | null>(null);
   const [done, setDone] = useState<DetAnswer[]>([]);
+  const [solved, setSolved] = useState<Set<number>>(new Set());
   const [level, setLevel] = useState<remote.ReadLevel>("A1");
 
   useEffect(() => {
@@ -47,7 +49,9 @@ export default function LevelsPage() {
     remote.detLevelItems().then(setItems).catch(() => setItems([]));
   }, [allowed]);
   useEffect(() => {
-    if (ready) detAnswers().then(setDone).catch(() => setDone([]));
+    if (!ready) return;
+    detAnswers().then(setDone).catch(() => setDone([]));
+    solvedPassages().then(setSolved).catch(() => undefined);
   }, [ready]);
 
   const best = useMemo(() => {
@@ -58,8 +62,9 @@ export default function LevelsPage() {
 
   if (!allowed || !items) return <Loading />;
   const list = items.filter((p) => p.cefr === level);
-  const read = list.filter((p) => best.has(p.id)).length;
-  const next = list.find((p) => !best.has(p.id)) ?? list[0];
+  const isDone = (id: number) => solved.has(id) || best.has(id);
+  const read = list.filter((p) => isDone(p.id)).length;
+  const next = list.find((p) => !isDone(p.id));
 
   function pick(l: remote.ReadLevel) {
     setLevel(l);
@@ -104,26 +109,33 @@ export default function LevelsPage() {
         <>
           <section className="rounded-2xl bg-co p-5 text-white dark:text-paper">
             <p className="text-[15px] opacity-90">
-              {LEVEL_NOTE[level]} · {read} of {list.length} read
+              {LEVEL_NOTE[level]} · {read} of {list.length} done
             </p>
-            <p className="mt-1 font-serif text-[24px] font-bold leading-tight">{next.title}</p>
-            <Link href={`/practice/read-complete?id=${next.id}`} className="btn btn-hl mt-4 w-full">
-              {read ? "Go on reading" : "Start reading"}
-            </Link>
+            {next ? (
+              <>
+                <p className="mt-1 font-serif text-[24px] font-bold leading-tight">{next.title}</p>
+                <Link href={`/practice/read-complete?id=${next.id}`} className="btn btn-hl mt-4 w-full">
+                  {read ? "Go on reading" : "Start reading"}
+                </Link>
+              </>
+            ) : (
+              <p className="mt-1 font-serif text-[24px] font-bold leading-tight">You finished every {level} passage. Try the next level!</p>
+            )}
           </section>
 
           <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {list.map((p, i) => {
               const score = best.get(p.id);
+              const finished = isDone(p.id);
               return (
                 <li key={p.id}>
                   <Link href={`/practice/read-complete?id=${p.id}`} className="tap card flex min-h-[60px] items-center gap-3 px-4 hover:border-co">
-                    <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl text-[13px] font-bold ${score !== undefined ? "bg-okbg text-ok" : "bg-soft text-co"}`}>
-                      {score !== undefined ? <Icon name="check" size={18} /> : i + 1}
+                    <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl text-[13px] font-bold ${finished ? "bg-okbg text-ok" : "bg-soft text-co"}`}>
+                      {finished ? <Icon name="check" size={18} /> : i + 1}
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-semibold">{p.title}</span>
-                      {score !== undefined && <span className="block text-[13px] text-mute">best {score}%</span>}
+                      {finished && <span className="block text-[13px] text-mute">Done{score !== undefined ? ` · ${score}%` : ""}</span>}
                     </span>
                     <Icon name="arrow" size={18} className="shrink-0 text-co" />
                   </Link>

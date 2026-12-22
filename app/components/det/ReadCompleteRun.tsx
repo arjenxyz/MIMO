@@ -8,6 +8,7 @@ import { extractGaps, isClozeAnswerCorrect, parseClozePassage } from "@/lib/detC
 import { cardKey } from "@/lib/engine/types";
 import { useLearner } from "@/lib/store/LearnerProvider";
 import { addDetAnswer } from "@/lib/store/local";
+import { markReadingDone } from "@/lib/store/remote";
 import { clearDraft, isInt, isObj, isStr, loadDraft, saveDraft } from "@/lib/store/draft";
 
 type RunDraft = { i: number; values: Record<string, string>; checked: boolean; score: { correct: number; total: number } };
@@ -91,6 +92,8 @@ function Run({ items, practice, title = "Read and Complete", deviceId }: Props &
       }
     }
     if (practice) saves.push(addDetAnswer({ id: crypto.randomUUID(), itemId: item.id, kind: "read_complete", correct: ok, total: gaps.length, at: new Date().toISOString() }));
+    // Signed in: the passage counts as finished on every device, so the reading flow skips it.
+    if (practice) saves.push(markReadingDone(item.id, ok, gaps.length).catch(() => undefined));
     // The screen moves on at once, so a reload now cannot send the same passage twice;
     // the answers above are already on their way and a reload waits for them.
     setScore((s) => ({ correct: s.correct + ok, total: s.total + gaps.length }));

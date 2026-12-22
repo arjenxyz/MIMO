@@ -359,6 +359,28 @@ export async function detLevelItems(): Promise<DetItem[]> {
   return (data ?? []).map((d) => ({ ...d, setDate: d.set_date }) as DetItem);
 }
 
+/** Passages this signed-in learner has finished, on any device. Empty when signed out or not reachable. */
+export async function readingDone(): Promise<Set<number>> {
+  const sb = supabase();
+  if (!sb) return new Set();
+  const { data: auth } = await sb.auth.getSession();
+  if (!auth.session) return new Set();
+  const { data, error } = await sb.from("reading_done").select("item_id").limit(5000);
+  if (error) return new Set();
+  return new Set((data ?? []).map((r) => Number(r.item_id)));
+}
+
+/** Marks a passage as finished for the signed-in learner. The first finish stays; nothing is overwritten. */
+export async function markReadingDone(itemId: number, correct: number, total: number) {
+  const sb = supabase();
+  if (!sb || itemId <= 0) return;
+  const { data: auth } = await sb.auth.getSession();
+  if (!auth.session) return;
+  await sb
+    .from("reading_done")
+    .upsert({ item_id: itemId, correct: Math.min(correct, total), total: Math.min(total, 100) }, { onConflict: "user_id,item_id", ignoreDuplicates: true });
+}
+
 // --- practice lock and developer panel ------------------------------------------
 
 export type PracticeProgress = { open: boolean; passages: number; sentences: number; lastAdded: string | null };

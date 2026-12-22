@@ -5,6 +5,7 @@ import { Suspense, useEffect, useState } from "react";
 import { ReadCompleteRun } from "@/app/components/det/ReadCompleteRun";
 import type { DetItem } from "@/lib/content/sample";
 import * as remote from "@/lib/store/remote";
+import { solvedPassages } from "@/lib/store/readingSolved";
 import { Loading } from "../../ui/Loading";
 import { usePracticeAccess } from "../access";
 
@@ -32,12 +33,15 @@ function ReadComplete() {
     if (!allowed) return;
     // A graded passage from the level list: that one, then the next four of its level.
     if (id) {
-      remote
-        .detLevelItems()
-        .then((rows) => {
+      Promise.all([remote.detLevelItems(), solvedPassages()])
+        .then(([rows, solved]) => {
           const at = rows.findIndex((r) => r.id === id);
           if (at < 0) return setItems([]);
-          setItems(rows.filter((r, i) => i >= at && r.cefr === rows[at].cefr).slice(0, 5));
+          // The passage they picked, then the next ones of its level they haven't finished yet.
+          const level = rows.filter((r) => r.cefr === rows[at].cefr && r.id !== id);
+          const after = level.filter((r) => r.id > id);
+          const before = level.filter((r) => r.id < id);
+          setItems([rows[at], ...[...after, ...before].filter((r) => !solved.has(r.id)).slice(0, 4)]);
         })
         .catch(() => setItems([]));
       return;
