@@ -1164,3 +1164,25 @@ html[data-bare] .app-head {
     50% { transform: scaleY(1); }
   }
 }
+
+/* No text selection, long-press menu or picture dragging, except where people type. */
+html {
+  -webkit-touch-callout: none;
+}
+body {
+  -webkit-user-select: none;
+  user-select: none;
+}
+input,
+textarea,
+select,
+[contenteditable=""],
+[contenteditable="true"] {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+img,
+svg {
+  -webkit-user-drag: none;
+}

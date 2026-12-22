@@ -1,3 +1,4 @@
+import { NoCopy } from "./ui/NoCopy";
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { appFont, handFont } from "./fonts";
@@ -40,6 +41,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body className={`${appFont.variable} ${handFont.variable} font-sans antialiased`}>
+        <NoCopy />
         <LearnerProvider>
           <LoginModalProvider>
             <AppGate>
