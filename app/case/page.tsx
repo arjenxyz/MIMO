@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { CASES, CASE_SECONDS, caseQuestions, caseRoomTitle, caseWords, type DetectiveCase } from "@/lib/live/cases";
-import { createRoom, LiveError } from "@/lib/live/client";
+import { createRoom, devCaseRoom, LiveError } from "@/lib/live/client";
+import { useLearner } from "@/lib/store/LearnerProvider";
 import { Icon } from "../ui/Icon";
 import { Marker } from "../ui/Scribble";
 import { DESK, Face } from "../live/case/parts";
@@ -12,6 +13,7 @@ import { DESK, Face } from "../live/case/parts";
 const ERRORS: Record<string, string> = {
   offline: "There is no internet. Try again in a moment.",
   "too many rooms": "Many games are starting right now. Try again in a minute.",
+  "not allowed": "Only the developer can open the test room.",
 };
 
 /** Pick a case and open it on the big screen. The phones join with the code, as in the live game. */
@@ -19,12 +21,14 @@ export default function CasePage() {
   const router = useRouter();
   const [opening, setOpening] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const { developer } = useLearner();
 
-  async function open(c: DetectiveCase) {
-    setOpening(c.id);
+  /** bots: the developer's test room 123456, with 40 bot players. */
+  async function open(c: DetectiveCase, bots = false) {
+    setOpening(bots ? `${c.id}:bots` : c.id);
     setError(null);
     try {
-      const r = await createRoom(caseRoomTitle(c), caseQuestions(c), CASE_SECONDS);
+      const r = await (bots ? devCaseRoom : createRoom)(caseRoomTitle(c), caseQuestions(c), CASE_SECONDS);
       router.push(`/live/host?room=${r.room}#${r.key}`);
     } catch (e) {
       setError(ERRORS[e instanceof LiveError ? e.message : ""] ?? "The case didn’t open. Try again.");
@@ -111,6 +115,17 @@ export default function CasePage() {
               >
                 {opening === c.id ? "Opening…" : "Open the case"} <Icon name="arrow" size={19} />
               </button>
+              {developer && (
+                <button
+                  type="button"
+                  disabled={opening !== null}
+                  onClick={() => void open(c, true)}
+                  className="btn press mt-2 min-h-[44px] gap-2 border-2 border-dashed bg-white/60 text-[15px] disabled:opacity-60"
+                  style={{ borderColor: DESK.paperInk, color: DESK.paperInk }}
+                >
+                  <Icon name="wrench" size={17} /> {opening === `${c.id}:bots` ? "Opening…" : "Test with 40 bots (code 123456)"}
+                </button>
+              )}
             </li>
           ))}
         </ul>
