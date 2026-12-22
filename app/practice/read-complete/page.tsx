@@ -27,8 +27,21 @@ function ReadComplete() {
     if (access === "locked") router.replace("/practice");
   }, [access, router]);
 
+  const id = Number(params.get("id"));
   useEffect(() => {
     if (!allowed) return;
+    // A graded passage from the level list: that one, then the next four of its level.
+    if (id) {
+      remote
+        .detLevelItems()
+        .then((rows) => {
+          const at = rows.findIndex((r) => r.id === id);
+          if (at < 0) return setItems([]);
+          setItems(rows.filter((r, i) => i >= at && r.cefr === rows[at].cefr).slice(0, 5));
+        })
+        .catch(() => setItems([]));
+      return;
+    }
     remote
       .detItems("read_complete")
       .then((rows) => {
@@ -36,8 +49,8 @@ function ReadComplete() {
         setItems(params.get("set") === "today" ? rows.filter((r) => r.setDate === latest).slice(0, 4) : rows.slice(0, 10));
       })
       .catch(() => setItems([]));
-  }, [params, allowed]);
+  }, [params, allowed, id]);
 
   if (!allowed || !items) return <Loading />;
-  return <ReadCompleteRun items={items} practice />;
+  return <ReadCompleteRun items={items} practice title={id ? `Reading · ${items[0]?.cefr ?? ""}` : undefined} />;
 }

@@ -340,6 +340,25 @@ export async function detItems(kind: DetItem["kind"], limit = 30): Promise<DetIt
   return rows.length ? rows : SAMPLE_DET.filter((d) => d.kind === kind);
 }
 
+/** Graded reading passages (A1–B1): undated, so they never mix with the daily DET sets. */
+export const READ_LEVELS = ["A1", "A2", "B1"] as const;
+export type ReadLevel = (typeof READ_LEVELS)[number];
+
+export async function detLevelItems(): Promise<DetItem[]> {
+  const sb = supabase();
+  if (!sb) return [];
+  const { data, error } = await sb
+    .from("det_items")
+    .select("id, kind, title, body, answers, cefr, set_date, topic")
+    .eq("kind", "read_complete")
+    .is("set_date", null)
+    .in("cefr", [...READ_LEVELS])
+    .order("id", { ascending: true })
+    .limit(1000);
+  if (error) throw error;
+  return (data ?? []).map((d) => ({ ...d, setDate: d.set_date }) as DetItem);
+}
+
 // --- practice lock and developer panel ------------------------------------------
 
 export type PracticeProgress = { open: boolean; passages: number; sentences: number; lastAdded: string | null };

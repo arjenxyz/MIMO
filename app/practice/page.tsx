@@ -128,9 +128,11 @@ function PracticeHome({ closed }: { closed: boolean }) {
   const [read, setRead] = useState<DetItem[] | null>(null);
   const [listen, setListen] = useState<DetItem[] | null>(null);
   const [done, setDone] = useState<DetAnswer[]>([]);
+  const [graded, setGraded] = useState<number | null>(null);
 
   useEffect(() => {
     remote.detItems("read_complete").then(setRead).catch(() => setRead([]));
+    remote.detLevelItems().then((r) => setGraded(r.length)).catch(() => setGraded(0));
     remote.detItems("listen_type").then(setListen).catch(() => setListen([]));
     if (ready) detAnswers().then(setDone).catch(() => setDone([]));
   }, [ready]);
@@ -176,6 +178,13 @@ function PracticeHome({ closed }: { closed: boolean }) {
           <div className="min-w-0 flex-1"><h2 className="font-semibold">Passages</h2><p className="mt-1 text-[14px] text-mute">Read and fill in the missing letters{avg("read_complete") !== null ? ` · your average ${avg("read_complete")}%` : ""}</p></div>
           <Icon name="arrow" className="shrink-0 text-co" />
         </Link>
+        {!!graded && (
+          <Link href="/practice/levels" className="tap card flex min-h-[118px] items-center gap-4 p-5 hover:border-co">
+            <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-soft"><BookSpot className="h-11 w-11" /></span>
+            <div className="min-w-0 flex-1"><h2 className="font-semibold">Reading by level</h2><p className="mt-1 text-[14px] text-mute">A1–B1 · {graded} passages</p></div>
+            <Icon name="arrow" className="shrink-0 text-co" />
+          </Link>
+        )}
         <Link href="/practice/irregular" className="tap card flex min-h-[118px] items-center gap-4 p-5 hover:border-co">
           <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-soft"><VerbSpot className="h-11 w-11" /></span>
           <div className="min-w-0 flex-1"><h2 className="font-semibold">Irregular verbs</h2><p className="mt-1 text-[14px] text-mute">A1–B2 · {IRREGULAR_VERBS.length} verbs, one at a time</p></div>
