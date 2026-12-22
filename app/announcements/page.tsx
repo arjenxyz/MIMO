@@ -92,6 +92,57 @@ function Avatar({ name }: { name: string }) {
 }
 
 /** The MIMO bot: a little drawn robot, in the same pen as the rest of the site. */
+type PanelTab = "members" | "search" | "pinned";
+
+/**
+ * The right-hand panel. In a chat channel it has three tabs: Members, Search and Pinned.
+ * Search and Pinned are drawn into it by the chat room, which holds their data.
+ */
+function SidePanel({
+  tabs,
+  tab,
+  setTab,
+  pins,
+  target,
+  children,
+}: {
+  tabs: boolean;
+  tab: PanelTab;
+  setTab: (t: PanelTab) => void;
+  pins: number;
+  target: (el: HTMLDivElement | null) => void;
+  children: React.ReactNode;
+}) {
+  if (!tabs) return <>{children}</>;
+  const list: { id: PanelTab; label: string; icon: "users" | "search" | "pin" }[] = [
+    { id: "members", label: "Members", icon: "users" },
+    { id: "search", label: "Search", icon: "search" },
+    { id: "pinned", label: pins ? `Pinned (${pins})` : "Pinned", icon: "pin" },
+  ];
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div role="tablist" aria-label="Side panel" className="mt-3 grid shrink-0 grid-cols-3 gap-1 rounded-2xl bg-ink/[0.05] p-1 md:mt-3.5">
+        {list.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            role="tab"
+            aria-selected={tab === t.id}
+            onClick={() => setTab(t.id)}
+            className={`tap flex min-h-[48px] min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-[12.5px] font-semibold leading-none ${
+              tab === t.id ? "bg-paper text-ink shadow-[0_1px_3px_rgb(var(--ink)/0.12)]" : "text-mute hover:text-ink"
+            }`}
+          >
+            <Icon name={t.icon} size={17} className="shrink-0" />
+            <span className="truncate">{t.label}</span>
+          </button>
+        ))}
+      </div>
+      {tab === "members" ? children : <div ref={target} role="tabpanel" aria-label={tab === "search" ? "Search" : "Pinned messages"} className="min-h-0 flex-1 overflow-y-auto pt-3" />}
+    </div>
+  );
+}
+
 function BotAvatar() {
   return (
     <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-co text-white md:h-10 md:w-10" aria-hidden="true">
@@ -235,6 +286,11 @@ export default function AnnouncementsPage() {
   }, []);
   const closeLeft = useCallback(() => setLeft(false), []);
   const closeRight = useCallback(() => setRight(false), []);
+  // The side panel: who's here, and for a chat channel also search and pinned messages.
+  const [panelTab, setPanelTab] = useState<PanelTab>("members");
+  const [deskPanel, setDeskPanel] = useState<HTMLDivElement | null>(null);
+  const [drawerPanel, setDrawerPanel] = useState<HTMLDivElement | null>(null);
+  const [pinCount, setPinCount] = useState(0);
   const closePicked = useCallback(() => setPicked(null), []);
   const [focus, setFocus] = useState<ChatFocus>(null);
   const clearFocus = useCallback(() => setFocus(null), []);
@@ -633,6 +689,10 @@ export default function AnnouncementsPage() {
               onProfile={showProfile}
               focus={focus}
               onFocused={clearFocus}
+              panelTab={panelTab}
+              panelEl={right ? drawerPanel : deskPanel}
+              onPanelPick={closeRight}
+              onPinCount={setPinCount}
             />
           ) : authKnown ? (
             <ChatSignIn name={info.name} onSignIn={() => openLogin(`/announcements?c=${channel}`)} />
@@ -823,14 +883,18 @@ export default function AnnouncementsPage() {
         )}
       </section>
       {/* Who's here, like a chat app's member list. */}
-      <aside className="hidden w-[256px] shrink-0 flex-col bg-[rgb(247_248_252)] px-4 pb-4 lg:flex">
-        <MemberList myKey={myKey} onPick={setPicked} tag={tagOf} />
+      <aside className="hidden w-[280px] shrink-0 flex-col bg-[rgb(247_248_252)] px-4 pb-4 lg:flex">
+        <SidePanel tabs={chat && !!user} tab={panelTab} setTab={setPanelTab} pins={pinCount} target={setDeskPanel}>
+          <MemberList myKey={myKey} onPick={setPicked} tag={tagOf} head={!(chat && user)} />
+        </SidePanel>
       </aside>
       <Drawer side="left" label="Channels" open={left} onClose={closeLeft}>
         {column}
       </Drawer>
       <Drawer side="right" label="Members" open={right} onClose={closeRight}>
-        <MemberList myKey={myKey} onPick={setPicked} tag={tagOf} />
+        <SidePanel tabs={chat && !!user} tab={panelTab} setTab={setPanelTab} pins={pinCount} target={setDrawerPanel}>
+          <MemberList myKey={myKey} onPick={setPicked} tag={tagOf} head={!(chat && user)} />
+        </SidePanel>
       </Drawer>
       {sheet && developer && <CommunitySettingsSheet tab={sheet.tab} edit={sheet.edit} onClose={closeSheet} />}
       {picked && (

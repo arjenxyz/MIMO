@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { createClient } from "@/lib/supabase/client";
 import {
   EMOJIS,
@@ -485,7 +486,17 @@ export function ChatRoom({
   onProfile,
   focus,
   onFocused,
+  panelTab = "members",
+  panelEl = null,
+  onPanelPick,
+  onPinCount,
 }: {
+  /** Which part of the side panel is open; Search and Pinned are drawn there by this room. */
+  panelTab?: "members" | "search" | "pinned";
+  panelEl?: HTMLElement | null;
+  /** A result or a pin was picked in the side panel (the phone's panel closes). */
+  onPanelPick?: () => void;
+  onPinCount?: (n: number) => void;
   channel: ChatChannel;
   name: string;
   topic: string;
@@ -517,9 +528,9 @@ export function ChatRoom({
   const [removing, setRemoving] = useState<ChatMessage | null>(null);
   const [reporting, setReporting] = useState<ChatMessage | null>(null);
   const [reason, setReason] = useState(REASONS[0]);
-  const [pinsOpen, setPinsOpen] = useState(false);
   const [pins, setPins] = useState<ChatMessage[]>([]);
-  const [searchOpen, setSearchOpen] = useState(false);
+  const searchOpen = panelTab === "search";
+  useEffect(() => onPinCount?.(pins.length), [pins.length, onPinCount]);
   const [q, setQ] = useState("");
   const [found, setFound] = useState<ChatMessage[] | null>(null);
   const [highlight, setHighlight] = useState<number | null>(null);
@@ -754,76 +765,6 @@ export function ChatRoom({
   return (
     <div className="flex min-h-0 flex-1">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <div className="flex shrink-0 items-center gap-1 px-3 pt-2 md:px-6">
-          <button type="button" onClick={() => setPinsOpen(true)} className="tap inline-flex min-h-[36px] items-center gap-1.5 rounded-full px-3 text-[13.5px] font-medium text-mute hover:bg-soft hover:text-ink">
-            <Icon name="pin" size={15} />
-            Pinned{pins.length ? ` (${pins.length})` : ""}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setSearchOpen((v) => !v);
-              setFound(null);
-            }}
-            aria-expanded={searchOpen}
-            className="tap inline-flex min-h-[36px] items-center gap-1.5 rounded-full px-3 text-[13.5px] font-medium text-mute hover:bg-soft hover:text-ink"
-          >
-            <Icon name="search" size={15} />
-            Search
-          </button>
-        </div>
-        {searchOpen && (
-          <div className="shrink-0 px-3 pt-2 md:px-6">
-            <form onSubmit={(e) => void search(e)} className="flex items-center gap-2 rounded-xl bg-soft px-3">
-              <Icon name="search" size={17} className="text-mute" />
-              <input
-                autoFocus
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-                placeholder="Search messages and people"
-                aria-label="Search messages and people"
-                className="min-h-[42px] flex-1 bg-transparent text-[16px] outline-none placeholder:text-mute"
-              />
-            </form>
-            {(people.length > 0 || found) && (
-              <div className="mt-2 max-h-[40vh] overflow-y-auto rounded-xl bg-paper p-1 shadow-[0_4px_20px_rgb(var(--ink)/0.1)]">
-                {people.map((p) => (
-                  <button key={p.id} type="button" onClick={() => onProfile(p.id)} className="tap flex min-h-[40px] w-full items-center gap-2 rounded-lg px-2 text-left text-[15px] hover:bg-soft">
-                    <Face name={p.name} pic={p.avatar} size={26} />
-                    <span className="font-medium">{p.name}</span>
-                    <span className="text-[12.5px] text-mute">member</span>
-                  </button>
-                ))}
-                {found?.length === 0 && <p className="px-2 py-2 text-[14px] text-mute">No messages found. Press Enter to search.</p>}
-                {found?.map((m) => (
-                  <button
-                    key={m.id}
-                    type="button"
-                    onClick={() => {
-                      setSearchOpen(false);
-                      if (m.channel !== channel) return setToast(`That message is in #${m.channel}.`);
-                      if (m.thread_root) {
-                        const root = msgs?.find((x) => x.id === m.thread_root);
-                        if (root) setThread(root);
-                      }
-                      const id = m.thread_root ?? m.id;
-                      document.getElementById(`chat-${id}`)?.scrollIntoView({ block: "center" });
-                      setHighlight(m.id);
-                      window.setTimeout(() => setHighlight(null), 2500);
-                    }}
-                    className="tap flex w-full flex-col rounded-lg px-2 py-1.5 text-left hover:bg-soft"
-                  >
-                    <span className="text-[12.5px] text-mute">
-                      <span className="font-semibold text-ink">{m.author_name}</span> in #{m.channel} · {dayLabel(new Date(m.created_at))}
-                    </span>
-                    <span className="line-clamp-2 text-[14.5px]">{m.body}</span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-
         <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-3 md:px-6 md:pb-4">
           <div className="flex flex-col items-start gap-1 pb-2 pt-5 md:pt-6">
             <span className="grid h-14 w-14 -rotate-3 place-items-center rounded-2xl bg-hl text-ink">
@@ -1006,36 +947,88 @@ export function ChatRoom({
         </Modal>
       )}
 
-      {pinsOpen && (
-        <Modal onClose={() => setPinsOpen(false)} label="Pinned messages" width={480}>
-          <ModalHead id="pins-title" title={`Pinned in #${name}`} onClose={() => setPinsOpen(false)} />
-          {pins.length === 0 ? (
-            <p className="text-[15px] text-mute">Nothing is pinned yet.</p>
+      {panelEl &&
+        panelTab === "search" &&
+        createPortal(
+          <div className="flex flex-col gap-2 pb-4">
+            <form onSubmit={(e) => void search(e)} className="flex items-center gap-2 rounded-xl border-2 border-line bg-paper px-3 focus-within:border-co">
+              <Icon name="search" size={17} className="text-mute" />
+              <input
+                autoFocus
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder="Search messages and people"
+                aria-label="Search messages and people"
+                className="min-h-[44px] min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-mute"
+              />
+            </form>
+            {!q.trim() && !found && <p className="px-1 text-[13.5px] text-mute">Type a word and press Enter to search the messages. Names show as you type.</p>}
+            {people.map((p) => (
+              <button key={p.id} type="button" onClick={() => onProfile(p.id)} className="tap flex min-h-[44px] w-full items-center gap-2 rounded-xl px-2 text-left text-[15px] hover:bg-ink/[0.05]">
+                <Face name={p.name} pic={p.avatar} size={28} />
+                <span className="min-w-0 flex-1 truncate font-medium">{p.name}</span>
+                <span className="text-[12.5px] text-mute">member</span>
+              </button>
+            ))}
+            {found?.length === 0 && <p className="px-1 py-1 text-[14px] text-mute">No messages found.</p>}
+            {found?.map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => {
+                  onPanelPick?.();
+                  if (m.channel !== channel) return setToast(`That message is in #${m.channel}.`);
+                  if (m.thread_root) {
+                    const root = msgs?.find((x) => x.id === m.thread_root);
+                    if (root) setThread(root);
+                  }
+                  const id = m.thread_root ?? m.id;
+                  document.getElementById(`chat-${id}`)?.scrollIntoView({ block: "center" });
+                  setHighlight(m.id);
+                  window.setTimeout(() => setHighlight(null), 2500);
+                }}
+                className="tap flex w-full flex-col rounded-xl bg-paper px-3 py-2 text-left shadow-[0_1px_0_rgb(var(--ink)/0.06)] hover:bg-soft"
+              >
+                <span className="text-[12.5px] text-mute">
+                  <span className="font-semibold text-ink">{m.author_name}</span> in #{m.channel} · {dayLabel(new Date(m.created_at))}
+                </span>
+                <span className="line-clamp-3 text-[14.5px]">{m.body}</span>
+              </button>
+            ))}
+          </div>,
+          panelEl,
+        )}
+      {panelEl &&
+        panelTab === "pinned" &&
+        createPortal(
+          pins.length === 0 ? (
+            <p className="px-1 text-[15px] text-mute">Nothing is pinned in #{name} yet.</p>
           ) : (
-            <ul className="flex max-h-[60vh] flex-col gap-2 overflow-y-auto">
+            <ul className="flex flex-col gap-2 pb-4">
               {pins.map((m) => (
                 <li key={m.id}>
                   <button
                     type="button"
                     onClick={() => {
-                      setPinsOpen(false);
+                      onPanelPick?.();
                       document.getElementById(`chat-${m.id}`)?.scrollIntoView({ block: "center" });
                       setHighlight(m.id);
                       window.setTimeout(() => setHighlight(null), 2500);
                     }}
-                    className="tap w-full rounded-xl bg-soft px-3 py-2 text-left hover:bg-line"
+                    className="tap w-full rounded-xl bg-paper px-3 py-2 text-left shadow-[0_1px_0_rgb(var(--ink)/0.06)] hover:bg-soft"
                   >
-                    <span className="text-[12.5px] text-mute">
+                    <span className="flex items-center gap-1 text-[12.5px] text-mute">
+                      <Icon name="pin" size={12} />
                       <span className="font-semibold text-ink">{m.author_name}</span> · {dayLabel(new Date(m.created_at))}
                     </span>
-                    <span className="mt-0.5 line-clamp-3 block text-[14.5px]">{m.body}</span>
+                    <span className="mt-0.5 line-clamp-4 block text-[14.5px]">{m.body}</span>
                   </button>
                 </li>
               ))}
             </ul>
-          )}
-        </Modal>
-      )}
+          ),
+          panelEl,
+        )}
 
       {removing && (
         <ConfirmModal

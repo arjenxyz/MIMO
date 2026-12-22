@@ -135,7 +135,7 @@ function Dot({ on, className = "" }: { on: boolean; className?: string }) {
 /** A custom role from the community settings, shown as a coloured name and a chip. */
 export type RoleTag = { name: string; color: string } | null;
 
-export function MemberList({ myKey, onPick, tag }: { myKey: string | null; onPick: (m: Member) => void; tag?: (m: Member) => RoleTag }) {
+export function MemberList({ myKey, onPick, tag, head = true }: { myKey: string | null; onPick: (m: Member) => void; tag?: (m: Member) => RoleTag; head?: boolean }) {
   const online = useOnline();
   const accounts = useAccounts();
   const all = useMemo(() => members(online, myKey, accounts), [online, myKey, accounts]);
@@ -151,14 +151,21 @@ export function MemberList({ myKey, onPick, tag }: { myKey: string | null; onPic
   const here = all.filter((m) => m.online && m.role !== "bot").length;
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <ColumnHead>
-        <Icon name="users" size={20} className="text-co" />
-        <h2 className="text-[16px] font-bold">Members</h2>
-        <span className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-ink/[0.05] px-2 py-0.5 text-[12px] font-semibold text-mute">
+      {head ? (
+        <ColumnHead>
+          <Icon name="users" size={20} className="text-co" />
+          <h2 className="text-[16px] font-bold">Members</h2>
+          <span className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-ink/[0.05] px-2 py-0.5 text-[12px] font-semibold text-mute">
+            <span className="h-2 w-2 rounded-full bg-ok" aria-hidden="true" />
+            {here} online
+          </span>
+        </ColumnHead>
+      ) : (
+        <p className="mt-3 inline-flex items-center gap-1.5 self-start rounded-full bg-ink/[0.05] px-2 py-0.5 text-[12px] font-semibold text-mute">
           <span className="h-2 w-2 rounded-full bg-ok" aria-hidden="true" />
           {here} online
-        </span>
-      </ColumnHead>
+        </p>
+      )}
       <div className="min-h-0 flex-1 overflow-y-auto">
         {groups.map(({ id, label, list }) => (
           <section key={id} className="mb-3">
