@@ -6,7 +6,7 @@ import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { POS_LABEL } from "@/lib/content/types";
 import { diffLetters, gradeChoice, gradeTyped, type GradeResult } from "@/lib/engine/grade";
 import { buildQuestion, hashText, type Question } from "@/lib/engine/questions";
-import { requeueAfterMiss, type SessionItem } from "@/lib/engine/session";
+import { requeueAfterMiss, teachAfterCheckMiss, type SessionItem } from "@/lib/engine/session";
 import { verificationAnswer } from "@/lib/engine/assessment";
 import type { Grade } from "@/lib/engine/types";
 import { useLearner } from "@/lib/store/LearnerProvider";
@@ -231,6 +231,7 @@ function Study() {
     });
     const key = `${item.senseId}::recognize`;
     attempts.current.set(key, (attempts.current.get(key) ?? 0) + 1);
+    if (!result.correct) setItems((list) => (list ? teachAfterCheckMiss(list, index) : list));
     setStats((s) => ({
       ...s,
       answered: s.answered + 1,
@@ -407,7 +408,7 @@ function Study() {
       <div className="flex flex-1 flex-col pt-6" key={index}>
         {item?.kind === "intro" && info && (
           <div className="flex flex-1 flex-col pop">
-            <p className="mm-write -rotate-1 font-hand text-[22px] leading-none text-co">{item.again ? "one more look ✦" : "a new word ✦"}</p>
+            <p className="mm-write -rotate-1 font-hand text-[22px] leading-none text-co">{item.fromCheck ? "let's learn this one ✦" : item.again ? "one more look ✦" : "a new word ✦"}</p>
             <div className="flex-1">
               <div className={PROMPT}>
                 <EntryView entry={info.entry} focus={info.sense} only page examples={1} />
@@ -426,7 +427,7 @@ function Study() {
           <div className="flex flex-1 flex-col pop">
             {item.kind === "verification" ? (
               <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-                <span className="mm-write -rotate-1 font-hand text-[22px] leading-none text-co">a word you know · check</span>
+                <span className="mm-write -rotate-1 font-hand text-[22px] leading-none text-co">you said you know it · quick check</span>
                 <span className="flex gap-1" role="img" aria-label={`Check ${item.confirmation} of 4`}>
                   {[1, 2, 3, 4].map((n) => (
                     <span key={n} className={`h-2.5 w-5 rounded-full border-2 ${n <= item.confirmation ? "border-ink bg-co" : "border-line bg-paper"}`} />

@@ -5,8 +5,11 @@ import { isVerificationDue, type AssessmentState } from "./assessment";
 import { cardKey, FACETS, type CardKey, type CardState, type Facet } from "./types";
 
 export type SessionItem =
-  /** again: shown once more after a miss on a word learned today. */
-  | { kind: "intro"; senseId: string; again?: boolean }
+  /**
+   * again: shown once more after a miss on a word learned today.
+   * fromCheck: a word the learner said they knew missed its check, so it is taught now.
+   */
+  | { kind: "intro"; senseId: string; again?: boolean; fromCheck?: boolean }
   | { kind: "question"; senseId: string; facet: Facet; isNew: boolean; recap?: boolean }
   | { kind: "verification"; senseId: string; confirmation: number };
 
@@ -260,5 +263,20 @@ export function requeueAfterMiss(items: SessionItem[], index: number): SessionIt
   const retry: SessionItem = { ...item, isNew: false };
   if (learning) copy.splice(index + 1, 0, { kind: "intro", senseId: item.senseId, again: true });
   copy.splice(learning ? Math.min(copy.length, at + 1) : at, 0, retry);
+  return copy;
+}
+
+/**
+ * A word marked "I know it" in the scan missed its check: teach it right away with its card,
+ * then ask it a few places later as a new word. Its first answer starts its cards, so it is
+ * never shown again later as "a new word" after the learner was already asked about it.
+ */
+export function teachAfterCheckMiss(items: SessionItem[], index: number): SessionItem[] {
+  const item = items[index];
+  if (!item || item.kind !== "verification") return items;
+  if (items.some((x, i) => i > index && x.kind === "intro" && x.senseId === item.senseId)) return items;
+  const copy = [...items];
+  copy.splice(index + 1, 0, { kind: "intro", senseId: item.senseId, fromCheck: true });
+  copy.splice(Math.min(copy.length, index + 2 + FIRST_QUESTION_GAP), 0, { kind: "question", senseId: item.senseId, facet: "recognize", isNew: true });
   return copy;
 }
