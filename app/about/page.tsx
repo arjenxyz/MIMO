@@ -170,6 +170,10 @@ export default function AboutPage() {
           <Link href="/feedback?from=/about" className="font-medium text-ink underline decoration-co/50 underline-offset-4 hover:decoration-co">
             Tell us here
           </Link>
+          . Music and sounds:{" "}
+          <Link href="/licenses" className="font-medium text-ink underline decoration-co/50 underline-offset-4 hover:decoration-co">
+            licences
+          </Link>
           .
         </p>
       </section>

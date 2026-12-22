@@ -1,7 +1,7 @@
 type Name =
   | "today" | "packs" | "practice" | "progress" | "search" | "sound" | "close" | "plus"
   | "check" | "arrow" | "back" | "download" | "upload" | "link" | "trash" | "flag" | "info" | "settings" | "user" | "bolt"
-  | "lock" | "eye" | "eyeOff" | "grid" | "wrench" | "refresh" | "users" | "edit" | "cards" | "pause" | "play" | "chevron" | "menu" | "help" | "mic" | "soundOff" | "megaphone" | "hash" | "send" | "reply" | "thread" | "pin" | "smile" | "bell" | "bellOff" | "more" | "block";
+  | "lock" | "eye" | "eyeOff" | "grid" | "wrench" | "refresh" | "users" | "edit" | "cards" | "pause" | "play" | "chevron" | "menu" | "help" | "mic" | "soundOff" | "megaphone" | "hash" | "send" | "reply" | "thread" | "pin" | "smile" | "bell" | "bellOff" | "more" | "block" | "headphones" | "micOff";
 
 const paths: Record<Name, string> = {
   today: "M12 3v2M12 19v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M3 12h2M19 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z",
@@ -41,6 +41,8 @@ const paths: Record<Name, string> = {
   megaphone: "M4 10v4a1 1 0 0 0 1 1h2l6 4V5L7 9H5a1 1 0 0 0-1 1ZM16.5 8.5a5 5 0 0 1 0 7M8 15l1 4.5",
   hash: "M9 4 7 20M17 4l-2 16M4.5 9h16M3.5 15h16",
   send: "M4 12 20 4l-6 16-3-7-7-1Z",
+  headphones: "M4 15v-3a8 8 0 0 1 16 0v3M4 15a2 2 0 0 1 2-2h1v7H6a2 2 0 0 1-2-2v-3ZM20 15a2 2 0 0 0-2-2h-1v7h1a2 2 0 0 0 2-2v-3Z",
+  micOff: "M9 6.5a3 3 0 0 1 6 0V12a3 3 0 0 1-.4 1.5M9 9.5V12a3 3 0 0 0 4.6 2.5M5.5 11.5a6.5 6.5 0 0 0 10.4 5.2M18.5 11.5a6.5 6.5 0 0 1-.7 3M12 18v3M4 4l16 16",
   mic: "M12 3.5a3 3 0 0 0-3 3V12a3 3 0 0 0 6 0V6.5a3 3 0 0 0-3-3ZM5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3",
   reply: "M10 7 5 12l5 5M5 12h9a5 5 0 0 1 5 5v1",
   thread: "M4 5.5A1.5 1.5 0 0 1 5.5 4h9A1.5 1.5 0 0 1 16 5.5v6a1.5 1.5 0 0 1-1.5 1.5H9l-3.5 3v-3h0A1.5 1.5 0 0 1 4 11.5v-6ZM19 9.5v6a1.5 1.5 0 0 1-1.5 1.5h-.5v3l-3.5-3H10",

@@ -1,4 +1,4 @@
-# Live game sounds and music
+# Sounds and music
 
 Every file in `public/sounds/` comes from the sources below. Nothing here was made by us,
 and nothing is taken from Kahoot or made to sound like it. Each file was only shortened
@@ -7,8 +7,9 @@ in size (MP3), evened out in loudness and given a short fade in and out.
 ## Music: Tanner Helland, CC BY 4.0
 
 Licence: Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/).
-Commercial use is allowed; the only condition is credit. The credit line
-"Music by Tanner Helland" is shown on the live game home page (`app/live/page.tsx`).
+Commercial use is allowed; the only condition is credit. The credit (artist,
+song names, licence link, source link and the changes we made) is on the Licences page
+(`app/licenses/page.tsx`, /licenses), linked from Settings and About.
 
 Source: https://github.com/tannerhelland/free-music (licence in its LICENSE.md),
 artist page https://tannerhelland.com/music.html
@@ -38,3 +39,24 @@ taken from the copy at https://github.com/Calinou/kenney-interface-sounds
 | tap.mp3 | select_002.ogg | a player taps an answer |
 | correct.mp3 | confirmation_002.ogg | right answer (phone) |
 | wrong.mp3 | error_006.ogg | wrong answer or too late (phone) |
+
+## Lofi room: Open Lo-Fi, CC0
+
+The lofi-lounge voice channel plays the lofi station of CC0 Radio
+(https://cc0.tymh.app/stream/lofi, now playing from /stream/lofi/info). Its own guide
+(https://cc0.tymh.app/llms.txt) says: free, no API key, open to every site, CC0, no
+attribution needed; apps should not wait on it, should fall back once to music they ship,
+and should hide "now playing" when it can't be read. `lib/voice/lofi.ts` does all three.
+
+All its lofi tracks come from Open Lo-Fi (https://github.com/btahir/open-lofi, CC0 1.0).
+Its maker says the tracks were made with Suno v5 on a paid plan and given to the public domain.
+
+Fallback files in `public/sounds/lofi/`, taken unchanged from the 96 kbps copy at
+https://github.com/MdShahnawazSheikh/thaxas-lofi (CC0, same files as Open Lo-Fi, re-encoded):
+
+| File | Track |
+| --- | --- |
+| dust-on-the-morning-keys.mp3 | Dust on the Morning Keys |
+| window-seat-daydream.mp3 | Window Seat Daydream |
+| soft-gold-sky.mp3 | Soft Gold Sky |
+| stacks-of-quiet-books.mp3 | Stacks of Quiet Books |

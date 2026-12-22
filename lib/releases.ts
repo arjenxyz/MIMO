@@ -13,6 +13,17 @@ export type Release = {
 
 export const RELEASES: Release[] = [
   {
+    key: "2026-12-22-lofi-lounge",
+    title: "A lofi room in the community",
+    summary: "The community has a new voice channel, lofi-lounge, with calm music all day.",
+    points: [
+      "Open lofi-lounge under Voice and tap Join and listen.",
+      "MIMO plays lofi music 24/7. There are no microphones, so nobody can talk.",
+      "You can see who is listening. Use the slider to change the volume.",
+      "Who made the music and sounds in MIMO is now on the Licences page in Settings.",
+    ],
+  },
+  {
     key: "2026-12-22-profile-cards",
     title: "New profile cards",
     summary: "Profile cards in the community have a new look.",

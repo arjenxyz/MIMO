@@ -105,21 +105,6 @@ export default function LiveHome() {
         </nav>
       </section>
 
-      <p className="text-center text-[12.5px] text-mute">
-        Music by{" "}
-        <a href="https://tannerhelland.com/music.html" target="_blank" rel="noreferrer" className="underline">
-          Tanner Helland
-        </a>{" "}
-        (
-        <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer" className="underline">
-          CC BY 4.0
-        </a>
-        ) · Sounds by{" "}
-        <a href="https://kenney.nl/assets/interface-sounds" target="_blank" rel="noreferrer" className="underline">
-          Kenney
-        </a>{" "}
-        (CC0)
-      </p>
     </div>
   );
 }
