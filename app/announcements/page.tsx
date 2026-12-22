@@ -22,7 +22,6 @@ import type { RealtimeChannel } from "@supabase/supabase-js";
 import { ChatRoom, ChatSignIn, NotificationBell, useChatAccounts, type ChatFocus } from "./Chat";
 import { powers, topRole } from "@/lib/chat";
 import { useCommunity } from "@/lib/community";
-import { DirectMessages, requestDm } from "./Dm";
 import { useOnline } from "@/lib/presence";
 import { StaffFeed, Tickets, isStaffChannel } from "./Staff";
 
@@ -243,16 +242,13 @@ export default function AnnouncementsPage() {
   const staffChannel = isStaffChannel(channel);
   const [openTicket, setOpenTicket] = useState<number | null>(null);
   const ticketOpened = useCallback(() => setOpenTicket(null), []);
-  const [openDm, setOpenDm] = useState<number | null>(null);
-  const dmOpened = useCallback(() => setOpenDm(null), []);
-  // News first, then the chat channels from the database, help, direct messages, and Staff for the developer.
-  type NavChannel = { id: string; name: string; kind: "news" | "chat" | "support" | "dm" | "staff"; topic: string };
+  // News first, then the chat channels from the database, and Staff for the developer.
+  // (Support tickets and direct messages were taken out; their tables and data are kept.)
+  type NavChannel = { id: string; name: string; kind: "news" | "chat" | "staff"; topic: string };
   const visible = useMemo<NavChannel[]>(
     () => [
       ...CHANNELS.filter((c) => c.kind === "news"),
       ...(community.channels ?? []).map((c) => ({ id: c.id, name: c.name, kind: "chat" as const, topic: c.topic })),
-      ...(developer ? [] : CHANNELS.filter((c) => c.kind === "support")),
-      { id: "dm", name: "direct-messages", kind: "dm" as const, topic: "Private messages between two members, after a request is accepted." },
       ...(developer ? CHANNELS.filter((c) => c.kind === "staff") : []),
     ],
     [community.channels, developer],
@@ -275,8 +271,7 @@ export default function AnnouncementsPage() {
   );
   useEffect(() => {
     const c = new URLSearchParams(window.location.search).get("c");
-    if (c === "direct-messages") setChannel("dm");
-    else if (c && /^[a-z0-9-]{2,30}$/.test(c)) setChannel(c);
+    if (c && !["dm", "direct-messages", "support"].includes(c) && /^[a-z0-9-]{2,30}$/.test(c)) setChannel(c);
   }, []);
   // A staff channel is never left open on a device that isn't the developer's.
   useEffect(() => {
@@ -496,7 +491,7 @@ export default function AnnouncementsPage() {
               aria-current={on ? "page" : undefined}
               className={`tap flex min-h-[44px] w-full items-center gap-1.5 rounded-xl px-3 text-left text-[15px] ${on ? "bg-ink/[0.07] font-semibold text-ink" : "text-mute hover:bg-ink/[0.04] hover:text-ink"}`}
             >
-              <Icon name={c.kind === "dm" ? "send" : "hash"} size={17} />
+              <Icon name="hash" size={17} />
               <span className={`min-w-0 flex-1 truncate ${mutes.isMuted(c.id) && !on ? "opacity-60" : ""}`}>{c.name}</span>
               {mutes.isMuted(c.id) && <Icon name="bellOff" size={14} className="shrink-0 text-mute" />}
               {c.kind !== "news" && c.kind !== "staff" && authKnown && !user && <Icon name="lock" size={14} className="text-mute" />}
@@ -585,13 +580,10 @@ export default function AnnouncementsPage() {
                 setChannel(c);
                 setFocus({ id, thread });
               }}
+              staff={developer}
               onTicket={(id) => {
-                setChannel(developer ? "tickets" : "support");
+                setChannel("tickets");
                 setOpenTicket(id);
-              }}
-              onDm={(id) => {
-                setChannel("dm");
-                setOpenDm(id);
               }}
             />
           )}
@@ -611,22 +603,6 @@ export default function AnnouncementsPage() {
             <Tickets me={user?.id ?? ""} staff open={openTicket} onOpened={ticketOpened} />
           ) : (
             <StaffFeed key={channel} channel={channel} />
-          )
-        ) : channel === "dm" ? (
-          user ? (
-            <DirectMessages me={user.id} accounts={accounts} open={openDm} onOpened={dmOpened} dmOn={community.settings.dm_on} />
-          ) : authKnown ? (
-            <ChatSignIn name="direct-messages" onSignIn={() => openLogin("/announcements?c=dm")} />
-          ) : (
-            <p className="px-6 py-6 text-[15px] text-mute">Loading…</p>
-          )
-        ) : channel === "support" ? (
-          user ? (
-            <Tickets me={user.id} staff={false} open={openTicket} onOpened={ticketOpened} />
-          ) : authKnown ? (
-            <ChatSignIn name="support" onSignIn={() => openLogin("/announcements?c=support")} />
-          ) : (
-            <p className="px-6 py-6 text-[15px] text-mute">Loading…</p>
           )
         ) : chat ? (
           user ? (
@@ -850,19 +826,6 @@ export default function AnnouncementsPage() {
           tag={tagOf(picked)}
           manage={developer && picked.role === "verified" && !picked.you && accounts.some((a) => a.id === picked.key) ? <RolePicker user={picked.key} /> : undefined}
           onClose={closePicked}
-          onMessage={
-            user && community.settings.dm_on && !picked.you && (picked.role === "verified" || picked.role === "developer") && accounts.some((a) => a.id === picked.key || (picked.role === "developer" && a.developer))
-              ? () => {
-                  const target = picked.role === "developer" ? accounts.find((a) => a.developer)?.id : picked.key;
-                  setPicked(null);
-                  if (!target) return;
-                  void requestDm(target).then((r) => {
-                    setChannel("dm");
-                    if ("id" in r) setOpenDm(r.id);
-                  });
-                }
-              : undefined
-          }
         />
       )}
 

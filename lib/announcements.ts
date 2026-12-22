@@ -8,7 +8,6 @@ export const CHANNELS = [
   { id: "announcements", name: "announcements", kind: "news", topic: "News from MIMO, straight from the developer." },
   { id: "updates", name: "updates", kind: "news", topic: "What’s new on the site: new pages, fixes and small changes." },
   { id: "word-of-the-day", name: "word-of-the-day", kind: "news", topic: "One Oxford 3000 word every day, with its meaning, an example and how to say it." },
-  { id: "support", name: "support", kind: "support", topic: "Ask the developer for help. Only you and Arjen see your tickets." },
   { id: "system-logs", name: "system-logs", kind: "staff", topic: "Errors, checks and events. Only you can see this." },
   { id: "reports", name: "reports", kind: "staff", topic: "Problem reports and reported chat messages. Only you can see this." },
   { id: "suggestions", name: "suggestions", kind: "staff", topic: "Ideas from members. Only you can see this." },

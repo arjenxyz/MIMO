@@ -336,7 +336,7 @@ export function RolesAdmin() {
   );
 }
 
-/** The bot, the welcome line and direct messages. */
+/** The bot and the welcome line. */
 export function SettingsAdmin() {
   const { settings, load } = useData();
   const [draft, setDraft] = useState<CommunitySettings | null>(null);
@@ -382,13 +382,6 @@ export function SettingsAdmin() {
             <span className="block text-[13px] text-mute">The bot posts in #updates when a new version is live.</span>
           </span>
           <Switch on={s.updates_on} label="Update notes" onClick={() => void save({ ...s, updates_on: !s.updates_on })} />
-        </div>
-        <div className="flex items-center justify-between gap-3">
-          <span>
-            <span className="font-semibold">Direct messages</span>
-            <span className="block text-[13px] text-mute">Off stops all new requests and messages for everyone. Nothing is deleted.</span>
-          </span>
-          <Switch on={s.dm_on} label="Direct messages" onClick={() => void save({ ...s, dm_on: !s.dm_on })} />
         </div>
         <label className="flex flex-col gap-1">
           <span className="font-semibold">Welcome line in #general</span>

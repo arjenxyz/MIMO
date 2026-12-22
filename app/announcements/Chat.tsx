@@ -1070,12 +1070,13 @@ export function NotificationBell({
   me,
   onGo,
   onTicket,
-  onDm,
+  staff,
 }: {
   me: string;
   onGo: (channel: ChatChannel, id: number, thread: number | null) => void;
   onTicket: (id: number) => void;
-  onDm: (id: number) => void;
+  /** Only the developer still sees ticket notes (in #tickets). */
+  staff: boolean;
 }) {
   const [list, setList] = useState<ChatNotification[]>([]);
   const [open, setOpen] = useState(false);
@@ -1085,8 +1086,10 @@ export function NotificationBell({
       .select("id,kind,actor_name,created_at,read_at,message_id,ticket_id,conversation_id,chat_messages(body,channel,thread_root),support_tickets(subject)")
       .order("created_at", { ascending: false })
       .limit(30)) ?? { data: null };
-    if (Array.isArray(data)) setList(data as unknown as ChatNotification[]);
-  }, []);
+    // Direct messages and support tickets were taken out: their notes don't show any more.
+    if (Array.isArray(data))
+      setList((data as unknown as ChatNotification[]).filter((n) => !n.conversation_id && !n.kind.startsWith("dm") && (staff || !n.ticket_id)));
+  }, [staff]);
   useEffect(() => {
     void load();
     const sb = client();
@@ -1129,7 +1132,6 @@ export function NotificationBell({
                     disabled={!n.chat_messages && !n.ticket_id && !n.conversation_id}
                     onClick={() => {
                       setOpen(false);
-                      if (n.conversation_id) return onDm(n.conversation_id);
                       if (n.ticket_id) return onTicket(n.ticket_id);
                       if (n.chat_messages && n.message_id) onGo(n.chat_messages.channel, n.message_id, n.chat_messages.thread_root);
                     }}
