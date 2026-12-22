@@ -13,6 +13,16 @@ export type Release = {
 
 export const RELEASES: Release[] = [
   {
+    key: "2026-12-22-profile-cards",
+    title: "New profile cards",
+    summary: "Profile cards in the community have a new look.",
+    points: [
+      "Tap a name to see a bigger card with the photo, roles and days with MIMO.",
+      "If you sign in with Google, your Google photo shows on your card and next to your messages.",
+      "Support tickets and direct messages are not in the chat any more.",
+    ],
+  },
+  {
     key: "2026-12-21-speaking-exam",
     title: "Speaking exam on the board",
     summary: "A new page for speaking exams in class: each speaker draws their own question.",

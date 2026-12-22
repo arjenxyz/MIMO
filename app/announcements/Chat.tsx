@@ -116,6 +116,8 @@ type Actions = {
   highlight: number | null;
   /** Written to this member: a reply to them, their @name, or @all from the developer or a moderator. */
   forMe: (m: ChatMessage) => "reply" | "mention" | "all" | null;
+  /** The writer's picture now (their Google picture), so older messages show it too. */
+  picOf: (m: ChatMessage) => string | null;
 };
 
 /** MIMO's own mark for a message written to you: a pen line down the side and a hand-written note. */
@@ -187,7 +189,7 @@ function Line({ m, prev, a, inThread = false }: { m: ChatMessage; prev: ChatMess
             <span className="w-9 shrink-0 pt-1 text-right text-[11px] tabular-nums text-mute opacity-0 group-hover:opacity-100 md:w-10">{timeLabel(at)}</span>
           ) : (
             <button type="button" onClick={() => a.profile(m.author_id)} className="tap h-[38px] shrink-0 rounded-full" aria-label={`${m.author_name}’s profile`}>
-              <Face name={m.author_name} pic={m.author_avatar} size={38} />
+              <Face name={m.author_name} pic={a.picOf(m)} size={38} />
             </button>
           )}
           <div className="min-w-0 flex-1">
@@ -720,7 +722,9 @@ export function ChatRoom({
     },
     [me, byId, devIds, roles, given, myTag],
   );
+  const picById = useMemo(() => new Map(accounts.map((x) => [x.id, x.avatar])), [accounts]);
   const actions: Actions = {
+    picOf: (m) => picById.get(m.author_id) ?? m.author_avatar,
     forMe,
     me,
     roleOf: (id) => topRole(id, roles, given),

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { daysSince, useOnline, type Online } from "@/lib/presence";
 import { createClient } from "@/lib/supabase/client";
 import { Icon } from "../ui/Icon";
+import { Marker } from "../ui/Scribble";
 
 type Role = "developer" | "bot" | "verified" | "guest";
 /** A registered account, as the server shares it: no email, nothing private. */
@@ -66,12 +67,12 @@ function useAccounts(): Account[] {
   return list;
 }
 
-function Face({ m, size }: { m: Member; size: number }) {
+function Face({ m, size, round = "rounded-full" }: { m: Member; size: number; round?: string }) {
   const [broken, setBroken] = useState(false);
   const box = { width: size, height: size };
   if (m.role === "bot")
     return (
-      <span style={box} className="grid shrink-0 place-items-center rounded-full bg-co text-white">
+      <span style={box} className={`grid shrink-0 place-items-center ${round} bg-co text-white`}>
         <svg viewBox="0 0 32 32" style={{ width: size * 0.7, height: size * 0.7 }} aria-hidden="true">
           <path d="M16 4v4" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" />
           <circle cx="16" cy="3.6" r="1.8" fill="rgb(var(--hl))" stroke="currentColor" strokeWidth={1.6} />
@@ -85,12 +86,12 @@ function Face({ m, size }: { m: Member; size: number }) {
   if (m.pic && !broken)
     return (
       // eslint-disable-next-line @next/next/no-img-element
-      <img src={m.pic} alt="" style={box} referrerPolicy="no-referrer" onError={() => setBroken(true)} className="shrink-0 rounded-full object-cover" />
+      <img src={m.pic} alt="" style={box} referrerPolicy="no-referrer" onError={() => setBroken(true)} className={`shrink-0 ${round} object-cover`} />
     );
   return (
     <span
       style={{ ...box, fontSize: size * 0.46 }}
-      className={`grid shrink-0 place-items-center rounded-full font-serif font-bold uppercase ${
+      className={`grid shrink-0 place-items-center ${round} font-serif font-bold uppercase ${
         m.role === "guest" ? "bg-line text-mute" : "bg-hl text-ink"
       }`}
     >
@@ -215,80 +216,91 @@ export function ProfileCard({ m, onClose, onMessage, tag, manage }: { m: Member;
   }, [onClose]);
   const days = daysSince(m.joined);
   const since = m.joined && !Number.isNaN(Date.parse(m.joined)) ? fmt.format(new Date(m.joined)) : null;
+  const staff = m.role === "developer" || m.role === "bot";
   return (
-    <div className="fixed inset-0 z-[60] grid place-items-center bg-ink/30 p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-[60] grid place-items-center overflow-y-auto bg-ink/30 p-4" onClick={onClose}>
       <div
         role="dialog"
         aria-modal="true"
         aria-label={m.name}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-[340px] overflow-hidden rounded-2xl bg-paper shadow-[0_12px_40px_rgb(var(--ink)/0.18)]"
+        className="pop relative w-full max-w-[350px] rounded-[26px] border-2 border-ink bg-paper px-5 pb-5 pt-4 shadow-[5px_6px_0_rgb(var(--ink))]"
       >
-        <div className={`relative h-[72px] ${m.role === "developer" || m.role === "bot" ? "bg-co" : m.role === "verified" ? "bg-hl" : "bg-soft"}`}>
+        <div className="flex items-start justify-between gap-2">
+          <p className="font-hand text-[19px] leading-none text-co">{m.you ? "that's you!" : staff ? "the MIMO team" : "a MIMO friend"}</p>
           <button
             ref={close}
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="tap absolute right-2 top-2 grid h-9 w-9 place-items-center rounded-full bg-paper/90 text-ink"
+            className="tap -mr-2 -mt-1 grid h-10 w-10 place-items-center rounded-full text-ink hover:bg-soft"
           >
-            <Icon name="close" size={18} />
+            <Icon name="close" size={19} />
           </button>
         </div>
-        <div className="px-4 pb-4">
-          <span className="relative -mt-9 inline-block rounded-2xl bg-paper p-1">
-            <Face m={m} size={64} />
-            {m.role !== "bot" && <Dot on={m.online} className="h-4 w-4" />}
-          </span>
-          <h2 className="headword mt-1 text-[24px] leading-tight">
-            {m.name}
-            {m.you && <span className="font-sans text-[15px] font-normal text-mute"> (you)</span>}
-          </h2>
-          <p className="mt-1.5">
-            <span
-              className={`inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-[12.5px] font-semibold ${
-                m.role === "developer" ? "bg-co text-white" : m.role === "bot" ? "bg-co text-white" : m.role === "verified" ? "bg-soft text-co" : "bg-soft text-mute"
-              }`}
-            >
-              {m.role === "verified" && <Icon name="check" size={12} />}
-              {ROLE[m.role].chip}
+
+        <div className="mt-2 flex items-center gap-4">
+          <span className="relative shrink-0 -rotate-[4deg]">
+            <span aria-hidden="true" className="absolute -top-2 left-1/2 z-10 h-[14px] w-11 -translate-x-1/2 rotate-[6deg] rounded-[3px] bg-hl/90 shadow-[0_1px_0_rgb(var(--ink)/0.15)]" />
+            <span className="block rounded-[20px] border-2 border-ink bg-paper p-1 shadow-[3px_3px_0_rgb(var(--ink))]">
+              <Face m={m} size={84} round="rounded-2xl" />
             </span>
-            {tag && (
-              <span className="ml-1.5 inline-flex items-center gap-1 rounded-lg bg-soft px-2 py-0.5 text-[12.5px] font-semibold" style={{ color: tag.color }}>
-                <span className="h-2 w-2 rounded-full" style={{ backgroundColor: tag.color }} aria-hidden="true" />
-                {tag.name}
+            {m.role !== "bot" && <Dot on={m.online} className="h-5 w-5" />}
+          </span>
+          <div className="min-w-0">
+            <h2 className="headword break-words text-[26px] leading-[1.1]">
+              <Marker className="!whitespace-normal">{m.name}</Marker>
+            </h2>
+            {m.you && <p className="mt-0.5 text-[14px] text-mute">(you)</p>}
+            <p className="mt-2 flex flex-wrap gap-1.5">
+              <span
+                className={`inline-flex items-center gap-1 rounded-full border-2 border-ink px-2.5 py-0.5 text-[12.5px] font-bold ${
+                  staff ? "bg-co text-white" : m.role === "verified" ? "bg-hl text-ink" : "bg-paper text-ink"
+                }`}
+              >
+                {m.role === "verified" && <Icon name="check" size={12} />}
+                {ROLE[m.role].chip}
               </span>
-            )}
-          </p>
-          <p className="mt-2 text-[14px] text-mute">{ROLE[m.role].note}</p>
-          <dl className="mt-3 grid gap-2 rounded-xl bg-soft p-3 text-[14px]">
-            <div className="flex justify-between gap-3">
-              <dt className="text-mute">{m.role === "guest" ? "First visit" : "Member since"}</dt>
-              <dd className="text-right font-medium">{m.role === "bot" ? "20 December 2026" : since ?? "—"}</dd>
-            </div>
-            {m.role !== "bot" && days !== null && (
-              <div className="flex justify-between gap-3">
-                <dt className="text-mute">Days with MIMO</dt>
-                <dd className="font-medium tabular-nums">{days === 0 ? "first day" : days}</dd>
-              </div>
-            )}
-            <div className="flex justify-between gap-3">
-              <dt className="text-mute">Now</dt>
-              <dd className="font-medium">{m.online ? "online" : "away"}</dd>
-            </div>
-          </dl>
-          {onMessage && (
-            <button type="button" onClick={onMessage} className="press tap mt-3 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-co font-semibold text-white">
-              <Icon name="send" size={17} /> Send a message request
-            </button>
-          )}
-          {manage && (
-            <div className="mt-3 border-t border-line pt-3">
-              <p className="mb-2 text-[12px] font-bold uppercase tracking-[0.06em] text-mute">Roles</p>
-              {manage}
-            </div>
-          )}
+              {tag && (
+                <span className="inline-flex items-center gap-1 rounded-full border-2 px-2.5 py-0.5 text-[12.5px] font-bold" style={{ color: tag.color, borderColor: tag.color }}>
+                  <span className="h-2 w-2 rounded-full" style={{ backgroundColor: tag.color }} aria-hidden="true" />
+                  {tag.name}
+                </span>
+              )}
+            </p>
+          </div>
         </div>
+
+        <p className="mt-4 font-hand text-[20px] leading-snug text-ink">{ROLE[m.role].note}</p>
+
+        <div className="mt-3 grid grid-cols-2 gap-2.5">
+          <div className="rounded-2xl border-2 border-ink bg-soft px-3 py-2.5">
+            <p className="text-[12px] font-semibold text-mute">{m.role === "bot" ? "Here" : "Days with MIMO"}</p>
+            <p className="headword mt-0.5 text-[26px] leading-none tabular-nums">{m.role === "bot" ? "24/7" : days === null ? "—" : days === 0 ? "1st" : days}</p>
+          </div>
+          <div className="rounded-2xl border-2 border-ink bg-paper px-3 py-2.5">
+            <p className="text-[12px] font-semibold text-mute">Now</p>
+            <p className={`mt-1 flex items-center gap-1.5 text-[17px] font-bold ${m.online || m.role === "bot" ? "text-ok" : "text-mute"}`}>
+              <span className={`h-2.5 w-2.5 rounded-full ${m.online || m.role === "bot" ? "bg-ok" : "bg-line"}`} aria-hidden="true" />
+              {m.online || m.role === "bot" ? "online" : "away"}
+            </p>
+          </div>
+        </div>
+        <p className="mt-2.5 text-[13.5px] text-mute">
+          {m.role === "guest" ? "First visit" : "Member since"} <span className="font-semibold text-ink">{m.role === "bot" ? "20 December 2026" : since ?? "—"}</span>
+        </p>
+
+        {onMessage && (
+          <button type="button" onClick={onMessage} className="btn btn-primary press tap mt-4 w-full">
+            <Icon name="send" size={17} /> Send a message request
+          </button>
+        )}
+        {manage && (
+          <div className="mt-4 border-t-2 border-dashed border-line pt-3">
+            <p className="mb-2 font-hand text-[18px] leading-none text-co">roles</p>
+            {manage}
+          </div>
+        )}
       </div>
     </div>
   );
