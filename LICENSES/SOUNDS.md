@@ -1,7 +1,7 @@
 # Sounds and music
 
-Every file in `public/sounds/` comes from the sources below. Nothing here was made by us,
-and nothing is taken from Kahoot or made to sound like it. Each file was only shortened
+Every file in `public/sounds/` comes from the sources below. Only the detective case files at the
+end were made by us; nothing is taken from Kahoot or made to sound like it. Each file was only shortened
 in size (MP3), evened out in loudness and given a short fade in and out.
 
 ## Music: Tanner Helland, CC BY 4.0
@@ -60,3 +60,16 @@ https://github.com/MdShahnawazSheikh/thaxas-lofi (CC0, same files as Open Lo-Fi,
 | window-seat-daydream.mp3 | Window Seat Daydream |
 | soft-gold-sky.mp3 | Soft Gold Sky |
 | stacks-of-quiet-books.mp3 | Stacks of Quiet Books |
+
+## Detective case: made for MIMO
+
+Made from scratch by `scripts/sounds/case_music.py`, which builds every note from sine waves and
+filtered noise (no samples, no recordings). They belong to MIMO; there is nothing to credit.
+
+| File | Used for |
+| --- | --- |
+| music-case-story.mp3 | the story, the clues and the answers (slow noir jazz, loops) |
+| music-case-think.mp3 | while the class answers (ticking suspense, loops) |
+| music-case-solved.mp3 | the case is solved (plays once) |
+| stamp.mp3 | a stamp lands on a clue or a photo |
+| type.mp3 | the typewriter in the case story |

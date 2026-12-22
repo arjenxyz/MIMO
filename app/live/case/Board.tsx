@@ -10,7 +10,7 @@ import {
   stepChoices,
 } from "@/lib/live/cases";
 import { CHOICE_STYLE, secondsLeft, type LiveView } from "@/lib/live/client";
-import { playSfx } from "@/lib/live/sound";
+import { playSfx, preloadSfx } from "@/lib/live/sound";
 import { anyModalOpen } from "../../ui/Modal";
 import { Icon } from "../../ui/Icon";
 import { DESK, Evidence, Face, Polaroid, WordCard } from "./parts";
@@ -131,13 +131,19 @@ function share(r?: { right: number; all: number }) {
 
 function Intro({ kase, onGo, busy }: { kase: DetectiveCase; onGo: () => void; busy: boolean }) {
   const [shown, setShown] = useState(0);
+  useEffect(() => {
+    preloadSfx(["type", "stamp", "join"]);
+    const t = setTimeout(() => playSfx("stamp", 0.8), 350);
+    return () => clearTimeout(t);
+  }, []);
   const total = kase.story.length + kase.suspects.length;
   useEffect(() => {
     if (shown >= total) return;
     const t = setTimeout(
       () => {
         setShown((n) => n + 1);
-        playSfx(shown < kase.story.length ? "tap" : "join", 0.55);
+        if (shown < kase.story.length) [0, 90, 170, 260, 330].forEach((ms) => setTimeout(() => playSfx("type", 0.45), ms));
+        else playSfx("join", 0.55);
       },
       shown === 0 ? 900 : shown < kase.story.length ? 1700 : 900,
     );
@@ -284,7 +290,7 @@ function ClueStage({
   // A sound as the stamp lands.
   useEffect(() => {
     if (!open || !total) return;
-    const t = setTimeout(() => playSfx(decoded ? "correct" : "board", 0.7), 650);
+    const t = setTimeout(() => playSfx("stamp", 0.8), 650);
     return () => clearTimeout(t);
   }, [open, decoded, total]);
 
@@ -440,7 +446,7 @@ function WhoStage({
     const ticks = [700, 1400, 2000].map((ms) => setTimeout(() => playSfx("tick", 0.7), ms));
     const t = setTimeout(() => {
       setNamed(true);
-      playSfx("board", 0.85);
+      playSfx("stamp", 0.95);
     }, DRUMROLL);
     return () => {
       ticks.forEach(clearTimeout);
@@ -449,7 +455,7 @@ function WhoStage({
   }, [open, final]);
   useEffect(() => {
     if (open && !final) {
-      const t = setTimeout(() => playSfx("board", 0.8), 500);
+      const t = setTimeout(() => playSfx("stamp", 0.85), 500);
       return () => clearTimeout(t);
     }
   }, [open, final]);
@@ -468,7 +474,7 @@ function WhoStage({
   const words = caseWords(kase);
 
   return (
-    <div className="mt-[2vh] flex min-h-0 flex-1 flex-col gap-[2vh]">
+    <div className="mt-[1.5vh] flex min-h-0 flex-1 flex-col gap-[1.5vh]">
       <div className="flex items-end gap-4">
         <div className="min-w-0 flex-1">
           <p className="-rotate-1 font-hand text-[clamp(22px,2.2vw,34px)] font-semibold leading-none text-co">

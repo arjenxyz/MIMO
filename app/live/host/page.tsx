@@ -159,7 +159,7 @@ function LiveHost() {
     }
   }
 
-  useGameSounds(view, now, !!kase && stage !== null);
+  useGameSounds(view, now, kase ? { story: stage !== null } : null);
 
   // Time is up, or everyone answered: show the answer.
   useEffect(() => {
@@ -312,13 +312,20 @@ function LiveHost() {
 }
 
 /** Music for each part of the game (the question music runs on through the whole game), and short sounds when something happens on the board. */
-function useGameSounds(view: LiveView | null | undefined, now: number, story = false) {
+function useGameSounds(view: LiveView | null | undefined, now: number, detective: { story: boolean } | null = null) {
   const before = startsIn(view ?? ({} as LiveView), now);
   const counting = !!view && view.state === "question" && before > 0;
   const music: Music | null = !view
     ? null
-    : story
-      ? "question"
+    : detective
+      ? // A detective case has its own music: the story, the thinking, and the solved case.
+        view.state === "done"
+        ? view.ended !== "host_left"
+          ? "case-solved"
+          : null
+        : view.state === "question" && !detective.story
+          ? "case-think"
+          : "case-story"
       : view.state === "lobby"
       ? "lobby"
       : (view.state === "question" && !counting) || view.state === "reveal" || view.state === "board"

@@ -5,14 +5,24 @@ import { Icon } from "../ui/Icon";
 import { setSoundOn, useSoundOn } from "@/lib/live/sound";
 
 /** The top of a live game sub-page: a way back to the live game home and the page title. */
-export function LiveSubTop({ label, title, art }: { label: string; title: string; art?: React.ReactNode }) {
+export function LiveSubTop({
+  label,
+  title,
+  art,
+  back = { href: "/live", label: "Live game" },
+}: {
+  label: string;
+  title: string;
+  art?: React.ReactNode;
+  back?: { href: string; label: string };
+}) {
   return (
     <header className="flex flex-col gap-3">
       <Link
-        href="/live"
+        href={back.href}
         className="tap -ml-2 inline-flex min-h-[44px] items-center gap-1.5 self-start rounded-xl px-2 text-[15px] font-semibold text-mute hover:bg-soft hover:text-ink"
       >
-        <Icon name="back" size={18} /> Live game
+        <Icon name="back" size={18} /> {back.label}
       </Link>
       <div className="flex items-end justify-between gap-4">
         <div>

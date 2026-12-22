@@ -6,9 +6,12 @@ import { useState } from "react";
 import { CASES, CASE_SECONDS, caseQuestions, caseRoomTitle, caseWords, type DetectiveCase } from "@/lib/live/cases";
 import { createRoom, devCaseRoom, LiveError } from "@/lib/live/client";
 import { useLearner } from "@/lib/store/LearnerProvider";
+import { NO_FILL } from "@/lib/noFill";
 import { Icon } from "../ui/Icon";
 import { Marker } from "../ui/Scribble";
+import { JoinArt } from "../live/Art";
 import { DESK, Face } from "../live/case/parts";
+import { CaseHeroArt, NotesArt, ScreenArt } from "./Art";
 
 const ERRORS: Record<string, string> = {
   offline: "There is no internet. Try again in a moment.",
@@ -16,12 +19,14 @@ const ERRORS: Record<string, string> = {
   "not allowed": "Only the developer can open the test room.",
 };
 
-/** Pick a case and open it on the big screen. The phones join with the code, as in the live game. */
-export default function CasePage() {
+/** The detective case home: join a case, open one on the big screen, or read how it works. Laid out like the other games. */
+export default function CaseHome() {
   const router = useRouter();
+  const { developer } = useLearner();
+  const [code, setCode] = useState("");
   const [opening, setOpening] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const { developer } = useLearner();
+  const ready = code.length === 6;
 
   /** bots: the developer's test room 123456, with 40 bot players. */
   async function open(c: DetectiveCase, bots = false) {
@@ -37,111 +42,134 @@ export default function CasePage() {
   }
 
   return (
-    <div lang="en" className="flex flex-col gap-6 pb-10">
-      <header>
-        <p className="rise label">A live game for a room full of detectives</p>
-        <h1 className="rise headword mt-1 text-[40px] leading-none sm:text-[48px]" style={{ animationDelay: "60ms" }}>
-          <Marker delay={450}>Detective case</Marker>
-        </h1>
-        <p className="rise mt-3 max-w-[520px] text-[16px] leading-relaxed text-mute" style={{ animationDelay: "120ms" }}>
-          Something is missing, and four people were there. Open a case on a big screen. Everyone joins with their phone, reads the clues and finds
-          the thief together.
-        </p>
+    <div lang="en" className="flex flex-col gap-8 pb-10">
+      <header className="grid items-center gap-4 sm:grid-cols-[1fr_minmax(0,330px)] sm:gap-6">
+        <div>
+          <p className="rise label">A mystery for the whole room</p>
+          <h1 className="rise headword mt-1 text-[44px] leading-none sm:text-[52px]" style={{ animationDelay: "60ms" }}>
+            <Marker delay={450}>Detective case</Marker>
+          </h1>
+          <p className="rise mt-4 max-w-[420px] text-[18px] leading-relaxed text-mute" style={{ animationDelay: "120ms" }}>
+            Something is gone. Read the clues, learn the words and find the thief together.
+          </p>
+        </div>
+        <CaseHeroArt className="rise mx-auto w-full max-w-[330px]" />
       </header>
 
-      <ol className="rise grid grid-cols-2 gap-2 sm:grid-cols-4" style={{ animationDelay: "160ms" }} aria-label="How a case works">
-        {[
-          ["1", "Read the story", "and meet the four suspects."],
-          ["2", "Find the clues", "Every clue has one new word."],
-          ["3", "Clear the suspects", "Who has a good answer?"],
-          ["4", "Name the thief", "and close the case."],
-        ].map(([n, t, d]) => (
-          <li key={n} className="rounded-2xl border-2 border-line bg-paper p-3">
-            <span className="font-hand text-[22px] leading-none text-co">{n}.</span>
-            <p className="mt-1 font-bold leading-tight">{t}</p>
-            <p className="text-[13.5px] leading-snug text-mute">{d}</p>
-          </li>
-        ))}
-      </ol>
+      <form
+        autoComplete="off"
+        className="rise relative -rotate-[0.6deg] rounded-[26px] border-2 border-ink bg-hl p-4 shadow-[5px_6px_0_0_rgb(var(--ink)/0.9)] sm:p-5"
+        style={{ animationDelay: "160ms" }}
+        aria-labelledby="join-title"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (ready) router.push(`/play?code=${code}`);
+        }}
+      >
+        <div className="flex items-center gap-3">
+          <JoinArt className="h-12 w-14 shrink-0" />
+          <div className="min-w-0">
+            <h2 id="join-title" className="text-[22px] font-bold leading-tight">
+              Join a case
+            </h2>
+            <p className="text-[14px] leading-snug">Type the code on the big screen, or scan its QR code.</p>
+          </div>
+        </div>
+        <div className="mt-3 flex gap-2">
+          <label htmlFor="case-code" className="sr-only">
+            Case code
+          </label>
+          <input
+            {...NO_FILL}
+            id="case-code"
+            inputMode="numeric"
+            placeholder="000000"
+            value={code}
+            onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+            className="min-w-0 flex-1 rounded-2xl border-2 border-ink bg-paper px-4 py-2 text-center font-mono text-[30px] font-bold tracking-[0.3em] tabular-nums placeholder:text-ink/20 focus:outline-none focus:ring-4 focus:ring-co/30"
+          />
+          <button type="submit" disabled={!ready} className="btn btn-primary press min-h-[60px] shrink-0 gap-1.5 px-5 text-[18px] disabled:opacity-50">
+            Join <Icon name="arrow" size={20} />
+          </button>
+        </div>
+      </form>
 
-      <section aria-labelledby="cases-title" className="flex flex-col gap-3">
-        <h2 id="cases-title" className="-rotate-1 font-hand text-[22px] font-semibold leading-none text-co">
-          the case files
-        </h2>
+      <nav aria-label="Open a case" className="flex flex-col gap-2.5">
+        <p className="rise tb-hand" style={{ animationDelay: "200ms" }}>
+          open a case on the big screen
+        </p>
         {error && (
           <p role="alert" className="rounded-2xl border-2 border-bad bg-badbg px-4 py-3 font-semibold text-bad">
             {error}
           </p>
         )}
-        <ul className="stagger grid gap-x-5 gap-y-10 pt-8 md:grid-cols-2 xl:grid-cols-3">
+        <ul className="stagger grid gap-3 sm:grid-cols-2">
           {CASES.map((c, i) => (
-            <li
-              key={c.id}
-              className={`relative flex flex-col rounded-[20px] rounded-tl-none border-2 p-4 shadow-[4px_5px_0_0_rgba(31,26,20,0.85)] ${i % 2 ? "rotate-[0.6deg]" : "-rotate-[0.6deg]"}`}
-              style={{ background: DESK.kraft, borderColor: DESK.paperInk, color: DESK.paperInk }}
-            >
-              <span
-                className="absolute -top-[28px] left-[-2px] rounded-t-xl border-2 border-b-0 px-4 pt-0.5 font-mono text-[13px] font-bold uppercase tracking-widest"
-                style={{ background: DESK.kraft, borderColor: DESK.paperInk }}
-              >
-                Case No. {c.number}
-              </span>
-              <div className="flex items-start gap-2">
-                <h3 className="min-w-0 flex-1 font-serif text-[25px] font-bold leading-tight">{c.title}</h3>
-                <span className="rounded-lg border-2 px-2 py-0.5 font-mono text-[13px] font-bold" style={{ borderColor: DESK.paperInk, background: "#fff8" }}>
-                  {c.level}
-                </span>
-              </div>
-              <p className="mt-1 text-[14.5px] leading-snug">{c.story[c.story.length - 1]}</p>
-              <div className="mt-3 flex gap-1.5">
-                {c.suspects.map((s) => (
-                  <span key={s.name} className="flex min-w-0 flex-1 flex-col items-center">
-                    <Face look={s.look} className="w-full rounded-sm border-2" />
-                    <span className="mt-0.5 max-w-full truncate font-hand text-[15px] font-semibold">{s.name}</span>
-                  </span>
-                ))}
-              </div>
-              <p className="mt-3 text-[13.5px] leading-snug">
-                <span className="font-bold">Words:</span> {caseWords(c).map((w) => w.word).join(", ")}
-              </p>
-              <p className="text-[13px]" style={{ color: "#7a5a2b" }}>
-                about 15 minutes · {c.steps.length} questions
-              </p>
+            <li key={c.id} className="flex flex-col gap-1.5">
               <button
                 type="button"
                 disabled={opening !== null}
                 onClick={() => void open(c)}
-                className="btn btn-primary press mt-4 min-h-[52px] gap-2 text-[17px] disabled:opacity-60"
+                className="press tap tb-panel group flex min-h-[112px] w-full items-center gap-4 p-3 pr-4 text-left transition-colors hover:bg-hl/30 disabled:opacity-60"
               >
-                {opening === c.id ? "Opening…" : "Open the case"} <Icon name="arrow" size={19} />
+                <span
+                  className={`grid h-[84px] w-[84px] shrink-0 grid-cols-2 gap-1 rounded-[18px] border border-ink/70 p-1.5 transition-transform duration-300 ${
+                    i % 2 ? "rotate-2 group-hover:-rotate-1" : "-rotate-2 group-hover:rotate-1"
+                  }`}
+                  style={{ background: DESK.kraft }}
+                  aria-hidden="true"
+                >
+                  {c.suspects.map((s) => (
+                    <Face key={s.name} look={s.look} className="h-full w-full rounded-[5px] border" />
+                  ))}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-center gap-2">
+                    <span className="font-mono text-[12px] font-bold uppercase tracking-widest text-mute">Case {c.number}</span>
+                    <span className="rounded-md border border-ink/60 px-1.5 text-[12px] font-bold">{c.level}</span>
+                  </span>
+                  <span className="mt-0.5 block text-[18px] font-semibold leading-tight">{c.title}</span>
+                  <span className="mt-0.5 block text-[14px] leading-snug text-mute">
+                    {opening === c.id ? "Opening…" : `${caseWords(c).length} new words · about 15 minutes`}
+                  </span>
+                </span>
+                <span className="text-co transition-transform group-hover:translate-x-0.5">
+                  <Icon name="arrow" size={20} />
+                </span>
               </button>
               {developer && (
                 <button
                   type="button"
                   disabled={opening !== null}
                   onClick={() => void open(c, true)}
-                  className="btn press mt-2 min-h-[44px] gap-2 border-2 border-dashed bg-white/60 text-[15px] disabled:opacity-60"
-                  style={{ borderColor: DESK.paperInk, color: DESK.paperInk }}
+                  className="tap inline-flex min-h-[36px] items-center gap-1.5 self-start rounded-xl px-2 text-[13.5px] font-semibold text-mute hover:bg-soft hover:text-ink disabled:opacity-60"
                 >
-                  <Icon name="wrench" size={17} /> {opening === `${c.id}:bots` ? "Opening…" : "Test with 40 bots (code 123456)"}
+                  <Icon name="wrench" size={15} /> {opening === `${c.id}:bots` ? "Opening…" : "Test with 40 bots (code 123456)"}
                 </button>
               )}
             </li>
           ))}
+          <li>
+            <Link href="/case/how" className="press tap tb-soft group flex min-h-[112px] items-center gap-4 p-3 pr-4 transition-colors hover:border-ink/50">
+              <span className="grid h-[84px] w-[84px] shrink-0 rotate-2 place-items-center rounded-[18px] bg-soft transition-transform duration-300 group-hover:-rotate-1">
+                <NotesArt className="h-[60px] w-[74px]" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[18px] font-semibold leading-tight">How to play</span>
+                <span className="mt-0.5 block text-[14px] leading-snug text-mute">The steps, the points and a few tips.</span>
+              </span>
+              <span className="text-mute transition-transform group-hover:translate-x-0.5">
+                <Icon name="arrow" size={20} />
+              </span>
+            </Link>
+          </li>
         </ul>
-      </section>
+      </nav>
 
-      <Link
-        href="/live"
-        className="press tap flex items-center gap-3 self-start rounded-2xl border-2 border-line bg-paper px-4 py-3 hover:border-ink/40 hover:bg-soft"
-      >
-        <Icon name="users" size={20} />
-        <span>
-          <span className="block font-bold">Joining a case?</span>
-          <span className="block text-[13.5px] text-mute">Type the code from the big screen on the Live game page.</span>
-        </span>
-        <Icon name="arrow" size={18} className="text-mute" />
-      </Link>
+      <p className="rise flex items-center justify-center gap-2 text-center text-[15px] text-mute" style={{ animationDelay: "320ms" }}>
+        <ScreenArt className="h-9 w-9 shrink-0" />
+        <span>Best on a big screen. Every player needs a phone.</span>
+      </p>
     </div>
   );
 }

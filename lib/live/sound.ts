@@ -7,8 +7,8 @@ import { useEffect, useSyncExternalStore } from "react";
  * is in LICENSES/SOUNDS.md. Sound can be switched off; the choice is kept on this device.
  */
 
-export type Sfx = "tick" | "time-up" | "question" | "join" | "board" | "tap" | "correct" | "wrong";
-export type Music = "lobby" | "question" | "podium";
+export type Sfx = "tick" | "time-up" | "question" | "join" | "board" | "tap" | "correct" | "wrong" | "stamp" | "type";
+export type Music = "lobby" | "question" | "podium" | "case-story" | "case-think" | "case-solved";
 
 const KEY = "mimo.live.sound";
 const EVENT = "mimo:live-sound";
@@ -128,7 +128,7 @@ function startMusic(name: Music) {
   const old = player;
   if (old) fadeTo(old, 0, 400, () => old.pause());
   const a = new Audio(`/sounds/music-${name}.mp3`);
-  a.loop = name !== "podium";
+  a.loop = name !== "podium" && name !== "case-solved";
   a.volume = 0;
   player = a;
   playing = name;
