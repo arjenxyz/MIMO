@@ -98,14 +98,6 @@ export default function LicensesPage() {
           <Table rows={KENNEY} />
         </Block>
 
-        <Block tag="music · detective case" title="Music and sounds made for MIMO">
-          <p>
-            The music of the detective case (the story, the thinking time and the solved case) and its stamp and typewriter sounds were made for MIMO.
-            They are written as a small program that makes every note from maths, with no recordings or samples from anyone else.
-          </p>
-          <p>Nothing to credit: they belong to MIMO.</p>
-        </Block>
-
         <Block tag="music · lofi-lounge" title="Lofi music from Open Lo-Fi">
           <p>
             The lofi room plays the lofi station of <A href="https://cc0.tymh.app">CC0 Radio</A>. Its tracks come from{" "}

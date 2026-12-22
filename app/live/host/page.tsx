@@ -27,10 +27,6 @@ import { Marker } from "../../ui/Scribble";
 import { ordinal } from "@/lib/live/ordinal";
 import { Mark } from "../../ui/Mark";
 import { ConfirmModal, MenuRow, Modal, ModalHead, anyModalOpen } from "../../ui/Modal";
-import { caseFromTitle } from "@/lib/live/cases";
-import { CaseBoard, type CaseStage } from "../case/Board";
-import { mysteryFromTitle } from "@/lib/live/mystery";
-import { MysteryBoard } from "../mystery/Board";
 
 /** How long the answer stays on the screen before the next question, in ms. */
 const NEXT_AFTER = 4000;
@@ -84,12 +80,6 @@ function LiveHost() {
   const advanced = useRef(-1);
   const revealed = useRef(-1);
   const router = useRouter();
-  // A detective case: the board tells a story between the questions, and the host moves it on.
-  const story = caseFromTitle(view?.title);
-  // A detective mystery made from a seed: the same kind of board, with its own steps.
-  const mystery = mysteryFromTitle(view?.title);
-  const kase = story ?? mystery;
-  const [stage, setStage] = useState<CaseStage>(null);
 
   // A running game can be found again from the live game home; a finished one can't.
   useEffect(() => {
@@ -127,14 +117,14 @@ function LiveHost() {
         if (document.fullscreenElement) return;
         if (leaving) setLeaving(false);
         else setMenu((m) => !m);
-      } else if (!kase && e.key === " " && (view?.state === "reveal" || view?.state === "board") && !leaving && !menu && !anyModalOpen()) {
+      } else if (e.key === " " && (view?.state === "reveal" || view?.state === "board") && !leaving && !menu && !anyModalOpen()) {
         e.preventDefault();
         setHeld((h) => !h);
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [leaving, menu, view?.state, kase]);
+  }, [leaving, menu, view?.state]);
 
   // The results show in the normal window again.
   const done = view?.state === "done";
@@ -164,7 +154,7 @@ function LiveHost() {
     }
   }
 
-  useGameSounds(view, now, kase ? { story: stage !== null } : null);
+  useGameSounds(view, now);
 
   // Time is up, or everyone answered: show the answer.
   useEffect(() => {
@@ -187,7 +177,7 @@ function LiveHost() {
   if (showing && shownAt.current?.index !== view.index) shownAt.current = { index: view.index, at: Date.now() };
   const holdLeft = showing && shownAt.current ? Math.max(0, NEXT_AFTER - (Date.now() - shownAt.current.at)) : NEXT_AFTER;
   useEffect(() => {
-    if (!view || kase || !showing || held || busy || advanced.current === view.index) return;
+    if (!view || !showing || held || busy || advanced.current === view.index) return;
     if (holdLeft <= 0) {
       const index = view.index;
       advanced.current = index;
@@ -198,7 +188,7 @@ function LiveHost() {
     }
     // act only reads refs and the room.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [view, showing, held, busy, holdLeft, kase]);
+  }, [view, showing, held, busy, holdLeft]);
   useEffect(() => {
     if (!showing) setHeld(false);
   }, [showing]);
@@ -244,60 +234,22 @@ function LiveHost() {
         onKick={(id) => void act("kick", id)}
         onUnban={(id) => void act("unban", id)}
       />
-      {view.state === "lobby" && !(kase && stage) && (
+      {view.state === "lobby" && (
         <Lobby
           view={view}
           busy={busy}
-          startLabel={kase ? "Open the case" : undefined}
           onStart={() => {
             // The browser allows full screen only from a click, so it happens with Start.
             if (!document.fullscreenElement) void document.documentElement.requestFullscreen?.().catch(() => {});
-            if (kase) setStage("intro");
-            else void act("start");
+            void act("start");
           }}
           onKick={(id) => void act("kick", id)}
-        />
-      )}
-      {mystery && view.state !== "done" && (stage || ((view.state === "question" || view.state === "reveal" || view.state === "board") && startsIn(view, now) <= 0)) && (
-        <MysteryBoard
-          m={mystery}
-          view={view}
-          now={now}
-          stage={stage}
-          busy={busy}
-          onAsk={(i) => {
-            // After the story the first question (a word) opens at once; a talk time opens its question when the board says so.
-            if (i < 0 && mystery.questions[0].talk) return setStage({ scene: 0 });
-            void act(i <= 0 ? "start" : "next").then((ok) => ok && setStage(null));
-          }}
-          onNext={() => {
-            const next = mystery.questions[view.index + 1];
-            if (next?.talk) setStage({ scene: view.index + 1 });
-            else void act("next");
-          }}
-        />
-      )}
-      {story && view.state !== "done" && (stage || ((view.state === "question" || view.state === "reveal" || view.state === "board") && startsIn(view, now) <= 0)) && (
-        <CaseBoard
-          kase={story}
-          view={view}
-          now={now}
-          stage={stage}
-          busy={busy}
-          onAsk={(i) => {
-            if (i < 0) return setStage({ scene: 0 });
-            void act(i === 0 ? "start" : "next").then((ok) => ok && setStage(null));
-          }}
-          onNext={() => {
-            if (view.index + 1 < view.total) setStage({ scene: view.index + 1 });
-            else void act("next");
-          }}
         />
       )}
       {view.state === "question" && startsIn(view, now) > 0 && (
         <GetReady left={startsIn(view, now)} total={view.total} seconds={view.seconds} title={view.title} big />
       )}
-      {!kase && (view.state === "question" || view.state === "reveal" || view.state === "board") && view.question && startsIn(view, now) <= 0 && (
+      {(view.state === "question" || view.state === "reveal" || view.state === "board") && view.question && startsIn(view, now) <= 0 && (
         <QuestionBoard
           view={view}
           left={secondsLeft(view, now)}
@@ -336,21 +288,12 @@ function LiveHost() {
 }
 
 /** Music for each part of the game (the question music runs on through the whole game), and short sounds when something happens on the board. */
-function useGameSounds(view: LiveView | null | undefined, now: number, detective: { story: boolean } | null = null) {
+function useGameSounds(view: LiveView | null | undefined, now: number) {
   const before = startsIn(view ?? ({} as LiveView), now);
   const counting = !!view && view.state === "question" && before > 0;
   const music: Music | null = !view
     ? null
-    : detective
-      ? // A detective case has its own music: the story, the thinking, and the solved case.
-        view.state === "done"
-        ? view.ended !== "host_left"
-          ? "case-solved"
-          : null
-        : view.state === "question" && !detective.story
-          ? "case-think"
-          : "case-story"
-      : view.state === "lobby"
+    : view.state === "lobby"
       ? "lobby"
       : (view.state === "question" && !counting) || view.state === "reveal" || view.state === "board"
         ? "question"
@@ -656,19 +599,7 @@ function FullIcon({ out }: { out: boolean }) {
 /** The address the phones join at when the board runs on a vercel.app address. */
 const PHONE_ORIGIN = "https://mimo.arjenofficial.com";
 
-function Lobby({
-  view,
-  busy,
-  startLabel = "Start the game",
-  onStart,
-  onKick,
-}: {
-  view: LiveView;
-  busy: boolean;
-  startLabel?: string;
-  onStart: () => void;
-  onKick: (id: string) => void;
-}) {
+function Lobby({ view, busy, onStart, onKick }: { view: LiveView; busy: boolean; onStart: () => void; onKick: (id: string) => void }) {
   const [qr, setQr] = useState<string | null>(null);
   const [joinUrl, setJoinUrl] = useState("");
   useEffect(() => {
@@ -738,7 +669,7 @@ function Lobby({
           onClick={onStart}
           className="btn btn-primary cta-sheen press mt-auto min-h-[64px] w-full gap-2 text-[22px]"
         >
-          {startLabel} <Icon name="arrow" size={24} />
+          Start the game <Icon name="arrow" size={24} />
         </button>
       </section>
       {asking && (

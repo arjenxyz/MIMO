@@ -275,13 +275,6 @@ export async function devTestRoom(questions: LiveQuestion[], seconds: number) {
   return data as { room: string; code: string; key: string };
 }
 
-/** Opens (or resets) the test room 123456 with bots for a detective case. Developers only; the server checks. */
-export async function devCaseRoom(title: string, questions: LiveQuestion[], seconds: number) {
-  const { data, error } = await sb().rpc("dev_case_room", { p_title: title, p_questions: questions, p_seconds: seconds });
-  if (error) throw new LiveError(error.message?.includes("not allowed") ? "not allowed" : codeOf(error));
-  return data as { room: string; code: string; key: string };
-}
-
 /** "A1 · Parts 1, 2, 3, 4, 6" → "A1 · Parts 1–4, 6": runs of part numbers read as ranges. */
 export function compactTitle(title: string) {
   return title.replace(/\d+(?:, \d+)+/g, (list) => {

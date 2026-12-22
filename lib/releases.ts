@@ -13,31 +13,6 @@ export type Release = {
 
 export const RELEASES: Release[] = [
   {
-    key: "2026-12-22-detective-mystery",
-    title: "Detective case: a new mystery every time",
-    summary: "The detective game is new. Every case is different, and the room must talk to find the thief.",
-    points: [
-      "Every case is new: four people, four rooms, four things and one thief.",
-      "Pick the English level, from A1 to B2, and up to four teams.",
-      "Each team gets different clues on their phones. Share them to solve the case!",
-      "Use the notes on your phone: tap ✓ or ✗ to see who was where.",
-      "After each answer, the screen shows the clues that prove it.",
-      "New music for the detective game, and a report at the end.",
-    ],
-  },
-  {
-    key: "2026-12-22-detective-case",
-    title: "Detective case: solve a mystery together",
-    summary: "A new live game for the whole room. Read the clues, learn the words and find the thief.",
-    points: [
-      "The story and the suspects are on the big screen. Everyone answers on their phone.",
-      "Every clue has one new word. Understand the word, and you understand the clue.",
-      "Together, the room clears the suspects one by one. At the end, everyone names the thief.",
-      "Points come from right answers, not from fast fingers.",
-      "Three cases to start: The Missing Birthday Cake, The Lost Painting and The Gold Cup.",
-    ],
-  },
-  {
     key: "2026-12-22-new-menu",
     title: "A tidier menu on computers",
     summary: "The menu on the left is ready for more pages.",

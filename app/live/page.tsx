@@ -102,19 +102,6 @@ export default function LiveHome() {
             </span>
             <Icon name="arrow" size={18} className="text-mute" />
           </Link>
-          <Link
-            href="/case"
-            className="press tap group flex min-w-0 items-center gap-3 rounded-2xl border-2 border-ink bg-paper p-3 hover:bg-soft sm:col-span-2"
-          >
-            <span className="grid h-12 w-14 shrink-0 place-items-center rounded-xl bg-hl/60 text-ink transition-transform duration-300 group-hover:rotate-3">
-              <Icon name="case" size={28} />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block font-bold">Detective case</span>
-              <span className="block truncate text-[13.5px] text-mute">Read the clues, learn the words, find the thief together</span>
-            </span>
-            <Icon name="arrow" size={18} className="text-co" />
-          </Link>
         </nav>
       </section>
 
