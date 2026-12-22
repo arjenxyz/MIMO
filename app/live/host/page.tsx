@@ -859,7 +859,7 @@ function QuestionBoard({
 }
 
 /** How long the results stay on the board after the winners are shown, in seconds. */
-const CLOSE_AFTER = 25;
+const CLOSE_AFTER = 20;
 /** When each place is shown after the game ends, in ms: third, second, first, then the rest. */
 const REVEAL_AT = { 3: 1800, 2: 4200, 1: 7000, rest: 9200 } as const;
 
