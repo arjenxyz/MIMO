@@ -9,11 +9,14 @@ import { Icon } from "./Icon";
 import { Mark } from "./Mark";
 import { useLoginModal } from "./LoginModalProvider";
 import { MobileMenu } from "./MobileMenu";
+import { LofiMini } from "./LofiMini";
 import { SidebarNotes } from "./HandNotes";
 import { PageTours } from "./tour/tours";
 import { useReleaseCheck, useUnreadAnnouncements } from "@/lib/announcements";
 import { useErrorReporting } from "@/lib/errorReport";
-import { guestIdentity, guestName, useAnnouncePresence } from "@/lib/presence";
+import { guestIdentity, guestName, useAnnouncePresence, type Me } from "@/lib/presence";
+import { useLofi } from "@/lib/voice/lofi";
+import { useVoiceIdentity } from "@/lib/voice/room";
 import { useEffect, useState, useCallback, useRef } from "react";
 import * as remote from "@/lib/store/remote";
 import { InstallPrompt } from "./InstallPrompt";
@@ -181,15 +184,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       void sb.removeChannel(shared);
     };
   }, [listen, askServer]);
-  useAnnouncePresence(
+  const presenceMe: Me | null =
     !authKnown || suspended
       ? null
       : user
         ? { k: user.id, n: (settings.name ?? shortName(user)).slice(0, 40), a: userPicture(user), v: true, d: developer, j: user.created_at ?? null }
         : guest
           ? { k: guest.id, n: guestName(guest.id), a: null, v: false, d: false, j: guest.first }
-          : null,
-  );
+          : null;
+  useAnnouncePresence(presenceMe);
+  // In lofi-lounge while the music plays, on any page.
+  const lofi = useLofi();
+  useVoiceIdentity(presenceMe ? { k: presenceMe.k, n: presenceMe.n, a: presenceMe.a, v: presenceMe.v, d: presenceMe.d } : null, lofi.on);
   const isLocked = (k: SectionKey) => Boolean(locks[k]);
   const here = sectionOf(path);
   const lock = here && !path.startsWith("/dev") ? locks[here] : undefined;
@@ -244,6 +250,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {lock && !developer ? <div className="px-4 pt-10">{body}</div> : body}
         <RespectMinute />
         <DayBroadcast />
+        <LofiMini path={path} />
       </main>
     );
 
@@ -476,6 +483,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <SpecialDayModal />
           <RespectMinute />
           <DayBroadcast />
+          <LofiMini path={path} />
         </main>
       </div>
     </div>

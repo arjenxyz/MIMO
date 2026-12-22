@@ -17,9 +17,9 @@ export const RELEASES: Release[] = [
     title: "A lofi room in the community",
     summary: "The community has a new voice channel, lofi-lounge, with calm music all day.",
     points: [
-      "Open lofi-lounge under Voice and tap Join and listen.",
+      "Tap lofi-lounge under Voice, and the music starts. You can stay on any channel.",
       "MIMO plays lofi music 24/7. There are no microphones, so nobody can talk.",
-      "You can see who is listening. Use the slider to change the volume.",
+      "You can see who is listening. Change the volume or leave at the bottom left.",
       "Who made the music and sounds in MIMO is now on the Licences page in Settings.",
     ],
   },

@@ -24,10 +24,8 @@ import { powers, topRole } from "@/lib/chat";
 import { useCommunity } from "@/lib/community";
 import { useOnline } from "@/lib/presence";
 import { StaffFeed, Tickets, isStaffChannel } from "./Staff";
-import { VOICE, VoiceBar, VoiceNav, VoiceRoom, useVoiceRoom, type Listener } from "./Voice";
-import { leaveLofi, useLofi } from "@/lib/voice/lofi";
-import { guestName } from "@/lib/presence";
-import { userPicture } from "../ui/Avatar";
+import { VoiceBar, VoiceNav, useVoiceListeners } from "./Voice";
+import { joinLofi, useLofi } from "@/lib/voice/lofi";
 
 const pen = { fill: "none", stroke: "currentColor", strokeWidth: 2.5, strokeLinecap: "round", strokeLinejoin: "round" } as const;
 const line = { stroke: "currentColor", strokeWidth: 2.5, strokeLinejoin: "round" } as const;
@@ -248,7 +246,7 @@ export default function AnnouncementsPage() {
   const ticketOpened = useCallback(() => setOpenTicket(null), []);
   // News first, then the chat channels from the database, and Staff for the developer.
   // (Support tickets and direct messages were taken out; their tables and data are kept.)
-  type NavChannel = { id: string; name: string; kind: "news" | "chat" | "staff" | "voice"; topic: string };
+  type NavChannel = { id: string; name: string; kind: "news" | "chat" | "staff"; topic: string };
   const visible = useMemo<NavChannel[]>(
     () => [
       ...CHANNELS.filter((c) => c.kind === "news"),
@@ -275,7 +273,7 @@ export default function AnnouncementsPage() {
   );
   useEffect(() => {
     const c = new URLSearchParams(window.location.search).get("c");
-    if (c && !["dm", "direct-messages", "support"].includes(c) && /^[a-z0-9-]{2,30}$/.test(c)) setChannel(c);
+    if (c && !["dm", "direct-messages", "support", "lofi-lounge"].includes(c) && /^[a-z0-9-]{2,30}$/.test(c)) setChannel(c);
   }, []);
   // A staff channel is never left open on a device that isn't the developer's.
   useEffect(() => {
@@ -300,20 +298,13 @@ export default function AnnouncementsPage() {
   const live = useRef<RealtimeChannel | null>(null);
   const end = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLTextAreaElement>(null);
-  const voiceOn = channel === VOICE.id;
-  const info: NavChannel = visible.find((c) => c.id === channel) ?? (voiceOn ? { ...VOICE, kind: "voice" } : { id: channel, name: channel, kind: "chat", topic: "" });
-  // The lofi room: who is listening, and you once you press Join. The music stops when you leave this page.
+  const info: NavChannel = visible.find((c) => c.id === channel) ?? { id: channel, name: channel, kind: "chat", topic: "" };
+  // The lofi voice channel: a tap on it starts the music where you are. It keeps playing on other MIMO pages.
   const lofi = useLofi();
-  const meListener = useMemo<Listener | null>(
-    () => (user ? { k: user.id, n: me.slice(0, 40), a: userPicture(user), v: true, d: developer } : guestKey ? { k: guestKey, n: guestName(guestKey), a: null, v: false, d: false } : null),
-    [user, me, developer, guestKey],
-  );
-  const listeners = useVoiceRoom(meListener, lofi.on);
-  useEffect(() => () => leaveLofi(), []);
+  const listeners = useVoiceListeners();
   const openVoice = useCallback(() => {
-    setChannel(VOICE.id);
-    setLeft(false);
-  }, []);
+    if (!lofi.on) joinLofi();
+  }, [lofi.on]);
 
   const load = useCallback(async () => {
     let sb: ReturnType<typeof createClient>;
@@ -536,9 +527,9 @@ export default function AnnouncementsPage() {
         <div className="mt-4">
           <SectionLabel>Voice</SectionLabel>
         </div>
-        <VoiceNav on={voiceOn} listeners={listeners} onOpen={openVoice} />
+        <VoiceNav on={lofi.on} listeners={listeners} onOpen={openVoice} />
       </nav>
-      <VoiceBar onOpen={openVoice} />
+      <VoiceBar />
       {/* Who you are, like the bottom of a chat app's channel list. */}
       <div className="-mx-4 -mb-4 flex shrink-0 items-center gap-1 bg-ink/[0.035] px-3 py-2.5">
         {!authKnown ? null : user ? (
@@ -577,7 +568,7 @@ export default function AnnouncementsPage() {
             <Icon name="menu" />
             {Object.values(unread).some(Boolean) && <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-co" aria-hidden="true" />}
           </button>
-          <Icon name={voiceOn ? "headphones" : "hash"} size={20} className="shrink-0 text-co" />
+          <Icon name="hash" size={20} className="shrink-0 text-co" />
           <h1 className="min-w-0 truncate text-[16px] font-bold">{info.name}</h1>
           <span className="mx-1 hidden h-5 w-[2px] shrink-0 rounded-full bg-line md:block" aria-hidden="true" />
           <span className="hidden min-w-0 flex-1 truncate text-[14px] text-mute md:inline">{info.topic}</span>
@@ -620,9 +611,7 @@ export default function AnnouncementsPage() {
           </button>
         </header>
 
-        {voiceOn ? (
-          <VoiceRoom listeners={listeners} myKey={myKey} />
-        ) : staffChannel ? (
+        {staffChannel ? (
           !developer ? null : channel === "tickets" ? (
             <Tickets me={user?.id ?? ""} staff open={openTicket} onOpened={ticketOpened} />
           ) : (
