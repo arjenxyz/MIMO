@@ -71,9 +71,11 @@ export function SideNav({
   const tipProps = (label: string) =>
     mini
       ? {
-          onMouseEnter: (e: React.MouseEvent<HTMLElement>) => showTip(e.currentTarget, label),
+          onMouseEnter: (e: React.MouseEvent<HTMLElement>) =>
+            showTip(e.currentTarget, label),
           onMouseLeave: () => setTip(null),
-          onFocus: (e: React.FocusEvent<HTMLElement>) => showTip(e.currentTarget, label),
+          onFocus: (e: React.FocusEvent<HTMLElement>) =>
+            showTip(e.currentTarget, label),
           onBlur: () => setTip(null),
         }
       : {};
@@ -93,14 +95,22 @@ export function SideNav({
           href={it.href}
           data-tour={tour ? `nav-${tour}` : undefined}
           aria-current={on ? "page" : undefined}
-          aria-label={mini ? `${it.label}${locked ? ", locked" : ""}${dot ? ", new messages" : ""}` : undefined}
+          aria-label={
+            mini
+              ? `${it.label}${locked ? ", locked" : ""}${dot ? ", new messages" : ""}`
+              : undefined
+          }
           {...tipProps(it.label)}
-          className={`tap group relative flex items-center rounded-xl text-[15px] font-medium ${
-            mini ? "mx-auto h-11 w-11 justify-center" : "min-h-[40px] gap-3 px-3"
+          className={`tap group relative flex items-center rounded-xl text-[16px] font-medium ${
+            mini
+              ? "mx-auto h-11 w-11 justify-center"
+              : "min-h-[42px] gap-3 px-3"
           } ${on ? "bg-soft text-co" : "text-ink hover:bg-soft"}`}
         >
-          <span className={`shrink-0 transition-transform ${on ? "" : "group-hover:-rotate-6"}`}>
-            <Icon name={it.icon} size={21} />
+          <span
+            className={`shrink-0 transition-transform ${on ? "" : "group-hover:-rotate-6"}`}
+          >
+            <Icon name={it.icon} size={22} />
           </span>
           {!mini && <span className="min-w-0 flex-1 truncate">{it.label}</span>}
           {dot && (
@@ -112,7 +122,10 @@ export function SideNav({
           )}
           {locked &&
             (mini ? (
-              <span className="absolute bottom-1 right-1 text-mute" aria-hidden="true">
+              <span
+                className="absolute bottom-1 right-1 text-mute"
+                aria-hidden="true"
+              >
                 <Icon name="lock" size={11} />
               </span>
             ) : (
@@ -121,11 +134,32 @@ export function SideNav({
                 <span className="sr-only">Locked</span>
               </span>
             ))}
-          {on && mini && <span className="absolute -left-[13px] top-2 h-7 w-1 rounded-r-full bg-co" aria-hidden="true" />}
+          {on && mini && (
+            <span
+              className="absolute -left-[13px] top-2 h-7 w-1 rounded-r-full bg-co"
+              aria-hidden="true"
+            />
+          )}
         </Link>
       </li>
     );
   };
+
+  const toggle = (
+    <button
+      type="button"
+      onClick={toggleMini}
+      aria-label={mini ? "Show the full menu" : "Make the menu smaller"}
+      aria-pressed={mini}
+      {...tipProps("Show the full menu")}
+      title={mini ? undefined : "Make the menu smaller"}
+      className="tap grid h-8 w-8 shrink-0 place-items-center rounded-lg text-mute hover:bg-soft hover:text-ink"
+    >
+      <span className={mini ? "" : "-scale-x-100"}>
+        <Icon name="sidebar" size={19} />
+      </span>
+    </button>
+  );
 
   return (
     <aside
@@ -133,15 +167,19 @@ export function SideNav({
         mini ? "w-[76px] px-2" : "w-[232px] px-3"
       } ${hidden ? "" : "md:flex"}`}
     >
-      <Link
-        href="/"
-        aria-label={mini ? "MIMO home" : undefined}
-        {...tipProps("Today")}
-        className={`tap mb-4 flex shrink-0 items-center gap-2.5 font-serif text-[28px] font-bold tracking-tight ${mini ? "mx-auto" : "px-3"}`}
-      >
-        <Mark size={30} className="rounded-[8px]" />
-        {!mini && <DayWordmark />}
-      </Link>
+      <div className="mb-4 flex shrink-0 items-center">
+        <Link
+          href="/"
+          aria-label={mini ? "MIMO home" : undefined}
+          {...tipProps("Today")}
+          className={`tap flex shrink-0 items-center gap-2.5 font-serif text-[28px] font-bold tracking-tight ${mini ? "mx-auto" : "px-3"}`}
+        >
+          <Mark size={30} className="rounded-[8px]" />
+          {!mini && <DayWordmark />}
+        </Link>
+        {!mini && <span className="flex-1" />}
+        {!mini && toggle}
+      </div>
 
       <nav
         aria-label="Main menu"
@@ -151,26 +189,48 @@ export function SideNav({
         {NAV.map((g, gi) => {
           const open = mini || !closed.includes(g.id);
           // A closed group still shows that something inside is new or open now.
-          const busy = !open && g.items.some((it) => (it.dot === "announcements" && unread) || navActive(path, it.href));
+          const busy =
+            !open &&
+            g.items.some(
+              (it) =>
+                (it.dot === "announcements" && unread) ||
+                navActive(path, it.href),
+            );
           return (
-            <div key={g.id} className={gi ? (mini ? "mt-2 border-t border-line pt-2" : "mt-1.5") : ""}>
+            <div
+              key={g.id}
+              className={
+                gi ? (mini ? "mt-2 border-t border-line pt-2" : "mt-1.5") : ""
+              }
+            >
               {!mini && (
                 <button
                   type="button"
                   onClick={() => toggleGroup(g.id)}
                   aria-expanded={open}
                   aria-controls={`nav-g-${g.id}`}
-                  className="tap group flex w-full items-center gap-1.5 rounded-lg px-3 pb-1 pt-1.5 text-left font-hand text-[18px] font-semibold leading-none text-co hover:bg-soft/60"
+                  className="tap group flex w-full items-center gap-2 rounded-lg px-3 pb-1.5 pt-2 text-left font-hand text-[23px] font-semibold leading-none text-co hover:bg-soft/60"
                 >
                   {g.label}
-                  {busy && <span className="h-1.5 w-1.5 rounded-full bg-co" aria-hidden="true" />}
+                  {busy && (
+                    <span
+                      className="h-2 w-2 rounded-full bg-co"
+                      aria-hidden="true"
+                    />
+                  )}
                   <span className="flex-1" />
-                  <span className={`text-mute opacity-60 transition-transform group-hover:opacity-100 ${open ? "rotate-90" : ""}`} aria-hidden="true">
-                    <Icon name="chevron" size={14} />
+                  <span
+                    className={`text-mute opacity-60 transition-transform group-hover:opacity-100 ${open ? "rotate-90" : ""}`}
+                    aria-hidden="true"
+                  >
+                    <Icon name="chevron" size={18} />
                   </span>
                 </button>
               )}
-              <ul id={`nav-g-${g.id}`} className={`${open ? "flex" : "hidden"} flex-col ${mini ? "gap-1" : "gap-0.5"}`}>
+              <ul
+                id={`nav-g-${g.id}`}
+                className={`${open ? "flex" : "hidden"} flex-col ${mini ? "gap-1" : "gap-0.5"}`}
+              >
                 {g.items.map(row)}
               </ul>
             </div>
@@ -182,8 +242,10 @@ export function SideNav({
       {mini && <span className="flex-1" />}
 
       <div
-        className={`mt-2 flex shrink-0 border-t border-line pt-2 text-[12.5px] text-mute ${
-          mini ? "flex-col items-center gap-1" : "items-center gap-2.5 whitespace-nowrap pl-2"
+        className={`mt-2 flex shrink-0 border-t border-line pt-2 text-[13.5px] text-mute ${
+          mini
+            ? "flex-col items-center gap-1"
+            : "items-center gap-3 whitespace-nowrap px-2"
         }`}
       >
         {NAV_FOOT.map((it) => (
@@ -195,24 +257,11 @@ export function SideNav({
             {...tipProps(it.label)}
             className={`tap inline-flex items-center gap-1.5 rounded-lg hover:text-ink ${mini ? "h-9 w-9 justify-center" : "py-1"}`}
           >
-            <Icon name={it.icon} size={15} />
+            <Icon name={it.icon} size={16} />
             {!mini && it.label}
           </Link>
         ))}
-        {!mini && <span className="flex-1" />}
-        <button
-          type="button"
-          onClick={toggleMini}
-          aria-label={mini ? "Show the full menu" : "Make the menu smaller"}
-          aria-pressed={mini}
-          {...tipProps("Show the full menu")}
-          title={mini ? undefined : "Make the menu smaller"}
-          className="tap -mr-1 grid h-9 w-9 shrink-0 place-items-center rounded-lg text-mute hover:bg-soft hover:text-ink"
-        >
-          <span className={mini ? "" : "-scale-x-100"}>
-            <Icon name="sidebar" size={19} />
-          </span>
-        </button>
+        {mini && toggle}
       </div>
 
       {mini && tip && (

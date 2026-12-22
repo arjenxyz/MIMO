@@ -18,7 +18,7 @@ export const RELEASES: Release[] = [
     summary: "The menu on the left is ready for more pages.",
     points: [
       "Click a group name, like Play, to close or open it. MIMO remembers it.",
-      "The button at the bottom makes the menu small, with only icons.",
+      "The button next to the logo makes the menu small, with only icons.",
       "In the small menu, point at an icon to see its name.",
     ],
   },
