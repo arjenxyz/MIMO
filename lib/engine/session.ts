@@ -5,7 +5,8 @@ import { isVerificationDue, type AssessmentState } from "./assessment";
 import { cardKey, FACETS, type CardKey, type CardState, type Facet } from "./types";
 
 export type SessionItem =
-  | { kind: "intro"; senseId: string }
+  /** again: shown once more after a miss on a word learned today. */
+  | { kind: "intro"; senseId: string; again?: boolean }
   | { kind: "question"; senseId: string; facet: Facet; isNew: boolean; recap?: boolean }
   | { kind: "verification"; senseId: string; confirmation: number };
 
@@ -30,6 +31,10 @@ export const BACKLOG_RESUME = 30;
 export const UNLOCK_DELAY_MS = 20 * 3600 * 1000;
 /** Other items between a new word's card and its first question. */
 export const FIRST_QUESTION_GAP = 3;
+/** Other items between a new word's first question and writing it, so the writing comes from memory. */
+export const RECAP_GAP = 8;
+/** New words that always get a place in a session, unless reviews have piled up. Three, not more: in a six-week simulation five made reviews pile up into catch-up mode. */
+export const MIN_NEW_WORDS = 3;
 
 export type Plan = {
   items: SessionItem[];
@@ -111,9 +116,13 @@ export function planSession(opts: {
     .slice(0, Math.min(reviewRoom, limit))
     .map(([senseId, state]) => ({ kind: "verification", senseId, confirmation: state.confirmations + 1 }));
 
-  // Salvageable first: the cards still most likely to be remembered.
+  // On a normal day the weakest cards come first, so the ones closest to being forgotten are never
+  // the ones left out. After a long break (catching up) the order flips: save what is still
+  // remembered first, since the weakest are mostly lost already.
   // For one sense, only the lowest due facet is asked today.
-  due.sort((a, b) => b.r - a.r || facetRank(a.state.facet) - facetRank(b.state.facet));
+  due.sort((a, b) =>
+    (catchUpActive ? b.r - a.r : a.r - b.r) || facetRank(a.state.facet) - facetRank(b.state.facet)
+  );
   const seenSense = new Set<string>();
   const lowestFirst = [...due].sort((a, b) => facetRank(a.state.facet) - facetRank(b.state.facet));
   const allowed = new Set<string>();
@@ -122,12 +131,6 @@ export function planSession(opts: {
     seenSense.add(d.state.senseId);
     allowed.add(cardKey(d.state.senseId, d.state.facet));
   }
-  const reviews = due
-    .filter((d) => allowed.has(cardKey(d.state.senseId, d.state.facet)))
-    .slice(0, Math.min(Math.max(0, reviewRoom - verificationItems.length), limit - verificationItems.length))
-    .map((d) => ({ kind: "question", senseId: d.state.senseId, facet: d.state.facet, isNew: false }) as SessionItem);
-  const reviewItems = [...verificationItems, ...reviews];
-
   // 2. New senses, unless catching up.
   const newRoom = catchUpActive ? 0 : Math.max(0, settings.dailyNew + (settings.extraNew ?? 0) - today.newDone);
   // A word with several meanings is taught one meaning per session, in order:
@@ -162,8 +165,17 @@ export function planSession(opts: {
     }
     fresh.push({ ...s, isNew: true });
   }
-  // A new sense takes three places: its card, its first question and, at the end, a written recall.
+  // A new sense takes three places: its card, its first question and, later, a written recall.
   const perNew = (s: SenseRef & { isNew: boolean }) => (s.isNew ? 2 : 1) + (s.hasRecall ? 1 : 0);
+  // A few new words always keep their places, so reviews can't push new words out day after day.
+  const reserved = fresh.slice(0, MIN_NEW_WORDS).reduce((n, f) => n + perNew(f), 0);
+  const reviews = due
+    .filter((d) => allowed.has(cardKey(d.state.senseId, d.state.facet)))
+    .slice(0, Math.max(0, Math.min(reviewRoom - verificationItems.length, limit - reserved - verificationItems.length)))
+    .map((d) => ({ kind: "question", senseId: d.state.senseId, facet: d.state.facet, isNew: false }) as SessionItem);
+  const reviewItems = [...verificationItems, ...reviews];
+
+
   const picked: (SenseRef & { isNew: boolean })[] = [];
   let room = limit - reviewItems.length;
   for (const s of fresh) {
@@ -174,14 +186,22 @@ export function planSession(opts: {
 
   // 3. Interleave: one new sense after every three reviews. The first question about a new
   // word waits a few places after its card, so it is answered from memory, not from the card.
+  // Some places after that comes the same word once more, written this time (Turkish to English),
+  // spread through the session instead of all at the end.
   const items: SessionItem[] = [];
-  const waiting: { at: number; item: SessionItem }[] = [];
+  const waiting: { at: number; item: SessionItem; then?: SessionItem }[] = [];
+  const flushOne = (force = false) => {
+    let w = -1;
+    for (let i = 0; i < waiting.length; i++) if ((force || waiting[i].at <= items.length) && (w < 0 || waiting[i].at < waiting[w].at)) w = i;
+    if (w < 0) return false;
+    const [x] = waiting.splice(w, 1);
+    items.push(x.item);
+    if (x.then) waiting.push({ at: items.length + RECAP_GAP, item: x.then });
+    return true;
+  };
   const push = (item: SessionItem) => {
     items.push(item);
-    for (let w = waiting.findIndex((x) => x.at <= items.length); w >= 0; w = waiting.findIndex((x) => x.at <= items.length)) {
-      items.push(waiting[w].item);
-      waiting.splice(w, 1);
-    }
+    flushOne();
   };
   let ri = 0;
   let ni = 0;
@@ -190,17 +210,19 @@ export function planSession(opts: {
     if (ni < picked.length) {
       const s = picked[ni++];
       const question: SessionItem = { kind: "question", senseId: s.senseId, facet: facetsFor(s.hasRecall)[0], isNew: s.isNew };
+      const recap: SessionItem | undefined =
+        s.isNew && s.hasRecall ? { kind: "question", senseId: s.senseId, facet: "recall", isNew: false, recap: true } : undefined;
       if (s.isNew) {
         push({ kind: "intro", senseId: s.senseId });
-        waiting.push({ at: items.length + FIRST_QUESTION_GAP, item: question });
+        waiting.push({ at: items.length + FIRST_QUESTION_GAP, item: question, then: recap });
       } else push(question);
     }
   }
-  for (const w of waiting) items.push(w.item);
-
-  // 4. To close the session, today's new words once more, written this time (Turkish to English).
-  for (const s of picked) {
-    if (s.isNew && s.hasRecall) items.push({ kind: "question", senseId: s.senseId, facet: "recall", isNew: false, recap: true });
+  while (flushOne()) {
+    /* whatever is due by now */
+  }
+  while (flushOne(true)) {
+    /* the rest, in order */
   }
 
   return {
@@ -220,14 +242,23 @@ export function planSession(opts: {
 export const RETRY_GAP = 4;
 /** A question is asked at most this many times in one session, so a hard word can't keep the session going. */
 export const MAX_TRIES = 3;
+/** A word learned today is asked at most twice in a row of misses: the card comes back instead of a third try. */
+export const MAX_TRIES_NEW = 2;
 
+/**
+ * After a miss the question comes back a few places later. For a word learned today
+ * (its first question or its written recap) the word's card is shown again first.
+ */
 export function requeueAfterMiss(items: SessionItem[], index: number): SessionItem[] {
   const item = items[index];
   if (!item || item.kind !== "question") return items;
+  const learning = item.recap === true || item.isNew || items.some((x) => x.kind === "intro" && x.senseId === item.senseId);
   const same = items.filter((x) => x.kind === "question" && x.senseId === item.senseId && x.facet === item.facet).length;
-  if (same >= MAX_TRIES) return items;
+  if (same >= (learning ? MAX_TRIES_NEW : MAX_TRIES)) return items;
   const copy = [...items];
   const at = Math.min(copy.length, index + 1 + RETRY_GAP);
-  copy.splice(at, 0, { ...item, isNew: false });
+  const retry: SessionItem = { ...item, isNew: false };
+  if (learning) copy.splice(index + 1, 0, { kind: "intro", senseId: item.senseId, again: true });
+  copy.splice(learning ? Math.min(copy.length, at + 1) : at, 0, retry);
   return copy;
 }

@@ -13,6 +13,18 @@ export type Release = {
 
 export const RELEASES: Release[] = [
   {
+    key: "2026-12-22-better-sessions",
+    title: "Better daily sessions",
+    summary: "Your daily session now teaches more new words and helps more when you make a mistake.",
+    points: [
+      "Every session keeps room for a few new words, even on busy review days.",
+      "The words you are closest to forgetting come first.",
+      "Writing today's new words is spread through the session, not all at the end.",
+      "Miss a new word and you see its card again before you try once more.",
+      "At the end you see the words to watch, and you can do one more round.",
+    ],
+  },
+  {
     key: "2026-12-22-lofi-lounge",
     title: "A lofi room in the community",
     summary: "The community has a new voice channel, lofi-lounge, with calm music all day.",

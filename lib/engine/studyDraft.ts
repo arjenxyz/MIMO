@@ -6,7 +6,8 @@ import type { SessionItem } from "./session";
 export const STUDY_DRAFT = "study";
 
 export type Outcome = GradeResult & { input: string; picked?: string };
-export type Stats = { answered: number; correct: number; fresh: number };
+/** missed: senses answered wrong at least once in this round, for the list at the end. */
+export type Stats = { answered: number; correct: number; fresh: number; missed?: string[] };
 
 export type StudyDraft = {
   day: string;

@@ -209,6 +209,7 @@ function Study() {
       answered: s.answered + 1,
       correct: s.correct + (result.correct ? 1 : 0),
       fresh: s.fresh + (item.isNew ? 1 : 0),
+      missed: result.correct || s.missed?.includes(item.senseId) ? s.missed : [...(s.missed ?? []), item.senseId],
     }));
     if (result.grade === 1) setItems((list) => (list ? requeueAfterMiss(list, index) : list));
     setOutcome({ ...result, input: typed, picked });
@@ -230,7 +231,12 @@ function Study() {
     });
     const key = `${item.senseId}::recognize`;
     attempts.current.set(key, (attempts.current.get(key) ?? 0) + 1);
-    setStats((s) => ({ ...s, answered: s.answered + 1, correct: s.correct + (result.correct ? 1 : 0) }));
+    setStats((s) => ({
+      ...s,
+      answered: s.answered + 1,
+      correct: s.correct + (result.correct ? 1 : 0),
+      missed: result.correct || s.missed?.includes(item.senseId) ? s.missed : [...(s.missed ?? []), item.senseId],
+    }));
     setOutcome({ ...result, input: typed ? picked : "", picked: typed ? undefined : picked });
   }
 
@@ -273,7 +279,10 @@ function Study() {
   }
 
   if (done) {
-    const limitReached = plan(mode).limitReached;
+    const after = plan(mode);
+    const limitReached = after.limitReached;
+    const moreLeft = after.items.filter((i) => i.kind === "question" || i.kind === "verification").length;
+    const missed = (stats.missed ?? []).map((id) => senses.get(id)).filter((x): x is NonNullable<typeof x> => !!x);
     const pct = stats.answered ? Math.round((stats.correct / stats.answered) * 100) : 0;
     return (
       <div className="mx-auto flex min-h-[100dvh] max-w-[560px] flex-col justify-center px-5 py-10 pop">
@@ -306,6 +315,41 @@ function Study() {
             ))}
           </dl>
         )}
+        {missed.length > 0 && (
+          <section className="mt-8" aria-labelledby="missed-head">
+            <h2 id="missed-head" className="font-hand text-[22px] leading-none text-co">
+              words to watch
+            </h2>
+            <ul className="mt-3 grid gap-2">
+              {missed.slice(0, 8).map(({ entry, sense }) => (
+                <li key={sense.id} className="flex items-baseline justify-between gap-3 rounded-2xl border-2 border-line bg-paper px-4 py-2.5">
+                  <span className="font-serif text-[18px] font-bold">{entry.lemma}</span>
+                  <span className="truncate text-[15px] text-mute">{sense.tr}</span>
+                </li>
+              ))}
+            </ul>
+            {missed.length > 8 && <p className="mt-2 text-[14px] text-mute">and {missed.length - 8} more. They come back soon.</p>}
+          </section>
+        )}
+        {!limitReached && moreLeft > 0 && stats.answered > 0 && (
+          <>
+            <p className="mt-8 text-[16px] text-mute">
+              {moreLeft} more {moreLeft === 1 ? "question is" : "questions are"} waiting today.
+            </p>
+            <button
+              type="button"
+              className="btn btn-ghost press mt-3"
+              onClick={() => {
+                setStats({ answered: 0, correct: 0, fresh: 0 });
+                attempts.current.clear();
+                setIndex(0);
+                setItems(null);
+              }}
+            >
+              One more round
+            </button>
+          </>
+        )}
         {limitReached && (
           <>
             <p className="mt-8 text-[16px] text-mute">You&apos;ve reached today&apos;s goal. If you like, you can keep going with a few more new words.</p>
@@ -324,7 +368,7 @@ function Study() {
             </button>
           </>
         )}
-        <Link href="/" className={`btn btn-primary press ${limitReached ? "mt-3" : "mt-8"}`} onClick={() => void sync()}>
+        <Link href="/" className={`btn btn-primary press ${limitReached || (moreLeft > 0 && stats.answered > 0) ? "mt-3" : "mt-8"}`} onClick={() => void sync()}>
           Back to Today
         </Link>
       </div>
@@ -363,7 +407,7 @@ function Study() {
       <div className="flex flex-1 flex-col pt-6" key={index}>
         {item?.kind === "intro" && info && (
           <div className="flex flex-1 flex-col pop">
-            <p className="mm-write -rotate-1 font-hand text-[22px] leading-none text-co">a new word ✦</p>
+            <p className="mm-write -rotate-1 font-hand text-[22px] leading-none text-co">{item.again ? "one more look ✦" : "a new word ✦"}</p>
             <div className="flex-1">
               <div className={PROMPT}>
                 <EntryView entry={info.entry} focus={info.sense} only page examples={1} />

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { replay } from "../replay";
-import { BACKLOG_PAUSE, planSession, requeueAfterMiss } from "../session";
+import { BACKLOG_PAUSE, MIN_NEW_WORDS, RECAP_GAP, planSession, requeueAfterMiss } from "../session";
+import { createScheduler } from "../scheduler";
 import type { ReviewEntry } from "../types";
 
 const now = new Date("2026-12-11T09:00:00Z");
@@ -29,11 +30,17 @@ describe("planSession", () => {
     const first = plan.items.findIndex((i) => i.kind === "question" && i.senseId === "s0");
     expect(first).toBeGreaterThanOrEqual(4);
     expect(plan.items[first]).toMatchObject({ kind: "question", facet: "recognize", isNew: true });
-    // The session ends with today's new words written once (Turkish to English).
+    // Each new word is written once (Turkish to English), some places after its first question,
+    // spread through the session rather than all at the end.
     const recaps = plan.items.filter((i) => i.kind === "question" && i.recap);
     expect(recaps.length).toBe(10);
     expect(recaps.every((i) => i.kind === "question" && i.facet === "recall")).toBe(true);
-    expect(plan.items.slice(-10).every((i) => i.kind === "question" && i.recap)).toBe(true);
+    for (const r of recaps) {
+      const q = plan.items.findIndex((i) => i.kind === "question" && i.isNew && i.senseId === r.senseId);
+      expect(plan.items.indexOf(r) - q).toBeGreaterThanOrEqual(3);
+    }
+    expect(plan.items.slice(-10).every((i) => i.kind === "question" && i.recap)).toBe(false);
+    expect(RECAP_GAP).toBeGreaterThan(3);
     expect(plan.items.length).toBeLessThanOrEqual(40);
   });
 
@@ -96,6 +103,40 @@ describe("planSession", () => {
     ]);
     const later = planSession({ cards, queue: q, now, settings, today: { newDone: 0, reviewsDone: 0 }, wordOf });
     expect(intros(later)).toEqual(["about-2"]);
+  });
+
+  it("keeps places for a few new words even with many reviews due", () => {
+    const cards = replay(seenLongAgo(60));
+    const plan = planSession({ cards, queue, now, settings, today: { newDone: 0, reviewsDone: 0 } });
+    expect(plan.catchUpActive).toBe(false);
+    expect(plan.items.filter((i) => i.kind === "intro").length).toBe(MIN_NEW_WORDS);
+    expect(plan.items.length).toBeLessThanOrEqual(40);
+  });
+
+  it("asks the weakest reviews first on a normal day", () => {
+    const cards = replay(seenLongAgo(60));
+    const plan = planSession({ cards, queue, now, settings, today: { newDone: 0, reviewsDone: 0 } });
+    const sched = createScheduler();
+    const r = (id: string) => sched.get_retrievability(cards.get(`${id}::recognize`)!.card, now, false);
+    const asked = plan.items.filter((i) => i.kind === "question" && !i.isNew && !i.recap && i.facet === "recognize").map((i) => i.senseId);
+    const left = [...cards.values()].filter((c) => c.facet === "recognize" && !asked.includes(c.senseId)).map((c) => c.senseId);
+    expect(left.length).toBeGreaterThan(0);
+    expect(Math.max(...asked.map(r))).toBeLessThanOrEqual(Math.min(...left.map(r)) + 1e-9);
+  });
+
+  it("shows a word learned today again after a miss, and asks it at most twice", () => {
+    const items = [
+      { kind: "intro" as const, senseId: "n" },
+      ...[0, 1, 2].map((i) => ({ kind: "question" as const, senseId: `s${i}`, facet: "recognize" as const, isNew: false })),
+      { kind: "question" as const, senseId: "n", facet: "recognize" as const, isNew: true },
+      ...[3, 4, 5, 6, 7].map((i) => ({ kind: "question" as const, senseId: `s${i}`, facet: "recognize" as const, isNew: false })),
+    ];
+    const once = requeueAfterMiss(items, 4);
+    expect(once[5]).toEqual({ kind: "intro", senseId: "n", again: true });
+    const retry = once.findIndex((x, i) => i > 5 && x.kind === "question" && x.senseId === "n");
+    expect(retry).toBeGreaterThan(5);
+    const twice = requeueAfterMiss(once, retry);
+    expect(twice).toBe(once);
   });
 
   it("puts a missed question back a few places later", () => {

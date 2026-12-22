@@ -69,7 +69,8 @@ export default function TodayPage() {
   const name = settings.name ?? userName(user)?.split(/\s+/)[0];
   const hello = hour >= 5 && hour < 12 ? "Good morning" : hour >= 12 && hour < 18 ? "Good afternoon" : "Good evening";
 
-  const reviewsLeft = full.items.filter((i) => i.kind === "verification" || (i.kind === "question" && !i.isNew)).length;
+  // A new word's written recap belongs to the new word, not to the reviews.
+  const reviewsLeft = full.items.filter((i) => i.kind === "verification" || (i.kind === "question" && !i.isNew && !i.recap)).length;
   const newLeft = full.items.filter((i) => i.kind === "intro").length;
 
   return (
