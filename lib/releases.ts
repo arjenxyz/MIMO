@@ -13,6 +13,16 @@ export type Release = {
 
 export const RELEASES: Release[] = [
   {
+    key: "2026-12-22-live-podium",
+    title: "A new ending for the live game",
+    summary: "The end of the live game now shows the winners one by one, on a podium.",
+    points: [
+      "Third place comes up first, then second, then the winner.",
+      "The board also shows places four and five and the fastest hand.",
+      "Every player sees their own place on their phone, like 12th of 30.",
+    ],
+  },
+  {
     key: "2026-12-22-better-sessions",
     title: "Better daily sessions",
     summary: "Your daily session now teaches more new words and helps more when you make a mistake.",

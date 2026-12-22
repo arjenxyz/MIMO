@@ -1,5 +1,6 @@
 "use client";
 
+import { ordinal } from "@/lib/live/ordinal";
 import Link from "next/link";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -397,24 +398,8 @@ function InGame({
 
       {view.state === "done" && view.ended === "host_left" && <ScreenGone me={me} onLeave={onLeave} />}
 
-      {view.state === "done" && (
-        <Middle>
-          <p className="mm-write -rotate-1 font-hand text-[30px] text-co">game over</p>
-          {me && (
-            <>
-              <p className="mt-2 text-[24px] font-bold">You are number {me.rank}!</p>
-              <p className="font-serif text-[30px] font-bold tabular-nums">{me.score} points</p>
-              {view.speedy?.some((p) => p.nick === me.nick) && (
-                <p className="mm-pop mt-3 -rotate-2 rounded-xl border-2 border-ink bg-hl px-3 py-1 font-hand text-[22px] font-semibold">
-                  ⚡ one of the fastest hands
-                </p>
-              )}
-            </>
-          )}
-          <button type="button" onClick={onLeave} className="btn btn-primary mt-8">
-            Join another game
-          </button>
-        </Middle>
+      {view.state === "done" && view.ended !== "host_left" && (
+        <Finish me={me} total={view.players.length} fastest={!!me && !!view.speedy?.some((p) => p.nick === me.nick)} onLeave={onLeave} />
       )}
     </main>
   );
@@ -469,6 +454,56 @@ function ScreenGone({ me, onLeave }: { me: { rank: number; score: number } | nul
         </Link>
       </div>
     </Modal>
+  );
+}
+
+/**
+ * Where this phone finished. While the board shows the winners one by one, the phone asks
+ * the player to look up; then it shows their own place, big, so nobody has to find their name on the board.
+ */
+function Finish({ me, total, fastest, onLeave }: { me: { rank: number; score: number } | null; total: number; fastest: boolean; onLeave: () => void }) {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const t = setTimeout(() => setOpen(true), calm ? 0 : 7000);
+    return () => clearTimeout(t);
+  }, []);
+  if (!open || !me)
+    return (
+      <Middle>
+        <p className="mm-write -rotate-1 font-hand text-[30px] text-co">game over</p>
+        <p className="headword mt-3 text-[34px] leading-tight">Eyes on the board!</p>
+        <p className="mt-2 text-[17px] text-mute">The winners are coming up…</p>
+        <span className="mt-6 flex gap-2" aria-hidden="true">
+          {[0, 1, 2].map((i) => (
+            <span key={i} className="pulse-dot h-3 w-3 rounded-full bg-co" style={{ animationDelay: `${i * 200}ms` }} />
+          ))}
+        </span>
+        {!me && (
+          <button type="button" onClick={onLeave} className="btn btn-primary mt-8">
+            Join another game
+          </button>
+        )}
+      </Middle>
+    );
+  const podium = me.rank <= 3;
+  return (
+    <Middle>
+      <p className="mm-write -rotate-1 font-hand text-[28px] text-co">{me.rank === 1 ? "you won!" : podium ? "on the podium!" : "you finished"}</p>
+      <div className={`mm-pop mt-3 grid h-[168px] w-[168px] place-items-center rounded-full border-[3px] border-ink shadow-[4px_5px_0_rgb(var(--ink))] ${me.rank === 1 ? "bg-hl" : me.rank === 2 ? "bg-co/20" : me.rank === 3 ? "bg-ok/25" : "bg-paper"}`}>
+        <span className={`font-serif font-bold leading-none tabular-nums ${ordinal(me.rank).length <= 3 ? "text-[62px]" : ordinal(me.rank).length === 4 ? "text-[50px]" : "text-[42px]"}`}>{ordinal(me.rank)}</span>
+      </div>
+      <p className="mt-4 text-[20px] font-semibold">
+        of {total} {total === 1 ? "player" : "players"}
+      </p>
+      <p className="mt-1 rounded-full border-2 border-ink bg-paper px-4 py-1 font-serif text-[26px] font-bold tabular-nums">{me.score} points</p>
+      {fastest && (
+        <p className="mm-pop mt-4 -rotate-2 rounded-xl border-2 border-ink bg-hl px-3 py-1 font-hand text-[22px] font-semibold">⚡ one of the fastest hands</p>
+      )}
+      <button type="button" onClick={onLeave} className="btn btn-primary mt-8">
+        Join another game
+      </button>
+    </Middle>
   );
 }
 
