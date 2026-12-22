@@ -2,9 +2,10 @@ export type IconName = Name;
 type Name =
   | "today" | "packs" | "practice" | "progress" | "search" | "sound" | "close" | "plus"
   | "check" | "arrow" | "back" | "download" | "upload" | "link" | "trash" | "flag" | "info" | "settings" | "user" | "bolt"
-  | "lock" | "eye" | "eyeOff" | "grid" | "wrench" | "refresh" | "users" | "edit" | "cards" | "pause" | "play" | "chevron" | "menu" | "help" | "mic" | "soundOff" | "megaphone" | "hash" | "send" | "reply" | "thread" | "pin" | "smile" | "bell" | "bellOff" | "more" | "block" | "headphones" | "micOff" | "sidebar";
+  | "lock" | "eye" | "eyeOff" | "grid" | "wrench" | "refresh" | "users" | "edit" | "cards" | "pause" | "play" | "chevron" | "menu" | "help" | "mic" | "soundOff" | "megaphone" | "hash" | "send" | "reply" | "thread" | "pin" | "smile" | "bell" | "bellOff" | "more" | "block" | "headphones" | "micOff" | "sidebar" | "pixel";
 
 const paths: Record<Name, string> = {
+  pixel: "M4 4h16v16H4V4ZM4 9.3h16M4 14.7h16M9.3 4v16M14.7 4v16M10 10h4v4h-4z",
   sidebar: "M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1ZM9.5 4v16M13 10l2 2-2 2",
   today: "M12 3v2M12 19v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M3 12h2M19 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z",
   packs: "M4 7.5 12 4l8 3.5-8 3.5-8-3.5ZM4 12l8 3.5 8-3.5M4 16.5 12 20l8-3.5",

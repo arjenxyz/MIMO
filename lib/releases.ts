@@ -13,6 +13,18 @@ export type Release = {
 
 export const RELEASES: Release[] = [
   {
+    key: "2026-12-22-pixel-wall",
+    title: "New: the pixel wall",
+    summary: "One big picture that everybody draws together, one pixel at a time.",
+    points: [
+      "Find it in the menu under Play.",
+      "Answer word questions to get pixels. Each right answer gives 2.",
+      "Tap a square, pick a colour and place your pixel. Everyone sees it at once.",
+      "Draw from a photo: MIMO turns it into a guide that only you see.",
+      "Red squares on your guide show where someone changed your picture.",
+    ],
+  },
+  {
     key: "2026-12-22-new-menu",
     title: "A tidier menu on computers",
     summary: "The menu on the left is ready for more pages.",

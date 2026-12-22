@@ -6,13 +6,14 @@ import { LOCK_LABEL, SECTIONS, type SectionKey, type SectionLocks } from "@/lib/
 import { Icon } from "../../ui/Icon";
 import { ErrorNote, LockForm, ModuleHeader, Switch, ago } from "../ui";
 
-const ICON: Record<SectionKey, "today" | "packs" | "practice" | "progress" | "search" | "cards"> = {
+const ICON: Record<SectionKey, "today" | "packs" | "practice" | "progress" | "search" | "cards" | "pixel"> = {
   today: "today",
   packs: "packs",
   practice: "practice",
   progress: "progress",
   search: "search",
   taboo: "cards",
+  place: "pixel",
 };
 
 export function Sections({ locks, onChange }: { locks: SectionLocks; onChange: (locks: SectionLocks) => void }) {
