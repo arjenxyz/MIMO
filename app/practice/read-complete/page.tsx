@@ -22,13 +22,14 @@ function ReadComplete() {
   const router = useRouter();
   const { access } = usePracticeAccess();
   const [items, setItems] = useState<DetItem[] | null>(null);
-  const allowed = access === "open" || access === "developer";
+  const id = Number(params.get("id"));
+  // A graded passage (by id) is open to everyone; the daily sets follow the Practice lock.
+  const allowed = !!id || access === "open" || access === "developer";
 
   useEffect(() => {
-    if (access === "locked") router.replace("/practice");
-  }, [access, router]);
+    if (access === "locked" && !id) router.replace("/practice");
+  }, [access, router, id]);
 
-  const id = Number(params.get("id"));
   useEffect(() => {
     if (!allowed) return;
     // A graded passage from the level list: that one, then the next four of its level.

@@ -27,6 +27,25 @@ export default function PracticePage() {
   return <PracticeLocked progress={progress} />;
 }
 
+/** Reading by level is open to everyone, even while the rest of Practice is closed. Hidden until there are passages to read. */
+function GradedLink() {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    remote.detLevelItems().then((r) => setN(r.length)).catch(() => setN(0));
+  }, []);
+  if (!n) return null;
+  return (
+    <Link href="/practice/levels" className="rise tap card flex min-h-[60px] items-center gap-3 px-4 hover:border-co" style={{ animationDelay: "200ms" }}>
+      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-soft"><BookSpot className="h-9 w-9" /></span>
+      <span className="min-w-0 flex-1">
+        <span className="block font-semibold">Reading by level</span>
+        <span className="block text-[14px] text-mute">A1–B1 · {n} passages</span>
+      </span>
+      <Icon name="arrow" size={18} className="shrink-0 text-co" />
+    </Link>
+  );
+}
+
 /** Counts up from 0 to n once, so the numbers feel alive. */
 function useCountUp(n: number) {
   const [v, setV] = useState(0);
@@ -91,6 +110,7 @@ function PracticeLocked({ progress }: { progress: remote.PracticeProgress | null
         <Link href="/practice/example" className="rise sheen btn btn-primary w-full text-[17px]" style={{ animationDelay: "180ms" }}>
           Start the examples
         </Link>
+        <GradedLink />
         <Link href="/taboo" className="rise tap card flex min-h-[60px] items-center gap-3 px-4 hover:border-co" style={{ animationDelay: "210ms" }}>
           <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-soft"><CardsSpot className="h-9 w-9" /></span>
           <span className="min-w-0 flex-1">

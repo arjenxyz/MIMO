@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import type { DetItem } from "@/lib/content/sample";
 import { useLearner } from "@/lib/store/LearnerProvider";
@@ -13,7 +12,6 @@ import { Squiggle } from "@/app/ui/Scribble";
 import { ReadSpot } from "@/app/ui/art/Art";
 import { Icon } from "../../ui/Icon";
 import { Loading } from "../../ui/Loading";
-import { usePracticeAccess } from "../access";
 
 const LEVEL_NOTE: Record<remote.ReadLevel, string> = {
   A1: "Short texts about everyday life",
@@ -24,18 +22,12 @@ const KEY = "mimo.read.level";
 
 /** Reading passages by level: pick a level, then a passage. Each run plays that passage and the next four. */
 export default function LevelsPage() {
-  const router = useRouter();
-  const { access } = usePracticeAccess();
   const { ready } = useLearner();
-  const allowed = access === "open" || access === "developer";
   const [items, setItems] = useState<DetItem[] | null>(null);
   const [done, setDone] = useState<DetAnswer[]>([]);
   const [solved, setSolved] = useState<Set<number>>(new Set());
   const [level, setLevel] = useState<remote.ReadLevel>("A1");
 
-  useEffect(() => {
-    if (access === "locked") router.replace("/practice");
-  }, [access, router]);
   useEffect(() => {
     try {
       const v = localStorage.getItem(KEY);
@@ -45,9 +37,8 @@ export default function LevelsPage() {
     }
   }, []);
   useEffect(() => {
-    if (!allowed) return;
     remote.detLevelItems().then(setItems).catch(() => setItems([]));
-  }, [allowed]);
+  }, []);
   useEffect(() => {
     if (!ready) return;
     detAnswers().then(setDone).catch(() => setDone([]));
@@ -60,7 +51,7 @@ export default function LevelsPage() {
     return m;
   }, [done]);
 
-  if (!allowed || !items) return <Loading />;
+  if (!items) return <Loading />;
   const list = items.filter((p) => p.cefr === level);
   const isDone = (id: number) => solved.has(id) || best.has(id);
   const read = list.filter((p) => isDone(p.id)).length;
