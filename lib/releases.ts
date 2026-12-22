@@ -13,6 +13,16 @@ export type Release = {
 
 export const RELEASES: Release[] = [
   {
+    key: "2026-12-22-new-menu",
+    title: "A tidier menu on computers",
+    summary: "The menu on the left is ready for more pages.",
+    points: [
+      "Click a group name, like Play, to close or open it. MIMO remembers it.",
+      "The button at the bottom makes the menu small, with only icons.",
+      "In the small menu, point at an icon to see its name.",
+    ],
+  },
+  {
     key: "2026-12-22-speaking-end",
     title: "Speaking exam: end and leave",
     summary: "You can now end a speaking exam and leave the page with one button.",

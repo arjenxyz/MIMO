@@ -210,7 +210,7 @@ export default function SpeakingPage() {
           <button
             type="button"
             onClick={() => setPanel("end")}
-            className="tap inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl border-2 border-ink bg-paper px-3 text-[14.5px] font-semibold text-ink shadow-[2px_2px_0_var(--ink)] hover:bg-hl"
+            className="tap inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl border-2 border-ink bg-paper px-3 text-[14.5px] font-semibold text-ink shadow-[2px_2px_0_rgb(var(--ink))] hover:bg-hl"
           >
             <Icon name="flag" size={17} />
             <span>

@@ -10,7 +10,8 @@ import { Mark } from "./Mark";
 import { useLoginModal } from "./LoginModalProvider";
 import { MobileMenu } from "./MobileMenu";
 import { LofiMini } from "./LofiMini";
-import { SidebarNotes } from "./HandNotes";
+import { SideNav } from "./SideNav";
+import { DayWordmark } from "./special/DayWordmark";
 import { PageTours } from "./tour/tours";
 import { useReleaseCheck, useUnreadAnnouncements } from "@/lib/announcements";
 import { useErrorReporting } from "@/lib/errorReport";
@@ -20,7 +21,6 @@ import { useVoiceIdentity } from "@/lib/voice/room";
 import { useEffect, useState, useCallback, useRef } from "react";
 import * as remote from "@/lib/store/remote";
 import { InstallPrompt } from "./InstallPrompt";
-import { DayWordmark } from "./special/DayWordmark";
 import { SpecialDayModal } from "./special/SpecialDayModal";
 import { RespectMinute } from "./special/RespectMinute";
 import { DayBroadcast } from "./special/DayBroadcast";
@@ -31,12 +31,6 @@ import { SectionLocked, SectionLockedNote } from "./SectionLocked";
 /** Set on a device once its account is found banned; see the banned page below. */
 const BANNED_KEY = "mimo.bannedAccount";
 
-const tabs = [
-  { href: "/", label: "Today", icon: "today", key: "today" },
-  { href: "/packs", label: "Packs", icon: "packs", key: "packs" },
-  { href: "/practice", label: "Practice", icon: "practice", key: "practice" },
-  { href: "/progress", label: "Progress", icon: "progress", key: "progress" },
-] as const;
 
 /** Focus screens (a study session, a practice run) hide the navigation. */
 const FOCUS = [/^\/study/, /^\/check/, /^\/practice\/.+/, /^\/drill\/run/, /^\/dev/, /^\/taboo\/play/, /^\/live\/host/, /^\/play/, /^\/speaking/];
@@ -256,122 +250,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-[100dvh] md:flex">
-      <aside
-        className={`app-side sticky top-0 hidden h-[100dvh] w-[232px] shrink-0 flex-col border-r border-line px-4 py-6 ${chat ? "" : "md:flex"}`}
-      >
-        <Link
-          href="/"
-          className="tap mb-8 flex items-center gap-2.5 px-3 [@media(max-height:720px)]:mb-4 font-serif text-[28px] font-bold tracking-tight"
-        >
-          <Mark size={30} className="rounded-[8px]" />
-          <DayWordmark />
-        </Link>
-        <nav className="flex flex-col gap-1 [@media(max-height:720px)]:gap-0" aria-label="Main menu">
-          {/* The same groups as the phone menu. */}
-          <p className="px-3 pb-1 pt-3 font-hand text-[18px] font-semibold leading-none text-co first:pt-0 [@media(max-height:720px)]:pt-1.5">News</p>
-          <Link
-            href="/announcements"
-            className={`tap flex min-h-[44px] items-center gap-3 rounded-xl px-3 text-[15px] font-medium ${active("/announcements") ? "bg-soft text-co" : "text-ink hover:bg-soft"}`}
-            aria-current={active("/announcements") ? "page" : undefined}
-          >
-            <Icon name="megaphone" />
-            Announcements
-            {annUnread && !active("/announcements") && (
-              <span className="ml-auto h-2.5 w-2.5 rounded-full bg-co" role="img" aria-label="New messages" />
-            )}
-          </Link>
-          <p className="px-3 pb-1 pt-3 font-hand text-[18px] font-semibold leading-none text-co first:pt-0 [@media(max-height:720px)]:pt-1.5">
-            Learn
-          </p>
-          {tabs.map((t) => (
-            <Link
-              key={t.href}
-              href={t.href}
-              data-tour={`nav-${t.key}`}
-              className={`tap flex min-h-[44px] items-center gap-3 rounded-xl px-3 text-[15px] font-medium ${
-                active(t.href) ? "bg-soft text-co" : "text-ink hover:bg-soft"
-              }`}
-              aria-current={active(t.href) ? "page" : undefined}
-            >
-              <Icon name={t.icon} />
-              {t.label}
-              {isLocked(t.key) && (
-                <span className="ml-auto text-mute">
-                  <Icon name="lock" size={14} />
-                  <span className="sr-only">Locked</span>
-                </span>
-              )}
-            </Link>
-          ))}
-          <p className="px-3 pb-1 pt-3 font-hand text-[18px] font-semibold leading-none text-co first:pt-0 [@media(max-height:720px)]:pt-1.5">Play</p>
-          <Link
-            href="/taboo"
-            data-tour="nav-taboo"
-            className={`tap flex min-h-[44px] items-center gap-3 rounded-xl px-3 text-[15px] font-medium ${active("/taboo") ? "bg-soft text-co" : "text-ink hover:bg-soft"}`}
-            aria-current={active("/taboo") ? "page" : undefined}
-          >
-            <Icon name="cards" />
-            Taboo
-            {isLocked("taboo") && (
-              <span className="ml-auto text-mute">
-                <Icon name="lock" size={14} />
-                <span className="sr-only">Locked</span>
-              </span>
-            )}
-          </Link>
-          <Link
-            href="/live"
-            className={`tap flex min-h-[44px] items-center gap-3 rounded-xl px-3 text-[15px] font-medium ${active("/live") ? "bg-soft text-co" : "text-ink hover:bg-soft"}`}
-            aria-current={active("/live") ? "page" : undefined}
-          >
-            <Icon name="users" />
-            Live game
-          </Link>
-          <Link
-            href="/speaking"
-            className={`tap flex min-h-[44px] items-center gap-3 rounded-xl px-3 text-[15px] font-medium ${active("/speaking") ? "bg-soft text-co" : "text-ink hover:bg-soft"}`}
-            aria-current={active("/speaking") ? "page" : undefined}
-          >
-            <Icon name="mic" />
-            Speaking exam
-          </Link>
-          <p className="px-3 pb-1 pt-3 font-hand text-[18px] font-semibold leading-none text-co first:pt-0 [@media(max-height:720px)]:pt-1.5">
-            Look up
-          </p>
-          <Link
-            href="/search"
-            data-tour="nav-search"
-            className={`tap flex min-h-[44px] items-center gap-3 rounded-xl px-3 text-[15px] font-medium ${active("/search") ? "bg-soft text-co" : "text-ink hover:bg-soft"}`}
-            aria-current={active("/search") ? "page" : undefined}
-          >
-            <Icon name="search" /> Dictionary
-            {isLocked("search") && (
-              <span className="ml-auto text-mute">
-                <Icon name="lock" size={14} />
-                <span className="sr-only">Locked</span>
-              </span>
-            )}
-          </Link>
-        </nav>
-        <SidebarNotes />
-        {/* Same footer as the phone menu. Account and Settings sit at the top right. */}
-        <div className="mt-auto flex flex-col gap-0.5 border-t border-line px-3 pt-2 text-[12.5px] text-mute">
-          <span className="flex items-center gap-4">
-            <Link href="/rehber" className="tap inline-flex items-center gap-1.5 rounded-lg py-1 hover:text-ink">
-              <Icon name="help" size={15} />
-              How it works
-            </Link>
-            <Link
-              href="/about"
-              className="tap inline-flex items-center gap-1.5 rounded-lg py-1 hover:text-ink"
-              aria-current={active("/about") ? "page" : undefined}
-            >
-              <Icon name="info" size={15} />
-              About
-            </Link>
-          </span>
-        </div>
-      </aside>
+      <SideNav path={path} hidden={chat} unread={annUnread} isLocked={isLocked} />
 
       <div className="relative flex min-h-[100dvh] min-w-0 flex-1 flex-col">
         {/* On a wide screen the empty sides get the dotted notebook paper, fading out toward the page. */}

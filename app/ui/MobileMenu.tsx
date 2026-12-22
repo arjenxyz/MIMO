@@ -8,7 +8,8 @@ import { useLearner } from "@/lib/store/LearnerProvider";
 import type { SectionKey, SectionLocks } from "@/lib/locks";
 import { useUnreadAnnouncements } from "@/lib/announcements";
 import { Avatar } from "./Avatar";
-import { Icon } from "./Icon";
+import { Icon, type IconName } from "./Icon";
+import { NAV } from "@/lib/nav";
 import { DayWordmark } from "./special/DayWordmark";
 import { Mark } from "./Mark";
 import { useLoginModal } from "./LoginModalProvider";
@@ -18,59 +19,15 @@ import { MenuTour } from "./tour/tours";
 type Row = {
   href: string;
   label: string;
-  icon: Parameters<typeof Icon>[0]["name"];
+  icon: IconName;
   dot?: boolean;
   key?: SectionKey;
   /** Its name in the menu tour. */
   tour?: string;
 };
 
-const LEARN: Row[] = [
-  {
-    href: "/",
-    label: "Today",
-    icon: "today",
-    key: "today",
-  },
-  {
-    href: "/packs",
-    label: "Packs",
-    icon: "packs",
-    key: "packs",
-  },
-  {
-    href: "/practice",
-    label: "Practice",
-    icon: "practice",
-    key: "practice",
-  },
-  {
-    href: "/progress",
-    label: "Progress",
-    icon: "progress",
-    key: "progress",
-  },
-];
-// The dictionary is the search icon in the top bar, so it is not listed here.
-const MORE: Row[] = [
-  {
-    href: "/taboo",
-    label: "Taboo",
-    icon: "cards",
-    key: "taboo",
-  },
-  {
-    href: "/live",
-    label: "Live game",
-    icon: "users",
-    tour: "live",
-  },
-  {
-    href: "/speaking",
-    label: "Speaking exam",
-    icon: "mic",
-  },
-];
+// The dictionary is the search icon in the top bar, so its group is not listed here.
+const GROUPS = NAV.filter((g) => g.phone !== false);
 
 /**
  * The phone menu. The top-bar button opens a panel from the top right with every
@@ -245,12 +202,16 @@ export function MobileMenu({ locks }: { locks: SectionLocks }) {
                   </>
                 )}
 
-                <p className="px-3 pb-0.5 pt-1.5 font-hand text-[19px] font-semibold leading-none text-co">News</p>
-                <ul>{row({ href: "/announcements", label: "Announcements", icon: "megaphone", tour: "announcements", dot: annUnread })}</ul>
-                <p className="px-3 pb-0.5 pt-2.5 font-hand text-[19px] font-semibold leading-none text-co">Learn</p>
-                <ul>{LEARN.map((r, i) => row(r, !user && i === 0))}</ul>
-                <p className="px-3 pb-0.5 pt-2.5 font-hand text-[19px] font-semibold leading-none text-co">Play</p>
-                <ul>{MORE.map((r) => row(r))}</ul>
+                {GROUPS.map((g, gi) => (
+                  <div key={g.id}>
+                    <p className={`px-3 pb-0.5 font-hand text-[19px] font-semibold leading-none text-co ${gi ? "pt-2.5" : "pt-1.5"}`}>{g.label}</p>
+                    <ul>
+                      {g.items.map((it, i) =>
+                        row({ ...it, dot: it.dot === "announcements" ? annUnread : undefined }, !user && g.id === "learn" && i === 0),
+                      )}
+                    </ul>
+                  </div>
+                ))}
                 <p className="px-3 pb-0.5 pt-2.5 font-hand text-[19px] font-semibold leading-none text-co">More</p>
                 <ul>
                   {row({
