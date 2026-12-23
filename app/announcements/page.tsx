@@ -286,7 +286,7 @@ export default function AnnouncementsPage() {
   const closePicked = useCallback(() => setPicked(null), []);
   const [focus, setFocus] = useState<ChatFocus>(null);
   const clearFocus = useCallback(() => setFocus(null), []);
-  // An open private watch room stands in the place of the channel.
+  // A member's watch room stands in the place of the channel.
   const [room, setRoom] = useState<string | null>(null);
   const goTo = useCallback((c: ChannelId, id: number, thread: number | null) => {
     setRoom(null);
@@ -737,6 +737,7 @@ export default function AnnouncementsPage() {
           party={party}
           me={user.id}
           accounts={accounts}
+          mod={can.moderate}
           notice={partyNote}
           onMenu={() => setLeft(true)}
           onLeft={() => {

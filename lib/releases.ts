@@ -13,6 +13,17 @@ export type Release = {
 
 export const RELEASES: Release[] = [
   {
+    key: "2026-12-23-open-watch-rooms",
+    title: "Watch rooms open to everyone",
+    summary: "When you make a watch room, you can now open it to every member.",
+    points: [
+      "Open rooms show in everyone’s list. Press one to join, no invitation needed.",
+      "Up to 30 people fit in an open room.",
+      "Before you join, you see the name of the room and how many people are inside.",
+      "Private rooms work as before.",
+    ],
+  },
+  {
     key: "2026-12-23-watch-room-code",
     title: "Join a watch room with a code",
     summary: "Every private watch room now has a code that you can give to your friends.",

@@ -4,7 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
 /**
- * Private watch rooms: the ones this member is in or is asked to join, and the chat inside one.
+ * Members' own watch rooms: the private ones this member is in or is asked to join, the ones open to
+ * everybody, and the chat inside one.
  * The owner's page says "still here" now and then; when it stops, the server deletes the room.
  */
 type Sb = ReturnType<typeof createClient>;
@@ -18,34 +19,40 @@ const client = (): Sb | null => {
 /** The server waits 3 minutes. A page in the background may only run its timers once a minute. */
 const PING_MS = 45_000;
 
-export type PartyMember = { id: number; user_id: string; status: "invited" | "joined" | "declined" };
-export type Party = { id: string; name: string; owner_id: string; shared: boolean; mine: "invited" | "joined"; members: PartyMember[] };
+export type PartyMember = { id: number; user_id: string; status: "invited" | "joined" | "declined" | "removed" };
+export type Party = { id: string; name: string; owner_id: string; shared: boolean; open: boolean; /** Null: an open room this member isn't in. */ mine: "invited" | "joined" | null; people: number; members: PartyMember[] };
 type Row = PartyMember & { room_id: string };
 
 export function useParties(me: string | null): { parties: Party[]; loaded: boolean; reload: () => Promise<void> } {
   const [parties, setParties] = useState<Party[]>([]);
   const [loaded, setLoaded] = useState(false);
   const known = useRef<Set<number>>(new Set());
+  const rooms = useRef<Set<string>>(new Set());
   const asked = useRef(0);
 
   const reload = useCallback(async () => {
     const sb = client();
     if (!sb || !me) return;
     const n = ++asked.current;
-    // The database only answers with rooms this member is in or is asked to join.
-    const [m, r] = await Promise.all([
+    // The database only answers with rooms this member may know about.
+    const [m, r, c] = await Promise.all([
       sb.from("watch_members").select("id,room_id,user_id,status").order("id").limit(200),
-      sb.from("watch_room").select("id,name,owner_id,shared").neq("id", "main").limit(50),
+      sb.from("watch_room").select("id,name,owner_id,shared,open").neq("id", "main").order("created_at", { ascending: false }).limit(50),
+      sb.rpc("watch_counts"),
     ]);
     if (n !== asked.current || m.error || r.error) return;
     const rows = (m.data as Row[] | null) ?? [];
     known.current = new Set(rows.map((x) => x.id));
-    const rooms = (r.data as Omit<Party, "mine" | "members">[] | null) ?? [];
+    const found = (r.data as Omit<Party, "mine" | "members" | "people">[] | null) ?? [];
+    const counts = (c.data as { room_id: string; people: number }[] | null) ?? [];
+    rooms.current = new Set(found.map((x) => x.id));
     setParties(
-      rooms.flatMap((x) => {
+      found.flatMap((x) => {
         const members = rows.filter((y) => y.room_id === x.id);
-        const mine = members.find((y) => y.user_id === me)?.status;
-        return mine === "joined" || mine === "invited" ? [{ ...x, mine, members }] : [];
+        const status = members.find((y) => y.user_id === me)?.status;
+        const mine = status === "joined" || status === "invited" ? status : null;
+        const people = counts.find((y) => y.room_id === x.id)?.people ?? members.filter((y) => y.status === "joined").length;
+        return mine || x.open ? [{ ...x, mine, people, members }] : [];
       }),
     );
     setLoaded(true);
@@ -69,6 +76,9 @@ export function useParties(me: string | null): { parties: Party[]; loaded: boole
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "watch_members" }, soon)
       // Everyone hears about a deleted row, but only its number. Other people's rooms are none of our business.
       .on("postgres_changes", { event: "DELETE", schema: "public", table: "watch_members" }, (p) => known.current.has((p.old as { id?: number }).id ?? -1) && soon())
+      // Open rooms come and go. (Not UPDATE: every pause in every open room would reach every member.)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "watch_room" }, soon)
+      .on("postgres_changes", { event: "DELETE", schema: "public", table: "watch_room" }, (p) => rooms.current.has((p.old as { id?: string }).id ?? "") && soon())
       .subscribe();
     const back = () => document.visibilityState === "visible" && soon();
     document.addEventListener("visibilitychange", back);

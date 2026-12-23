@@ -108,7 +108,7 @@ export function watchError(message: string | undefined): string {
   if (m.includes("one room")) return "You already have an open room. Close it first.";
   if (m.includes("room name")) return "Give the room a name with 2 to 40 letters.";
   if (m.includes("bad code")) return "No open room has this code. Check it, or ask for a new one.";
-  if (m.includes("room full")) return "The room is full: ten people.";
+  if (m.includes("room full")) return "The room is full.";
   if (m.includes("no room")) return "This room is closed, or you aren’t in it any more.";
   if (m.includes("not available")) return "This isn’t possible right now.";
   if (m.includes("slow down")) return "That’s a lot at once. Wait a few seconds.";
