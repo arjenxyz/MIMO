@@ -16,7 +16,7 @@ export function WeekRow({ streak, days }: { streak: number; days: WeekDay[] }) {
   return (
     <section>
       <h2 className={H2}>{streak > 0 ? `${streak} ${streak === 1 ? "day" : "days"} in a row` : "This week"}</h2>
-      <ol className="mt-3 grid grid-cols-7 text-center text-[13px] text-mute md:text-[12px] xl:text-[13px]">
+      <ol data-perch className="mt-3 grid grid-cols-7 text-center text-[13px] text-mute md:text-[12px] xl:text-[13px]">
         {days.map((d, i) => (
           <li key={DAYS[i]} aria-current={d.today ? "date" : undefined} className={d.today ? "font-bold text-ink" : ""}>
             <svg viewBox="0 0 40 60" className="mx-auto mb-1 block h-[60px] w-10" aria-hidden="true" dangerouslySetInnerHTML={{ __html: drawDay(d.state, i) }} />
@@ -43,7 +43,7 @@ export function WordList({ words, fading }: { words: HomeWord[]; fading: boolean
   return (
     <section>
       <h2 className={H2}>{fading ? "Fading words" : "Your newest words"}</h2>
-      <ul className="mt-2.5">
+      <ul data-perch className="mt-2.5">
         {words.map((w) => {
           const shown = !fading || open === w.id;
           const pct = w.memory === null ? null : Math.round(w.memory * 100);
@@ -98,7 +98,7 @@ export function MoreToDo({ quickHref, roundSize, showQuick, showCheck }: { quick
   return (
     <section className="md:col-span-2 xl:col-span-1">
       <h2 className={H2}>More to do</h2>
-      <ul className="mt-2.5 border-b border-line">
+      <ul data-perch className="mt-2.5 border-b border-line">
         {rows.map((r) => (
           <li key={r.href} className="border-t border-line">
             <Link href={r.href} data-tour={r.tour} className="tap group flex min-h-[68px] items-center gap-3 py-3">
@@ -118,7 +118,7 @@ export function MoreToDo({ quickHref, roundSize, showQuick, showCheck }: { quick
 export function HomeLinks() {
   const link = "tap inline-flex min-h-[44px] items-center underline decoration-line decoration-2 underline-offset-4 hover:text-co hover:decoration-co";
   return (
-    <footer className="flex flex-wrap items-center justify-center gap-x-6 text-[15px] text-mute">
+    <footer data-perch className="flex flex-wrap items-center justify-center gap-x-6 text-[15px] text-mute">
       <Link href="/rehber" className={link}>
         How MIMO works
       </Link>

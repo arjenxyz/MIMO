@@ -21,8 +21,8 @@ export const PAL_COLORS: Record<string, string> = {
 };
 
 export type Pose = {
-  /** walk: legs move; stand; water: holds the can; hop: legs tucked, eyes happy; sleep. */
-  act: "stand" | "walk" | "water" | "hop" | "sleep";
+  /** walk: legs move; stand; water: holds the can; hop: eyes happy; fly: the sprout turns; sleep. */
+  act: "stand" | "walk" | "water" | "hop" | "fly" | "sleep";
   /** Counts up; the picture repeats. */
   tick: number;
 };
@@ -30,6 +30,13 @@ export type Pose = {
 const SPROUT = [
   ["LLL..LLL", ".LLLLLL.", "...GG...", "...GG..."],
   [".LL...LLL", ".LLLLLLL.", "...GG....", "...GG...."],
+];
+/** The sprout as a propeller, seen from the side while it turns. */
+const PROPELLER = [
+  ["LLLLLLLLLLLL", ".....GG.....", ".....GG....."],
+  ["...LLLLLL...", ".....GG.....", ".....GG....."],
+  [".....LL.....", ".....GG.....", ".....GG....."],
+  ["...LLLLLL...", ".....GG.....", ".....GG....."],
 ];
 const TOP = [".TTTTTTTTTT.", "TTBBBBBBBBTT", "TBBBBBBBBBBB"];
 const EYES = {
@@ -67,6 +74,17 @@ export function palFrame({ act, tick }: Pose): string[] {
     put(["BBBBBBBBBBBB", "SBBBBBBBBBBS", "SSSSSSSSSSSS"], X, 18);
     const z = Math.floor(tick / 5) % 4;
     if (z > 0) put(Z, 20 + (z % 2), 8 - z * 2);
+    return grid.map((r) => r.join(""));
+  }
+
+  if (act === "fly") {
+    const y = 6;
+    put(PROPELLER[tick % 4], X, y);
+    put(TOP, X, y + 3);
+    put(tick % 26 === 7 ? EYES.shut : EYES.open, X, y + 6);
+    put(LOW, X, y + 8);
+    // The legs hang down and swing.
+    put(tick % 4 < 2 ? ["SSS..SS..SSS", ".SS..SS..SS."] : ["SSS..SS..SSS", "SS...SS...SS"], X, y + 11);
     return grid.map((r) => r.join(""));
   }
 

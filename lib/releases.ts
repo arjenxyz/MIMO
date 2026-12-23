@@ -18,6 +18,7 @@ export const RELEASES: Release[] = [
     summary: "A little pixel helper lives on your home page now.",
     points: [
       "Mimo walks in your meadow and waters the words you begin to forget.",
+      "Scroll down and Mimo flies with you.",
       "When your work is done, Mimo is happy. At night, Mimo sleeps.",
       "Tap Mimo. It talks!",
     ],

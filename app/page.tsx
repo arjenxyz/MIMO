@@ -130,7 +130,7 @@ export default function TodayPage() {
                 : "Nothing is waiting now. Come back tomorrow.";
 
   return (
-    <div lang="en" className="flex flex-col">
+    <div lang="en" className="relative flex flex-col">
       {ask}
       <MeadowHero
         sky={skyAt(hour)}
