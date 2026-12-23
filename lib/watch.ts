@@ -79,6 +79,16 @@ export function untilText(at: string, now = Date.now()): string {
   return `in ${n} ${unit}${n === 1 ? "" : "s"}`;
 }
 
+/** "ABCDEFGH" → "ABCD-EFGH", easier to read out loud. */
+export const showCode = (code: string) => `${code.slice(0, 4)}-${code.slice(4)}`;
+
+/** A room code from what someone typed or pasted (also a whole invite link), or null. */
+export function readCode(input: string): string | null {
+  const inLink = /[?&]room=([^&#\s]+)/.exec(input)?.[1];
+  const code = (inLink ?? input).toUpperCase().replace(/[^A-Z0-9]/g, "");
+  return code.length === 8 ? code : null;
+}
+
 /** The bot's "now playing" note in the room's chat. */
 export function readWatch(v: unknown): { title: string; words: string[] } | null {
   const o = v as { kind?: unknown; title?: unknown; words?: unknown } | null;
@@ -97,6 +107,7 @@ export function watchError(message: string | undefined): string {
   if (m.includes("not suitable")) return "This video doesn’t fit here. Pick another one.";
   if (m.includes("one room")) return "You already have an open room. Close it first.";
   if (m.includes("room name")) return "Give the room a name with 2 to 40 letters.";
+  if (m.includes("bad code")) return "No open room has this code. Check it, or ask for a new one.";
   if (m.includes("room full")) return "The room is full: ten people.";
   if (m.includes("no room")) return "This room is closed, or you aren’t in it any more.";
   if (m.includes("not available")) return "This isn’t possible right now.";

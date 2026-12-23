@@ -19,11 +19,11 @@ import { CommunitySettingsSheet, RolePicker, type SettingsTab } from "./Manage";
 import { useMutedChannels } from "@/lib/mutes";
 import { guestIdentity } from "@/lib/presence";
 import type { RealtimeChannel } from "@supabase/supabase-js";
-import { WATCH_CHANNEL } from "@/lib/watch";
+import { WATCH_CHANNEL, readCode } from "@/lib/watch";
 import { useWatch } from "@/lib/watchRoom";
 import { useParties } from "@/lib/watchParty";
 import { WatchRoomView } from "./Watch";
-import { NewPartyModal, PartyNav, PartyRoom } from "./Party";
+import { JoinPartyModal, NewPartyModal, PartyNav, PartyRoom } from "./Party";
 import { QuickSwitch } from "./QuickSwitch";
 import { anyModalOpen } from "../ui/Modal";
 import { ChatRoom, ChatSignIn, NotificationBell, useChatAccounts, type ChatFocus } from "./Chat";
@@ -351,6 +351,25 @@ export default function AnnouncementsPage() {
   const invited = parties.filter((p) => p.mine === "invited" && p.id !== room);
   const [making, setMaking] = useState(false);
   const [partyNote, setPartyNote] = useState<string | null>(null);
+  // Joining with a code: typed here, or from an invite link (?room=CODE).
+  const [joinCode, setJoinCode] = useState<string | null>(null);
+  const [linkCode, setLinkCode] = useState<string | null>(null);
+  useEffect(() => {
+    const code = readCode(new URLSearchParams(window.location.search).get("room") ?? "");
+    if (code) setLinkCode(code);
+  }, []);
+  useEffect(() => {
+    if (!linkCode || !authKnown) return;
+    if (!user) {
+      setLinkCode(null);
+      openLogin(`/announcements?room=${linkCode}`);
+    } else if (roomsOpen) {
+      setLinkCode(null);
+      setJoinCode(linkCode);
+      // A reload must not ask again.
+      window.history.replaceState(window.history.state, "", "/announcements");
+    }
+  }, [linkCode, authKnown, user, roomsOpen, openLogin]);
   const openParty = useCallback((id: string) => {
     setPartyNote(null);
     setRoom(id);
@@ -667,6 +686,10 @@ export default function AnnouncementsPage() {
             onNew={() => {
               setLeft(false);
               setMaking(true);
+            }}
+            onCode={() => {
+              setLeft(false);
+              setJoinCode("");
             }}
           />
         )}
@@ -1042,6 +1065,16 @@ export default function AnnouncementsPage() {
           onPerson={(id) => {
             setJump(false);
             showProfile(id);
+          }}
+        />
+      )}
+      {joinCode !== null && user && (
+        <JoinPartyModal
+          code={joinCode}
+          onClose={() => setJoinCode(null)}
+          onJoined={(id) => {
+            setJoinCode(null);
+            void reloadParties().then(() => openParty(id));
           }}
         />
       )}

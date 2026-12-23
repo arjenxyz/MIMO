@@ -43,7 +43,7 @@ export default function WatchPrivacyPage() {
         <h2 className="headword text-[22px]">Private rooms</h2>
         <ul className="mt-1 list-disc pl-5">
           <li>MIMO keeps the name of the room, who is invited and who joined, the videos and the messages, while the room is open.</li>
-          <li>Other members can’t see the room. Moderators can’t open it either.</li>
+          <li>People come in with an invitation or with the room’s code, so share the code only with people you trust. Others can’t see the room. Moderators can’t open it either.</li>
           <li>When the room admin leaves, or is away for about 3 minutes, all of this is deleted from MIMO’s database. Backups of our database service can keep it a little longer.</li>
           <li>If someone reports a message, the developer gets a copy of only that message, and the copy stays.</li>
         </ul>

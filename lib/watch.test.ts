@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { byVotes, clock, correction, placeNow, readWatch, untilText, youTubeId, type WatchItem } from "./watch";
+import { byVotes, clock, correction, placeNow, readWatch, untilText, youTubeId, type WatchItem, readCode, showCode } from "./watch";
+
+describe("room codes", () => {
+  it("reads a code however it is typed, and from an invite link", () => {
+    for (const x of ["ABCD2345", " abcd-2345 ", "ABCD 2345", "https://mimo.example/announcements?room=ABCD2345", "https://x.test/announcements?c=a&room=abcd-2345#y"]) expect(readCode(x)).toBe("ABCD2345");
+    for (const x of ["", "ABCD234", "ABCD23456", "https://mimo.example/announcements"]) expect(readCode(x)).toBeNull();
+    expect(showCode("ABCD2345")).toBe("ABCD-2345");
+  });
+});
 
 describe("watch together", () => {
   it("finds the video in every kind of YouTube link", () => {

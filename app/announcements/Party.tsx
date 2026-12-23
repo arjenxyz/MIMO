@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
-import { watchError } from "@/lib/watch";
+import { readCode, showCode, watchError } from "@/lib/watch";
 import { usePartyChat, type Party, type PartyMessage } from "@/lib/watchParty";
 import { useWatch } from "@/lib/watchRoom";
 import { Icon } from "../ui/Icon";
@@ -23,7 +23,7 @@ async function ask(fn: string, args: Record<string, unknown>): Promise<string | 
 const nameIn = (accounts: Account[], id: string | null) => accounts.find((a) => a.id === id)?.name ?? "A member";
 
 /** Private rooms in the channel list: yours, the ones you are in, invitations, and a way to make one. */
-export function PartyNav({ parties, me, accounts, open, onOpen, onNew }: { parties: Party[]; me: string; accounts: Account[]; open: string | null; onOpen: (id: string) => void; onNew: () => void }) {
+export function PartyNav({ parties, me, accounts, open, onOpen, onNew, onCode }: { parties: Party[]; me: string; accounts: Account[]; open: string | null; onOpen: (id: string) => void; onNew: () => void; onCode: () => void }) {
   const own = parties.some((p) => p.owner_id === me);
   return (
     <div className="mt-4 flex flex-col gap-1">
@@ -53,6 +53,102 @@ export function PartyNav({ parties, me, accounts, open, onOpen, onNew }: { parti
           Make a room
         </button>
       )}
+      {!own && (
+        <button type="button" onClick={onCode} className="tap flex min-h-[44px] w-full items-center gap-1.5 rounded-xl px-3 text-left text-[15px] text-mute hover:bg-ink/[0.04] hover:text-ink">
+          <Icon name="hash" size={16} className="shrink-0" />
+          Join with a code
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** Come in with a code or an invite link. */
+export function JoinPartyModal({ code, onClose, onJoined }: { code: string; onClose: () => void; onJoined: (id: string) => void }) {
+  const [text, setText] = useState(code);
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  async function join(e: React.FormEvent) {
+    e.preventDefault();
+    if (busy) return;
+    const c = readCode(text);
+    if (!c) return setErr("A room code has 8 letters and numbers, like ABCD-2345.");
+    setBusy(true);
+    const { data, error } = await createClient().rpc("watch_join", { p_code: c });
+    if (!error && typeof data === "string") return onJoined(data);
+    setErr(watchError(error?.message));
+    setBusy(false);
+  }
+  return (
+    <Modal onClose={onClose} labelledBy="party-join" width={400}>
+      <ModalHead id="party-join" title="Join a private room" onClose={onClose} note="Ask the room admin for the code. The people in the room will see your name." />
+      <form onSubmit={(e) => void join(e)} className="flex flex-col gap-3">
+        <input
+          autoFocus
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          maxLength={200}
+          autoComplete="off"
+          autoCapitalize="characters"
+          spellCheck={false}
+          placeholder="ABCD-2345"
+          aria-label="Room code"
+          className="min-h-[54px] rounded-xl border-2 border-line bg-paper px-3 text-center text-[22px] font-bold uppercase tracking-[0.12em] outline-none placeholder:font-normal placeholder:text-mute focus:border-co"
+        />
+        {err && (
+          <p role="alert" className="rounded-xl bg-badbg px-3 py-2 text-[14px] text-bad">
+            {err}
+          </p>
+        )}
+        <button type="submit" disabled={busy || !text.trim()} className="press tap min-h-[48px] rounded-xl bg-co px-5 font-semibold text-white disabled:opacity-50">
+          {busy ? "Joining…" : "Join the room"}
+        </button>
+      </form>
+    </Modal>
+  );
+}
+
+/** The code of your own room, to give to friends. Taking someone out changes it, so it is asked for again then. */
+function CodeBox({ party }: { party: Party }) {
+  const [code, setCode] = useState<string | null>(null);
+  const [copied, setCopied] = useState<"code" | "link" | "no" | null>(null);
+  const inside = party.members.length;
+  useEffect(() => {
+    let stop = false;
+    void createClient()
+      .rpc("watch_code", { p_room: party.id })
+      .then(({ data }) => !stop && typeof data === "string" && setCode(data));
+    return () => {
+      stop = true;
+    };
+  }, [party.id, inside]);
+  if (!code) return null;
+  const copy = async (what: "code" | "link") => {
+    try {
+      await navigator.clipboard.writeText(what === "code" ? showCode(code) : `${window.location.origin}/announcements?room=${code}`);
+      setCopied(what);
+    } catch {
+      setCopied("no");
+    }
+  };
+  const act = "press tap min-h-[42px] rounded-lg bg-paper px-3 text-[14.5px] font-semibold text-co";
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-hl/60 px-3 py-2">
+      <p className="text-[14px] leading-tight">
+        Room code
+        <strong className="block select-all text-[20px] tracking-[0.08em]">{showCode(code)}</strong>
+      </p>
+      <span className="ml-auto flex gap-1.5">
+        <button type="button" onClick={() => void copy("code")} className={act}>
+          {copied === "code" ? "Copied" : "Copy code"}
+        </button>
+        <button type="button" onClick={() => void copy("link")} className={act}>
+          {copied === "link" ? "Copied" : "Copy link"}
+        </button>
+      </span>
+      <p role="status" className="w-full text-[13px] text-mute empty:hidden">
+        {copied === "no" ? "Copying didn’t work. Select the code and copy it yourself." : ""}
+      </p>
     </div>
   );
 }
@@ -110,14 +206,14 @@ export function NewPartyModal({ me, accounts, onClose, onMade }: { me: string; a
   }
   return (
     <Modal onClose={onClose} labelledBy="party-new" width={460}>
-      <ModalHead id="party-new" title="Make a private room" onClose={onClose} note="Only the people you invite can see it, watch and write in it." />
+      <ModalHead id="party-new" title="Make a private room" onClose={onClose} note="Only people you invite, or who have the room’s code, can come in." />
       <form onSubmit={(e) => void make(e)} className="flex flex-col gap-4">
         <label className="flex flex-col gap-1">
           <span className="text-[14px] font-semibold">Name of the room</span>
           <input autoFocus required minLength={2} maxLength={40} value={name} onChange={(e) => setName(e.target.value)} placeholder="Film night" className="min-h-[46px] rounded-xl border-2 border-line bg-paper px-3 text-[16px] outline-none placeholder:text-mute focus:border-co" />
         </label>
         <fieldset>
-          <legend className="mb-1 text-[14px] font-semibold">Who do you invite?</legend>
+          <legend className="mb-1 text-[14px] font-semibold">Who do you invite? (You can also share a code later.)</legend>
           <People accounts={accounts.filter((a) => a.id !== me)} picked={picked} room={MAX - 1} onToggle={(id) => setPicked((l) => toggle(l, id))} />
         </fieldset>
         <label className="flex min-h-[44px] cursor-pointer items-center gap-2.5 text-[15px]">
@@ -174,6 +270,10 @@ function PeopleModal({ party, me, accounts, onClose, reload }: { party: Party; m
             <input type="checkbox" checked={party.shared} onChange={(e) => void ask("watch_share", { p_room: party.id, p_on: e.target.checked }).then((x) => (setNote(x), reload()))} className="h-[18px] w-[18px] shrink-0 accent-[rgb(var(--co))]" />
             Everyone in the room can play, pause and choose
           </label>
+          <div className="mt-2">
+            <CodeBox party={party} />
+            <p className="mt-1.5 text-[13.5px] text-mute">Anyone with a MIMO account and this code can come in. When you remove someone, the code changes.</p>
+          </div>
           <h3 className="mb-1.5 mt-3 text-[15px] font-bold">Invite more people</h3>
           {inside.length >= MAX ? (
             <p className="text-[14.5px] text-mute">The room is full: ten people.</p>
@@ -368,6 +468,18 @@ export function PartyRoom({ party, me, accounts, notice, onMenu, onLeft, reload 
         <p role="status" className="mx-3 mt-2 rounded-xl bg-badbg px-3 py-2 text-[14px] text-bad">
           {note}
         </p>
+      )}
+      {owner && inside.length === 1 && (
+        <div className="mx-3 mt-2 shrink-0">
+          <p className="mb-1.5 text-[14.5px]">
+            <strong>Only you are here.</strong> The room is private: others see it when you{" "}
+            <button type="button" onClick={() => setPeople(true)} className="font-semibold text-co underline underline-offset-2">
+              invite them
+            </button>{" "}
+            or give them the code.
+          </p>
+          <CodeBox party={party} />
+        </div>
       )}
       {joined ? (
         <WatchRoomView w={w} me={me} host={owner || (w.room?.shared ?? party.shared)} accounts={accounts} watching={watching} setWatching={setWatching} party={party.id}>
