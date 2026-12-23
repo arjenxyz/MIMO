@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { correction, placeNow, type WatchItem, type WatchRoom } from "@/lib/watch";
+import { NEAR, correction, placeNow, type WatchItem, type WatchRoom } from "@/lib/watch";
 
 /** The few parts of YouTube's IFrame Player API used here. */
 type YTPlayer = {
@@ -84,6 +84,14 @@ export function WatchPlayer({
   /** When MIMO last told the player something, so its answer isn't read as the member's. */
   const told = useRef(0);
   const seeked = useRef(0);
+  /** The place at the last look, or -1 just after a jump. */
+  const before = useRef(-1);
+  /** Jumping costs loading time. Each jump teaches how far ahead to aim, so a slow phone lands in time. */
+  const lead = useRef(0.4);
+  const landing = useRef(false);
+  /** Jumps in a row that didn't help, and quiet seconds since. */
+  const tries = useRef(0);
+  const calm = useRef(0);
   const blocked = useRef(false);
   const loadedAt = useRef(0);
   const sentLength = useRef<number | null>(null);
@@ -93,6 +101,14 @@ export function WatchPlayer({
     if (status.current === s) return;
     status.current = s;
     now.current.onStatus(s);
+  };
+
+  const jump = (p: YTPlayer, to: number, playing: boolean) => {
+    told.current = seeked.current = Date.now();
+    before.current = -1;
+    landing.current = playing;
+    const length = p.getDuration() || Infinity;
+    p.seekTo(Math.min(playing ? to + lead.current : to, length), true);
   };
 
   useEffect(() => {
@@ -164,38 +180,37 @@ export function WatchPlayer({
     say("loading");
   }, [item.id, item.yt_id, ready]);
 
-  // A moderator paused, played, jumped or changed the speed: follow at once.
+  // The host paused, played, jumped or changed the speed: follow at once. The room is read again for many
+  // other reasons too (a new video in the list, a new name); those must never touch the picture.
+  const move = `${room.item_id}|${room.playing}|${room.position}|${room.rate}|${room.at}`;
   useEffect(() => {
     const p = player.current;
     if (!ready || !p || shownItem.current !== now.current.item.id || document.hidden || blocked.current) return;
     if (own.current && room.playing) return;
     told.current = Date.now();
+    tries.current = 0;
     const target = placeNow(room, now.current.serverNow());
-    if (Math.abs(p.getCurrentTime() - target) > 1) {
-      seeked.current = Date.now();
-      p.seekTo(target, true);
-    }
+    if (Math.abs(p.getCurrentTime() - target) > NEAR) jump(p, target, room.playing);
     if (room.playing) p.playVideo();
     else {
       own.current = false;
       p.pauseVideo();
     }
-  }, [room, ready]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [move, ready]);
 
   useEffect(() => {
     if (!rejoin) return;
     own.current = false;
     const p = player.current;
     if (!p) return;
-    told.current = seeked.current = Date.now();
-    p.seekTo(placeNow(now.current.room, now.current.serverNow()), true);
+    jump(p, placeNow(now.current.room, now.current.serverNow()), true);
     p.playVideo();
   }, [rejoin]);
 
   // Once a second: stay at the room's place.
   useEffect(() => {
     if (!ready) return;
-    let before = -1;
     const step = () => {
       const p = player.current;
       const { item: i, room: r, serverNow: n } = now.current;
@@ -203,8 +218,8 @@ export function WatchPlayer({
       const state = p.getPlayerState();
       const current = p.getCurrentTime() || 0;
       const length = p.getDuration() || 0;
-      const moving = state === PLAYING && before >= 0 && current > before;
-      before = current;
+      const moving = state === PLAYING && before.current >= 0 && current > before.current;
+      before.current = current;
       if (length > 1 && moving && !i.duration && sentLength.current !== i.id) {
         sentLength.current = i.id;
         now.current.onLength(i.id, length);
@@ -232,12 +247,16 @@ export function WatchPlayer({
       if ((state === -1 || state === 5 || state === PAUSED) && Date.now() - Math.max(loadedAt.current, told.current) > 5000) return say("tap");
       // A live stream has no fixed length to follow.
       if (!length) return say(state === PLAYING ? "together" : "loading");
-      const what = correction({ target: Math.min(target, length), current, moving, sinceSeek: Date.now() - seeked.current });
-      if (what === "seek") {
-        told.current = seeked.current = Date.now();
-        // A little ahead, for the moment it takes to load.
-        p.seekTo(Math.min(target + 0.4, length), true);
+      const what = correction({ target: Math.min(target, length), current, moving, sinceSeek: Date.now() - seeked.current, tries: tries.current });
+      if (moving && landing.current) {
+        landing.current = false;
+        lead.current = Math.min(8, Math.max(0, lead.current + target - current));
       }
+      if (what === "seek") {
+        tries.current++;
+        calm.current = 0;
+        jump(p, target, true);
+      } else if (what === "ok" && ++calm.current > 20) tries.current = 0;
       say(what === "ok" ? "together" : "catching");
     };
     const t = window.setInterval(step, 1000);
@@ -247,8 +266,7 @@ export function WatchPlayer({
       told.current = Date.now();
       if (document.hidden) p.pauseVideo();
       else if (now.current.room.playing && !own.current && !blocked.current) {
-        seeked.current = Date.now();
-        p.seekTo(placeNow(now.current.room, now.current.serverNow()), true);
+        jump(p, placeNow(now.current.room, now.current.serverNow()), true);
         p.playVideo();
       }
     };

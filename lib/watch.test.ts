@@ -34,6 +34,9 @@ describe("watch together", () => {
   it("jumps only when it helps", () => {
     expect(correction({ target: 100, current: 99, moving: true, sinceSeek: 9999 })).toBe("ok");
     expect(correction({ target: 100, current: 90, moving: true, sinceSeek: 9999 })).toBe("seek");
+    // After a jump that did not help, wait longer.
+    expect(correction({ target: 100, current: 90, moving: true, sinceSeek: 9999, tries: 2 })).toBe("wait");
+    expect(correction({ target: 100, current: 90, moving: true, sinceSeek: 16500, tries: 2 })).toBe("seek");
     expect(correction({ target: 100, current: 0, moving: false, sinceSeek: 9999 })).toBe("wait");
     expect(correction({ target: 100, current: 90, moving: true, sinceSeek: 500 })).toBe("wait");
   });
