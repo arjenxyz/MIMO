@@ -1,0 +1,20 @@
+import { describe, expect, it } from "vitest";
+import { PAL_COLORS, PAL_H, PAL_W, palFrame, type Pose } from "./pixelPal";
+
+describe("pixel pal", () => {
+  const acts: Pose["act"][] = ["stand", "walk", "water", "hop", "sleep"];
+  it("always draws a full grid with known colours", () => {
+    for (const act of acts)
+      for (let tick = 0; tick < 60; tick++) {
+        const f = palFrame({ act, tick });
+        expect(f).toHaveLength(PAL_H);
+        for (const row of f) {
+          expect(row).toHaveLength(PAL_W);
+          for (const c of row) expect(c === "." || c in PAL_COLORS).toBe(true);
+        }
+      }
+  });
+  it("keeps at least one foot on the ground, except in a hop", () => {
+    for (const act of acts.filter((a) => a !== "hop")) for (let tick = 0; tick < 12; tick++) expect(palFrame({ act, tick })[PAL_H - 1]).toMatch(/S/);
+  });
+});

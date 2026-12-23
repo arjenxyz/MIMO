@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { drawMeadow, LOOKS, type Sky } from "@/lib/meadow";
 import { Icon } from "../Icon";
+import { PixelPal, type PalMood } from "./PixelPal";
 
 type Size = { w: number; h: number; horizon: number; big: number };
 
@@ -101,6 +102,13 @@ export function MeadowHero({
   const row = (size?.w ?? 0) >= 680;
   // A narrow phone has room for two names; the third flower stays without one.
   const named = (size?.w ?? 0) >= 560 ? 3 : 2;
+  // Mimo walks along the top of the numbers and the button.
+  const foot = useRef<HTMLDivElement>(null);
+  const [floor, setFloor] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    if (foot.current && size) setFloor(foot.current.offsetTop);
+  }, [size, row]);
+  const mood: PalMood = hanging > 0 ? "water" : action === "start" ? "walk" : sky === "night" ? "sleep" : "happy";
   const layer = "pointer-events-none absolute left-0 top-0 block";
 
   return (
@@ -124,6 +132,9 @@ export function MeadowHero({
           ))}
         </div>
       )}
+      {art && size && floor !== null && (
+        <PixelPal key={`${size.w}-${mood}`} width={size.w} floor={floor} scale={wide ? 4 : 3} mood={mood} flowers={art.tags} />
+      )}
 
       <div className={`relative ${wide ? "px-12 pt-10" : "px-[22px] pt-3.5 md:px-8 md:pt-8"}`}>
         <h1 className={`font-show font-extrabold leading-[0.97] tracking-[-0.035em] ${wide ? "text-[76px]" : "text-[clamp(34px,11.4vw,50px)] md:text-[60px]"}`}>
@@ -135,6 +146,7 @@ export function MeadowHero({
       </div>
 
       <div
+        ref={foot}
         data-tour="session"
         className={`absolute inset-x-0 bottom-0 flex ${row ? `items-end justify-between gap-8 pb-8 ${wide ? "px-12" : "px-8"}` : "flex-col gap-4 px-[22px] pb-[22px] md:px-8 md:pb-8"}`}
       >

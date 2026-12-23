@@ -271,7 +271,8 @@ const FRONT_TALL: Front[] = [
   [0.03, 0.98, -8, "spike", LIME],
 ];
 
-export type Tag = { x: number; y: number };
+/** The middle of the name, where the stem leaves the ground, and the side the head falls to. */
+export type Tag = { x: number; y: number; root: number; side: 1 | -1 };
 export type Meadow = {
   /** The sky, the hills and the small flowers: it never moves. */
   back: string;
@@ -400,10 +401,10 @@ export function drawMeadow(o: {
           [0.51, 0.44, 1],
         ];
   const tags: Tag[] = [];
-  const foot = y0 + big * (wide ? 0.9 : 0.98);
+  const foot = y0 + big * (wide ? 0.68 : 0.85);
   places.slice(0, Math.max(0, Math.min(3, o.fading))).forEach(([x, tall, side], i) => {
     front += sway(wilted(x * w - side * big * tall * 0.36, foot, big * tall, side, look.wilt), i + 3);
-    tags.push({ x: x * w, y: foot - big * tall * 0.22 });
+    tags.push({ x: x * w, y: foot - big * tall * 0.22, root: x * w - side * big * tall * 0.36, side });
   });
 
   front += hill(w, h, y0 + big * 1.02, big * 0.04, near, 0.3) + grass(r, w, y0 + big * 1.14, w / 7, big * 0.12, big * 0.34, [near, near, mid]);
