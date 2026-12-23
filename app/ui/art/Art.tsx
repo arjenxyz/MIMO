@@ -37,86 +37,6 @@ function Svg({ children, className = "" }: { children: React.ReactNode; classNam
   );
 }
 
-/** Today: a desk with an open notebook, a mug and the sun (or the moon at night). */
-export function TodayArt({ night = false, className = "" }: { night?: boolean; className?: string }) {
-  return (
-    <Svg className={className}>
-      <Blob />
-      {/* sun or moon */}
-      <g transform="translate(-14 6)">
-        <g className="tb-bob" style={{ animationDelay: "300ms" }}>
-          {night ? (
-            <>
-              <path className="fill-hl" {...line} d="M300 28a30 30 0 1 0 26 44 24 24 0 0 1-26-44Z" />
-              <Spark x={258} y={30} r={6} className="fill-hl" delay={200} />
-              <Spark x={334} y={100} r={5} className="fill-co" delay={1100} />
-            </>
-          ) : (
-            <>
-              <circle cx="300" cy="54" r="22" className="fill-hl" {...line} />
-              <g className="tb-twinkle" style={{ transformOrigin: "300px 54px" }}>
-                <path {...pen} d="M300 18v-8M300 98v-8M264 54h-8M344 54h-8M274 28l-6-6M332 86l-6-6M326 28l6-6M268 86l6-6" />
-              </g>
-            </>
-          )}
-        </g>
-      </g>
-
-      {/* desk */}
-      <path {...pen} d="M18 214h324" />
-
-      {/* notebook */}
-      <g transform="rotate(-4 150 160)">
-        <path className="fill-paper" {...line} d="M60 120c30-8 60-6 88 6v86c-28-12-58-14-88-6Z" />
-        <path className="fill-paper" {...line} d="M236 120c-30-8-60-6-88 6v86c28-12 58-14 88-6Z" />
-        <path {...pen} className="stroke-line" d="M74 144c20-4 40-3 60 3M74 164c20-4 40-3 60 3M74 184c14-3 26-3 38 0" />
-        <text x="192" y="160" textAnchor="middle" className="fill-ink font-serif" fontSize="24" fontWeight="700">
-          hello
-        </text>
-        <path
-          className="scribble-draw stroke-co"
-          style={{ animationDelay: "600ms" }}
-          pathLength={1}
-          fill="none"
-          strokeWidth="2.6"
-          strokeLinecap="round"
-          d="M166 168c8-3 16 2 26-1s18-2 26 1"
-        />
-        <path
-          className="scribble-draw stroke-ok"
-          style={{ animationDelay: "1100ms" }}
-          pathLength={1}
-          fill="none"
-          strokeWidth="3"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          d="M178 186l8 8 16-18"
-        />
-      </g>
-
-      {/* pencil */}
-      <g className="tb-write" style={{ transformOrigin: "266px 196px" }}>
-        <g transform="rotate(32 266 170)">
-          <rect x="258" y="120" width="16" height="70" rx="3" className="fill-hl" {...line} />
-          <path className="fill-paper" {...line} d="M258 190l8 18 8-18Z" />
-          <path className="fill-bad/40" {...line} d="M258 120v-6a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v6Z" />
-        </g>
-      </g>
-
-      {/* mug */}
-      <g transform="translate(-6 0)">
-        <path className="fill-co/25" {...line} d="M28 160h44v40c0 8-6 14-14 14H42c-8 0-14-6-14-14Z" />
-        <path {...pen} d="M72 170c12 0 12 22 0 22" />
-        <g className="tb-bob" style={{ animationDelay: "800ms" }}>
-          <path {...pen} className="stroke-mute" d="M40 148c-6-8 6-12 0-20M54 148c-6-8 6-12 0-20" />
-        </g>
-      </g>
-      <Spark x={36} y={70} r={7} delay={500} />
-      <Spark x={234} y={40} r={5} className="fill-hl" delay={1500} />
-    </Svg>
-  );
-}
-
 /** Packs: a shelf of word boxes that grow from A1 to B2, one coming out. */
 export function PacksArt({ className = "" }: { className?: string }) {
   const boxes = [
@@ -544,16 +464,6 @@ function Small({ children, className = "" }: { children: React.ReactNode; classN
 }
 const sm = { stroke: "currentColor", strokeWidth: 2.2, strokeLinejoin: "round" } as const;
 const smPen = { fill: "none", stroke: "currentColor", strokeWidth: 2.2, strokeLinecap: "round", strokeLinejoin: "round" } as const;
-
-/** A card with a lightning bolt: quick review. */
-export function QuickSpot({ className = "" }: { className?: string }) {
-  return (
-    <Small className={className}>
-      <rect x="12" y="8" width="40" height="50" rx="8" className="fill-paper" {...sm} transform="rotate(6 32 33)" />
-      <path className="fill-hl" {...sm} d="M36 14 22 36h10l-4 16 16-24H33Z" />
-    </Small>
-  );
-}
 
 /** Three little Taboo cards. */
 export function CardsSpot({ className = "" }: { className?: string }) {

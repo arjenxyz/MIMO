@@ -13,6 +13,17 @@ export type Release = {
 
 export const RELEASES: Release[] = [
   {
+    key: "2026-12-23-word-meadow",
+    title: "A new home page",
+    summary: "Your words are flowers now. Learn more words and your meadow grows.",
+    points: [
+      "Every word you start is a flower.",
+      "When you begin to forget a word, its flower hangs its head. Study it and it stands up again.",
+      "The sky changes: morning, day, evening and night.",
+      "See your week, your weakest words and how well you remember them.",
+    ],
+  },
+  {
     key: "2026-12-23-simple-rooms",
     title: "Simpler watch rooms",
     summary: "Watch rooms are tidy now: first the video, then the chat.",

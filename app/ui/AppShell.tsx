@@ -349,7 +349,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </header>
 
         <main
-          className={`mx-auto w-full relative flex-1 px-4 pt-5 ${
+          className={`app-main mx-auto w-full relative flex-1 px-4 pt-5 ${
             chat ? "md:p-0" : "max-w-[760px] md:px-8 md:pb-16 md:pt-2 xl:max-w-[860px] 2xl:max-w-[960px]"
           } ${
             // Settings' footer pulls itself down into this space; other pages just end with some air.
