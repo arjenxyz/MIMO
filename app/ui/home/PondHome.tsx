@@ -4,9 +4,10 @@ import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { Sky } from "@/lib/meadow";
 import { PAL_H, PAL_W } from "@/lib/pixelPal";
-import { CLOUD, FADING_BALLOON, HOUSE, POND, SHELL, STARS, TALL_FADING, TALL_SKY, WIDE_FADING, WIDE_SKY, drawBalloon, drawReeds, drawRidge } from "@/lib/pond";
+import { CLOUD, FADING_BALLOON, FADING_STAR, HOUSE, POND, SHELL, STARS, TALL_FADING, TALL_SKY, WIDE_FADING, WIDE_SKY, WORD_STAR, drawBalloon, drawReeds, drawRidge } from "@/lib/pond";
 import { Icon } from "../Icon";
 import { Art, At, Bubbles, Duck, Fish, Pad, Wave, Weed } from "../pond/bits";
+import { isDark } from "../pond/useSky";
 import { PixelPal, type PalMood } from "./PixelPal";
 
 /** `w`: the whole window; `side`: the part under the menu; `line`: how far down the water starts. */
@@ -28,7 +29,8 @@ const LINK =
 /**
  * The home page is one picture behind everything, also behind the menus: a sky where each started
  * word is a hot-air balloon, and a pond with the day's numbers, the week and the words in the water.
- * A fading word is a balloon that loses its air and carries its name. Mimo's home stands on the sand.
+ * A fading word is a balloon that loses its air and carries its name. In the evening and at night the
+ * words are stars instead, and the fish sleep. Mimo's home stands on the sand.
  */
 export function PondHome({
   sky,
@@ -215,7 +217,12 @@ function SkyScene({ sky, size, wide, text, fading, bloom }: { sky: Sky; size: Si
   const k = Math.min(1.1, Math.max(0.72, line / (wide ? 556 : 494)));
   /** Not over the greeting: `r` is half the width, `up` the height above the middle. */
   const free = (cx: number, cy: number, r: number, up: number) => !text || cx - r > text.right + 6 || cy - up > text.bottom + 6;
-  const spots = (wide ? WIDE_SKY : TALL_SKY).filter((b) => free(x(b.x), y(b.y), 62 * b.s * k, 76 * b.s * k)).slice(0, bloom);
+  const dark = isDark(sky);
+  // Stars stand higher than balloons, where the sky is dark; on a phone just under the greeting.
+  const high = (p: number) => (dark ? (wide ? 24 + (p - 29) * 0.62 : 47 + (p - 40) * 0.55) : p);
+  const half = (b: { s: number }) => (dark ? 18 : 62 * b.s * k);
+  const lostAt = (i: number) => (wide ? y([52, 56, 42][i]) - 24 * k : Math.max(y([57, 61, 50][i]), (text?.bottom ?? 0) + 8));
+  const spots = (wide ? WIDE_SKY : TALL_SKY).filter((b) => free(x(b.x), y(high(b.y)), half(b), half(b) * 1.2)).slice(0, bloom);
   const lost = wide ? WIDE_FADING : TALL_FADING;
   const clouds: [number, number, number, 0 | 1][] = wide
     ? [
@@ -263,7 +270,16 @@ function SkyScene({ sky, size, wide, text, fading, bloom }: { sky: Sky; size: Si
         <path d={drawRidge(w, 90, 34, 12, 0.5, 150)} fill={look.hills[0]} />
         <path d={drawRidge(w, 90, 56, 8, 2.8, 110)} fill={look.hills[1]} />
       </svg>
-      {spots.map((b, i) => (
+      {dark &&
+        spots.map((b, i) => {
+          const s = (0.5 + b.s * 0.6) * k;
+          return (
+            <At key={i} x={x(b.x) - 20 * s} y={y(high(b.y)) - 20 * s}>
+              <Art art={WORD_STAR} box={[-20, -20, 40, 40]} s={s} className="pond-star" style={{ animationDelay: `-${i * 1.3}s` }} />
+            </At>
+          );
+        })}
+      {!dark && spots.map((b, i) => (
         <At key={i} x={x(b.x) - 62 * b.s * k} y={y(b.y) - 64 * b.s * k} className="pond-bob" style={{ animationDuration: `${5 + (i % 4)}s`, animationDelay: `-${i * 1.3}s` }}>
           <Art art={drawBalloon(b.colour)} box={[-62, -64, 124, 176]} s={b.s * k} />
         </At>
@@ -271,8 +287,8 @@ function SkyScene({ sky, size, wide, text, fading, bloom }: { sky: Sky; size: Si
       {fading.slice(0, 3).map((word, i) => {
         const s = (wide ? 0.7 : 0.6) * k * (i === 2 ? 0.8 : 1);
         return (
-          <At key={word} x={x(lost[i])} y={y([70, 73, 57][i]) - 64 * s} className="pond-bob pond-low flex w-0 flex-col items-center" style={{ animationDelay: `-${i * 2}s` }}>
-            <Art art={FADING_BALLOON} box={[-62, -64, 124, 176]} s={s} className="shrink-0" />
+          <At key={word} x={x(lost[i])} y={dark ? lostAt(i) : y([70, 73, 57][i]) - 64 * s} className="pond-bob pond-low flex w-0 flex-col items-center" style={{ animationDelay: `-${i * 2}s` }}>
+            {dark ? <Art art={FADING_STAR} box={[-20, -20, 40, 40]} s={1.15 * k} className="mb-1 shrink-0" /> : <Art art={FADING_BALLOON} box={[-62, -64, 124, 176]} s={s} className="shrink-0" />}
             {(wide || i < 2) && <span className="max-w-[132px] truncate rounded-md bg-white px-2.5 py-[3px] font-show text-[15px] font-bold leading-snug text-[#15171e]">{word}</span>}
           </At>
         );

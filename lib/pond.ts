@@ -120,6 +120,11 @@ export function drawBalloon(colour: Balloon["colour"]): string {
 /** The balloon of a word that is being forgotten: pale, soft and mended. */
 export const FADING_BALLOON = `<g transform="rotate(9)"><path d="M-14 50L-9 86M14 50L9 86" stroke="#5a69b8" stroke-width="2"/><path d="M-6-40C30-50 58-24 52 2 48 22 26 30 26 40 20 52 16 50 17 56H-16C-18 44-44 40-50 12-54-10-36-34-6-40Z" fill="#c3b4de"/><path d="M-6-40C12-42 24-20 22 2 20 26 10 40 8 56H-8C-12 40-24 26-24 6-24-16-16-36-6-40Z" fill="#d9cdec"/><path d="M30-12q12 10 4 22M-38 0q4 14 16 18" fill="none" stroke="#9886bc" stroke-width="3" stroke-linecap="round"/><rect x="-28" y="6" width="17" height="15" rx="2" fill="#a9b7ff" stroke="#9886bc" stroke-width="2" stroke-dasharray="3 3"/><rect x="-13" y="84" width="26" height="18" rx="5" fill="#9886bc"/></g>`;
 
+/** After sunset a word is a star; a fading one has lost its light. */
+const STAR = "M0-18C2-6 6-2 18 0 6 2 2 6 0 18-2 6-6 2-18 0-6-2-2-6 0-18Z";
+export const WORD_STAR = `<circle r="17" fill="#e9ff5e" opacity=".16"/><path d="${STAR}" fill="#f4ffa8"/>`;
+export const FADING_STAR = `<path d="${STAR}" fill="#8f9be6" fill-opacity=".45" stroke="#c3cdff" stroke-width="1.6" stroke-dasharray="3 3" stroke-linejoin="round"/>`;
+
 export const CLOUD = `<rect x="-60" y="-18" width="120" height="36" rx="18"/><circle cx="-18" cy="-20" r="24"/><circle cx="18" cy="-14" r="18"/>`;
 
 const SCALES = { coral: ["#ff8a70", "#e0634e"], lime: ["#e9ff5e", "#c4db3b"], white: ["#ffffff", "#a9b7ff"], pink: ["#ffb3c4", "#f08aa2"] };

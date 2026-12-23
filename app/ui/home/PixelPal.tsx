@@ -7,7 +7,7 @@ export type PalMood = "help" | "walk" | "happy" | "sleep";
 
 const FRAME = 140;
 const SAY: Record<PalMood | "perch" | "home", string[]> = {
-  help: ["Oh no! This word is losing air.", "Help me! Start a session.", "A review lifts it up."],
+  help: ["Oh no! This word is weak.", "Help me! Start a session.", "A review makes it strong."],
   walk: ["Hi! I’m Mimo.", "New words are here!", "Let’s learn!"],
   happy: ["Well done!", "Your words are happy.", "See you tomorrow!"],
   sleep: ["Zzz… good night.", "Zzz… five more minutes."],

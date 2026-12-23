@@ -13,6 +13,7 @@ import { LofiMini } from "./LofiMini";
 import { SideNav } from "./SideNav";
 import { BarColour } from "./pond/BarColour";
 import { Dragonfly, Wave } from "./pond/bits";
+import { Daylight } from "./pond/useSky";
 import { DayWordmark } from "./special/DayWordmark";
 import { PageTours } from "./tour/tours";
 import { useReleaseCheck, useUnreadAnnouncements } from "@/lib/announcements";
@@ -252,6 +253,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-[100dvh] md:flex">
+      <Daylight />
       <SideNav path={path} hidden={chat} unread={annUnread} isLocked={isLocked} />
 
       <div className="relative flex min-h-[100dvh] min-w-0 flex-1 flex-col">

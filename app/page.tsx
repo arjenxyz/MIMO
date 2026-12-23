@@ -14,6 +14,7 @@ import { quickReviewHref, useRoundSize } from "./drill/source";
 import { skyAt } from "@/lib/meadow";
 import { createScheduler } from "@/lib/engine/scheduler";
 import { cardKey } from "@/lib/engine/types";
+import { isDark, useSky } from "./ui/pond/useSky";
 import { PondHome } from "./ui/home/PondHome";
 import { MoreToDo, WeekRow, WordList, type HomeWord, type WeekDay } from "./ui/home/HomeSections";
 import { HomeTour } from "./ui/tour/Tour";
@@ -37,6 +38,7 @@ export default function TodayPage() {
   }, [cards]);
   const [askLater, setAskLater] = useState(false);
   const router = useRouter();
+  const now = useSky();
   const [going, setGoing] = useState(false);
   const roundSize = useRoundSize();
   const full = useMemo(() => (ready && settings.onboarded ? plan("full") : null), [ready, settings.onboarded, plan]);
@@ -105,6 +107,8 @@ export default function TodayPage() {
   const doneToday = today.reviewsDone + today.newDone;
   const hour = new Date().getHours();
   const name = settings.name ?? userName(user)?.split(/\s+/)[0];
+  const sky = now ?? skyAt(hour);
+  const dark = isDark(sky);
   const hello = hour >= 5 && hour < 12 ? "Good morning" : hour >= 12 && hour < 18 ? "Good afternoon" : "Good evening";
 
   // A new word's written recap belongs to the new word, not to the reviews.
@@ -115,12 +119,12 @@ export default function TodayPage() {
   const line =
     words.weak > 0
       ? answered
-        ? `${answered}${count(words.weak, "word")} ${words.weak === 1 ? "is" : "are"} still losing air.`
-        : `${count(words.weak, "word")} ${words.weak === 1 ? "is losing air. Lift it up." : "are losing air. Lift them up."}`
+        ? `${answered}${count(words.weak, "word")} ${words.weak === 1 ? "is" : "are"} still ${dark ? "losing light" : "losing air"}.`
+        : `${count(words.weak, "word")} ${words.weak === 1 ? (dark ? "is losing light. Make it shine." : "is losing air. Lift it up.") : dark ? "are losing light. Make them shine." : "are losing air. Lift them up."}`
       : reviewsLeft > 0
         ? `${answered}${count(reviewsLeft, "review")} ${reviewsLeft === 1 ? "is" : "are"} waiting for you.`
         : newLeft > 0
-          ? `${answered}${count(newLeft, "new word")} ${newLeft === 1 ? "is" : "are"} ready to fly.`
+          ? `${answered}${count(newLeft, "new word")} ${newLeft === 1 ? "is" : "are"} ready to ${dark ? "shine" : "fly"}.`
           : total > 0
             ? `${answered}${count(total, "question")} ${total === 1 ? "is" : "are"} waiting for you.`
             : full.limitReached
@@ -133,7 +137,7 @@ export default function TodayPage() {
     <div lang="en" className="relative flex flex-col">
       {ask}
       <PondHome
-        sky={skyAt(hour)}
+        sky={sky}
         hello={hello}
         name={name}
         line={line}

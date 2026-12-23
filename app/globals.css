@@ -1251,6 +1251,13 @@ html[data-sky] .app-head > * {
   }
 }
 
+/* In the evening and at night the animals sleep (useSky.ts). */
+html:not([data-awake]) .pond-fish,
+html:not([data-awake]) .pond-fly-bar,
+html:not([data-awake]) .pond-fly-menu {
+  display: none;
+}
+
 /* Fish and ducks cross the box they are in, whatever its width. */
 .pond-lane {
   container-type: inline-size;

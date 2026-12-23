@@ -193,7 +193,7 @@ export function MobileMenu({ locks }: { locks: SectionLocks }) {
                     </ul>
                   </div>
                 ))}
-                <ul className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 border-t border-line pt-3">
+                <ul className="mt-3 grid grid-cols-[auto_1fr] min-[360px]:gap-x-3 border-t border-line pt-3">
                   {row({
                     href: "/settings",
                     label: "Settings",
