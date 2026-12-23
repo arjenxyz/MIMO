@@ -72,7 +72,7 @@ export function DayWindow({ day, year, years, onClose }: { day: SpecialDay; year
       <div onPointerDownCapture={wake}>
         <div className="flex items-start gap-3">
           <div className="min-w-0 flex-1">
-            <p className="-rotate-1 font-hand text-[21px] leading-none text-co">{day.kicker}</p>
+            <p className="text-[17px] first-letter:uppercase leading-none text-co">{day.kicker}</p>
             <h2 id="day-title" className="headword mt-1.5 text-[30px] leading-[1.1]">
               <Title day={day} />
             </h2>
@@ -98,7 +98,7 @@ export function DayWindow({ day, year, years, onClose }: { day: SpecialDay; year
           </button>
         </div>
 
-        <div className="mt-4 -rotate-1 overflow-hidden rounded-[20px] border-2 border-ink bg-paper">
+        <div className="mt-4 overflow-hidden rounded-[20px] border-2 border-line bg-paper">
           <DayScene id={day.id} year={year} years={years} label={day.name} />
         </div>
 

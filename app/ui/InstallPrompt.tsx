@@ -154,12 +154,12 @@ export function InstallPrompt() {
       role="dialog"
       aria-modal="false"
       aria-labelledby="install-title"
-      className="rise fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-50 mx-auto max-w-[400px] rounded-[22px] border-2 border-ink bg-paper p-4 shadow-[3px_4px_0_0_rgb(var(--ink)/0.9)] md:bottom-6 md:left-auto md:right-6 md:mx-0"
+      className="rise fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-50 mx-auto max-w-[400px] rounded-[26px] bg-paper p-4 shadow-[0_20px_50px_-14px_rgb(6_14_64/0.55)] ring-1 ring-line md:bottom-6 md:left-auto md:right-6 md:mx-0"
     >
       <div className="flex items-start gap-3">
-        <Mark size={44} className="shrink-0 -rotate-3 rounded-[12px]" />
+        <Mark size={44} className="shrink-0 rounded-[12px]" />
         <div className="min-w-0 flex-1">
-          <p className="-rotate-1 font-hand text-[19px] leading-none text-co">get the app</p>
+          <p className="text-[15px] first-letter:uppercase leading-none text-co">get the app</p>
           <p id="install-title" className="mt-1 font-semibold leading-snug text-ink">
             Add MIMO to your {platform === "mac-safari" || (platform === "other" && canPrompt && !/Mobi/.test(navigator.userAgent)) ? "computer" : "phone"}
           </p>

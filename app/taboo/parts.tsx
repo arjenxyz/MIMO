@@ -1,12 +1,12 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useLearner } from "@/lib/store/LearnerProvider";
 import { clearDraft, loadDraft } from "@/lib/store/draft";
 import { filterDeck, isTabooGame, type TabooGame } from "@/lib/engine/taboo";
 import { DECK, DRAFT_KEY, DRAFT_NAME } from "@/lib/taboo/shared";
-import { Icon } from "../ui/Icon";
+import { POND_H2, PondPage } from "@/app/ui/pond/PondPage";
+import { CARDS } from "@/lib/pondSpots";
 
 /** An unfinished game on this device, if there is one. */
 export function useSavedGame() {
@@ -31,42 +31,25 @@ export function useSavedGame() {
   return { saved, discard };
 }
 
-/** The top of a Taboo sub-page: a way back to the Taboo home, the page title and its picture on a tilted card. */
-export function SubTop({ label, title, art }: { label: string; title: string; art?: React.ReactNode }) {
+/** A Taboo sub-page: the title on the pond, with a way back to the Taboo home. */
+export function SubPage({ title, note, children }: { title: string; note: string; children: React.ReactNode }) {
   return (
-    <header className="flex flex-col gap-3">
-      <Link
-        href="/taboo"
-        className="tap -ml-2 inline-flex min-h-[44px] items-center gap-1.5 self-start rounded-xl px-2 text-[15px] font-medium text-mute hover:bg-soft hover:text-ink"
-      >
-        <Icon name="back" size={18} /> Taboo
-      </Link>
-      <div className="flex items-end justify-between gap-4">
-        <div>
-          <p className="rise label" style={{ animationDelay: "0ms" }}>{label}</p>
-          <h1 className="rise headword mt-1 text-[36px] leading-none" style={{ animationDelay: "60ms" }}>{title}</h1>
-        </div>
-        {art && (
-          <span
-            className="rise grid h-[84px] w-[96px] shrink-0 rotate-3 place-items-center rounded-[20px] border border-ink/70 bg-hl"
-            style={{ animationDelay: "120ms" }}
-          >
-            {art}
-          </span>
-        )}
+    <PondPage title={title} note={note} back={{ href: "/taboo", label: "Taboo" }} spot={CARDS} max={860}>
+      <div lang="en" className="flex flex-col gap-10">
+        {children}
       </div>
-    </header>
+    </PondPage>
   );
 }
 
-/** A small hand-written heading, numbered when the page is a list of steps. */
+/** A heading, numbered when the page is a list of steps. */
 export function HandHead({ id, children, note }: { id?: string; children: React.ReactNode; note?: React.ReactNode }) {
   return (
     <div className="flex items-baseline justify-between gap-3">
-      <h2 id={id} className="tb-hand">
+      <h2 id={id} className={POND_H2}>
         {children}
       </h2>
-      {note && <span className="font-hand text-[17px] leading-none text-mute">{note}</span>}
+      {note && <span className="text-[15px] leading-none text-mute">{note}</span>}
     </div>
   );
 }
@@ -89,10 +72,10 @@ export function DemoCard() {
     <figure className="relative mx-auto w-full max-w-[260px]" aria-label={`Example card: ${card.w}`}>
       <span className="tb-stack absolute inset-0 rounded-[24px] border border-line bg-soft" aria-hidden="true" />
       <div key={card.w} className="tb-demo tb-panel relative flex flex-col items-center px-5 pb-5 pt-5 text-center" aria-hidden="true">
-        <span className="font-hand text-[19px] leading-none text-co">say this</span>
+        <span className="text-[15px] first-letter:uppercase leading-none text-co">Say this</span>
         <span className="headword mt-2 text-[34px] leading-none">{card.w}</span>
         <span className="my-3 w-full border-t border-dashed border-line" />
-        <span className="font-hand text-[19px] leading-none text-bad">don&apos;t say</span>
+        <span className="text-[15px] first-letter:uppercase leading-none text-bad">Don&apos;t say</span>
         <span className="mt-1.5 flex flex-col text-[16px] leading-snug">
           {card.t.map((t, j) => (
             <span key={t} className="tb-word" style={{ animationDelay: `${120 + j * 60}ms` }}>

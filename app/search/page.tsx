@@ -1,16 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { senseLevel } from "@/lib/engine/facets";
 import { useLearner } from "@/lib/store/LearnerProvider";
 import { searchWords, type WordHit } from "@/lib/store/remote";
-import { Marker } from "@/app/ui/Scribble";
-import { DictionaryArt } from "@/app/ui/art/Art";
 import { Icon } from "@/app/ui/Icon";
 import { LEVEL_TINT } from "@/app/ui/setup/SetupBits";
 import type { LevelId } from "@/app/drill/source";
 import { NO_FILL } from "@/lib/noFill";
+import { PondPage } from "@/app/ui/pond/PondPage";
+import { LENS } from "@/lib/pondSpots";
 
 type Row = { lemma: string; tr: string; level: string; cefr: string | null };
 
@@ -79,6 +79,16 @@ export default function SearchPage() {
     return [...new Set([...pick(learning, 4), ...pick(other, 8)])].slice(0, 8);
   }, [senses, cards]);
 
+  // On a computer the top bar is see-through, so the words under the box need a cover once it sticks.
+  const bar = useRef<HTMLDivElement>(null);
+  const [stuck, setStuck] = useState(false);
+  useEffect(() => {
+    const look = () => setStuck((bar.current?.getBoundingClientRect().top ?? 999) <= 79);
+    look();
+    window.addEventListener("scroll", look, { passive: true });
+    return () => window.removeEventListener("scroll", look);
+  }, []);
+
   const [recent, setRecent] = useState<string[]>([]);
   useEffect(() => setRecent(readRecent()), []);
   const remember = (lemma: string) => {
@@ -91,25 +101,15 @@ export default function SearchPage() {
   };
 
   return (
-    <div lang="en" className="flex flex-col gap-5 pop">
-      <header className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-x-3">
-        <div className="min-w-0">
-          <p className="rise label">Oxford 3000 and more</p>
-          <h1 className="rise headword mt-1 text-[34px] leading-[1.05] sm:text-[44px]" style={{ animationDelay: "60ms" }}>
-            <Marker>Dictionary</Marker>
-          </h1>
-        </div>
-        <div className="rise w-[96px] sm:w-[150px]" style={{ animationDelay: "90ms" }}>
-          <DictionaryArt className="w-full" />
-        </div>
-      </header>
+    <PondPage title="Dictionary" note="Write an English word or a Turkish meaning." spot={LENS} max={720}>
+      <div lang="en" className="flex flex-col gap-6">
 
       {/* The box stays at the top while you scroll the results. */}
-      <div className="sticky top-14 z-10 -mx-1 bg-paper/95 px-1 pb-1 pt-2 backdrop-blur md:top-[78px]">
+      <div ref={bar} data-stuck={stuck || undefined} className="search-stick sticky top-14 z-[15] -mx-1 px-1 py-2 md:top-[78px]">
         <label htmlFor="q" className="sr-only">
           Search for a word
         </label>
-        <div className="flex min-h-[56px] items-center gap-2.5 rounded-[20px] border-2 border-ink bg-paper px-4 shadow-[3px_4px_0_0_rgb(var(--ink)/0.9)] focus-within:ring-4 focus-within:ring-co/20">
+        <div className="flex min-h-[56px] items-center gap-2.5 rounded-[20px] border-2 border-line bg-paper px-4 shadow-[0_16px_36px_-22px_rgb(13_36_130/0.5)] focus-within:ring-4 focus-within:ring-co/20">
           <Icon name="search" size={22} className="shrink-0 text-co" />
           <input {...NO_FILL}
             data-tour="dict-input"
@@ -139,12 +139,11 @@ export default function SearchPage() {
             </button>
           )}
         </div>
-        <p className="mt-2 px-1 font-hand text-[18px] leading-tight text-mute">write an English word or a Turkish meaning</p>
       </div>
 
       {results.length > 0 ? (
         <section aria-live="polite">
-          <p className="mb-2 px-1 font-hand text-[19px] leading-none text-co">
+          <p className="mb-2 px-1 text-[15px] first-letter:uppercase leading-none text-co">
             {results.length} {results.length === 1 ? "word" : "words"}
           </p>
           <ul className="overflow-hidden rounded-[22px] border-2 border-line">
@@ -172,7 +171,7 @@ export default function SearchPage() {
                     ) : null}
                     {r.cefr && (
                       <span
-                        className={`grid h-8 min-w-[38px] shrink-0 place-items-center rounded-lg border-2 border-ink px-1.5 text-[12px] font-bold ${LEVEL_TINT[lvl] ?? "bg-soft"} ${i % 2 ? "rotate-3" : "-rotate-3"}`}
+                        className={`grid h-8 min-w-[38px] shrink-0 place-items-center rounded-lg border-2 border-transparent px-1.5 text-[12px] font-bold ${LEVEL_TINT[lvl] ?? "bg-soft"}`}
                       >
                         {r.cefr}
                       </span>
@@ -186,7 +185,7 @@ export default function SearchPage() {
         </section>
       ) : term && !waiting ? (
         <section className="flex flex-col items-center rounded-[22px] border-2 border-dashed border-line px-5 py-8 text-center" aria-live="polite">
-          <p className="font-hand text-[24px] leading-tight text-ink">no words for “{term}”</p>
+          <p className="text-[19px] first-letter:uppercase leading-tight text-ink">no words for “{term}”</p>
           <p className="mt-1 text-[15px] text-mute">Check the spelling, or try a shorter word.</p>
           {/^[a-z][a-z' -]*$/.test(asWord) && (
             <Link href={`/w/${encodeURIComponent(asWord)}`} className="btn btn-ghost press mt-4 min-h-[44px]">
@@ -195,7 +194,7 @@ export default function SearchPage() {
           )}
         </section>
       ) : term ? (
-        <p className="px-1 font-hand text-[19px] text-mute" aria-live="polite">
+        <p className="px-1 text-[15px] first-letter:uppercase text-mute" aria-live="polite">
           looking…
         </p>
       ) : (
@@ -203,7 +202,7 @@ export default function SearchPage() {
           {recent.length > 0 && (
             <section>
               <div className="flex items-center justify-between gap-3 px-1">
-                <h2 className="-rotate-1 font-hand text-[22px] font-semibold leading-none text-co">your last words</h2>
+                <h2 className="font-show text-[24px] font-bold leading-tight tracking-[-0.02em] first-letter:uppercase">your last words</h2>
                 <button
                   type="button"
                   onClick={() => {
@@ -225,7 +224,7 @@ export default function SearchPage() {
                     <Link
                       href={`/w/${encodeURIComponent(w)}`}
                       onClick={() => remember(w)}
-                      className="tap press inline-flex min-h-[40px] items-center gap-1.5 rounded-full border-2 border-line bg-paper px-3.5 text-[15px] font-semibold hover:border-ink/40"
+                      className="tap press inline-flex min-h-[40px] items-center gap-1.5 rounded-full border-2 border-line bg-paper px-3.5 text-[15px] font-semibold hover:border-co/50"
                     >
                       <Icon name="refresh" size={14} className="text-mute" />
                       {w}
@@ -238,16 +237,16 @@ export default function SearchPage() {
 
           {ideas.length > 0 && (
             <section>
-              <h2 className="-rotate-1 px-1 font-hand text-[22px] font-semibold leading-none text-co">try one of these</h2>
+              <h2 className="px-1 font-show text-[24px] font-bold leading-tight tracking-[-0.02em] first-letter:uppercase">try one of these</h2>
               <ul className="mt-2.5 flex flex-wrap gap-2">
                 {ideas.map((w, i) => (
                   <li key={w}>
                     <Link
                       href={`/w/${encodeURIComponent(w)}`}
                       onClick={() => remember(w)}
-                      className={`tap press inline-flex min-h-[40px] items-center rounded-xl border-2 border-ink px-3.5 text-[15px] font-semibold transition-transform hover:rotate-0 ${
+                      className={`tap press inline-flex min-h-[40px] items-center rounded-xl border-2 border-transparent px-3.5 text-[15px] font-semibold transition-transform ${
                         ["bg-hl", "bg-co/15", "bg-ok/25", "bg-bad/20"][i % 4]
-                      } ${i % 2 ? "rotate-2" : "-rotate-2"}`}
+                      }`}
                     >
                       {w}
                     </Link>
@@ -259,7 +258,7 @@ export default function SearchPage() {
 
           <section className="flex items-start gap-3.5 rounded-[22px] border-2 border-dashed border-line p-4">
             <span
-              className="grid h-11 w-11 shrink-0 -rotate-6 place-items-center rounded-xl border-2 border-ink bg-hl text-[20px]"
+              className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border-2 border-transparent bg-hl text-[20px]"
               aria-hidden="true"
             >
               ✎
@@ -274,7 +273,8 @@ export default function SearchPage() {
           </section>
         </div>
       )}
-    </div>
+      </div>
+    </PondPage>
   );
 }
 

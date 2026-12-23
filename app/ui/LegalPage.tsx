@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useState } from "react";
 import { longDate, type Coming } from "@/lib/legal/changes";
 import { LEGAL_DATE, pieces, type Lang, type LegalText } from "@/lib/legal/types";
+import { PondPage } from "@/app/ui/pond/PondPage";
+import { BOAT, BUOY } from "@/lib/pondSpots";
 
 const PAGES = [
   { href: "/privacy", tr: "Gizlilik", en: "Privacy" },
@@ -43,7 +45,8 @@ export function LegalPage({ text, since, next, path }: { text: LegalText; since:
   const doc = (ahead && next ? next.text : text)[lang];
   const tr = lang === "tr";
   return (
-    <article lang={lang} className="mx-auto w-full max-w-[680px] pb-12 pt-2">
+    <PondPage title={<span lang={lang}>{doc.title}</span>} longTitle={doc.title.length > 24} note={`${tr ? "Son güncelleme" : "Last updated"}: ${since ? longDate(since, lang) : LEGAL_DATE[lang]}`} spot={path === "/rules" ? BOAT : BUOY} max={720}>
+      <article lang={lang}>
       <div role="group" aria-label="Dil / Language" className="inline-grid grid-cols-2 gap-1 rounded-2xl bg-soft p-1">
         {(["tr", "en"] as const).map((l) => (
           <button key={l} type="button" lang={l} aria-pressed={lang === l} onClick={() => setLang(l)} className={`tap min-h-[42px] rounded-xl px-5 text-[15px] font-semibold ${lang === l ? "bg-paper text-ink shadow-[0_1px_3px_rgb(var(--ink)/0.12)]" : "text-mute"}`}>
@@ -64,11 +67,7 @@ export function LegalPage({ text, since, next, path }: { text: LegalText; since:
           </button>
         </section>
       )}
-      <h1 className="headword mt-5 text-[34px] leading-[1.1] sm:text-[42px]">{doc.title}</h1>
-      <p className="mt-2 text-[14px] text-mute">
-        {tr ? "Son güncelleme" : "Last updated"}: {since ? longDate(since, lang) : LEGAL_DATE[lang]}
-      </p>
-      <p className="mt-4 text-[17px] leading-relaxed">{doc.intro}</p>
+      <p className="mt-6 text-[18px] leading-relaxed">{doc.intro}</p>
 
       <nav aria-label={tr ? "İçindekiler" : "On this page"} className="mt-6 border-y border-line py-3">
         <ul className="gap-8 text-[15px] sm:columns-2">
@@ -84,7 +83,7 @@ export function LegalPage({ text, since, next, path }: { text: LegalText; since:
 
       {doc.sections.map((s) => (
         <section key={s.id} aria-labelledby={s.id} className="mt-9">
-          <h2 id={s.id} className="headword scroll-mt-20 text-[23px] leading-tight md:scroll-mt-8">
+          <h2 id={s.id} className="headword scroll-mt-20 text-[25px] leading-tight md:scroll-mt-8">
             {s.t}
           </h2>
           {s.b.map((b, i) =>
@@ -112,6 +111,7 @@ export function LegalPage({ text, since, next, path }: { text: LegalText; since:
           </Link>
         ))}
       </nav>
-    </article>
+      </article>
+    </PondPage>
   );
 }

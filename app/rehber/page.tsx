@@ -1,7 +1,6 @@
 import Link from "next/link";
-import { Squiggle } from "@/app/ui/Scribble";
-import { PageHero } from "@/app/ui/PageHero";
-import { HowArt } from "@/app/ui/art/Art";
+import { PondPage } from "@/app/ui/pond/PondPage";
+import { LIGHTHOUSE } from "@/lib/pondSpots";
 const DAY = [
   { t: "Open Today.", d: "Press Start. Your reviews and the day's new words come in one session." },
   { t: "Finish the session.", d: "The daily goal is 50 new words. When you reach it, you can carry on with Keep going. Reviews and quick review have no limit." },
@@ -141,12 +140,9 @@ const p = "mt-3 text-[16px] leading-7";
 
 export default function GuidePage() {
   return (
-    <article className="mx-auto max-w-[640px] rise">
-      <PageHero className="border-b border-line pb-6" label="Guide" title={<>How MIMO <Squiggle>works</Squiggle></>} art={<HowArt className="w-full" />}>
-        MIMO teaches the Oxford 3000 words with their Turkish meanings. It skips the words you know and brings back the rest at the right intervals, so they stay.
-      </PageHero>
+    <PondPage title="How MIMO works" note="It skips the words you know. It brings back the others at the right time." spot={LIGHTHOUSE} max={720}>
 
-      <nav aria-labelledby="contents" className="border-b border-line py-6">
+      <nav aria-labelledby="contents" className="border-b border-line pb-6">
         <h2 id="contents" className="text-[14px] font-semibold text-mute">
           On this page
         </h2>
@@ -202,6 +198,6 @@ export default function GuidePage() {
           .
         </p>
       </section>
-    </article>
+    </PondPage>
   );
 }

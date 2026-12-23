@@ -38,6 +38,7 @@ import { chatSeenAt, markChatSeen, markChatUnread } from "@/lib/chatUnread";
 import { useTyping } from "@/lib/chatTyping";
 import { ConfirmModal, Modal, ModalHead } from "../ui/Modal";
 import type { Account } from "./Members";
+import { Friends, PixelFriend } from "../ui/pond/PixelFriend";
 import { BotAvatar } from "./BotAvatar";
 import { readWatch } from "@/lib/watch";
 import { EmojiPicker } from "./EmojiPicker";
@@ -212,7 +213,7 @@ function QuestionCard({ q, answers, onWord, onAnswer }: { q: Question; answers: 
       <div className="flex">
         <span className="w-1 shrink-0 bg-hl" aria-hidden="true" />
         <div className="min-w-0 flex-1 px-3.5 py-3 md:px-4">
-          <p className="font-hand text-[17px] leading-none text-co">question of the day</p>
+          <p className="text-[14px] first-letter:uppercase leading-none text-co">question of the day</p>
           <h3 className="headword mt-2 text-[20px] leading-snug md:text-[22px]">{q.prompt}</h3>
           <p className="mt-2 text-[14.5px] leading-snug text-mute">
             <button type="button" onClick={() => onWord(q.word)} className="tap font-semibold text-co underline decoration-co/40 underline-offset-2">
@@ -238,7 +239,7 @@ function NewLine() {
   return (
     <div className="my-2 flex items-center gap-2" role="separator" aria-label="New messages">
       <span className="h-px flex-1 bg-co/50" />
-      <span className="font-hand text-[17px] leading-none text-co">new</span>
+      <span className="text-[14px] first-letter:uppercase leading-none text-co">new</span>
     </div>
   );
 }
@@ -313,7 +314,7 @@ function ForYou({ kind }: { kind: "reply" | "mention" | "all" }) {
           vectorEffect="non-scaling-stroke"
         />
       </svg>
-      <span className="pointer-events-none absolute right-2 top-1 hidden -rotate-2 items-center gap-1 font-hand text-[16px] leading-none text-co sm:inline-flex md:right-10">
+      <span className="pointer-events-none absolute right-2 top-1 hidden items-center gap-1 text-[14px] first-letter:uppercase leading-none text-co sm:inline-flex md:right-10">
         <svg aria-hidden="true" viewBox="0 0 24 14" className="h-3 w-5 overflow-visible">
           <path d="M2 10c5-1 9-5 13-6.5M15 3.5l-3.4-1M15 3.5l-1 3.3" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
@@ -438,7 +439,7 @@ function Line({ m, prev, a, inThread = false, firstNew = false }: { m: ChatMessa
                   rows={3}
                   maxLength={MAX_LENGTH}
                   aria-label="Edit message"
-                  className="w-full rounded-xl border-2 border-ink bg-paper px-3 py-2 text-[16px] outline-none focus:border-co"
+                  className="w-full rounded-xl border-2 border-line bg-paper px-3 py-2 text-[16px] outline-none focus:border-co"
                 />
                 <div className="mt-1 flex gap-3 text-[14px]">
                   <button type="button" onClick={a.saveEdit} className="tap font-semibold text-co">
@@ -457,7 +458,7 @@ function Line({ m, prev, a, inThread = false, firstNew = false }: { m: ChatMessa
                   <QuestionCard q={question} answers={replies} onWord={a.word} onAnswer={inThread ? undefined : () => a.openThread(m)} />
                 ) : film ? (
                   <div className="mt-1 max-w-[480px] rounded-xl bg-soft px-3.5 py-2.5">
-                    <p className="flex items-center gap-1.5 font-hand text-[17px] leading-none text-co">
+                    <p className="flex items-center gap-1.5 text-[14px] first-letter:uppercase leading-none text-co">
                       <Icon name="play" size={14} />
                       now playing
                     </p>
@@ -1390,9 +1391,7 @@ export function ChatRoom({
             </p>
           ) : (
           <div className="flex flex-col items-start gap-1 pb-2 pt-5 md:pt-6">
-            <span className="grid h-14 w-14 -rotate-3 place-items-center rounded-2xl bg-hl text-ink">
-              <Icon name="hash" size={28} />
-            </span>
+            <Friends scale={3} className="-ml-1" />
             <h2 className="headword mt-2 text-[23px] leading-tight md:text-[28px]">Welcome to #{name}</h2>
             <p className="max-w-[560px] text-[14px] text-mute md:text-[15px]">
               {channel === "english-practice"
@@ -1422,7 +1421,7 @@ export function ChatRoom({
           {msgs === null ? (
             <p className="py-6 text-[15px] text-mute">Loading…</p>
           ) : msgs.length === 0 ? (
-            <p className="py-6 font-hand text-[20px] text-mute">no messages yet. say hello!</p>
+            <p className="py-6 text-[16px] first-letter:uppercase text-mute">no messages yet. say hello!</p>
           ) : (
             <ol className="flex flex-col">
               {msgs.map((m, i) => (
@@ -1711,7 +1710,10 @@ export function ChatRoom({
         panelTab === "pinned" &&
         createPortal(
           pins.length === 0 ? (
-            <p className="px-1 text-[15px] text-mute">Nothing is pinned in #{name} yet.</p>
+            <div className="flex flex-col items-center gap-3 py-8 text-center">
+              <PixelFriend who="snail" scale={4} />
+              <p className="text-[15px] text-mute">Nothing is pinned in #{name} yet.</p>
+            </div>
           ) : (
             <ul className="flex flex-col gap-2 pb-4">
               {pins.map((m) => (
@@ -1761,9 +1763,7 @@ export function ChatSignIn({ name, onSignIn }: { name: string; onSignIn: () => v
   return (
     <div className="grid flex-1 place-items-center px-6 py-10">
       <div className="flex max-w-[380px] flex-col items-center gap-3 text-center">
-        <span className="grid h-16 w-16 -rotate-3 place-items-center rounded-2xl bg-hl text-ink">
-          <Icon name="lock" size={28} />
-        </span>
+        <Friends scale={4} act="hop" />
         <h2 className="headword text-[26px] leading-tight">#{name} is for members</h2>
         <p className="text-[15px] leading-relaxed text-mute">Sign in to read and write here. It keeps the chat friendly and safe for everyone.{" "}
               <Link href="/rules" className="font-semibold text-co underline underline-offset-2">

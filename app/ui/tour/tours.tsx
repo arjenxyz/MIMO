@@ -85,13 +85,6 @@ export function MenuTour() {
 const PAGES: Record<string, () => TourStep[]> = {
   "/packs": () => [
     {
-      id: "mine",
-      targets: ["pk-summary"],
-      kicker: "your packs",
-      title: "How you are doing",
-      text: "See how many words you learned in your packs.",
-    },
-    {
       id: "levels",
       targets: ["pk-levels"],
       kicker: "choose",
@@ -104,6 +97,13 @@ const PAGES: Record<string, () => TourStep[]> = {
       kicker: "a pack",
       title: "One pack",
       text: "About 100 words. Tap it to see the words, and add it to learn them.",
+    },
+    {
+      id: "mine",
+      targets: ["pk-summary"],
+      kicker: "your packs",
+      title: "How you are doing",
+      text: "See how many words you learned in your packs.",
     },
   ],
   "/progress": () => [
@@ -177,21 +177,20 @@ const PAGES: Record<string, () => TourStep[]> = {
       text: "Read how MIMO works, write to the developer, or see the tours again.",
     },
   ],
-  // Learners see one of these, depending on whether Practice is open yet.
   "/practice": () => [
-    {
-      id: "wait",
-      targets: ["pc-try"],
-      kicker: "coming soon",
-      title: "Practice",
-      text: "Practice is not open yet. You can try these while you wait.",
-    },
     {
       id: "kinds",
       targets: ["pc-kinds"],
-      kicker: "more practice",
-      title: "Kinds of practice",
-      text: "Listening, reading and verbs. Choose one and start.",
+      kicker: "pick one",
+      title: "Practice",
+      text: "Verbs, games and short texts. Choose one and start.",
+    },
+    {
+      id: "read",
+      targets: ["pc-read"],
+      kicker: "short texts",
+      title: "Reading by level",
+      text: "Pick your level. Read a text and fill the gaps.",
     },
   ],
 };

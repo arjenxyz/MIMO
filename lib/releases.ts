@@ -13,6 +13,17 @@ export type Release = {
 
 export const RELEASES: Release[] = [
   {
+    key: "2026-12-24-pond-everywhere",
+    title: "The pond is everywhere",
+    summary: "Every page of MIMO now has the same look: sky, water and Mimo on its leaf.",
+    points: [
+      "Each page has its own thing on the water: a book, a treasure box, a lighthouse and more.",
+      "Mimo has friends now: a frog, a duck and a snail. You can meet them after a session and in the chat.",
+      "The first screen, the setup and the small windows are new too.",
+      "Settings has a link to your account.",
+    ],
+  },
+  {
     key: "2026-12-23-word-pond",
     title: "Welcome to the pond",
     summary: "The home page and the menus have a new look: sky at the top, water below.",

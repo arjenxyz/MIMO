@@ -503,7 +503,7 @@ export function CommunitySettingsSheet({ tab: first, edit, onClose }: { tab: Set
       <aside className="shrink-0 border-line bg-[rgb(247_248_252)] px-3 pb-2 pt-3 md:flex md:w-[260px] md:flex-col md:border-r md:px-4 md:pt-6">
         <div className="flex items-center gap-2 md:block">
           <div className="min-w-0 flex-1">
-            <p className="font-hand text-[16px] leading-none text-co">only you can change this</p>
+            <p className="text-[14px] first-letter:uppercase leading-none text-co">only you can change this</p>
             <h2 className="headword mt-1 text-[22px] leading-tight md:text-[24px]">Community settings</h2>
           </div>
           <button ref={closeBtn} type="button" onClick={onClose} aria-label="Close settings" className="tap grid h-10 w-10 shrink-0 place-items-center rounded-full bg-paper text-ink shadow-[0_1px_2px_rgb(var(--ink)/0.08)] md:hidden">

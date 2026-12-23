@@ -11,10 +11,11 @@ import { playSfx, preloadSfx } from "@/lib/live/sound";
 import { NICK_MESSAGE, nickProblem } from "@/lib/live/nick";
 import { useLearner } from "@/lib/store/LearnerProvider";
 import { Icon } from "../ui/Icon";
-import { Marker } from "../ui/Scribble";
 import { Mark } from "../ui/Mark";
 import { ConfirmModal, Modal } from "../ui/Modal";
 import { NO_FILL } from "@/lib/noFill";
+import { PixelFriend } from "@/app/ui/pond/PixelFriend";
+import { PondCard, PondScene } from "@/app/ui/pond/PondScene";
 
 type Seat = { room: string; player: string; token: string; nick: string; code?: string };
 const SEAT = "mimo.live.seat";
@@ -97,7 +98,7 @@ function Play() {
           <Mark size={26} className="rounded-[7px]" /> mimo
         </Link>
         <span className="flex-1" />
-        <span className="-rotate-1 font-hand text-[20px] text-co">live game</span>
+        <span className="text-[16px] first-letter:uppercase text-co">live game</span>
       </header>
       {!ready ? null : seat ? (
         <InGame seat={seat} onLeave={leave} asking={asking} setAsking={setAsking} onPlaying={setPlaying} />
@@ -147,23 +148,22 @@ function Join({ code: start, onJoined }: { code: string; onJoined: (s: Seat) => 
   }
 
   return (
-    <form autoComplete="off" onSubmit={(e) => void go(e)} className="my-auto flex flex-col gap-4 py-8">
-      <h1 className="headword text-center text-[38px] leading-tight">
-        Join the <Marker>game</Marker>
-      </h1>
+    <form autoComplete="off" onSubmit={(e) => void go(e)} className="my-auto flex flex-col gap-4 py-6">
+      <PondCard friends act="hop" h={180} />
+      <h1 className="headword text-center text-[38px] leading-tight">Join the game</h1>
       <label className="flex flex-col gap-1.5">
-        <span className="font-hand text-[21px] text-co">the code on the screen</span>
+        <span className="text-[17px] first-letter:uppercase text-co">the code on the screen</span>
         <input
           {...NO_FILL}
           value={code}
           onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
           inputMode="numeric"
           placeholder="123 456"
-          className="min-h-[64px] rounded-[20px] border-2 border-ink bg-paper px-4 text-center font-mono text-[32px] font-bold tracking-[0.25em] shadow-[3px_4px_0_0_rgb(var(--ink)/0.9)] outline-none placeholder:text-line focus:ring-4 focus:ring-co/20"
+          className="min-h-[64px] rounded-[20px] border-2 border-line bg-paper px-4 text-center font-mono text-[32px] font-bold tracking-[0.25em] shadow-[0_16px_36px_-22px_rgb(13_36_130/0.5)] outline-none placeholder:text-line focus:ring-4 focus:ring-co/20"
         />
       </label>
       <label className="flex flex-col gap-1.5">
-        <span className="font-hand text-[21px] text-co">your nickname</span>
+        <span className="text-[17px] first-letter:uppercase text-co">your nickname</span>
         <input
           {...NO_FILL}
           value={nick}
@@ -171,7 +171,7 @@ function Join({ code: start, onJoined }: { code: string; onJoined: (s: Seat) => 
           autoCapitalize="words"
           maxLength={16}
           placeholder="e.g. Ayşe"
-          className="min-h-[60px] rounded-[20px] border-2 border-ink bg-paper px-4 text-[22px] font-semibold shadow-[3px_4px_0_0_rgb(var(--ink)/0.9)] outline-none placeholder:font-normal placeholder:text-mute focus:ring-4 focus:ring-co/20"
+          className="min-h-[60px] rounded-[20px] border-2 border-line bg-paper px-4 text-[22px] font-semibold shadow-[0_16px_36px_-22px_rgb(13_36_130/0.5)] outline-none placeholder:font-normal placeholder:text-mute focus:ring-4 focus:ring-co/20"
         />
         <span className="text-[13px] text-mute">Everyone sees this name on the big screen. Please be kind.</span>
       </label>
@@ -233,13 +233,15 @@ function InGame({
   if (view === undefined)
     return (
       <Middle>
-        <p className="font-hand text-[24px] text-mute">joining…</p>
+        <PixelFriend who="mimo" act="walk" scale={4} />
+        <p className="mt-3 text-[18px] text-mute">Joining…</p>
       </Middle>
     );
   if (view === null || (view.me === null && view.state !== "done"))
     return (
       <Middle>
-        <p className="font-hand text-[26px]">This game has ended.</p>
+        <PondCard act="stand" />
+        <p className="headword mt-6 text-[30px] leading-tight">This game has ended</p>
         <button type="button" onClick={onLeave} className="btn btn-primary mt-6">
           Join another game
         </button>
@@ -249,10 +251,8 @@ function InGame({
   if (me?.kicked)
     return (
       <Middle>
-        <p className="text-[48px]" aria-hidden="true">
-          ✋
-        </p>
-        <p className="mt-2 text-[22px] font-bold">You were removed from this game.</p>
+        <PondCard act="stand" />
+        <p className="headword mt-6 text-[28px] leading-tight">You were removed from this game.</p>
         <Link href="/" className="btn btn-ghost mt-6">
           Go to MIMO
         </Link>
@@ -280,7 +280,7 @@ function InGame({
     <main className="flex flex-1 flex-col pt-4">
       <div className="flex items-center gap-3 rounded-[20px] border-2 border-line bg-soft/40 py-2 pl-2 pr-3">
         <span
-          className="grid h-10 w-10 shrink-0 -rotate-3 place-items-center rounded-xl border-2 border-ink bg-hl font-serif text-[19px] font-bold uppercase"
+          className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border-2 border-transparent bg-hl font-serif text-[19px] font-bold uppercase"
           aria-hidden="true"
         >
           {Array.from(me?.nick ?? seat.nick)[0] ?? "?"}
@@ -299,7 +299,6 @@ function InGame({
         <ConfirmModal
           title="Leave the game?"
           text="Your points stay on the big screen, but you can’t answer any more."
-          icon={<Icon name="back" size={24} />}
           confirm="Leave"
           cancel="Stay"
           onConfirm={onLeave}
@@ -309,12 +308,10 @@ function InGame({
 
       {view.state === "lobby" && (
         <Middle>
-          <p className="mm-write -rotate-1 font-hand text-[30px] text-co">you’re in!</p>
-          <p className="mt-2 text-[22px] font-bold">Look at the big screen.</p>
+          <PondCard friends act="hop" h={210} />
+          <p className="headword mt-6 text-[36px] leading-tight">You’re in!</p>
+          <p className="mt-2 text-[20px] font-semibold">Look at the big screen.</p>
           <p className="mt-1 text-mute">The game starts soon.</p>
-          <span className="mm-float mt-6 text-[44px]" aria-hidden="true">
-            ✦
-          </span>
         </Middle>
       )}
 
@@ -323,10 +320,10 @@ function InGame({
       {view.state === "question" && q && startsIn(view, now) <= 0 && (
         <div className="flex flex-1 flex-col">
           <div className="mt-4 flex items-center justify-between gap-3">
-            <p className="font-hand text-[21px] text-co">
+            <p className="text-[17px] first-letter:uppercase text-co">
               question {view.index + 1} / {view.total}
             </p>
-            <span className="grid h-11 w-11 place-items-center rounded-full border-2 border-ink bg-hl font-bold tabular-nums">
+            <span className="grid h-11 w-11 place-items-center rounded-full border-2 border-transparent bg-hl font-bold tabular-nums">
               {Math.ceil(secondsLeft(view, now))}
             </span>
           </div>
@@ -334,7 +331,7 @@ function InGame({
           {mine ? (
             <Middle>
               <span
-                className={`grid h-20 w-20 place-items-center rounded-3xl border-2 border-ink text-[40px] ${CHOICE_STYLE[mine.choice].bg}`}
+                className={`grid h-20 w-20 place-items-center rounded-3xl border-2 border-transparent text-[40px] ${CHOICE_STYLE[mine.choice].bg}`}
                 aria-hidden="true"
               >
                 {CHOICE_STYLE[mine.choice].shape}
@@ -349,7 +346,7 @@ function InGame({
                   key={i}
                   type="button"
                   onClick={() => void answer(i)}
-                  className={`tap press flex min-h-[72px] items-center gap-3 rounded-[22px] border-2 border-ink px-4 text-left shadow-[3px_4px_0_0_rgb(var(--ink)/0.9)] ${CHOICE_STYLE[i].bg}`}
+                  className={`tap press flex min-h-[72px] items-center gap-3 rounded-[22px] border-2 border-transparent px-4 text-left shadow-[0_16px_36px_-22px_rgb(13_36_130/0.5)] ${CHOICE_STYLE[i].bg}`}
                 >
                   <span className="text-[26px]" aria-hidden="true">
                     {CHOICE_STYLE[i].shape}
@@ -369,20 +366,23 @@ function InGame({
         <Middle>
           {mine?.correct ? (
             <>
-              <p className="mm-pop text-[56px]" aria-hidden="true">
-                🎉
-              </p>
+              <span className="mm-pop mb-3 block" aria-hidden="true">
+                <PixelFriend who="mimo" scale={6} act="hop" />
+              </span>
               <p className="text-[30px] font-bold text-ok">Right!</p>
               <p className="font-serif text-[26px] font-bold tabular-nums">+{mine.points}</p>
               {me?.answer?.ms != null && <p className="mt-1 text-mute">in {secs(me.answer.ms)}</p>}
               {view.fastest?.[0]?.nick === me?.nick && (
-                <p className="mm-pop mt-2 -rotate-2 rounded-xl border-2 border-ink bg-hl px-3 py-1 font-hand text-[22px] font-semibold">
+                <p className="mm-pop mt-2 rounded-xl border-2 border-transparent bg-hl px-3 py-1 text-[18px] first-letter:uppercase font-semibold">
                   ⚡ the fastest!
                 </p>
               )}
             </>
           ) : (
             <>
+              <span className="mb-3 block" aria-hidden="true">
+                <PixelFriend who="mimo" scale={5} />
+              </span>
               <p className="text-[30px] font-bold text-bad">{mine ? "Not this time" : "Too late"}</p>
               <p className="mt-2 text-mute">
                 The answer:{" "}
@@ -392,7 +392,7 @@ function InGame({
               </p>
             </>
           )}
-          {me && <p className="mt-6 rounded-2xl border-2 border-ink bg-hl px-4 py-2 text-[20px] font-bold">You are number {me.rank}</p>}
+          {me && <p className="mt-6 rounded-2xl border-2 border-transparent bg-hl px-4 py-2 text-[20px] font-bold">You are number {me.rank}</p>}
         </Middle>
       )}
 
@@ -427,13 +427,9 @@ function ScreenGone({ me, onLeave }: { me: { rank: number; score: number } | nul
       initialFocus={ok}
       width={400}
       className="text-center"
+      top={<PondScene h={130} />}
     >
-      <svg viewBox="0 0 120 80" className="mx-auto h-20 w-28 text-ink" aria-hidden="true">
-        <rect x="18" y="8" width="84" height="54" rx="8" className="fill-soft" stroke="currentColor" strokeWidth="2.5" />
-        <path d="M44 22l32 26M76 22L44 48" className="stroke-bad" fill="none" strokeWidth="4" strokeLinecap="round" />
-        <path d="M52 62l-5 12M68 62l5 12M40 74h40" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
-      </svg>
-      <p className="mt-2 -rotate-1 font-hand text-[26px] text-co">game over</p>
+      <p className="text-[17px] font-semibold text-co">Game over</p>
       <h2 id="gone-title" className="headword mt-1 text-[28px] leading-tight">
         The game screen closed
       </h2>
@@ -441,7 +437,7 @@ function ScreenGone({ me, onLeave }: { me: { rank: number; score: number } | nul
         The game can’t go on without its screen, so it ended for everyone.
       </p>
       {me && (
-        <p className="mt-4 rounded-2xl border-2 border-ink bg-hl px-4 py-2 text-[18px] font-bold">
+        <p className="mt-4 rounded-2xl border-2 border-transparent bg-hl px-4 py-2 text-[18px] font-bold">
           You finished number {me.rank} with {me.score} points
         </p>
       )}
@@ -471,8 +467,9 @@ function Finish({ me, total, fastest, onLeave }: { me: { rank: number; score: nu
   if (!open || !me)
     return (
       <Middle>
-        <p className="mm-write -rotate-1 font-hand text-[30px] text-co">game over</p>
-        <p className="headword mt-3 text-[34px] leading-tight">Eyes on the board!</p>
+        <PondCard friends act="hop" h={200} />
+        <p className="mt-6 text-[17px] font-semibold text-co">Game over</p>
+        <p className="headword mt-1 text-[34px] leading-tight">Eyes on the board!</p>
         <p className="mt-2 text-[17px] text-mute">The winners are coming up…</p>
         <span className="mt-6 flex gap-2" aria-hidden="true">
           {[0, 1, 2].map((i) => (
@@ -489,16 +486,17 @@ function Finish({ me, total, fastest, onLeave }: { me: { rank: number; score: nu
   const podium = me.rank <= 3;
   return (
     <Middle>
-      <p className="mm-write -rotate-1 font-hand text-[28px] text-co">{me.rank === 1 ? "you won!" : podium ? "on the podium!" : "you finished"}</p>
-      <div className={`mm-pop mt-3 grid h-[168px] w-[168px] place-items-center rounded-full border-[3px] border-ink shadow-[4px_5px_0_rgb(var(--ink))] ${me.rank === 1 ? "bg-hl" : me.rank === 2 ? "bg-co/20" : me.rank === 3 ? "bg-ok/25" : "bg-paper"}`}>
+      <PondCard friends={podium} act={podium ? "hop" : "stand"} h={170} />
+      <p className="mt-5 text-[20px] font-semibold first-letter:uppercase text-co">{me.rank === 1 ? "you won!" : podium ? "on the podium!" : "you finished"}</p>
+      <div className={`mm-pop mt-3 grid h-[148px] w-[148px] place-items-center rounded-full border-[3px] border-transparent shadow-[0_16px_36px_-22px_rgb(13_36_130/0.5)] ${me.rank === 1 ? "bg-hl" : me.rank === 2 ? "bg-co/20" : me.rank === 3 ? "bg-ok/25" : "bg-soft"}`}>
         <span className={`font-serif font-bold leading-none tabular-nums ${ordinal(me.rank).length <= 3 ? "text-[62px]" : ordinal(me.rank).length === 4 ? "text-[50px]" : "text-[42px]"}`}>{ordinal(me.rank)}</span>
       </div>
       <p className="mt-4 text-[20px] font-semibold">
         of {total} {total === 1 ? "player" : "players"}
       </p>
-      <p className="mt-1 rounded-full border-2 border-ink bg-paper px-4 py-1 font-serif text-[26px] font-bold tabular-nums">{me.score} points</p>
+      <p className="mt-1 rounded-full border-2 border-line bg-paper px-4 py-1 font-serif text-[26px] font-bold tabular-nums">{me.score} points</p>
       {fastest && (
-        <p className="mm-pop mt-4 -rotate-2 rounded-xl border-2 border-ink bg-hl px-3 py-1 font-hand text-[22px] font-semibold">⚡ one of the fastest hands</p>
+        <p className="mm-pop mt-4 rounded-xl border-2 border-transparent bg-hl px-3 py-1 text-[18px] first-letter:uppercase font-semibold">⚡ one of the fastest hands</p>
       )}
       <button type="button" onClick={onLeave} className="btn btn-primary mt-8">
         Join another game

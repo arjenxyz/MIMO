@@ -6,9 +6,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as remote from "@/lib/store/remote";
 import { Icon } from "./Icon";
-import { Squiggle } from "./Scribble";
-import { SheetTop } from "./SheetTop";
-import { SignInArt } from "./art/Art";
+import { PondScene } from "./pond/PondScene";
 import { useLoginModal } from "./LoginModalProvider";
 
 const ARJENHUB_SSO_URL = (process.env.NEXT_PUBLIC_ARJENHUB_SSO_URL ?? "").replace(/\/+$/, "");
@@ -106,14 +104,12 @@ export function LoginContent({ next, onClose }: { next: string; onClose: () => v
       )}
 
       <div lang="en" className="relative">
-        <SheetTop className="h-[150px] sm:h-[164px]">
-          <SignInArt className="rise h-full w-auto max-w-full py-2" />
-        </SheetTop>
+        <PondScene h={156} act="hop" friends />
 
-        <div className="stagger px-6 pb-6 pt-5 sm:px-7">
+        <div className="stagger px-6 pb-6 pt-3 sm:px-7">
           <p className="label">Your account</p>
           <h1 id="login-title" className="headword mt-1 text-[30px] leading-[1.1]">
-            Keep your <Squiggle>progress</Squiggle>
+            Keep your progress
           </h1>
           <p id="login-description" className="mt-2.5 text-[15px] leading-relaxed text-mute">
             Sign in to save your words on all your devices.
@@ -191,10 +187,10 @@ export function LoginContent({ next, onClose }: { next: string; onClose: () => v
           </p>
 
           <div className="mt-5 flex items-end justify-between gap-3">
-            <p className="-rotate-2 font-hand text-[19px] leading-tight text-co">
-              no account?
+            <p className="text-[15px] first-letter:uppercase leading-tight text-co">
+              No account?
               <br />
-              <span className="text-mute">you can still study ✦</span>
+              <span className="text-mute">You can still study.</span>
             </p>
             <button
               type="button"
@@ -321,7 +317,7 @@ export function LoginModal({ next, onClose }: { next: string; onClose: () => voi
 
   return (
     <div className="fixed inset-0 z-[110] grid place-items-center p-4" role="presentation">
-      <div className="gate-backdrop absolute inset-0 bg-paper/75 backdrop-blur-md dark:bg-[#05070f]/80" onMouseDown={onClose} aria-hidden="true" />
+      <div className="gate-backdrop absolute inset-0 bg-[#0f2371]/55 backdrop-blur-[3px]" onMouseDown={onClose} aria-hidden="true" />
       <div
         ref={dialog}
         role="dialog"
@@ -329,14 +325,14 @@ export function LoginModal({ next, onClose }: { next: string; onClose: () => voi
         aria-labelledby="login-title"
         aria-describedby="login-description"
         tabIndex={-1}
-        className="gate-card relative max-h-[calc(100dvh-2rem)] w-full max-w-[420px] overflow-y-auto overflow-x-hidden overscroll-contain rounded-[28px] border border-line bg-paper shadow-[0_30px_80px_-20px_rgb(15_18_32/0.45)] outline-none"
+        className="gate-card relative max-h-[calc(100dvh-2rem)] w-full max-w-[420px] overflow-y-auto overflow-x-hidden overscroll-contain rounded-[28px] bg-paper shadow-[0_30px_80px_-20px_rgb(15_18_32/0.45)] outline-none"
       >
         <LoginContent next={next} onClose={onClose} />
         <button
           type="button"
           onClick={onClose}
           aria-label="Close sign-in"
-          className="tap absolute right-3 top-3 z-10 grid h-10 w-10 place-items-center rounded-full border border-line bg-paper text-[24px] leading-none text-mute hover:text-ink"
+          className="tap absolute right-3 top-3 z-10 grid h-10 w-10 place-items-center rounded-full bg-white/20 text-[24px] leading-none text-white hover:bg-white/30"
         >
           ×
         </button>

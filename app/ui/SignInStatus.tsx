@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { Mark } from "./Mark";
-import { SheetTop } from "./SheetTop";
+import { PondScene } from "./pond/PondScene";
 
 export type SignInVia = "google" | "arjenhub";
 export type SignInState = {
@@ -43,7 +42,7 @@ export function SignInStatus({ state, onClose, onRetry }: { state: SignInState; 
   return (
     <div lang="en" className="fixed inset-0 z-[120] grid place-items-center p-4" role="presentation">
       <div
-        className="gate-backdrop absolute inset-0 bg-paper/75 backdrop-blur-md"
+        className="gate-backdrop absolute inset-0 bg-[#0f2371]/55 backdrop-blur-[3px]"
         onMouseDown={phase === "checking" ? undefined : onClose}
         aria-hidden="true"
       />
@@ -53,13 +52,11 @@ export function SignInStatus({ state, onClose, onRetry }: { state: SignInState; 
         aria-labelledby="signin-status-title"
         aria-describedby="signin-status-text"
         aria-busy={phase === "checking"}
-        className="gate-card relative w-full max-w-[380px] overflow-hidden rounded-[28px] border border-line bg-paper shadow-[0_30px_80px_-20px_rgb(15_18_32/0.45)]"
+        className="gate-card relative w-full max-w-[380px] overflow-hidden rounded-[28px] bg-paper shadow-[0_30px_80px_-20px_rgb(15_18_32/0.45)]"
       >
-        <SheetTop className="h-[132px]">
-          <Picture key={phase} phase={phase} />
-        </SheetTop>
+        <PondScene h={150} act={phase === "checking" ? "walk" : phase === "done" ? "hop" : "stand"} friends={phase === "done"} />
 
-        <div key={phase} className="stagger relative flex flex-col items-start px-6 pb-6 pt-5">
+        <div key={phase} className="stagger relative flex flex-col items-start px-6 pb-6 pt-3">
           <p className="label">{NAME[via]} sign-in</p>
           <h2 id="signin-status-title" className="headword mt-1 text-[26px] leading-tight">
             {phase === "checking" ? "Signing you in" : phase === "done" ? "You're signed in" : "Sign-in didn't go through"}
@@ -106,77 +103,11 @@ export function SignInStatus({ state, onClose, onRetry }: { state: SignInState; 
             </div>
           )}
 
-          <p className="mt-4 -rotate-2 self-end font-hand text-[19px] leading-none text-co" aria-hidden="true">
+          <p className="mt-4 self-end text-[15px] first-letter:uppercase leading-none text-co" aria-hidden="true">
             {phase === "checking" ? "one moment…" : phase === "done" ? "welcome back!" : "no harm done"}
           </p>
         </div>
       </div>
     </div>
-  );
-}
-
-function Picture({ phase }: { phase: SignInState["phase"] }) {
-  if (phase === "checking") {
-    return (
-      <div className="relative grid h-[96px] w-[96px] place-items-center" aria-hidden="true">
-        <span className="ripple absolute inset-1 rounded-full border-2 border-co/30" />
-        <span className="ripple ripple-2 absolute inset-1 rounded-full border-2 border-co/20" />
-        <span className="float-up relative">
-          <Mark size={58} className="hop rounded-[15px] shadow-[0_14px_30px_-10px_rgb(43_68_214/0.55)]" />
-        </span>
-      </div>
-    );
-  }
-  const ok = phase === "done";
-  return (
-    <svg width="96" height="96" viewBox="0 0 96 96" aria-hidden="true" className={ok ? "text-ok" : "text-bad"}>
-      <circle cx="48" cy="48" r="40" className={ok ? "fill-okbg" : "fill-badbg"} />
-      {/* A hand-drawn ring that does not quite close, like a pen circle. */}
-      <path
-        className="scribble-draw"
-        pathLength={1}
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="3"
-        strokeLinecap="round"
-        d="M74 22C64 10 40 6 24 18 8 30 6 56 18 72s44 22 58 6c12-13 12-34 2-50"
-      />
-      {ok ? (
-        <path
-          className="scribble-draw"
-          style={{ animationDelay: "650ms" }}
-          pathLength={1}
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          d="M31 49c4 3 8 7 12 12 6-11 13-20 23-28"
-        />
-      ) : (
-        <>
-          <path
-            className="scribble-draw"
-            style={{ animationDelay: "650ms" }}
-            pathLength={1}
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="5"
-            strokeLinecap="round"
-            d="M35 34c9 8 17 18 27 28"
-          />
-          <path
-            className="scribble-draw"
-            style={{ animationDelay: "900ms" }}
-            pathLength={1}
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="5"
-            strokeLinecap="round"
-            d="M62 33c-9 9-18 19-28 30"
-          />
-        </>
-      )}
-    </svg>
   );
 }

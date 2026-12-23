@@ -17,9 +17,9 @@ import { useLearner } from "@/lib/store/LearnerProvider";
 import { clearDraft, isInt, isObj, isStr, loadDraft, saveDraft } from "@/lib/store/draft";
 import { Icon } from "../../ui/Icon";
 import { Loading } from "../../ui/Loading";
-import { DrawnTick } from "../../ui/setup/SetupBits";
 import { SpeakButton } from "../../ui/SpeakButton";
 import { ROUND_SIZES, oxford, packTitle, saveRoundSize, seenSenses, sourceLabel, sourcePacks, sourceSenses, storedRoundSize, weakestFirst } from "../source";
+import { EndStats, PondEnd } from "@/app/ui/pond/PondScene";
 
 const NEXT_AFTER_RIGHT_MS = 550;
 
@@ -181,14 +181,12 @@ function Run() {
 
   if (total === 0)
     return (
-      <div className="mx-auto flex min-h-[100dvh] max-w-[560px] flex-col justify-center gap-4 px-5 py-10">
-        <h1 className="headword text-[32px] leading-tight">No words to review yet.</h1>
-        <p className="text-mute">Once you learn a few words {src.startsWith("pack:") ? "from this pack" : "from your packs"}, you can review them quickly here.</p>
-        <div className="flex flex-wrap gap-2">
-          <Link href="/study" className="btn btn-primary">Learn words</Link>
+      <PondEnd title="No words to review yet" note={`First learn a few words ${src.startsWith("pack:") ? "from this pack" : "from your packs"}. Then you can review them here.`} act="stand">
+        <div className="flex flex-col gap-2">
+          <Link href="/study" className="btn btn-primary min-h-[56px]">Learn words</Link>
           <Link href={exitHref} className="btn btn-ghost" onClick={() => clearDraft(DRAFT)}>Go back</Link>
         </div>
-      </div>
+      </PondEnd>
     );
 
   if (done) {
@@ -206,31 +204,21 @@ function Run() {
       router.replace(`/drill/run?${q.toString()}`);
     };
     return (
-      <div className="mx-auto flex min-h-[100dvh] max-w-[560px] flex-col px-5 py-10 pop">
-        <DrawnTick className="mm-pop h-20 w-20" />
-        <p className="mm-write mt-4 -rotate-1 font-hand text-[23px] leading-none text-co">round done · {title}</p>
-        <h1 className="headword mt-2 text-[40px] leading-tight">
-          {pct === 100 ? "All right the first time." : pct >= 80 ? "You're doing really well." : "It will stick as you review."}
-        </h1>
-        <dl className="stagger mt-8 grid grid-cols-3 gap-3">
-          {[
-            { k: "First try", v: `${pct}%`, tint: "bg-ok/25", tilt: "-rotate-2" },
-            { k: "Words", v: String(total), tint: "bg-co/15", tilt: "rotate-1" },
-            { k: "Time", v: secs >= 60 ? `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}` : `${secs} s`, tint: "bg-hl", tilt: "-rotate-1" },
-          ].map((d) => (
-            <div key={d.k} className={`rounded-[20px] border-2 border-ink p-3.5 shadow-[3px_4px_0_0_rgb(var(--ink)/0.9)] ${d.tint} ${d.tilt}`}>
-              <dt className="text-[13px] font-semibold">{d.k}</dt>
-              <dd className="headword mt-1 text-[28px] leading-none tabular-nums">{d.v}</dd>
-            </div>
-          ))}
-        </dl>
+      <PondEnd label={title} title={pct === 100 ? "All right the first time!" : pct >= 80 ? "You’re doing really well!" : "It will stick!"} note={pct >= 80 ? undefined : "These words come back in your reviews."}>
+        <EndStats
+          items={[
+            { k: "First try", v: `${pct}%` },
+            { k: "Words", v: String(total) },
+            { k: "Time", v: secs >= 60 ? `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}` : `${secs} s` },
+          ]}
+        />
 
         {missed.length > 0 && (
-          <section className="mt-8">
-            <h2 className="mb-2 -rotate-1 font-hand text-[22px] font-semibold leading-none text-co">ones you missed · {missed.length}</h2>
-            <ul className="divide-y divide-line overflow-hidden rounded-[22px] border-2 border-line">
+          <section className="mt-3">
+            <h2 className="mb-2 font-show text-[24px] font-bold leading-tight tracking-[-0.02em] first-letter:uppercase">Words to practise ({missed.length})</h2>
+            <ul className="divide-y divide-line">
               {missed.map((m) => (
-                <li key={m.key} className="flex items-center gap-3 px-4 py-3">
+                <li key={m.key} className="flex items-center gap-3 py-3">
                   <span className="min-w-0 flex-1 truncate"><b>{m.lemma}</b> <span lang="tr" className="text-mute">· {m.tr}</span></span>
                   <span className="chip shrink-0">{m.dir === "en-tr" ? "EN → TR" : "TR → EN"}</span>
                 </li>
@@ -239,7 +227,7 @@ function Run() {
           </section>
         )}
 
-        <div className="mt-8 flex flex-col gap-2">
+        <div className="mt-2 flex flex-col gap-2.5">
           {missed.length > 0 && (
             <button type="button" className="btn btn-primary w-full" onClick={() => again({ src: `ids:${[...new Set(missed.map((m) => m.senseId))].join(",")}`, n: "0", seen: "0" })}>
               Review my misses
@@ -288,8 +276,8 @@ function Run() {
           </button>
           <Link href={exitHref} className="btn btn-ghost w-full" onClick={() => clearDraft(DRAFT)}>Finish</Link>
         </div>
-        <p className="mt-6 text-[14px] text-mute">Quick review doesn&apos;t change your daily review plan. Words still come up when they&apos;re due.</p>
-      </div>
+        <p className="text-center text-[14px] text-mute">Quick review doesn&apos;t change your daily review plan. Words still come up when they&apos;re due.</p>
+      </PondEnd>
     );
   }
 
@@ -302,14 +290,14 @@ function Run() {
           href={exitHref}
           onClick={() => clearDraft(DRAFT)}
           aria-label="End round"
-          className="tap grid h-11 w-11 shrink-0 place-items-center rounded-full border-2 border-line bg-paper hover:border-ink/50"
+          className="tap grid h-11 w-11 shrink-0 place-items-center rounded-full border-2 border-line bg-paper hover:border-co/50"
         >
           <Icon name="close" />
         </Link>
         <div className="min-w-0 flex-1">
-          <p className="truncate font-hand text-[17px] leading-none text-co">quick review · {title}</p>
+          <p className="truncate text-[14px] first-letter:uppercase leading-none text-co">quick review · {title}</p>
           <div
-            className="mt-1.5 h-4 overflow-hidden rounded-full border-2 border-ink bg-paper p-[2px]"
+            className="mt-1.5 h-4 overflow-hidden rounded-full border-2 border-line bg-paper p-[2px]"
             role="progressbar"
             aria-label="Progress"
             aria-valuemin={0}
@@ -319,22 +307,22 @@ function Run() {
             <div className="h-full min-w-[8px] rounded-full bg-co transition-[width] duration-500 ease-out" style={{ width: `${progress * 100}%` }} />
           </div>
         </div>
-        <span className="shrink-0 -rotate-2 rounded-lg border-2 border-ink bg-hl px-2 py-0.5 text-[13px] font-bold tabular-nums">
+        <span className="shrink-0 rounded-lg border-2 border-transparent bg-hl px-2 py-0.5 text-[13px] font-bold tabular-nums">
           {state.firstTry} / {total}
         </span>
       </header>
 
       {question && (
         <div className="flex flex-1 flex-col pt-8 pop" key={cardKey}>
-          <p className="mm-write -rotate-1 font-hand text-[22px] leading-none text-co">{question.dir === "en-tr" ? "English → Turkish" : "Turkish → English"}</p>
-          <div className="mt-3 flex items-center justify-between gap-3 rounded-[24px] border-2 border-ink bg-paper p-5 shadow-[4px_5px_0_0_rgb(var(--ink)/0.9)]">
+          <p className="text-[18px] first-letter:uppercase leading-none text-co">{question.dir === "en-tr" ? "English → Turkish" : "Turkish → English"}</p>
+          <div className="mt-3 flex items-center justify-between gap-3 rounded-[24px] border-2 border-line bg-paper p-5 shadow-[0_16px_36px_-22px_rgb(13_36_130/0.5)]">
             <div className="min-w-0">
               <h1 lang={question.dir === "en-tr" ? "en" : "tr"} className={`headword break-words leading-tight ${question.dir === "en-tr" ? "text-[42px]" : "text-[32px]"}`}>{question.prompt}</h1>
               {question.ipa && <p className="text-mute">{question.ipa}</p>}
             </div>
             {question.dir === "en-tr" && <SpeakButton text={question.prompt} />}
           </div>
-          <p className="mt-5 -rotate-1 font-hand text-[23px] leading-none">{question.ask}</p>
+          <p className="mt-5 text-[18px] first-letter:uppercase leading-none">{question.ask}</p>
           <div className="mt-3 flex flex-col gap-2.5">
             {question.options.map((opt, i) => {
               const isAnswer = opt === question.answer;
@@ -345,7 +333,7 @@ function Run() {
                   : isPicked
                     ? "border-bad bg-badbg"
                     : "border-line opacity-50"
-                : "border-line hover:-translate-y-0.5 hover:border-ink/50";
+                : "border-line hover:-translate-y-0.5 hover:border-co/50";
               return (
                 <button
                   key={opt}
@@ -356,8 +344,8 @@ function Run() {
                 >
                   <span
                     className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg border-2 text-[13px] font-bold ${
-                      picked && isAnswer ? "border-ok bg-ok text-white" : picked && isPicked ? "border-bad bg-bad text-white" : "border-ink bg-hl/60 text-ink"
-                    } ${i % 2 ? "rotate-3" : "-rotate-3"}`}
+                      picked && isAnswer ? "border-ok bg-ok text-white" : picked && isPicked ? "border-bad bg-bad text-white" : "border-transparent bg-hl/60 text-ink"
+                    }`}
                   >
                     {picked && isAnswer ? "✓" : picked && isPicked ? "✕" : i + 1}
                   </span>
@@ -373,10 +361,10 @@ function Run() {
             <div className="mt-auto pt-6">
               <div className="rounded-[22px] border-2 border-bad/60 bg-badbg px-4 py-3.5 text-bad pop" role="status">
                 <p className="flex items-center gap-2.5">
-                  <span className="mm-pop grid h-8 w-8 shrink-0 -rotate-6 place-items-center rounded-full border-2 border-current bg-paper" aria-hidden="true">
+                  <span className="mm-pop grid h-8 w-8 shrink-0 place-items-center rounded-full border-2 border-current bg-paper" aria-hidden="true">
                     <Icon name="close" size={16} />
                   </span>
-                  <span className="mm-write font-hand text-[25px] font-semibold leading-none">The answer</span>
+                  <span className="text-[20px] first-letter:uppercase font-semibold leading-none">The answer</span>
                 </p>
                 <p className="mt-2 text-ink"><b>{info.entry.lemma}</b> <span lang="tr" className="text-ink/80">{info.sense.tr}</span></p>
                 <p className="mt-1 text-[14px] text-ink/70">It will come back in a few questions.</p>
@@ -387,8 +375,8 @@ function Run() {
             </div>
           )}
           {picked?.correct && (
-            <p className="mm-write mt-5 flex items-center gap-2 font-hand text-[26px] font-semibold leading-none text-ok" role="status">
-              <span className="grid h-8 w-8 -rotate-6 place-items-center rounded-full border-2 border-current bg-okbg text-[15px]" aria-hidden="true">
+            <p className="mt-5 flex items-center gap-2 text-[21px] first-letter:uppercase font-semibold leading-none text-ok" role="status">
+              <span className="grid h-8 w-8 place-items-center rounded-full border-2 border-current bg-okbg text-[15px]" aria-hidden="true">
                 ✓
               </span>
               Right

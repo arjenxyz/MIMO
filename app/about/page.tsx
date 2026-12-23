@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { Icon } from "@/app/ui/Icon";
-import { PageHero } from "@/app/ui/PageHero";
 import { Squiggle } from "@/app/ui/Scribble";
-import { AboutArt } from "@/app/ui/art/Art";
+import { PondPage } from "@/app/ui/pond/PondPage";
+import { LIGHTHOUSE } from "@/lib/pondSpots";
 
 export const metadata = { title: "About · MIMO" };
 
@@ -41,7 +41,7 @@ const LINKS = [
 function Heading({ id, label, children }: { id: string; label: string; children: React.ReactNode }) {
   return (
     <div>
-      <p className="font-hand text-[19px] font-semibold leading-none text-co">{label}</p>
+      <p className="text-[15px] first-letter:uppercase font-semibold leading-none text-co">{label}</p>
       <h2 id={id} className="headword mt-1 scroll-mt-20 text-[26px] leading-tight sm:text-[30px] md:scroll-mt-8">
         {children}
       </h2>
@@ -51,22 +51,9 @@ function Heading({ id, label, children }: { id: string; label: string; children:
 
 export default function AboutPage() {
   return (
-    <article className="mx-auto flex max-w-[720px] flex-col pb-12">
-      <PageHero
-        className="border-b border-line pb-6"
-        label="About"
-        title={
-          <>
-            About <Squiggle>MIMO</Squiggle>
-          </>
-        }
-        art={<AboutArt className="w-full" />}
-      >
-        MIMO is a vocabulary app for university students. It teaches English words with their Turkish meanings, skips the words you already know and
-        brings back the rest at the right time, so they stay.
-      </PageHero>
+    <PondPage title="About MIMO" note="MIMO teaches English words with their Turkish meanings. You learn a few words a day, and they stay." spot={LIGHTHOUSE} max={860}>
 
-      <section aria-labelledby="what" className="rise border-b border-line py-8" style={{ animationDelay: "150ms" }}>
+      <section aria-labelledby="what" className="rise border-b border-line pb-8" style={{ animationDelay: "150ms" }}>
         <Heading id="what" label="what it does">
           A few words a day, for good
         </Heading>
@@ -117,7 +104,7 @@ export default function AboutPage() {
         <div className="card mt-5 p-5">
           <div className="flex items-center gap-4">
             <span
-              className="grid h-14 w-14 shrink-0 place-items-center rounded-full border-2 border-ink bg-hl font-serif text-[24px] font-bold"
+              className="grid h-14 w-14 shrink-0 place-items-center rounded-full border-2 border-transparent bg-hl font-serif text-[24px] font-bold"
               aria-hidden="true"
             >
               A
@@ -126,7 +113,7 @@ export default function AboutPage() {
               <p className="text-[18px] font-bold leading-tight">Arjen</p>
               <p className="text-[14.5px] text-mute">Design and code</p>
             </div>
-            <p className="ml-auto hidden -rotate-3 font-hand text-[18px] text-co sm:block">made with care ♥</p>
+            <p className="ml-auto hidden text-[14px] first-letter:uppercase text-co sm:block">made with care ♥</p>
           </div>
           <p className="mt-4 text-[15.5px] leading-relaxed">MIMO is designed and built by Arjen. More of Arjen&apos;s work is on these pages.</p>
           <ul className="mt-4 divide-y divide-line border-t border-line">
@@ -150,7 +137,7 @@ export default function AboutPage() {
       </section>
 
       <section aria-labelledby="end" className="rise relative py-10 text-center" style={{ animationDelay: "300ms" }}>
-        <p className="font-hand text-[20px] text-co">per aspera ad astra ✦</p>
+        <p className="text-[16px] first-letter:uppercase text-co">per aspera ad astra ✦</p>
         <h2 id="end" className="headword mt-2 text-[28px] leading-tight sm:text-[34px]">
           Thanks for learning with <Squiggle>MIMO</Squiggle>
         </h2>
@@ -185,6 +172,6 @@ export default function AboutPage() {
           .
         </p>
       </section>
-    </article>
+    </PondPage>
   );
 }

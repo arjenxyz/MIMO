@@ -1,17 +1,18 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import type { Entry } from "@/lib/content/types";
+import { POS_LABEL, type Entry } from "@/lib/content/types";
 import { facetsFor, ladderStep, senseLevel } from "@/lib/engine/facets";
 import { cardKey } from "@/lib/engine/types";
 import { useLearner } from "@/lib/store/LearnerProvider";
 import * as remote from "@/lib/store/remote";
 import { EntryView } from "../../ui/EntryView";
 import { Note } from "../../ui/Note";
-import { Icon } from "../../ui/Icon";
 import { Loading } from "../../ui/Loading";
 import { ReportButton } from "../../ui/ReportButton";
+import { POND_H2, PondPage } from "@/app/ui/pond/PondPage";
+import { LENS } from "@/lib/pondSpots";
 
 const FACET_LABEL = {
   recognize: "Understanding the English word",
@@ -28,7 +29,6 @@ function days(n: number) {
 
 export default function WordPage({ params }: { params: { lemma: string } }) {
   const lemma = decodeURIComponent(params.lemma).toLowerCase();
-  const router = useRouter();
   const { ready, senses, cards, user } = useLearner();
   const local = useMemo(() => [...senses.values()].find((x) => x.entry.lemma === lemma)?.entry, [senses, lemma]);
   const [remoteEntry, setRemoteEntry] = useState<Entry | null | undefined>(undefined);
@@ -42,11 +42,11 @@ export default function WordPage({ params }: { params: { lemma: string } }) {
   if (!ready || (!local && remoteEntry === undefined)) return <Loading />;
   const entry = local ?? remoteEntry;
 
+  const line = entry ? [entry.ipa, entry.pos && (POS_LABEL[entry.pos] ?? entry.pos), entry.cefr].filter(Boolean).join(", ") : null;
+
   if (!entry)
     return (
-      <div className="flex flex-col gap-4 pop">
-        <h1 className="headword text-[36px]">{lemma}</h1>
-        <p className="text-mute">This word isn&apos;t in the dictionary yet.</p>
+      <PondPage title={<Word>{lemma}</Word>} note="This word isn’t in the dictionary yet." back={{ href: "/search", label: "Dictionary" }} spot={LENS} max={720}>
         {user ? (
           requested ? (
             <Note role="status">{requested}</Note>
@@ -62,20 +62,22 @@ export default function WordPage({ params }: { params: { lemma: string } }) {
               Ask to add it to the dictionary
             </button>
           )
-        ) : null}
-      </div>
+        ) : (
+          <Link href="/search" className="btn btn-primary press">
+            Look for another word
+          </Link>
+        )}
+      </PondPage>
     );
 
   return (
-    <div className="flex flex-col gap-6 pop">
-      <button type="button" onClick={() => (window.history.length > 1 ? router.back() : router.push("/search"))} className="tap inline-flex min-h-[40px] items-center gap-1 self-start text-[15px] text-mute hover:text-ink">
-        <Icon name="back" size={18} /> Back
-      </button>
-      <EntryView entry={entry} page />
+    <PondPage title={<Word>{entry.lemma}</Word>} note={line} back={{ href: "/search", label: "Dictionary" }} spot={LENS} max={720}>
+      <div className="flex flex-col gap-9">
+        <EntryView entry={entry} page />
 
       {entry.senses.some((s) => cards.has(cardKey(s.id, "recognize"))) && (
-        <section className="card p-5">
-          <h2 className="font-semibold">Where you are with this word</h2>
+        <section>
+          <h2 className={POND_H2}>Where you are with this word</h2>
           {entry.senses.map((s) => {
             const lv = senseLevel(cards, s.id, s.hasRecall);
             const facets = facetsFor(s.hasRecall);
@@ -109,6 +111,12 @@ export default function WordPage({ params }: { params: { lemma: string } }) {
       )}
 
       <ReportButton senseId={entry.senses[0].id} />
-    </div>
+      </div>
+    </PondPage>
   );
+}
+
+/** The word as the page's title; a long one gets smaller letters, so it stays on one line on a phone. */
+function Word({ children }: { children: string }) {
+  return <span className={`block break-words pb-1 ${children.length > 14 ? "max-md:text-[30px]" : children.length > 11 ? "max-md:text-[36px]" : ""}`}>{children}</span>;
 }

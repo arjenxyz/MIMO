@@ -9,11 +9,10 @@ import { Avatar, userName } from "../ui/Avatar";
 import { Icon } from "../ui/Icon";
 import { Loading } from "../ui/Loading";
 import { useLoginModal } from "../ui/LoginModalProvider";
-import { PageHero } from "../ui/PageHero";
-import { Squiggle } from "../ui/Scribble";
 import { LinkRow, Section, ago } from "../ui/SettingsParts";
-import { AccountArt } from "../ui/art/Art";
 import { Modal } from "../ui/Modal";
+import { PondPage } from "@/app/ui/pond/PondPage";
+import { BOAT } from "@/lib/pondSpots";
 
 const DATA_LINES = [
   "Your answers are saved on this device.",
@@ -124,10 +123,8 @@ export default function AccountPage() {
   };
 
   return (
-    <div lang="en" className="flex flex-col gap-7 pb-4">
-      <PageHero label={user ? "Signed in" : "Not signed in"} title={<Squiggle>Account</Squiggle>} art={<AccountArt className="w-full" />}>
-        {user ? "Who you are in MIMO, syncing, and your data." : "Sign in to keep your words on all your devices."}
-      </PageHero>
+    <PondPage title="Account" note={user ? "You, your sync and your data." : "Sign in to keep your words on all your devices."} spot={BOAT} max={720}>
+      <div className="flex flex-col gap-9">
 
       <Section title="Profile" id="profile" delay={40}>
         {!remote.hasBackend ? (
@@ -278,7 +275,7 @@ export default function AccountPage() {
       {askDelete && (
         <Modal role="alertdialog" label="Delete my account" onClose={deleting ? () => {} : () => setAskDelete(false)} width={440}>
           <div className="flex items-start gap-4">
-            <span className="grid h-14 w-14 shrink-0 -rotate-3 place-items-center rounded-2xl border-2 border-ink bg-badbg text-bad" aria-hidden="true">
+            <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl border-2 border-transparent bg-badbg text-bad" aria-hidden="true">
               <Icon name="trash" size={24} />
             </span>
             <div className="min-w-0 flex-1">
@@ -306,7 +303,7 @@ export default function AccountPage() {
               autoCapitalize="characters"
               spellCheck={false}
               disabled={deleting}
-              className="mt-1.5 w-full rounded-xl border-2 border-ink bg-paper px-3 py-2.5 text-[16px] tracking-widest outline-none focus:border-bad"
+              className="mt-1.5 w-full rounded-xl border-2 border-line bg-paper px-3 py-2.5 text-[16px] tracking-widest outline-none focus:border-bad"
             />
             {deleteErr && (
               <p role="alert" className="mt-2 rounded-lg bg-badbg px-3 py-2 text-[14px] text-bad">
@@ -336,6 +333,7 @@ export default function AccountPage() {
         </Link>
         .
       </p>
-    </div>
+      </div>
+    </PondPage>
   );
 }

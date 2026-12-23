@@ -22,7 +22,7 @@ export function GetReady({
   const size = big ? "h-[min(46vh,340px)] w-[min(46vh,340px)]" : "h-[220px] w-[220px]";
   return (
     <div className="flex flex-1 flex-col items-center justify-center py-6 text-center" role="status" aria-live="assertive">
-      <p className={`mm-write -rotate-2 font-hand text-co ${big ? "text-[44px] sm:text-[56px]" : "text-[34px]"}`}>get ready!</p>
+      <p className={`font-show text-co ${big ? "text-[44px] sm:text-[56px]" : "text-[34px]"}`}>get ready!</p>
       <div className={`relative mt-4 grid place-items-center ${size}`}>
         <svg viewBox="0 0 100 100" className="absolute inset-0 h-full w-full -rotate-90" aria-hidden="true">
           <circle cx="50" cy="50" r="44" pathLength={1} className="fill-hl stroke-ink" strokeWidth="2.5" />

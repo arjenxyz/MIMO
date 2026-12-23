@@ -10,6 +10,7 @@ import { SoundToggle } from "../live/parts";
 import { playSfx, preloadSfx } from "@/lib/live/sound";
 import { drawFor, fairIndex } from "@/lib/speaking/draw";
 import { SPEAKING_QUESTIONS, SPEAKING_TOPICS, type SpeakingTopic } from "@/lib/speaking/questions";
+import { PondCard } from "@/app/ui/pond/PondScene";
 
 /**
  * The speaking exam board. It runs only on the big screen: no names, no phones, no server.
@@ -203,14 +204,14 @@ export default function SpeakingPage() {
         </button>
         <span className="flex min-w-0 items-center gap-2 pr-2">
           <Mark size={26} className="shrink-0 rounded-[7px]" />
-          <span className={`truncate -rotate-1 font-hand text-[21px] text-co ${running ? "hidden sm:inline" : ""}`}>speaking exam</span>
+          <span className={`truncate text-[17px] first-letter:uppercase text-co ${running ? "hidden sm:inline" : ""}`}>speaking exam</span>
         </span>
         <span className="flex-1" />
         {running && (
           <button
             type="button"
             onClick={() => setPanel("end")}
-            className="tap inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl border-2 border-ink bg-paper px-3 text-[14.5px] font-semibold text-ink shadow-[2px_2px_0_rgb(var(--ink))] hover:bg-hl"
+            className="tap inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl border-2 border-line bg-paper px-3 text-[14.5px] font-semibold text-ink shadow-[0_16px_36px_-22px_rgb(13_36_130/0.5)] hover:bg-hl"
           >
             <Icon name="flag" size={17} />
             <span>
@@ -242,8 +243,8 @@ export default function SpeakingPage() {
       <main className="flex flex-1 flex-col items-center justify-center py-6 text-center">
         {exam.ended && (
           <div className="rise flex w-full max-w-[720px] flex-col items-center">
-            <p className="-rotate-1 font-hand text-[clamp(24px,3vw,36px)] text-co">well done, everyone ✦</p>
-            <h1 className="headword mt-2 text-[clamp(40px,6vw,84px)] leading-none">Exam finished</h1>
+            <PondCard friends act="hop" h={230} scale={4} />
+            <h1 className="headword mt-7 text-[clamp(40px,6vw,84px)] leading-none">Exam finished</h1>
             <p className="mt-3 text-[clamp(16px,1.6vw,21px)] text-mute">
               {exam.speakers.length} {exam.speakers.length === 1 ? "speaker" : "speakers"} · {total} {total === 1 ? "question" : "questions"}
             </p>
@@ -266,9 +267,9 @@ export default function SpeakingPage() {
         )}
 
         {!speaker && !exam.ended && (
-          <div className="rise flex flex-col items-center">
-            <p className="-rotate-1 font-hand text-[clamp(24px,3vw,36px)] text-co">ready when you are</p>
-            <h1 className="headword mt-2 text-[clamp(44px,7vw,96px)] leading-none">Speaking exam</h1>
+          <div className="rise flex w-full max-w-[900px] flex-col items-center">
+            <PondCard friends h={250} scale={4} />
+            <h1 className="headword mt-7 text-[clamp(44px,7vw,96px)] leading-none">Speaking exam</h1>
             <p className="mt-4 max-w-[34ch] text-[clamp(16px,1.6vw,21px)] text-mute">
               The next speaker comes to the board and draws a question. Every draw is fair, and nobody gets the same question twice.
             </p>
@@ -280,7 +281,7 @@ export default function SpeakingPage() {
 
         {speaker && (spinning || question === null || question === undefined) && (
           <div className="flex w-full flex-col items-center">
-            <p className="-rotate-1 font-hand text-[clamp(26px,3vw,40px)] text-co">speaker {speaker.n}</p>
+            <p className="font-show text-[clamp(26px,3vw,40px)] font-bold text-co">Speaker {speaker.n}</p>
             {spinning ? (
               <p aria-hidden="true" className="mt-6 min-h-[2.6em] max-w-[22ch] font-serif text-[clamp(30px,4.6vw,64px)] font-bold leading-tight text-mute/70 blur-[1px]">
                 {spinning}
@@ -299,8 +300,8 @@ export default function SpeakingPage() {
 
         {speaker && question && !spinning && (
           <div className="flex w-full flex-col items-center">
-            <p className="font-hand text-[clamp(22px,2.4vw,32px)] text-co">
-              speaker {speaker.n} · question {asked}
+            <p className="font-show text-[clamp(22px,2.4vw,32px)] font-bold text-co">
+              Speaker {speaker.n} · question {asked}
               {settings.perSpeaker > 0 ? ` of ${settings.perSpeaker}` : ""}
             </p>
             <h1 key={question.n} className="word-in mt-4 max-w-[24ch] font-serif text-[clamp(38px,6.2vw,104px)] font-bold leading-[1.08] text-ink">
@@ -352,7 +353,6 @@ export default function SpeakingPage() {
         <ConfirmModal
           title="Start a new exam?"
           text="The list of speakers and their questions is cleared from this screen."
-          icon={<Icon name="refresh" size={24} />}
           confirm="Start a new exam"
           cancel="Keep this exam"
           onCancel={() => setPanel(null)}
@@ -364,7 +364,6 @@ export default function SpeakingPage() {
           tone="plain"
           title="End the exam?"
           text="You see the summary of all speakers. Nobody can draw more questions."
-          icon={<Icon name="flag" size={24} />}
           confirm="End exam"
           cancel="Keep going"
           onCancel={() => setPanel(null)}
@@ -376,7 +375,6 @@ export default function SpeakingPage() {
           tone="plain"
           title="Leave the exam?"
           text="The exam stays saved on this screen, so you can come back and go on."
-          icon={<Icon name="back" size={24} />}
           confirm="Leave"
           cancel="Stay"
           onCancel={() => setPanel(null)}
@@ -393,7 +391,7 @@ function BigButton({ children, onClick, disabled }: { children: React.ReactNode;
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="press tap mt-8 inline-flex min-h-[88px] items-center gap-3 rounded-[26px] border-2 border-ink bg-hl px-10 text-[clamp(24px,2.6vw,36px)] font-bold shadow-[4px_5px_0_rgb(var(--ink)/0.9)] hover:-translate-y-0.5 disabled:opacity-60"
+      className="press tap mt-8 inline-flex min-h-[88px] items-center gap-3 rounded-[26px] border-2 border-transparent bg-hl px-10 text-[clamp(24px,2.6vw,36px)] font-bold shadow-[0_16px_36px_-22px_rgb(13_36_130/0.5)] hover:-translate-y-0.5 disabled:opacity-60"
     >
       {children}
     </button>
@@ -505,7 +503,7 @@ function SettingsPanel({
               type="button"
               aria-pressed={all}
               onClick={() => onChange({ ...settings, topics: [] })}
-              className={`tap rounded-full border-2 px-3 py-1.5 text-[14px] font-semibold ${all ? "border-ink bg-hl" : "border-line hover:border-ink/40"}`}
+              className={`tap rounded-full border-2 px-3 py-1.5 text-[14px] font-semibold ${all ? "border-transparent bg-hl" : "border-line hover:border-co/50"}`}
             >
               All topics
             </button>
@@ -517,7 +515,7 @@ function SettingsPanel({
                   type="button"
                   aria-pressed={on}
                   onClick={() => toggle(t.key)}
-                  className={`tap rounded-full border-2 px-3 py-1.5 text-[14px] font-semibold ${on ? "border-ink bg-hl" : "border-line hover:border-ink/40"}`}
+                  className={`tap rounded-full border-2 px-3 py-1.5 text-[14px] font-semibold ${on ? "border-transparent bg-hl" : "border-line hover:border-co/50"}`}
                 >
                   {t.label}
                 </button>

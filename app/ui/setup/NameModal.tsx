@@ -4,7 +4,7 @@ import { useId, useRef, useState } from "react";
 import { NAME_MESSAGE, nameProblem, onlyLetters } from "@/lib/name";
 import { Icon } from "../Icon";
 import { Modal } from "../Modal";
-import { Squiggle } from "../Scribble";
+import { PondScene } from "../pond/PondScene";
 import { HoldToConfirm } from "./HoldToConfirm";
 import { NO_FILL } from "@/lib/noFill";
 
@@ -23,7 +23,7 @@ export function NameModal({ onSave, onClose }: { onSave: (name: string) => void;
   const ok = !problem;
 
   return (
-    <Modal onClose={onClose} labelledBy={`${id}-t`} describedBy={`${id}-d`} initialFocus={input} width={460} className="sm:px-8 sm:pb-7 sm:pt-7">
+    <Modal onClose={onClose} labelledBy={`${id}-t`} describedBy={`${id}-d`} initialFocus={input} width={460} className="sm:px-8 sm:pb-7" top={<PondScene h={118} act="hop" />}>
       <form
         autoComplete="off"
         noValidate
@@ -37,9 +37,8 @@ export function NameModal({ onSave, onClose }: { onSave: (name: string) => void;
       >
         <div className="flex items-start gap-3">
           <div className="min-w-0 flex-1">
-            <p className="-rotate-1 font-hand text-[21px] leading-none text-co">before we start</p>
-            <h2 id={`${id}-t`} className="headword mt-1.5 text-[30px] leading-[1.1]">
-              What’s your <Squiggle delay={500}>name</Squiggle>?
+            <h2 id={`${id}-t`} className="headword text-[30px] leading-[1.1]">
+              What’s your name?
             </h2>
           </div>
           <button
@@ -57,8 +56,8 @@ export function NameModal({ onSave, onClose }: { onSave: (name: string) => void;
 
         <label className="mt-6 flex items-end gap-4">
           <span
-            className={`grid h-14 w-14 shrink-0 -rotate-3 place-items-center rounded-2xl border-2 font-serif text-[24px] font-bold uppercase transition-colors duration-200 ${
-              clean ? "border-ink bg-hl text-ink" : "border-line bg-soft text-mute"
+            className={`grid h-14 w-14 shrink-0 place-items-center rounded-2xl border-2 font-serif text-[24px] font-bold uppercase transition-colors duration-200 ${
+              clean ? "border-transparent bg-hl text-ink" : "border-line bg-soft text-mute"
             }`}
             aria-hidden="true"
           >
@@ -77,7 +76,7 @@ export function NameModal({ onSave, onClose }: { onSave: (name: string) => void;
               placeholder="e.g. Ayşe"
               aria-invalid={tried && !!problem}
               className={`w-full border-b-2 bg-transparent pb-2 font-serif text-[28px] font-bold leading-tight outline-none transition-colors placeholder:font-sans placeholder:text-[20px] placeholder:font-normal placeholder:text-mute ${
-                tried && problem ? "border-bad" : "border-ink focus:border-co"
+                tried && problem ? "border-bad" : "border-co focus:border-co"
               }`}
             />
           </span>
@@ -89,8 +88,7 @@ export function NameModal({ onSave, onClose }: { onSave: (name: string) => void;
           {tried && problem && clean ? NAME_MESSAGE[problem] : `${[...clean].length} / 16 · letters only`}
         </p>
 
-        {/* The pad sits on dotted notebook paper, like the welcome screen. */}
-        <div className="mt-4 rounded-[22px] border-2 border-dashed border-line bg-soft/30 px-4 pb-4 pt-5 [background-image:radial-gradient(rgb(var(--line))_1.1px,transparent_1.1px)] [background-size:16px_16px]">
+        <div className="mt-4 rounded-[24px] bg-soft px-4 pb-4 pt-5">
           <HoldToConfirm ref={hold} what="name" disabled={!ok} onDone={() => onSave(clean)} />
           <p className="mt-1 flex items-center justify-center gap-2 text-center text-[14px] text-mute">
             <Icon name="lock" size={14} />

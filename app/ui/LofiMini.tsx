@@ -53,7 +53,7 @@ export function LofiMini({ path }: { path: string }) {
         className="fixed bottom-[calc(0.75rem+env(safe-area-inset-bottom))] right-3 z-40 md:bottom-5 md:right-5"
       >
         {vol && (
-          <div className="pop absolute bottom-[calc(100%+8px)] right-0 w-[220px] rounded-2xl border-2 border-ink bg-paper p-3 shadow-[3px_4px_0_rgb(var(--ink))]">
+          <div className="pop absolute bottom-[calc(100%+8px)] right-0 w-[220px] rounded-2xl border-2 border-line bg-paper p-3 shadow-[0_16px_36px_-22px_rgb(13_36_130/0.5)]">
             <label className="flex items-center justify-between text-[13px] font-semibold">
               Volume <span className="tabular-nums text-mute">{Math.round(lofi.volume * 100)}%</span>
             </label>
@@ -69,7 +69,7 @@ export function LofiMini({ path }: { path: string }) {
             />
           </div>
         )}
-        <div className="flex h-12 items-center gap-1 rounded-full border-2 border-ink bg-paper pl-3.5 pr-1 shadow-[3px_4px_0_rgb(var(--ink))]">
+        <div className="flex h-12 items-center gap-1 rounded-full border-2 border-line bg-paper pl-3.5 pr-1 shadow-[0_16px_36px_-22px_rgb(13_36_130/0.5)]">
           <Link href="/announcements" className="tap flex min-w-0 items-center gap-2 pr-1" title="lofi-lounge">
             <Bars on={!lofi.loading && !lofi.problem} />
             <span className="max-w-[120px] truncate text-[13.5px] font-semibold sm:max-w-[200px]" role="status">

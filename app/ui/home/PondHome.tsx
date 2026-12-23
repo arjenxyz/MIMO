@@ -240,7 +240,8 @@ function SkyScene({ sky, size, wide, text, fading, bloom }: { sky: Sky; size: Si
   const night = sky === "night";
   // On a phone the greeting is as wide as the screen, so the sun stays under its first line.
   const sun = wide ? look.sun : Math.min(look.sun, 0.62);
-  const r = (wide ? 62 : 42) * (night ? 0.8 : 1);
+  const r = (wide ? 62 : 42 * Math.min(1, k + 0.06)) * (night ? 0.8 : 1);
+  const sunY = wide ? y(100 - sun * 100) : Math.max(y(100 - sun * 100), 74 + w * 0.114 + r);
   return (
     <div data-scene className="absolute inset-x-0 top-0" style={{ height: line + 30, background: `linear-gradient(${look.sky[0]}, ${look.sky[1]} 46%, ${look.sky[2]} ${line}px)` }} aria-hidden="true">
       {(night || sky === "evening") && (
@@ -250,7 +251,7 @@ function SkyScene({ sky, size, wide, text, fading, bloom }: { sky: Sky; size: Si
           ))}
         </svg>
       )}
-      <div className="pond-sun absolute rounded-full" style={{ left: x(wide ? 85 : 86) - r, top: y(100 - sun * 100) - r, width: r * 2, height: r * 2 }}>
+      <div className="pond-sun absolute rounded-full" style={{ left: x(wide ? 85 : 86) - r, top: sunY - r, width: r * 2, height: r * 2 }}>
         <span className="absolute -inset-[88%] rounded-full" style={{ background: `radial-gradient(${night ? "rgba(223,230,255,.3)" : "rgba(233,255,94,.5)"} 28%, transparent 68%)` }} />
         <span className="absolute inset-0 rounded-full" style={{ background: night ? "#eef1ff" : "#e9ff5e" }} />
         {night && (

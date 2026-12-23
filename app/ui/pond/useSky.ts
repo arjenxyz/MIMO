@@ -1,12 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { skyAt, type Sky } from "@/lib/meadow";
+
+// Before the first paint, so a window opened at night never flashes a blue sky.
+const useEarly = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 /** The sky of this hour; it changes while the page stays open. Null until the page runs in the browser. */
 export function useSky(): Sky | null {
   const [sky, setSky] = useState<Sky | null>(null);
-  useEffect(() => {
+  useEarly(() => {
     const look = () => setSky(skyAt(new Date().getHours()));
     look();
     const t = setInterval(look, 60_000);

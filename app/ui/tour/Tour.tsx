@@ -4,8 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { createPortal } from "react-dom";
 import { useLearner } from "@/lib/store/LearnerProvider";
 import { useSectionLocks } from "@/lib/store/sectionLocks";
-import { Mark } from "../Mark";
-import { Squiggle } from "../Scribble";
+import { PixelFriend } from "../pond/PixelFriend";
 
 /** The home tour's flag; the other tours use mimo.tour.<id>. */
 export const TOUR_DONE = "mimo.tour.done";
@@ -319,7 +318,7 @@ export function Tour({ id, steps, onEnd }: { id: string; steps: TourStep[]; onEn
       <div
         ref={tipRef}
         key={step.id}
-        className="tour-tip absolute rounded-[22px] border-2 border-ink bg-paper p-4 pb-3.5 text-ink shadow-[4px_5px_0_0_rgb(var(--ink)/0.9)]"
+        className="tour-tip absolute rounded-[24px] bg-paper p-4 pb-3.5 text-ink shadow-[0_16px_36px_-22px_rgb(13_36_130/0.5)]"
         style={{ left, top, width }}
       >
         {arrow && (
@@ -339,13 +338,13 @@ export function Tour({ id, steps, onEnd }: { id: string; steps: TourStep[]; onEn
           </svg>
         )}
         <div className="flex items-start gap-3">
-          {!hole && <Mark size={40} className="mm-pop shrink-0 rounded-[11px]" />}
+          {!hole && <PixelFriend who="mimo" act="hop" scale={3} className="-ml-2 shrink-0" />}
           <div className="min-w-0 flex-1">
-            <p className="mm-write -rotate-1 font-hand text-[20px] leading-none text-co">{step.kicker}</p>
+            <p className="text-[16px] first-letter:uppercase leading-none text-co">{step.kicker}</p>
             <h2 id="tour-title" className="headword mt-1.5 text-[24px] leading-tight">
               {id === "home" && step.id === "hi" ? (
                 <>
-                  Welcome to <Squiggle delay={400}>MIMO</Squiggle>!
+                  Welcome to MIMO!
                 </>
               ) : (
                 step.title
@@ -374,9 +373,9 @@ export function Tour({ id, steps, onEnd }: { id: string; steps: TourStep[]; onEn
             <button
               type="button"
               onClick={end}
-              className="tap -ml-1.5 min-h-[44px] px-1.5 font-hand text-[19px] text-mute underline decoration-dashed underline-offset-4 hover:text-ink"
+              className="tap -ml-1.5 min-h-[44px] px-1.5 text-[15px] first-letter:uppercase text-mute underline decoration-dashed underline-offset-4 hover:text-ink"
             >
-              skip
+              Skip
             </button>
           )}
           <span className="flex-1" />

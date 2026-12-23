@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { whenSaved } from "@/lib/store/local";
-import { Mark } from "./Mark";
+import { PondScene } from "./pond/PondScene";
 
 /**
  * A new version is live. This window cannot be closed: the only way on is to
@@ -45,32 +45,17 @@ export function UpdateModal({ from, to, onPreviewDone }: { from: string; to: str
 
   return (
     <div className="fixed inset-0 z-[100] grid place-items-center p-4" role="presentation">
-      <div className="gate-backdrop absolute inset-0 bg-paper/75 backdrop-blur-md dark:bg-[#05070f]/80" aria-hidden />
+      <div className="gate-backdrop absolute inset-0 bg-[#0f2371]/55 backdrop-blur-[3px]" aria-hidden />
       <div
         role="alertdialog"
         aria-modal="true"
         aria-labelledby="update-title"
         aria-describedby="update-text"
-        className="gate-card relative w-full max-w-[400px] overflow-hidden rounded-[28px] border border-line bg-paper p-6 pt-8 text-center shadow-[0_30px_80px_-20px_rgb(15_18_32/0.45)]"
+        className="gate-card relative w-full max-w-[400px] overflow-hidden rounded-[28px] bg-paper p-6 pt-8 text-center shadow-[0_30px_80px_-20px_rgb(15_18_32/0.45)]"
       >
-        <span className="drift pointer-events-none absolute -left-16 -top-20 h-48 w-48 rounded-full bg-co/20 blur-3xl" aria-hidden />
-        <span className="drift-slow pointer-events-none absolute -bottom-24 -right-16 h-48 w-48 rounded-full bg-hl/40 blur-3xl" aria-hidden />
+        <PondScene h={170} act="walk" friends className="-mx-6 -mt-8" />
 
-        <div className="relative mx-auto grid h-[132px] w-[132px] place-items-center" aria-hidden>
-          <span className="ripple absolute inset-0 rounded-full border-2 border-co/40" />
-          <span className="ripple ripple-2 absolute inset-0 rounded-full border-2 border-co/30" />
-          <svg className="spin-slow absolute inset-0" viewBox="0 0 132 132">
-            <circle cx="66" cy="66" r="62" fill="none" stroke="rgb(var(--co) / 0.35)" strokeWidth="2" strokeDasharray="3 9" strokeLinecap="round" />
-          </svg>
-          <span className="orbit absolute inset-0">
-            <span className="absolute left-1/2 top-[-2px] h-3 w-3 -translate-x-1/2 rounded-full bg-hl shadow-[0_0_14px_rgb(233_255_94/0.9)]" />
-          </span>
-          <span className="float-up relative">
-            <Mark size={72} className="rounded-[18px] shadow-[0_14px_30px_-10px_rgb(43_68_214/0.7)]" />
-          </span>
-        </div>
-
-        <p className="relative mt-5 inline-flex items-center gap-1.5 rounded-full bg-hl px-3 py-1 text-[12px] font-bold uppercase tracking-[0.08em] text-[#15171e]">
+        <p className="relative mt-3 inline-flex items-center gap-1.5 rounded-full bg-hl px-3 py-1 text-[12px] font-bold uppercase tracking-[0.08em] text-[#15171e]">
           <span className="pulse-dot h-1.5 w-1.5 rounded-full bg-[#15171e]" aria-hidden />
           Güncelleme
         </p>

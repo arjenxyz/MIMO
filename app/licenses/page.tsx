@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Squiggle } from "@/app/ui/Scribble";
+import { PondPage } from "@/app/ui/pond/PondPage";
+import { LETTER } from "@/lib/pondSpots";
 
 export const metadata = { title: "Licences · MIMO" };
 
@@ -34,8 +35,8 @@ function A({ href, children }: { href: string; children: React.ReactNode }) {
 
 function Block({ tag, title, children }: { tag: string; title: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-[24px] border-2 border-ink bg-paper p-5 shadow-[4px_5px_0_rgb(var(--ink))]">
-      <p className="font-hand text-[19px] leading-none text-co">{tag}</p>
+    <section className="rounded-[24px] border-2 border-line bg-paper p-5 shadow-[0_16px_36px_-22px_rgb(13_36_130/0.5)]">
+      <p className="text-[15px] first-letter:uppercase leading-none text-co">{tag}</p>
       <h2 className="headword mt-1.5 text-[24px] leading-tight">{title}</h2>
       <div className="mt-3 grid gap-2 text-[15px] leading-relaxed">{children}</div>
     </section>
@@ -59,16 +60,8 @@ function Table({ rows }: { rows: Item[] }) {
 
 export default function LicensesPage() {
   return (
-    <article className="mx-auto w-full max-w-[760px] pb-12 pt-2">
-      <p className="font-hand text-[21px] text-co">thank you to these artists</p>
-      <h1 className="headword mt-1 text-[36px] leading-tight sm:text-[44px]">
-        <Squiggle>Licences</Squiggle>
-      </h1>
-      <p className="mt-4 max-w-[560px] text-[15.5px] leading-relaxed text-mute">
-        MIMO uses free music and sounds made by other people. Here is who made them, where they come from and the licence for each one.
-      </p>
-
-      <div className="mt-7 grid gap-5">
+    <PondPage title="Licences" note="Free music and sounds, and the people who made them." spot={LETTER} max={760}>
+      <div className="grid gap-10">
         <Block tag="music · live game" title="Music by Tanner Helland">
           <p>
             Three songs by <A href="https://tannerhelland.com/music.html">Tanner Helland</A>, from his{" "}
@@ -121,6 +114,6 @@ export default function LicensesPage() {
         </Link>
         .
       </p>
-    </article>
+    </PondPage>
   );
 }

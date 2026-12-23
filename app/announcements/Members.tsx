@@ -5,6 +5,7 @@ import { daysSince, useOnline, type Online } from "@/lib/presence";
 import { createClient } from "@/lib/supabase/client";
 import { Icon } from "../ui/Icon";
 import { Marker } from "../ui/Scribble";
+import { PixelFace } from "../ui/pond/PixelFriend";
 
 type Role = "developer" | "bot" | "verified" | "guest";
 /** A registered account, as the server shares it: no email, nothing private. */
@@ -73,14 +74,7 @@ function Face({ m, size, round = "rounded-full" }: { m: Member; size: number; ro
   if (m.role === "bot")
     return (
       <span style={box} className={`grid shrink-0 place-items-center ${round} bg-co text-white`}>
-        <svg viewBox="0 0 32 32" style={{ width: size * 0.7, height: size * 0.7 }} aria-hidden="true">
-          <path d="M16 4v4" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" />
-          <circle cx="16" cy="3.6" r="1.8" fill="rgb(var(--hl))" stroke="currentColor" strokeWidth={1.6} />
-          <rect x="6" y="9" width="20" height="16" rx="5" fill="rgb(var(--paper))" stroke="currentColor" strokeWidth={2.2} />
-          <circle cx="12" cy="16" r="2" fill="rgb(var(--ink))" />
-          <circle cx="20" cy="16" r="2" fill="rgb(var(--ink))" />
-          <path d="M12.5 20.8c2 1.3 5 1.3 7 0" fill="none" stroke="rgb(var(--ink))" strokeWidth={1.8} strokeLinecap="round" />
-        </svg>
+        <PixelFace who="mimo" className="h-[74%] w-auto" />
       </span>
     );
   if (m.pic && !broken)
@@ -231,10 +225,10 @@ export function ProfileCard({ m, onClose, onMessage, tag, manage }: { m: Member;
         aria-modal="true"
         aria-label={m.name}
         onClick={(e) => e.stopPropagation()}
-        className="pop relative w-full max-w-[350px] rounded-[26px] border-2 border-ink bg-paper px-5 pb-5 pt-4 shadow-[5px_6px_0_rgb(var(--ink))]"
+        className="pop relative w-full max-w-[350px] rounded-[26px] border-2 border-line bg-paper px-5 pb-5 pt-4 shadow-[0_16px_36px_-22px_rgb(13_36_130/0.5)]"
       >
         <div className="flex items-start justify-between gap-2">
-          <p className="font-hand text-[19px] leading-none text-co">{m.you ? "that's you!" : staff ? "the MIMO team" : "a MIMO friend"}</p>
+          <p className="text-[15px] first-letter:uppercase leading-none text-co">{m.you ? "that's you!" : staff ? "the MIMO team" : "a MIMO friend"}</p>
           <button
             ref={close}
             type="button"
@@ -247,9 +241,9 @@ export function ProfileCard({ m, onClose, onMessage, tag, manage }: { m: Member;
         </div>
 
         <div className="mt-2 flex items-center gap-4">
-          <span className="relative shrink-0 -rotate-[4deg]">
-            <span aria-hidden="true" className="absolute -top-2 left-1/2 z-10 h-[14px] w-11 -translate-x-1/2 rotate-[6deg] rounded-[3px] bg-hl/90 shadow-[0_1px_0_rgb(var(--ink)/0.15)]" />
-            <span className="block rounded-[20px] border-2 border-ink bg-paper p-1 shadow-[3px_3px_0_rgb(var(--ink))]">
+          <span className="relative shrink-0">
+            <span aria-hidden="true" className="absolute -top-2 left-1/2 z-10 h-[14px] w-11 -translate-x-1/2 rounded-[3px] bg-hl/90 shadow-[0_1px_0_rgb(var(--ink)/0.15)]" />
+            <span className="block rounded-[20px] border-2 border-line bg-paper p-1 shadow-[0_16px_36px_-22px_rgb(13_36_130/0.5)]">
               <Face m={m} size={84} round="rounded-2xl" />
             </span>
             {m.role !== "bot" && <Dot on={m.online} className="h-5 w-5" />}
@@ -261,7 +255,7 @@ export function ProfileCard({ m, onClose, onMessage, tag, manage }: { m: Member;
             {m.you && <p className="mt-0.5 text-[14px] text-mute">(you)</p>}
             <p className="mt-2 flex flex-wrap gap-1.5">
               <span
-                className={`inline-flex items-center gap-1 rounded-full border-2 border-ink px-2.5 py-0.5 text-[12.5px] font-bold ${
+                className={`inline-flex items-center gap-1 rounded-full border-2 border-transparent px-2.5 py-0.5 text-[12.5px] font-bold ${
                   staff ? "bg-co text-white" : m.role === "verified" ? "bg-hl text-ink" : "bg-paper text-ink"
                 }`}
               >
@@ -278,14 +272,14 @@ export function ProfileCard({ m, onClose, onMessage, tag, manage }: { m: Member;
           </div>
         </div>
 
-        <p className="mt-4 font-hand text-[20px] leading-snug text-ink">{ROLE[m.role].note}</p>
+        <p className="mt-4 text-[16px] first-letter:uppercase leading-snug text-ink">{ROLE[m.role].note}</p>
 
         <div className="mt-3 grid grid-cols-2 gap-2.5">
-          <div className="rounded-2xl border-2 border-ink bg-soft px-3 py-2.5">
+          <div className="rounded-2xl border-2 border-line bg-soft px-3 py-2.5">
             <p className="text-[12px] font-semibold text-mute">{m.role === "bot" ? "Here" : "Days with MIMO"}</p>
             <p className="headword mt-0.5 text-[26px] leading-none tabular-nums">{m.role === "bot" ? "24/7" : days === null ? "—" : days === 0 ? "1st" : days}</p>
           </div>
-          <div className="rounded-2xl border-2 border-ink bg-paper px-3 py-2.5">
+          <div className="rounded-2xl border-2 border-line bg-paper px-3 py-2.5">
             <p className="text-[12px] font-semibold text-mute">Now</p>
             <p className={`mt-1 flex items-center gap-1.5 text-[17px] font-bold ${m.online || m.role === "bot" ? "text-ok" : "text-mute"}`}>
               <span className={`h-2.5 w-2.5 rounded-full ${m.online || m.role === "bot" ? "bg-ok" : "bg-line"}`} aria-hidden="true" />
@@ -304,7 +298,7 @@ export function ProfileCard({ m, onClose, onMessage, tag, manage }: { m: Member;
         )}
         {manage && (
           <div className="mt-4 border-t-2 border-dashed border-line pt-3">
-            <p className="mb-2 font-hand text-[18px] leading-none text-co">roles</p>
+            <p className="mb-2 text-[14px] first-letter:uppercase leading-none text-co">roles</p>
             {manage}
           </div>
         )}

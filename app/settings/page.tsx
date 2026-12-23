@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useLearner } from "@/lib/store/LearnerProvider";
@@ -8,11 +7,10 @@ import { setSoundOn, soundOn } from "@/lib/taboo/sound";
 import { Loading } from "../ui/Loading";
 import { NewsTicker } from "../ui/NewsTicker";
 import { LinkRow, Section } from "../ui/SettingsParts";
-import { Squiggle } from "../ui/Scribble";
-import { PageHero } from "../ui/PageHero";
-import { SettingsArt } from "../ui/art/Art";
 import { Icon } from "../ui/Icon";
 import { resetTour } from "../ui/tour/Tour";
+import { PondPage } from "@/app/ui/pond/PondPage";
+import { BUOY } from "@/lib/pondSpots";
 
 /** A short "Saved" mark that shows after a change. */
 function useSaved() {
@@ -108,14 +106,8 @@ export default function SettingsPage() {
   const words = new Set(reviews.map((r) => r.senseId)).size;
 
   return (
-    <div lang="en" className="flex flex-col gap-7 pb-4">
-      <PageHero label="Make it yours" title={<Squiggle>Settings</Squiggle>} art={<SettingsArt className="w-full" />}>
-        Study and sound. Your profile, sync and data are on the{" "}
-        <Link href="/account" className="font-semibold text-co underline decoration-co/30 underline-offset-4 hover:decoration-co">
-          Account page
-        </Link>
-        .
-      </PageHero>
+    <PondPage title="Settings" note="Study and sound, the way you like them." spot={BUOY} max={720}>
+      <div className="flex flex-col gap-9">
 
       <Section title="Study" id="study" delay={100} saved={savedStudy}>
         <div className="card divide-y divide-line overflow-hidden">
@@ -141,6 +133,7 @@ export default function SettingsPage() {
               }}
             />
           </Row>
+          <LinkRow href="/account" icon="user" title="Account" hint="Your profile, sync and data." />
           <LinkRow
             href="/packs"
             icon="packs"
@@ -201,6 +194,7 @@ export default function SettingsPage() {
       </Section>
 
       <NewsTicker aboveMenu={false} />
-    </div>
+      </div>
+    </PondPage>
   );
 }

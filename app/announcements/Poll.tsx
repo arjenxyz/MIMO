@@ -40,7 +40,7 @@ export function PollCard({
   const show = over || peek || mine.length > 0;
   return (
     <div className="mt-1.5 max-w-[480px] rounded-xl bg-soft px-3.5 py-3">
-      <p className="flex items-center gap-1.5 font-hand text-[17px] leading-none text-co">
+      <p className="flex items-center gap-1.5 text-[14px] first-letter:uppercase leading-none text-co">
         <Icon name="poll" size={16} />
         {over ? "poll · it’s over" : "poll"}
       </p>

@@ -22,9 +22,8 @@ import { ReportButton } from "../ui/ReportButton";
 import { NextButton } from "./NextButton";
 import { trTip } from "@/lib/content/trTips";
 import { SpeakButton } from "../ui/SpeakButton";
-import { Squiggle } from "../ui/Scribble";
-import { DrawnTick } from "../ui/setup/SetupBits";
 import { NO_FILL } from "@/lib/noFill";
+import { EndStats, PondEnd } from "@/app/ui/pond/PondScene";
 
 const FACET_LABEL = {
   recognize: "Recognize",
@@ -36,8 +35,8 @@ const FACET_LABEL = {
 type Outcome = GradeResult & { input: string; picked?: string };
 
 /** The drawn card that holds the word or the sentence of a question. */
-const PROMPT = "mt-3 rounded-[24px] border-2 border-ink bg-paper p-5 shadow-[4px_5px_0_0_rgb(var(--ink)/0.9)]";
-const DONT_KNOW = "tap press min-h-[48px] w-full rounded-2xl border-2 border-dashed border-line text-[16px] font-semibold text-mute hover:border-ink/40 hover:text-ink";
+const PROMPT = "mt-3 rounded-[24px] border-2 border-line bg-paper p-5 shadow-[0_16px_36px_-22px_rgb(13_36_130/0.5)]";
+const DONT_KNOW = "tap press min-h-[48px] w-full rounded-2xl border-2 border-dashed border-line text-[16px] font-semibold text-mute hover:border-co/50 hover:text-ink";
 
 /** The first letter a typed question starts with, already in the answer box. Listening gives none. */
 function leadOf(q: { facet: string; expected?: string } | null | undefined): string {
@@ -286,44 +285,28 @@ function Study() {
     const missed = (stats.missed ?? []).map((id) => senses.get(id)).filter((x): x is NonNullable<typeof x> => !!x);
     const pct = stats.answered ? Math.round((stats.correct / stats.answered) * 100) : 0;
     return (
-      <div className="mx-auto flex min-h-[100dvh] max-w-[560px] flex-col justify-center px-5 py-10 pop">
+      <PondEnd
+        title={!stats.answered ? "All done for now" : pct >= 50 ? "Nice work!" : "Good try!"}
+        note={stats.answered ? "Your words grow with every answer." : "There’s nothing to study right now."}
+        act={stats.answered ? "hop" : "stand"}
+      >
         {stats.answered > 0 && (
-          <>
-            <DrawnTick className="mm-pop h-20 w-20" />
-            <p className="mm-write mt-4 -rotate-1 font-hand text-[24px] leading-none text-co">session done</p>
-          </>
-        )}
-        <h1 className="headword mt-2 text-[40px] leading-tight">
-          {stats.answered ? (
-            <>
-              Nice <Squiggle delay={500}>work.</Squiggle>
-            </>
-          ) : (
-            "There's nothing to study right now."
-          )}
-        </h1>
-        {stats.answered > 0 && (
-          <dl className="stagger mt-8 grid grid-cols-3 gap-3">
-            {[
-              { k: "Questions", v: String(stats.answered), tint: "bg-co/15", tilt: "-rotate-2" },
-              { k: "Right", v: `${pct}%`, tint: "bg-ok/25", tilt: "rotate-1" },
-              { k: "New words", v: String(stats.fresh), tint: "bg-hl", tilt: "-rotate-1" },
-            ].map((d) => (
-              <div key={d.k} className={`rounded-[20px] border-2 border-ink p-3.5 shadow-[3px_4px_0_0_rgb(var(--ink)/0.9)] ${d.tint} ${d.tilt}`}>
-                <dt className="text-[13px] font-semibold">{d.k}</dt>
-                <dd className="headword mt-1 text-[30px] leading-none tabular-nums">{d.v}</dd>
-              </div>
-            ))}
-          </dl>
+          <EndStats
+            items={[
+              { k: stats.answered === 1 ? "Question" : "Questions", v: String(stats.answered) },
+              { k: "Right", v: `${pct}%` },
+              { k: "New words", v: String(stats.fresh) },
+            ]}
+          />
         )}
         {missed.length > 0 && (
-          <section className="mt-8" aria-labelledby="missed-head">
-            <h2 id="missed-head" className="font-hand text-[22px] leading-none text-co">
-              words to watch
+          <section className="mt-3" aria-labelledby="missed-head">
+            <h2 id="missed-head" className="font-show text-[24px] font-bold leading-tight tracking-[-0.02em] first-letter:uppercase">
+              Words to watch
             </h2>
-            <ul className="mt-3 grid gap-2">
+            <ul className="mt-1">
               {missed.slice(0, 8).map(({ entry, sense }) => (
-                <li key={sense.id} className="flex items-baseline justify-between gap-3 rounded-2xl border-2 border-line bg-paper px-4 py-2.5">
+                <li key={sense.id} className="flex min-h-[52px] items-center justify-between gap-3 border-b border-line">
                   <span className="font-serif text-[18px] font-bold">{entry.lemma}</span>
                   <span className="truncate text-[15px] text-mute">{sense.tr}</span>
                 </li>
@@ -334,12 +317,12 @@ function Study() {
         )}
         {!limitReached && moreLeft > 0 && stats.answered > 0 && (
           <>
-            <p className="mt-8 text-[16px] text-mute">
+            <p className="mt-2 text-center text-[16px] text-mute">
               {moreLeft} more {moreLeft === 1 ? "question is" : "questions are"} waiting today.
             </p>
             <button
               type="button"
-              className="btn btn-ghost press mt-3"
+              className="btn btn-ghost press min-h-[54px]"
               onClick={() => {
                 setStats({ answered: 0, correct: 0, fresh: 0 });
                 attempts.current.clear();
@@ -353,10 +336,10 @@ function Study() {
         )}
         {limitReached && (
           <>
-            <p className="mt-8 text-[16px] text-mute">You&apos;ve reached today&apos;s goal. If you like, you can keep going with a few more new words.</p>
+            <p className="mt-2 text-center text-[16px] text-mute">You&apos;ve reached today&apos;s goal. If you like, you can keep going with a few more new words.</p>
             <button
               type="button"
-              className="btn btn-ghost press mt-4"
+              className="btn btn-ghost press min-h-[54px]"
               onClick={async () => {
                 await keepGoing();
                 setStats({ answered: 0, correct: 0, fresh: 0 });
@@ -369,10 +352,10 @@ function Study() {
             </button>
           </>
         )}
-        <Link href="/" className={`btn btn-primary press ${limitReached || (moreLeft > 0 && stats.answered > 0) ? "mt-3" : "mt-8"}`} onClick={() => void sync()}>
+        <Link href="/" className="btn btn-primary press min-h-[56px] text-[18px]" onClick={() => void sync()}>
           Back to Today
         </Link>
-      </div>
+      </PondEnd>
     );
   }
 
@@ -382,7 +365,7 @@ function Study() {
         <Link
           href="/"
           aria-label="End session"
-          className="tap grid h-11 w-11 shrink-0 place-items-center rounded-full border-2 border-line bg-paper hover:border-ink/50"
+          className="tap grid h-11 w-11 shrink-0 place-items-center rounded-full border-2 border-line bg-paper hover:border-co/50"
           onClick={() => {
             clearDraft(DRAFT);
             void sync();
@@ -391,7 +374,7 @@ function Study() {
           <Icon name="close" />
         </Link>
         <div
-          className="h-4 flex-1 overflow-hidden rounded-full border-2 border-ink bg-paper p-[2px]"
+          className="h-4 flex-1 overflow-hidden rounded-full border-2 border-line bg-paper p-[2px]"
           role="progressbar"
           aria-label="Progress"
           aria-valuemin={0}
@@ -400,7 +383,7 @@ function Study() {
         >
           <div className="h-full min-w-[8px] rounded-full bg-co transition-[width] duration-500 ease-out" style={{ width: `${(index / total) * 100}%` }} />
         </div>
-        <span className="shrink-0 -rotate-2 rounded-lg border-2 border-ink bg-hl px-2 py-0.5 text-[13px] font-bold tabular-nums">
+        <span className="shrink-0 rounded-lg border-2 border-transparent bg-hl px-2 py-0.5 text-[13px] font-bold tabular-nums">
           {index + 1} / {total}
         </span>
       </header>
@@ -408,7 +391,7 @@ function Study() {
       <div className="flex flex-1 flex-col pt-6" key={index}>
         {item?.kind === "intro" && info && (
           <div className="flex flex-1 flex-col pop">
-            <p className="mm-write -rotate-1 font-hand text-[22px] leading-none text-co">{item.fromCheck ? "let's learn this one ✦" : item.again ? "one more look ✦" : "a new word ✦"}</p>
+            <p className="text-[18px] first-letter:uppercase leading-none text-co">{item.fromCheck ? "let's learn this one ✦" : item.again ? "one more look ✦" : "a new word ✦"}</p>
             <div className="flex-1">
               <div className={PROMPT}>
                 <EntryView entry={info.entry} focus={info.sense} only page examples={1} />
@@ -427,15 +410,15 @@ function Study() {
           <div className="flex flex-1 flex-col pop">
             {item.kind === "verification" ? (
               <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-                <span className="mm-write -rotate-1 font-hand text-[22px] leading-none text-co">you said you know it · quick check</span>
+                <span className="text-[18px] first-letter:uppercase leading-none text-co">you said you know it · quick check</span>
                 <span className="flex gap-1" role="img" aria-label={`Check ${item.confirmation} of 4`}>
                   {[1, 2, 3, 4].map((n) => (
-                    <span key={n} className={`h-2.5 w-5 rounded-full border-2 ${n <= item.confirmation ? "border-ink bg-co" : "border-line bg-paper"}`} />
+                    <span key={n} className={`h-2.5 w-5 rounded-full border-2 ${n <= item.confirmation ? "border-transparent bg-co" : "border-line bg-paper"}`} />
                   ))}
                 </span>
               </p>
             ) : (
-              <p className="mm-write -rotate-1 font-hand text-[22px] leading-none text-co">
+              <p className="text-[18px] first-letter:uppercase leading-none text-co">
                 {item.kind === "question" && item.recap ? "write it · today's new words" : FACET_LABEL[question.facet].toLowerCase()}
               </p>
             )}
@@ -491,8 +474,8 @@ function Study() {
                 <label htmlFor="answer" className="sr-only">Your answer</label>
                 <input {...NO_FILL}
                   id="answer"
-                  className={`mt-5 min-h-[58px] w-full rounded-[18px] border-2 bg-paper px-4 text-[20px] text-ink shadow-[3px_4px_0_0_rgb(var(--ink)/0.9)] outline-none placeholder:text-mute focus:ring-4 focus:ring-co/20 ${
-                    outcome ? (outcome.correct ? "border-ok bg-okbg" : "border-bad bg-badbg") : "border-ink"
+                  className={`mt-5 min-h-[58px] w-full rounded-[18px] border-2 bg-paper px-4 text-[20px] text-ink shadow-[0_16px_36px_-22px_rgb(13_36_130/0.5)] outline-none placeholder:text-mute focus:ring-4 focus:ring-co/20 ${
+                    outcome ? (outcome.correct ? "border-ok bg-okbg" : "border-bad bg-badbg") : "border-transparent"
                   }`}
                   value={input}
                   onChange={(e) => {
@@ -603,7 +586,7 @@ function Recognize({
           <SpeakButton text={q.lemma} />
         </div>
       )}
-      <p className="mt-5 -rotate-1 font-hand text-[23px] leading-none">{q.phrase ? "Which word goes in the gap?" : "Which is the Turkish meaning?"}</p>
+      <p className="mt-5 text-[18px] first-letter:uppercase leading-none">{q.phrase ? "Which word goes in the gap?" : "Which is the Turkish meaning?"}</p>
       <div className="mt-3 flex flex-col gap-2.5">
         {q.options.map((opt, i) => {
           const isAnswer = opt === q.answer;
@@ -614,7 +597,7 @@ function Recognize({
               : isPicked
                 ? "border-bad bg-badbg"
                 : "border-line opacity-50"
-            : "border-line hover:-translate-y-0.5 hover:border-ink/50";
+            : "border-line hover:-translate-y-0.5 hover:border-co/50";
           return (
             <button
               key={opt}
@@ -625,8 +608,8 @@ function Recognize({
             >
               <span
                 className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg border-2 text-[13px] font-bold ${
-                  outcome && isAnswer ? "border-ok bg-ok text-white" : outcome && isPicked ? "border-bad bg-bad text-white" : "border-ink bg-hl/60 text-ink"
-                } ${i % 2 ? "rotate-3" : "-rotate-3"}`}
+                  outcome && isAnswer ? "border-ok bg-ok text-white" : outcome && isPicked ? "border-bad bg-bad text-white" : "border-transparent bg-hl/60 text-ink"
+                }`}
               >
                 {outcome && isAnswer ? "✓" : outcome && isPicked ? "✕" : i + 1}
               </span>
@@ -676,10 +659,10 @@ function Feedback({
   return (
     <div className={`mt-4 overflow-hidden rounded-[22px] border-2 pop ${tone}`} role="status">
       <p className="flex items-center gap-2.5 px-4 pt-3.5">
-        <span className="mm-pop grid h-8 w-8 shrink-0 -rotate-6 place-items-center rounded-full border-2 border-current bg-paper" aria-hidden="true">
+        <span className="mm-pop grid h-8 w-8 shrink-0 place-items-center rounded-full border-2 border-current bg-paper" aria-hidden="true">
           <Icon name={good ? "check" : "close"} size={16} />
         </span>
-        <span className="mm-write font-hand text-[25px] font-semibold leading-none">{title}</span>
+        <span className="text-[20px] first-letter:uppercase font-semibold leading-none">{title}</span>
       </p>
       <div className="px-4 pb-3 pt-2 text-ink">
         {facet !== "recognize" && !good && (

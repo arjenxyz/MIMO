@@ -10,10 +10,9 @@ import { Icon } from "../ui/Icon";
 import { Loading } from "../ui/Loading";
 import { LockMark } from "../ui/LockMark";
 import { LOCK_LABEL, LOCK_TEXT, lockReason } from "@/lib/locks";
-import { Squiggle } from "@/app/ui/Scribble";
-import { PageHero } from "@/app/ui/PageHero";
-import { PacksArt } from "@/app/ui/art/Art";
-import { LevelArt } from "@/app/ui/art/LevelArt";
+import { Art } from "@/app/ui/pond/bits";
+import { PondPage, POND_H2 } from "@/app/ui/pond/PondPage";
+import { drawFlower, drawPad } from "@/lib/pond";
 
 const LEVELS = [
   { id: "a1", name: "A1", label: "Beginner" },
@@ -23,8 +22,8 @@ const LEVELS = [
 ] as const;
 type LevelId = (typeof LEVELS)[number]["id"];
 
-/** The soft colour behind each level's pack pictures. */
-const TINT: Record<LevelId, string> = { a1: "bg-co/10", a2: "bg-okbg", b1: "bg-warnbg", b2: "bg-badbg" };
+/** On the pads of levels with no pack yet. */
+const BUD = `<path d="M6-4C2-16 4-26 6-30 8-26 10-16 6-4Z" fill="#c4db3b"/>`;
 
 /** ox3000-b1-4 → level b1, part 4. Other packs return null. */
 function oxford(id: string): { level: LevelId; part: number } | null {
@@ -43,46 +42,29 @@ type Item = { meta: PackMeta; pack?: Pack; part: number; progress: Progress };
 type Lock = { reason: string | null; note: string | null };
 
 /** Grows from empty to its value once it is on screen. */
-function useGrown() {
+function Bar({ p, label }: { p: Progress; label: string }) {
   const [grown, setGrown] = useState(false);
   useEffect(() => {
     const id = requestAnimationFrame(() => setGrown(true));
     return () => cancelAnimationFrame(id);
   }, []);
-  return grown;
-}
-
-function Bar({ p, label }: { p: Progress; label: string }) {
-  const grown = useGrown();
   return (
-    <div className="flex h-2 overflow-hidden rounded-full bg-line" role="img" aria-label={label}>
+    <div className="mt-2 flex h-2 max-w-[180px] overflow-hidden rounded-full bg-line" role="img" aria-label={label}>
       <span className="pk-grow h-full bg-co" style={{ width: grown ? `${pct(p.mastered, p.total)}%` : 0 }} />
       <span className="pk-grow h-full bg-co/40" style={{ width: grown ? `${pct(p.learning, p.total)}%` : 0 }} />
     </div>
   );
 }
 
-/** A circle that fills to the mastered share, with the learning share after it. */
-function Ring({ p, size = 88, stroke = 9, children }: { p: Progress; size?: number; stroke?: number; children?: React.ReactNode }) {
-  const grown = useGrown();
-  const r = (size - stroke) / 2;
-  const c = 2 * Math.PI * r;
-  const m = grown ? (pct(p.mastered, p.total) / 100) * c : 0;
-  const l = grown ? (pct(p.learning, p.total) / 100) * c : 0;
+/** The number of a pack on a lily leaf; a pack that is all learned has a flower on it. */
+function Leaf({ part, have, done }: { part: number; have: boolean; done: boolean }) {
   return (
-    <span className="relative grid shrink-0 place-items-center" style={{ width: size, height: size }}>
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90" aria-hidden="true">
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} className="stroke-line" />
-        <circle
-          cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} strokeLinecap="round"
-          className="pk-arc stroke-co/40" strokeDasharray={`${m + l} ${c}`} strokeOpacity={m + l > 0 ? 1 : 0}
-        />
-        <circle
-          cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} strokeLinecap="round"
-          className="pk-arc stroke-co" strokeDasharray={`${m} ${c}`} strokeOpacity={m > 0 ? 1 : 0}
-        />
+    <span className="relative grid h-[52px] w-[62px] shrink-0 place-items-center" aria-hidden="true">
+      <svg viewBox="-34 -28 68 56" className="absolute inset-0 h-full w-full">
+        <path d="M0 0L30-9A31 25 0 1 1 18-21Z" fill={done ? "#a5bc2a" : have ? "#c4db3b" : "#e3e9d2"} />
       </svg>
-      <span className="absolute inset-0 grid place-items-center">{children}</span>
+      <b className={`relative font-show text-[22px] ${have ? "text-[#15171e]" : "text-mute"}`}>{part}</b>
+      {done && <svg viewBox="-50 -62 100 66" className="absolute -right-2 -top-2 h-7 w-9" dangerouslySetInnerHTML={{ __html: drawFlower("pink") }} />}
     </span>
   );
 }
@@ -94,8 +76,8 @@ function StudyToggle({ on, title, onClick }: { on: boolean; title: string; onCli
       type="button"
       aria-pressed={on}
       onClick={onClick}
-      className={`press tap inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-[14px] font-semibold transition-colors ${
-        on ? "border-co bg-co text-paper" : "border-line bg-paper text-ink hover:border-co/60"
+      className={`press tap inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl px-3.5 text-[15px] font-semibold transition-colors ${
+        on ? "bg-co text-paper" : "bg-soft text-ink hover:bg-line"
       }`}
     >
       <span key={String(on)} className="pk-tick grid h-4 w-4 place-items-center" aria-hidden="true">
@@ -170,116 +152,90 @@ export default function PacksPage() {
     i.meta.locked ? { reason: i.meta.lockReason ?? null, note: i.meta.lockNote ?? null } : lockedPacks.get(i.meta.id);
   const firstActive = LEVELS.find((l) => byLevel.get(l.id)!.some((i) => i.pack && active(i.meta.id)))?.id;
   const shown: LevelId = level ?? firstActive ?? LEVELS.find((l) => byLevel.get(l.id)!.length)?.id ?? "a1";
-  const shownIndex = LEVELS.findIndex((l) => l.id === shown);
   const items = byLevel.get(shown)!;
   const mine = all.filter((i) => i.pack);
   const total = mine.reduce((p, i) => add(p, i.progress), EMPTY);
   const activeCount = mine.filter((i) => active(i.meta.id)).length;
   const words = (i: Item) => i.meta.words || i.pack?.entries.length || 0;
-  const levelInfo = LEVELS[shownIndex];
+  const levelInfo = LEVELS.find((l) => l.id === shown)!;
   const levelMine = items.filter((i) => i.pack);
-  const levelProgress = levelMine.reduce((p, i) => add(p, i.progress), EMPTY);
   const next = items.find((i) => !i.pack && !lockOf(i));
 
   function toggle(id: string) {
     void updateSettings({ activePackIds: active(id) ? settings.activePackIds.filter((x) => x !== id) : [...settings.activePackIds, id] });
   }
 
+  const status = catalog === null && all.length === 0 ? "Loading packs…" : all.length === 0 ? "The packs aren’t ready yet. They will show up here." : null;
+
   return (
-    <div lang="en" className="flex flex-col gap-6">
-      <PageHero label="Oxford 3000" title={<Squiggle>Packs</Squiggle>} art={<PacksArt className="w-full" />}>
-        Add a pack to get its words. Turn a pack off to stop new words.
-      </PageHero>
-
-      {mine.length > 0 && (
-        <section data-tour="pk-summary" className="rise card flex items-center gap-5 p-5" style={{ animationDelay: "60ms" }}>
-          <Ring p={total}>
-            <span className="text-center leading-none">
-              <span className="block font-serif text-[22px] font-bold tabular-nums">{pct(total.mastered, total.total)}%</span>
-              <span className="text-[11px] text-mute">learned</span>
-            </span>
-          </Ring>
-          <div className="min-w-0 flex-1">
-            <p className="font-semibold">{plural(activeCount, "pack")} in your study</p>
-            <ul className="mt-2 flex flex-col gap-1 text-[14px]">
-              <li className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full bg-co" aria-hidden="true" /><span className="tabular-nums font-semibold">{total.mastered}</span><span className="text-mute">meanings learned</span></li>
-              <li className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full bg-co/40" aria-hidden="true" /><span className="tabular-nums font-semibold">{total.learning}</span><span className="text-mute">meanings learning</span></li>
-              <li className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full bg-line" aria-hidden="true" /><span className="tabular-nums font-semibold">{total.total - total.mastered - total.learning}</span><span className="text-mute">meanings new</span></li>
-            </ul>
-            <p className="mt-2 text-[12px] text-mute">Many words have more than one meaning, so there are more meanings than words.</p>
-          </div>
-        </section>
+    <PondPage
+      title="Packs"
+      note="Add a pack to get its words."
+      line={(wide) => (wide ? 178 : 206)}
+      height={(wide) => (wide ? 418 : 548)}
+      scene={({ x, wide, room }) => (
+        <div data-tour="pk-levels" role="tablist" aria-label="Level" className="absolute" style={wide ? { left: x(3), right: x(100) - x(97), top: 180, height: 200 } : { left: x(4), right: x(4) - x(0), top: 226, height: 286 }}>
+          {LEVELS.map((l, i) => {
+            const list = byLevel.get(l.id)!;
+            const have = list.filter((k) => k.pack);
+            const p = have.reduce((sum, k) => add(sum, k.progress), EMPTY);
+            const share = pct(p.mastered, p.total);
+            const on = shown === l.id;
+            const flower = !have.length ? undefined : share >= 60 ? "pink" : "coral";
+            const s = wide ? Math.min(1.45, room / 700) : 1.02;
+            const top = (wide ? [106, 88, 112, 92] : [78, 78, 228, 228])[i] - 62 * s;
+            const left = wide ? [11.7, 37.2, 62.8, 88.3][i] : [25, 75][i % 2];
+            return (
+              <button
+                key={l.id}
+                type="button"
+                role="tab"
+                aria-selected={on}
+                disabled={!list.length}
+                onClick={() => setLevel(l.id)}
+                className="tap absolute flex -translate-x-1/2 flex-col items-center rounded-2xl outline-offset-4 focus-visible:outline-hl disabled:opacity-60"
+                style={{ left: `${left}%`, top }}
+              >
+                <span className="pond-float block" style={{ animationDelay: `-${i}s` }}>
+                  <Art art={on ? `<ellipse cx="0" cy="3" rx="70" ry="22" fill="none" stroke="#e9ff5e" stroke-width="3"/>${drawPad(flower, true)}` : `${drawPad(flower)}${flower ? "" : BUD}`} box={[-72, -62, 144, 90]} s={s} />
+                </span>
+                <span className="mt-1 flex items-baseline gap-2 whitespace-nowrap text-white">
+                  <b className="font-show text-[28px] font-extrabold leading-none tracking-[-0.03em]">{l.name}</b>
+                  <span className="text-[15px]">{!list.length ? "soon" : have.length ? `${share}%` : plural(list.length, "pack")}</span>
+                </span>
+                {on && <span data-perch="pad" className="absolute block h-px" style={{ right: wide ? 0 : -4, width: 78, top: 62 * s + 2 }} />}
+              </button>
+            );
+          })}
+        </div>
       )}
-
-      {catalog === null && all.length === 0 ? (
-        <p className="text-mute">Loading packs…</p>
-      ) : all.length === 0 ? (
-        <p className="text-mute">The Oxford packs aren’t ready yet. They’ll show up here as words are added to the dictionary.</p>
+    >
+      {status ? (
+        <p className="text-[17px] text-mute">{status}</p>
       ) : (
-        <section className="flex flex-col gap-4">
-          <div data-tour="pk-levels" role="tablist" aria-label="Level" className="rise relative grid grid-cols-4 rounded-2xl bg-soft p-1" style={{ animationDelay: "120ms" }}>
-            <span
-              className="pk-ind absolute inset-y-1 left-1 rounded-xl bg-paper shadow-sm"
-              style={{ width: "calc((100% - 0.5rem) / 4)", transform: `translateX(${shownIndex * 100}%)` }}
-              aria-hidden="true"
-            />
-            {LEVELS.map((l) => {
-              const list = byLevel.get(l.id)!;
-              const have = list.filter((i) => i.pack);
-              const p = have.reduce((a, i) => add(a, i.progress), EMPTY);
-              return (
-                <button
-                  key={l.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={shown === l.id}
-                  disabled={!list.length}
-                  onClick={() => setLevel(l.id)}
-                  className={`tap relative flex min-h-[56px] flex-col items-center justify-center rounded-xl px-1 transition-colors disabled:opacity-40 ${
-                    shown === l.id ? "text-ink" : "text-mute hover:text-ink"
-                  }`}
-                >
-                  <span className="text-[17px] font-bold">{l.name}</span>
-                  <span className="text-[12px]">{!list.length ? "soon" : have.length ? `${pct(p.mastered, p.total)}%` : plural(list.length, "pack")}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          <div key={`head-${shown}`} className="pk-swap flex flex-wrap items-end justify-between gap-2">
+        <section aria-label={`${levelInfo.name} packs`}>
+          <div key={`head-${shown}`} className="pk-swap flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
             <div>
-              <h2 className="text-[22px] font-bold">
-                {levelInfo.name} <span className="font-normal text-mute">· {levelInfo.label}</span>
+              <h2 className={POND_H2}>
+                {levelInfo.name} <span className="font-medium text-mute">{levelInfo.label}</span>
               </h2>
-              <p className="text-[15px] text-mute">
-                {plural(items.length, "pack")} · {items.reduce((n, i) => n + words(i), 0)} words
-                {levelMine.length ? ` · ${levelMine.length} added` : ""}
+              <p className="mt-1 text-[16px] text-mute">
+                {plural(items.length, "pack")}, {items.reduce((n, i) => n + words(i), 0)} words.
+                {levelMine.length ? ` You have ${plural(levelMine.length, "pack")}.` : ""}
               </p>
             </div>
-            {levelProgress.total > 0 && (
-              <p className="chip tabular-nums">{pct(levelProgress.mastered, levelProgress.total)}% learned</p>
+            {next && (
+              <Link href={`/packs/add?id=${encodeURIComponent(next.meta.id)}`} className="press flex min-h-[62px] items-center gap-3 rounded-2xl bg-hl py-2 pl-5 pr-6 text-[#15171e] transition-colors hover:bg-[#dcf53f] max-md:w-full">
+                <Icon name="plus" size={22} />
+                <span>
+                  <b className="block font-show text-[19px] leading-tight">Add Part {next.part}</b>
+                  <span className="text-[15px]">{words(next)} new words</span>
+                </span>
+              </Link>
             )}
           </div>
 
-          {next && (
-            <div key={`next-${shown}`} className="pk-swap relative overflow-hidden rounded-2xl bg-co p-5 text-paper">
-              <span className="pk-glow pointer-events-none absolute -right-10 -top-12 h-40 w-40 rounded-full bg-paper/15" aria-hidden="true" />
-              <span className="absolute right-4 top-4 hidden rounded-2xl bg-paper p-1 sm:block" aria-hidden="true">
-                <LevelArt level={shown} className="h-[84px] w-[112px]" />
-              </span>
-              <p className="text-[13px] font-medium">{levelMine.length ? "Next pack" : "Start here"}</p>
-              <p className="mt-0.5 font-serif text-[26px] font-bold leading-tight">{levelInfo.name} · Part {next.part}</p>
-              <p className="mt-1 text-[14px]">{words(next)} words. First you say which ones you already know.</p>
-              <Link
-                href={`/packs/add?id=${encodeURIComponent(next.meta.id)}`}
-                className="press sheen mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-paper px-5 font-semibold text-co"
-              >
-                <Icon name="plus" size={18} /> Add this pack
-              </Link>
-            </div>
-          )}
-
-          <ul key={`list-${shown}`} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <ul key={`list-${shown}`} data-perch className="mt-6 grid gap-x-12 lg:grid-cols-2">
             {items.map((i, n) => {
               const on = Boolean(i.pack) && active(i.meta.id);
               const title = `${levelInfo.name} · Part ${i.part}`;
@@ -288,73 +244,71 @@ export default function PacksPage() {
               const href = i.pack ? `/packs/${encodeURIComponent(i.meta.id)}` : `/packs/add?id=${encodeURIComponent(i.meta.id)}`;
               const delay = Math.min(n, 10) * 45;
               return (
-                <li
-                  key={i.meta.id}
-                  data-tour={n === 0 ? "pk-card" : undefined}
-                  className={`pk-in pk-card card flex flex-col gap-3 p-4 ${lock ? "border-warn/40" : on ? "border-co/50" : ""}`}
-                  style={{ animationDelay: `${delay}ms` }}
-                >
-                  <Link
-                    href={href}
-                    tabIndex={-1}
-                    aria-hidden="true"
-                    className={`pk-art flex h-[92px] items-center justify-center overflow-hidden rounded-xl ${TINT[shown]}`}
-                  >
-                    <LevelArt level={shown} className={`h-[88px] w-[118px] ${lock && !i.pack ? "opacity-50 grayscale" : ""}`} />
-                  </Link>
-                  <div className="flex items-center gap-3">
-                    <Link href={href} className="tap group flex min-w-0 flex-1 items-center gap-3">
-                      <span
-                        className={`grid h-12 w-12 shrink-0 place-items-center rounded-xl font-serif text-[22px] font-bold transition-colors ${
-                          done ? "bg-okbg text-ok" : on ? "bg-co text-paper" : i.pack ? "bg-co/10 text-co" : "bg-soft text-mute"
-                        }`}
-                        aria-hidden="true"
-                      >
-                        {done ? <Icon name="check" size={22} /> : i.part}
-                      </span>
-                      <span className="min-w-0">
-                        <span className="block font-semibold group-hover:underline"><span className="sr-only">{levelInfo.name} · </span>Part {i.part}</span>
-                        <span className="block text-[14px] text-mute">
-                          {words(i)} words
-                          {i.pack ? ` · ${done ? "all learned" : `${pct(i.progress.mastered, i.progress.total)}% learned`}` : ""}
+                <li key={i.meta.id} data-tour={n === 0 ? "pk-card" : undefined} className="pk-in border-t border-line py-2" style={{ animationDelay: `${delay}ms` }}>
+                  <div className="flex min-h-[68px] items-center gap-3">
+                    <Link href={href} className="tap group flex min-w-0 flex-1 items-center gap-4 rounded-xl">
+                      <Leaf part={i.part} have={Boolean(i.pack)} done={done} />
+                      <span className="min-w-0 flex-1">
+                        <b className="block font-show text-[19px] leading-snug group-hover:underline">
+                          <span className="sr-only">{levelInfo.name} · </span>Part {i.part}
+                        </b>
+                        <span className="block text-[15px] leading-snug text-mute">
+                          {!i.pack ? `${words(i)} words` : done ? "All learned" : `${pct(i.progress.mastered, i.progress.total)}% learned`}
                         </span>
+                        {i.pack && !done && <Bar p={i.progress} label={`${i.progress.mastered} learned, ${i.progress.learning} learning, ${i.progress.total} in total`} />}
                       </span>
                     </Link>
                     {lock && !i.pack ? (
-                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-warnbg py-1 pl-1 pr-3 text-[14px] font-semibold text-warn">
+                      <span className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-warnbg py-1 pl-1 pr-3 text-[15px] font-semibold text-warn">
                         <LockMark size={16} box="h-8 w-8 rounded-full" ring={false} delay={delay} /> Locked
                       </span>
                     ) : i.pack ? (
                       <StudyToggle on={on} title={title} onClick={() => toggle(i.meta.id)} />
                     ) : (
-                      <Link
-                        href={href}
-                        className="press tap inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-full border border-co/40 px-3.5 text-[14px] font-semibold text-co hover:bg-co/10"
-                        aria-label={`Add ${title}`}
-                      >
+                      <Link href={href} className="press tap inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl px-3.5 text-[15px] font-semibold text-co hover:bg-co/10" aria-label={`Add ${title}`}>
                         <Icon name="plus" size={16} /> Add
                       </Link>
                     )}
                   </div>
-                  {i.pack && <Bar p={i.progress} label={`${i.progress.mastered} learned, ${i.progress.learning} learning, ${i.progress.total} in total`} />}
                   {lock && <LockNote lock={lock} installed={Boolean(i.pack)} delay={delay + 120} />}
                 </li>
               );
             })}
           </ul>
-          <p className="text-[13px] text-mute">A pack you turn off brings no new words, but its reviews go on.</p>
+          <p className="mt-4 border-t border-line pt-4 text-[15px] text-mute">Turn a pack off to stop its new words. Its reviews go on.</p>
+        </section>
+      )}
+
+      {mine.length > 0 && (
+        <section data-tour="pk-summary" className="mt-10" aria-labelledby="pk-all">
+          <h2 id="pk-all" className={POND_H2}>
+            All your packs
+          </h2>
+          <p className="mt-1 text-[16px] text-mute">{plural(activeCount, "pack")} in your study. A word can have more than one meaning.</p>
+          <dl data-perch className="mt-5 grid max-w-[620px] grid-cols-3 gap-4">
+            {[
+              { n: total.mastered, t: "meanings learned" },
+              { n: total.learning, t: "learning now" },
+              { n: total.total - total.mastered - total.learning, t: "still new" },
+            ].map((d) => (
+              <div key={d.t} className="flex flex-col-reverse justify-end">
+                <dt className="mt-1 text-[15px] leading-snug text-mute">{d.t}</dt>
+                <dd className="font-show text-[clamp(30px,8vw,40px)] font-extrabold leading-none tracking-[-0.03em] tabular-nums">{d.n}</dd>
+              </div>
+            ))}
+          </dl>
         </section>
       )}
 
       {others.length > 0 && (
-        <section className="flex flex-col gap-2">
-          <h2 className="label">{others.every((p) => p.id === MY_WORDS) ? "Your own list" : "Other packs on this device"}</h2>
-          <ul className="flex flex-col gap-2">
+        <section className="mt-10">
+          <h2 className={POND_H2}>{others.every((p) => p.id === MY_WORDS) ? "Your own list" : "Other packs on this device"}</h2>
+          <ul className="mt-3 grid gap-x-12 lg:grid-cols-2">
             {others.map((p) => (
-              <li key={p.id} className="card flex items-center gap-3 px-4 py-3">
-                <Link href={`/packs/${encodeURIComponent(p.id)}`} className="tap min-w-0 flex-1 py-1">
-                  <p className="truncate font-semibold">{p.name}</p>
-                  <p className="text-[14px] text-mute">{p.entries.length} words</p>
+              <li key={p.id} className="flex min-h-[72px] items-center gap-3 border-t border-line py-2">
+                <Link href={`/packs/${encodeURIComponent(p.id)}`} className="tap group min-w-0 flex-1 rounded-xl py-1">
+                  <b className="block truncate font-show text-[19px] leading-snug group-hover:underline">{p.name}</b>
+                  <span className="text-[15px] text-mute">{plural(p.entries.length, "word")}</span>
                 </Link>
                 <StudyToggle on={active(p.id)} title={p.name} onClick={() => toggle(p.id)} />
               </li>
@@ -362,6 +316,6 @@ export default function PacksPage() {
           </ul>
         </section>
       )}
-    </div>
+    </PondPage>
   );
 }

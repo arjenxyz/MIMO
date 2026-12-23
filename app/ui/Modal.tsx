@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Icon } from "./Icon";
+import { PondScene } from "./pond/PondScene";
 
 /** Open modals, newest last, so Esc and the back button close only the top one. */
 const stack: string[] = [];
@@ -38,7 +39,10 @@ export function Modal({
   backCloses = true,
   initialFocus,
   className = "",
+  top,
 }: {
+  /** A picture over the window's own words, from edge to edge. */
+  top?: React.ReactNode;
   onClose: () => void;
   children: React.ReactNode;
   label?: string;
@@ -157,7 +161,7 @@ export function Modal({
         place === "corner" ? "sm:items-start sm:justify-end sm:px-6 sm:pt-[70px]" : "sm:p-6"
       }`}
     >
-      <div className="modal-fade absolute inset-0 bg-ink/40 backdrop-blur-[3px]" aria-hidden="true" onClick={dismissible ? onClose : undefined} />
+      <div className="modal-fade absolute inset-0 bg-[#0f2371]/55 backdrop-blur-[3px]" aria-hidden="true" onClick={dismissible ? onClose : undefined} />
       <div
         ref={panel}
         role={role}
@@ -167,10 +171,11 @@ export function Modal({
         aria-describedby={describedBy}
         tabIndex={-1}
         style={{ ["--modal-w" as string]: `${width}px` }}
-        className={`modal-panel relative flex max-h-full w-full max-w-[min(var(--modal-w),100%)] flex-col overflow-hidden rounded-[24px] border-2 border-ink bg-paper shadow-[4px_5px_0_0_rgb(var(--ink)/0.9)] outline-none sm:max-h-[86dvh] sm:rounded-[26px] sm:shadow-[5px_6px_0_0_rgb(var(--ink)/0.9)] ${
+        className={`modal-panel relative flex max-h-full w-full max-w-[min(var(--modal-w),100%)] flex-col overflow-hidden rounded-[28px] bg-paper shadow-[0_30px_70px_-24px_rgb(6_14_64/0.7)] outline-none sm:max-h-[86dvh] ${
           place === "corner" ? "modal-corner" : ""
         }`}
       >
+        {top && <div className="shrink-0">{top}</div>}
         <div className={`overflow-y-auto px-5 pb-5 pt-5 sm:px-6 sm:pb-6 ${className}`}>{children}</div>
       </div>
     </div>,
@@ -209,7 +214,6 @@ export function ModalHead({ id, title, onClose, note }: { id: string; title: Rea
 export function ConfirmModal({
   title,
   text,
-  icon,
   tone = "danger",
   confirm,
   cancel = "Cancel",
@@ -221,7 +225,6 @@ export function ConfirmModal({
 }: {
   title: string;
   text: React.ReactNode;
-  icon?: React.ReactNode;
   tone?: "danger" | "plain";
   confirm: string;
   cancel?: string;
@@ -242,24 +245,15 @@ export function ConfirmModal({
       initialFocus={safe}
       width={420}
       backCloses={backCloses}
-      className="text-center sm:text-left"
+      className="text-center"
+      top={<PondScene h={136} act="stand" className="max-h-[22vh]" />}
     >
-      <div className="flex flex-col items-center gap-3 sm:flex-row sm:items-start sm:gap-4">
-        <span
-          className={`grid h-14 w-14 shrink-0 -rotate-3 place-items-center rounded-2xl border-2 border-ink ${tone === "danger" ? "bg-badbg text-bad" : "bg-hl text-ink"}`}
-          aria-hidden="true"
-        >
-          {icon ?? <Icon name={tone === "danger" ? "flag" : "info"} size={24} />}
-        </span>
-        <div className="min-w-0 flex-1">
-          <h2 id={`${base}-t`} className="headword text-[25px] leading-tight">
-            {title}
-          </h2>
-          <p id={`${base}-d`} className="mt-1.5 text-[16px] leading-relaxed text-mute">
-            {text}
-          </p>
-        </div>
-      </div>
+      <h2 id={`${base}-t`} className="headword text-[27px] leading-tight">
+        {title}
+      </h2>
+      <p id={`${base}-d`} className="mx-auto mt-2 max-w-[340px] text-[16px] leading-relaxed text-mute">
+        {text}
+      </p>
       <div className="mt-5 flex flex-col gap-2 sm:flex-row-reverse">
         <button ref={safe} type="button" disabled={busy} onClick={onCancel} className="btn btn-primary press min-h-[52px] flex-1 text-[16px]">
           {cancel}
@@ -268,8 +262,8 @@ export function ConfirmModal({
           type="button"
           disabled={busy}
           onClick={onConfirm}
-          className={`btn press min-h-[52px] flex-1 border-2 text-[16px] font-semibold ${
-            tone === "danger" ? "border-bad text-bad hover:bg-badbg" : "border-ink text-ink hover:bg-soft"
+          className={`btn press min-h-[52px] flex-1 text-[16px] ${
+            tone === "danger" ? "bg-badbg text-bad hover:brightness-95" : "btn-ghost"
           }`}
         >
           {busy ? (busyLabel ?? "One moment…") : confirm}
@@ -304,7 +298,7 @@ export function MenuRow({
       className={`tap group flex min-h-[56px] w-full items-center gap-3 rounded-2xl px-2 py-1.5 text-left hover:bg-soft disabled:opacity-50 ${danger ? "text-bad" : "text-ink"}`}
     >
       <span
-        className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl border-2 ${danger ? "border-bad/60 bg-badbg" : "border-ink bg-paper"} transition-transform group-hover:-rotate-3`}
+        className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl border-2 ${danger ? "border-bad/60 bg-badbg" : "border-transparent bg-paper"} transition-transform`}
         aria-hidden="true"
       >
         {icon}

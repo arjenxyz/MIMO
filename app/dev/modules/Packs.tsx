@@ -431,7 +431,6 @@ function Words({
         <ConfirmModal
           title={`Remove “${items?.find((i) => i.sense_id === confirm)?.lemma ?? "this word"}”?`}
           text="It leaves this pack only. Learners keep their answers for it."
-          icon={<Icon name="trash" size={24} />}
           confirm="Remove"
           cancel="Keep"
           busy={busy === confirm}

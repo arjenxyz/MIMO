@@ -9,8 +9,7 @@ import { LIVE_LIMITS, buildLiveQuestions, recentLiveWords, rememberLiveWords, ty
 import { LEVELS, oxford, type LevelId } from "../../drill/source";
 import { Icon } from "../../ui/Icon";
 import { LEVEL_TINT } from "../../ui/setup/SetupBits";
-import { CardsSpot } from "../../ui/art/Art";
-import { LiveSubTop } from "../parts";
+import { LiveSubPage } from "../parts";
 import { NO_FILL } from "@/lib/noFill";
 
 const COUNT_QUICK = [5, 10, 20, 30];
@@ -112,24 +111,15 @@ export default function LiveSetup() {
   }
 
   return (
-    <div lang="en" className="flex flex-col gap-6">
-      <LiveSubTop
-        label="New game"
-        title="Set up the game"
-        art={
-          <span className="block w-[96px] -rotate-3 rounded-2xl border-2 border-ink bg-hl/50 p-2.5">
-            <CardsSpot className="w-full" />
-          </span>
-        }
-      />
+    <LiveSubPage title="New game" note="Pick the words and the time, then play.">
 
       <section className="flex flex-col gap-3">
         <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-1">
-          <h2 className="-rotate-1 font-hand text-[23px] font-semibold leading-none text-co">1. choose the words</h2>
-          <p className="font-hand text-[18px] leading-none text-mute">pick as many parts as you like, from any level</p>
+          <h2 className="font-show text-[24px] font-bold leading-tight tracking-[-0.02em] first-letter:uppercase">1. Choose the words</h2>
+          <p className="text-[14px] first-letter:uppercase leading-none text-mute">pick as many parts as you like, from any level</p>
         </div>
         <div role="tablist" aria-label="Level" className="grid grid-cols-4 gap-2">
-          {LEVELS.map((l, i) => {
+          {LEVELS.map((l) => {
             const n = all.filter((p) => p.level === l.id && picked.includes(p.meta.id)).length;
             return (
               <button
@@ -140,14 +130,14 @@ export default function LiveSetup() {
                 onClick={() => setLevel(l.id)}
                 className={`tap press relative min-h-[52px] rounded-2xl border-2 text-[17px] font-bold transition-transform ${
                   level === l.id
-                    ? `border-ink ${LEVEL_TINT[l.id]} ${i % 2 ? "rotate-1" : "-rotate-1"}`
-                    : "border-line bg-paper text-mute hover:border-ink/40"
+                    ? `border-transparent ${LEVEL_TINT[l.id]}`
+                    : "border-line bg-paper text-mute hover:border-co/50"
                 }`}
               >
                 {l.name}
                 {n > 0 && (
                   <span
-                    className="absolute -right-2 -top-2 grid h-6 min-w-6 place-items-center rounded-full border-2 border-ink bg-co px-1 text-[12px] font-bold text-white"
+                    className="absolute -right-2 -top-2 grid h-6 min-w-6 place-items-center rounded-full border-2 border-transparent bg-co px-1 text-[12px] font-bold text-white"
                     aria-label={`${n} chosen`}
                   >
                     {n}
@@ -160,7 +150,7 @@ export default function LiveSetup() {
         {failed ? (
           <p className="text-bad">The packs didn’t load. Check the internet.</p>
         ) : catalog === null ? (
-          <p className="font-hand text-[19px] text-mute">loading the packs…</p>
+          <p className="text-[15px] first-letter:uppercase text-mute">loading the packs…</p>
         ) : (
           <>
             <div className="grid grid-cols-3 gap-2 sm:grid-cols-5" role="group" aria-label="Parts">
@@ -174,7 +164,7 @@ export default function LiveSetup() {
                     aria-checked={on}
                     onClick={() => toggle(meta.id)}
                     className={`tap press relative flex min-h-[64px] flex-col items-center justify-center rounded-2xl border-2 ${
-                      on ? "border-ink bg-hl shadow-[3px_4px_0_0_rgb(var(--ink)/0.9)]" : "border-line bg-paper hover:border-ink/40"
+                      on ? "border-transparent bg-hl shadow-[0_16px_36px_-22px_rgb(13_36_130/0.5)]" : "border-line bg-paper hover:border-co/50"
                     }`}
                   >
                     {on && (
@@ -192,7 +182,7 @@ export default function LiveSetup() {
               <button
                 type="button"
                 onClick={toggleLevel}
-                className="tap press rounded-full border-2 border-ink px-4 py-1.5 text-[15px] font-semibold"
+                className="tap press rounded-full border-2 border-line px-4 py-1.5 text-[15px] font-semibold"
               >
                 {levelAll ? `Clear ${level.toUpperCase()}` : `All of ${level.toUpperCase()}`}
               </button>
@@ -200,14 +190,14 @@ export default function LiveSetup() {
                 <button
                   type="button"
                   onClick={() => setPicked([])}
-                  className="tap press rounded-full border-2 border-line px-4 py-1.5 text-[15px] font-semibold text-mute hover:border-ink/40"
+                  className="tap press rounded-full border-2 border-line px-4 py-1.5 text-[15px] font-semibold text-mute hover:border-co/50"
                 >
                   Clear all
                 </button>
               )}
             </div>
             {chosen.length > 0 && (
-              <div className="rounded-2xl border-2 border-dashed border-ink/50 bg-paper p-3">
+              <div className="rounded-2xl border-2 border-dashed border-co bg-paper p-3">
                 <p className="text-[15px] font-semibold">
                   {chosen.length} part{chosen.length > 1 ? "s" : ""} · {words} words
                 </p>
@@ -218,7 +208,7 @@ export default function LiveSetup() {
                         type="button"
                         onClick={() => toggle(c.meta.id)}
                         aria-label={`Remove ${c.level.toUpperCase()} part ${c.part}`}
-                        className={`tap press flex items-center gap-1 rounded-full border-2 border-ink px-2.5 py-0.5 text-[14px] font-semibold ${LEVEL_TINT[c.level]}`}
+                        className={`tap press flex items-center gap-1 rounded-full border-2 border-transparent px-2.5 py-0.5 text-[14px] font-semibold ${LEVEL_TINT[c.level]}`}
                       >
                         {c.level.toUpperCase()} · {c.part}
                         <Icon name="close" size={13} />
@@ -234,7 +224,7 @@ export default function LiveSetup() {
 
       <section className="grid gap-5 sm:grid-cols-2">
         <Stepper
-          title="2. how many questions"
+          title="2. How many questions"
           value={questions}
           min={LIVE_LIMITS.minCount}
           max={maxCount}
@@ -244,7 +234,7 @@ export default function LiveSetup() {
           note={chosen.length && maxCount < LIVE_LIMITS.maxCount ? `at most ${maxCount} with these words` : `${LIVE_LIMITS.minCount} to ${maxCount}`}
         />
         <Stepper
-          title="3. time for each"
+          title="3. Time for each"
           value={seconds}
           min={LIVE_LIMITS.minSeconds}
           max={LIVE_LIMITS.maxSeconds}
@@ -257,7 +247,7 @@ export default function LiveSetup() {
       </section>
 
       <section>
-        <h2 className="-rotate-1 font-hand text-[23px] font-semibold leading-none text-co">4. how hard</h2>
+        <h2 className="font-show text-[24px] font-bold leading-tight tracking-[-0.02em] first-letter:uppercase">4. How hard</h2>
         <div className="mt-3 grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="How hard">
           {(
             [
@@ -272,7 +262,7 @@ export default function LiveSetup() {
               aria-checked={hardness === o.id}
               onClick={() => setHardness(o.id)}
               className={`tap press flex flex-col items-start gap-1 rounded-2xl border-2 p-4 text-left ${
-                hardness === o.id ? "border-ink bg-hl shadow-[3px_4px_0_0_rgb(var(--ink)/0.9)]" : "border-line bg-paper hover:border-ink/40"
+                hardness === o.id ? "border-transparent bg-hl shadow-[0_16px_36px_-22px_rgb(13_36_130/0.5)]" : "border-line bg-paper hover:border-co/50"
               }`}
             >
               <span className="text-[18px] font-bold">{o.name}</span>
@@ -280,7 +270,7 @@ export default function LiveSetup() {
             </button>
           ))}
         </div>
-        <p className="mt-2 font-hand text-[17px] text-mute">no word comes twice in a game, and words from your last games on this screen come last</p>
+        <p className="mt-2 text-[14px] first-letter:uppercase text-mute">no word comes twice in a game, and words from your last games on this screen come last</p>
       </section>
 
       {err && (
@@ -303,7 +293,7 @@ export default function LiveSetup() {
             : "Choose a part first"}
         {!busy && chosen.length > 0 && <Icon name="arrow" size={20} />}
       </button>
-    </div>
+    </LiveSubPage>
   );
 }
 
@@ -325,18 +315,18 @@ function Stepper(props: {
   const id = `stepper-${title.replace(/\W+/g, "-")}`;
   const set = (n: number) => onChange(clamp(n, min, max));
   const side =
-    "tap press grid h-14 w-14 shrink-0 place-items-center rounded-2xl border-2 border-ink bg-paper text-[28px] font-bold leading-none disabled:opacity-30";
+    "tap press grid h-14 w-14 shrink-0 place-items-center rounded-2xl border-2 border-line bg-paper text-[28px] font-bold leading-none disabled:opacity-30";
 
   return (
     <div>
-      <h2 className="-rotate-1 font-hand text-[23px] font-semibold leading-none text-co">
+      <h2 className="font-show text-[24px] font-bold leading-tight tracking-[-0.02em] first-letter:uppercase">
         <label htmlFor={id}>{title}</label>
       </h2>
       <div className="mt-3 flex items-center gap-2">
         <button type="button" className={side} onClick={() => set(value - step)} disabled={value <= min} aria-label={`Less (${title})`}>
           −
         </button>
-        <div className="flex min-w-0 flex-1 items-baseline justify-center rounded-2xl border-2 border-ink bg-hl/40 px-2 py-1">
+        <div className="flex min-w-0 flex-1 items-baseline justify-center rounded-2xl border-2 border-transparent bg-hl/40 px-2 py-1">
           <input {...NO_FILL}
             id={id}
             type="number"
@@ -374,14 +364,14 @@ function Stepper(props: {
               onClick={() => set(n)}
               aria-pressed={value === n}
               className={`tap press rounded-full border-2 px-3 py-1 text-[15px] font-bold tabular-nums ${
-                value === n ? "border-ink bg-co text-white" : "border-line bg-paper hover:border-ink/40"
+                value === n ? "border-transparent bg-co text-white" : "border-line bg-paper hover:border-co/50"
               }`}
             >
               {n}
               {unit}
             </button>
           ))}
-        <span className="ml-1 font-hand text-[17px] text-mute">{note}</span>
+        <span className="ml-1 text-[14px] first-letter:uppercase text-mute">{note}</span>
       </div>
     </div>
   );

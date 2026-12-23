@@ -7,11 +7,10 @@ import { useLearner } from "@/lib/store/LearnerProvider";
 import { detAnswers, type DetAnswer } from "@/lib/store/local";
 import * as remote from "@/lib/store/remote";
 import { solvedPassages } from "@/lib/store/readingSolved";
-import { PageHero } from "@/app/ui/PageHero";
-import { Squiggle } from "@/app/ui/Scribble";
-import { ReadSpot } from "@/app/ui/art/Art";
 import { Icon } from "../../ui/Icon";
 import { Loading } from "../../ui/Loading";
+import { PondPage } from "@/app/ui/pond/PondPage";
+import { BOOK } from "@/lib/pondSpots";
 
 const LEVEL_NOTE: Record<remote.ReadLevel, string> = {
   A1: "Short texts about everyday life",
@@ -67,13 +66,8 @@ export default function LevelsPage() {
   }
 
   return (
-    <div className="flex flex-col gap-5 pop">
-      <Link href="/practice" className="tap -mb-2 inline-flex items-center gap-1.5 self-start text-[15px] font-semibold text-mute hover:text-ink">
-        <Icon name="back" size={18} /> Practice
-      </Link>
-      <PageHero label="Read and fill the gaps" title={<Squiggle>Reading by level</Squiggle>} art={<ReadSpot className="w-full" />}>
-        Pick your level. Every passage uses Oxford words of that level.
-      </PageHero>
+    <PondPage title="Reading by level" note="Read a short text and fill the gaps." back={{ href: "/practice", label: "Practice" }} spot={BOOK} max={860}>
+      <div className="flex flex-col gap-6">
 
       <div role="tablist" aria-label="Level" className="grid grid-cols-3 gap-2">
         {remote.READ_LEVELS.map((l) => {
@@ -85,10 +79,10 @@ export default function LevelsPage() {
               type="button"
               aria-selected={level === l}
               onClick={() => pick(l)}
-              className={`tap press flex min-h-[64px] flex-col items-start justify-center rounded-2xl border-2 px-3.5 text-left ${level === l ? "border-ink bg-hl shadow-[2px_3px_0_0_rgb(var(--ink)/0.9)]" : "border-line bg-paper hover:border-ink/50"}`}
+              className={`tap press flex min-h-[72px] flex-col items-start justify-center rounded-2xl px-4 text-left transition-colors ${level === l ? "bg-co text-white" : "bg-soft text-ink hover:bg-line"}`}
             >
-              <span className="text-[20px] font-bold leading-none">{l}</span>
-              <span className="mt-1 text-[13px] text-mute">{n} passages</span>
+              <b className="font-show text-[24px] leading-none">{l}</b>
+              <span className={`mt-1 text-[14px] ${level === l ? "text-white" : "text-mute"}`}>{n} texts</span>
             </button>
           );
         })}
@@ -98,35 +92,33 @@ export default function LevelsPage() {
         <p className="rounded-2xl bg-soft px-4 py-5 text-center text-mute">No passages at this level yet.</p>
       ) : (
         <>
-          <section className="rounded-2xl bg-co p-5 text-white dark:text-paper">
-            <p className="text-[15px] opacity-90">
-              {LEVEL_NOTE[level]} · {read} of {list.length} done
-            </p>
-            {next ? (
-              <>
-                <p className="mt-1 font-serif text-[24px] font-bold leading-tight">{next.title}</p>
-                <Link href={`/practice/read-complete?id=${next.id}`} className="btn btn-hl mt-4 w-full">
-                  {read ? "Go on reading" : "Start reading"}
-                </Link>
-              </>
-            ) : (
-              <p className="mt-1 font-serif text-[24px] font-bold leading-tight">You finished every {level} passage. Try the next level!</p>
+          <section className="flex flex-col gap-4 sm:flex-row sm:items-center">
+            <div className="min-w-0 flex-1">
+              <p className="text-[15px] text-mute">
+                {LEVEL_NOTE[level]}. {read} of {list.length} done.
+              </p>
+              <h2 className="headword mt-1 text-[24px] leading-tight">{next ? next.title : `You finished every ${level} passage. Try the next level!`}</h2>
+            </div>
+            {next && (
+              <Link href={`/practice/read-complete?id=${next.id}`} className="btn btn-hl press min-h-[54px] shrink-0 px-6 text-[18px]">
+                {read ? "Go on reading" : "Start reading"} <Icon name="arrow" size={20} />
+              </Link>
             )}
           </section>
 
-          <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <ul className="grid gap-x-12 sm:grid-cols-2">
             {list.map((p, i) => {
               const score = best.get(p.id);
               const finished = isDone(p.id);
               return (
-                <li key={p.id}>
-                  <Link href={`/practice/read-complete?id=${p.id}`} className="tap card flex min-h-[60px] items-center gap-3 px-4 hover:border-co">
+                <li key={p.id} className="border-t border-line">
+                  <Link href={`/practice/read-complete?id=${p.id}`} className="tap group flex min-h-[64px] items-center gap-3.5 rounded-xl">
                     <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl text-[13px] font-bold ${finished ? "bg-okbg text-ok" : "bg-soft text-co"}`}>
                       {finished ? <Icon name="check" size={18} /> : i + 1}
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate font-semibold">{p.title}</span>
-                      {finished && <span className="block text-[13px] text-mute">Done{score !== undefined ? ` · ${score}%` : ""}</span>}
+                      <span className="block truncate font-show text-[18px] font-bold group-hover:underline">{p.title}</span>
+                      {finished && <span className="block text-[14px] text-mute">Done{score !== undefined ? `, ${score}%` : ""}</span>}
                     </span>
                     <Icon name="arrow" size={18} className="shrink-0 text-co" />
                   </Link>
@@ -136,6 +128,7 @@ export default function LevelsPage() {
           </ul>
         </>
       )}
-    </div>
+      </div>
+    </PondPage>
   );
 }

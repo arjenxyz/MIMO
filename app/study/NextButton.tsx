@@ -64,7 +64,7 @@ export function NextButton({ auto, onNext, submit = false }: { auto: boolean; on
         e.preventDefault();
         press();
       }}
-      className="tap press group relative flex min-h-[58px] w-full items-center justify-center overflow-hidden rounded-[18px] border border-ink bg-co px-5 text-[17px] font-semibold text-white shadow-[2px_3px_0_0_rgb(var(--ink)/0.85)] transition-transform active:translate-x-[1px] active:translate-y-[1px] active:shadow-none dark:text-paper"
+      className="tap press group relative flex min-h-[58px] w-full items-center justify-center overflow-hidden rounded-[18px] border-2 border-transparent bg-co px-5 text-[17px] font-semibold text-white shadow-[0_16px_36px_-22px_rgb(13_36_130/0.5)] transition-transform active:translate-x-[1px] active:translate-y-[1px] active:shadow-none dark:text-paper"
     >
       {auto && <span className="absolute inset-y-0 left-0 bg-white/20" style={{ width: `${frac * 100}%` }} aria-hidden="true" />}
       <span className="relative flex items-center gap-2">

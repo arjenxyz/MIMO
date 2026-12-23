@@ -31,35 +31,12 @@ import { useChatUnread } from "@/lib/chatUnread";
 import { useCommunity } from "@/lib/community";
 import { useOnline } from "@/lib/presence";
 import { StaffFeed, Tickets, isStaffChannel } from "./Staff";
+import { Friends, PixelFriend } from "../ui/pond/PixelFriend";
 import { BotAvatar } from "./BotAvatar";
 import { VoiceBar, VoiceNav, useVoiceListeners } from "./Voice";
 import { joinLofi, useLofi } from "@/lib/voice/lofi";
 
 const pen = { fill: "none", stroke: "currentColor", strokeWidth: 2.5, strokeLinecap: "round", strokeLinejoin: "round" } as const;
-const line = { stroke: "currentColor", strokeWidth: 2.5, strokeLinejoin: "round" } as const;
-
-/** A megaphone with two speech bubbles, in MIMO's pen style. */
-function WelcomeArt({ className = "" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 220 130" className={`text-ink ${className}`} aria-hidden="true">
-      <path className="fill-soft" d="M30 50c10-34 70-46 118-38 44 7 74 34 66 66-8 34-56 50-106 46-54-4-92-34-78-74Z" />
-      <g className="tb-bob">
-        <path className="fill-hl" {...line} d="M46 62v22l16 2 44 22V40L62 60Z" />
-        <path className="fill-paper" {...line} d="M38 60h10v26H38a4 4 0 0 1-4-4V64a4 4 0 0 1 4-4Z" />
-        <path {...pen} d="M58 86l6 20h10l-4-19" />
-        <path {...pen} className="stroke-co" d="M118 56q8 18 0 34M128 48q14 26 0 50" />
-      </g>
-      <g className="tb-bob" style={{ animationDelay: "500ms" }}>
-        <path className="fill-co" {...line} d="M146 14h56a8 8 0 0 1 8 8v20a8 8 0 0 1-8 8h-36l-12 10v-10h-8a8 8 0 0 1-8-8V22a8 8 0 0 1 8-8Z" />
-        <path stroke="white" strokeWidth="2.5" strokeLinecap="round" d="M154 28h40M154 37h26" />
-      </g>
-      <g className="tb-bob" style={{ animationDelay: "1000ms" }}>
-        <path className="fill-paper" {...line} d="M152 72h46a8 8 0 0 1 8 8v16a8 8 0 0 1-8 8h-8v9l-10-9h-28a8 8 0 0 1-8-8V80a8 8 0 0 1 8-8Z" />
-        <path {...pen} className="stroke-line" d="M160 84h32M160 92h20" />
-      </g>
-    </svg>
-  );
-}
 
 const sameDay = (a: Date, b: Date) => a.toDateString() === b.toDateString();
 function dayLabel(d: Date) {
@@ -157,7 +134,7 @@ function ReleaseCard({ e }: { e: ReleaseEmbed }) {
       <div className="flex">
         <span className="w-1 shrink-0 bg-co" aria-hidden="true" />
         <div className="min-w-0 flex-1 px-3.5 py-3 md:px-4">
-          <p className="flex items-center gap-2 font-hand text-[16px] leading-none text-co">
+          <p className="flex items-center gap-2 text-[14px] first-letter:uppercase leading-none text-co">
             <Icon name="bolt" size={15} />
             new update{e.version ? ` · ${e.version}` : ""}
           </p>
@@ -190,7 +167,7 @@ function WordCard({ e }: { e: WordEmbed }) {
       <div className="flex">
         <span className="w-1 shrink-0 bg-hl" aria-hidden="true" />
         <div className="min-w-0 flex-1 px-3.5 py-3 md:px-4">
-          <p className="flex items-center gap-2 font-hand text-[16px] leading-none text-co">
+          <p className="flex items-center gap-2 text-[14px] first-letter:uppercase leading-none text-co">
             <Icon name="cards" size={15} />
             word of the day
           </p>
@@ -572,10 +549,10 @@ export default function AnnouncementsPage() {
         </Link>
       </ColumnHead>
       <div className="flex items-center gap-2.5 rounded-xl bg-paper px-3 py-2.5 shadow-[0_1px_2px_rgb(var(--ink)/0.06)]">
-        <Mark size={30} className="-rotate-3 rounded-[8px]" />
+        <Mark size={30} className="rounded-[8px]" />
         <span className="min-w-0">
           <span className="block font-serif text-[19px] font-bold leading-none">mimo</span>
-          <span className="mt-0.5 block font-hand text-[15px] leading-none text-co">news & updates</span>
+          <span className="mt-0.5 block text-[14px] first-letter:uppercase leading-none text-co">news & updates</span>
         </span>
         {developer && (
           <button
@@ -854,9 +831,9 @@ export default function AnnouncementsPage() {
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-3 md:px-6 md:pb-4">
           {/* The start of the channel. */}
           <div className="flex flex-col items-start gap-1.5 pb-2 pt-5 md:pt-7">
-            <WelcomeArt className="w-[130px] md:w-[180px]" />
+            <Friends scale={3} act="hop" className="-ml-1" />
             <h2 className="headword mt-1 text-[23px] leading-tight md:mt-2 md:text-[28px]">
-              Welcome to <span className="whitespace-nowrap bg-[linear-gradient(transparent_60%,rgb(var(--hl))_60%,rgb(var(--hl))_92%,transparent_92%)] px-1">#{info.name}</span>
+              Welcome to #{info.name}
             </h2>
             <p className="text-[14px] text-mute md:text-[15px]">{info.topic}</p>
           </div>
@@ -870,7 +847,10 @@ export default function AnnouncementsPage() {
           {posts === null ? (
             <p className="py-6 text-[15px] text-mute">Loading…</p>
           ) : shown.length === 0 ? (
-            <p className="py-6 font-hand text-[20px] text-mute">nothing here yet. come back soon!</p>
+            <div className="flex flex-col items-center gap-3 py-12 text-center">
+              <PixelFriend who="snail" scale={5} />
+              <p className="text-[16px] text-mute">Nothing here yet. Come back soon!</p>
+            </div>
           ) : (
             <ol className="flex flex-col">
               {shown.map((p, i) => {
@@ -919,7 +899,7 @@ export default function AnnouncementsPage() {
                               rows={3}
                               maxLength={4000}
                               aria-label="Edit message"
-                              className="w-full rounded-xl border-2 border-ink bg-paper px-3 py-2 text-[16px] outline-none focus:border-co"
+                              className="w-full rounded-xl border-2 border-line bg-paper px-3 py-2 text-[16px] outline-none focus:border-co"
                             />
                             <div className="mt-1 flex gap-2 text-[14px]">
                               <button type="button" onClick={() => void saveEdit()} className="tap font-semibold text-co">
@@ -1023,7 +1003,7 @@ export default function AnnouncementsPage() {
               </button>
             </form>
           ) : (
-            <p className="flex min-h-[46px] w-full items-center gap-2.5 border border-line bg-transparent px-4 text-[14px] text-mute">
+            <p className="flex min-h-[46px] w-full items-center gap-2.5 rounded-xl bg-soft px-4 text-[14px] text-mute">
               <Icon name="lock" size={16} className="shrink-0" />
               {channel === "updates" || channel === "word-of-the-day" ? "Only the MIMO bot posts here." : "Only Arjen posts here."}
             </p>

@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import type { Party } from "@/lib/watchParty";
 import { Icon } from "../ui/Icon";
 import { Spark } from "../ui/art/Art";
+import { Friends } from "../ui/pond/PixelFriend";
 import { BotAvatar } from "./BotAvatar";
 import type { Account } from "./Members";
 
@@ -52,21 +53,6 @@ export function DoorArt({ open, className = "" }: { open: boolean; className?: s
   );
 }
 
-/** Three doors in a row: one open, one locked, and the one you make. */
-function HallArt({ className = "" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 300 134" className={`text-ink ${className}`} aria-hidden="true">
-      <path className="fill-soft" d="M24 62C34 18 104 2 166 8c64 6 116 24 118 64 2 38-60 54-130 52C76 122 12 108 24 62Z" />
-      <Door x={48} y={16} kind="open" />
-      <Door x={134} y={16} kind="locked" />
-      <Door x={216} y={16} kind="new" />
-      <path d="M14 116h272" fill="none" {...pen} />
-      <Spark x={122} y={28} r={6} className="fill-co" />
-      <Spark x={287} y={30} r={7} className="fill-hl" delay={500} />
-    </svg>
-  );
-}
-
 /** Friends in front of a big screen, seen from behind. */
 function CinemaArt({ className = "" }: { className?: string }) {
   const seat = (x: number) => <path key={x} d={`M${x - 27} 152v-20a13 13 0 0 1 13-13h28a13 13 0 0 1 13 13v20`} className="fill-co" {...pen} />;
@@ -95,24 +81,6 @@ function CinemaArt({ className = "" }: { className?: string }) {
       <Spark x={76} y={34} r={8} className="fill-co" />
       <Spark x={50} y={66} r={5} className="fill-hl" delay={700} />
       <Spark x={344} y={30} r={7} className="fill-hl" delay={400} />
-    </svg>
-  );
-}
-
-/** A cinema ticket with a code on it. */
-export function TicketArt({ className = "" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 200 100" className={`text-ink ${className}`} aria-hidden="true">
-      <path className="fill-soft" d="M20 48C24 16 70 4 112 10c44 5 72 22 68 48-4 28-48 36-92 32C46 87 16 76 20 48Z" />
-      <g transform="rotate(-6 100 50)">
-        <path d="M36 24h128a6 6 0 0 1 6 6v10a10 10 0 0 0 0 20v10a6 6 0 0 1-6 6H36a6 6 0 0 1-6-6V60a10 10 0 0 0 0-20V30a6 6 0 0 1 6-6Z" className="fill-hl" {...pen} />
-        <path d="M128 30v40" fill="none" {...pen} strokeDasharray="1 7" />
-        {[56, 72, 92, 108].map((cx) => (
-          <circle key={cx} cx={cx} cy="50" r="4.5" fill="currentColor" />
-        ))}
-        <path d="M142 41v18l14-9Z" className="fill-paper" {...pen} />
-      </g>
-      <Spark x={184} y={22} r={7} className="fill-co" />
     </svg>
   );
 }
@@ -178,9 +146,9 @@ export function Lobby({
   return (
     <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-[calc(1.5rem+env(safe-area-inset-bottom))] md:px-6">
       <div className="flex flex-col items-start gap-1.5 pb-2 pt-5 md:pt-7">
-        <HallArt className="w-[210px] md:w-[270px]" />
+        <Friends scale={3} act="hop" className="-ml-1" />
         <h2 className="headword mt-1 text-[23px] leading-tight md:mt-2 md:text-[28px]">
-          Welcome to <span className="whitespace-nowrap bg-[linear-gradient(transparent_60%,rgb(var(--hl))_60%,rgb(var(--hl))_92%,transparent_92%)] px-1">#{name}</span>
+          Welcome to #{name}
         </h2>
         <p className="text-[14px] text-mute md:text-[15px]">{topic}</p>
       </div>
@@ -199,7 +167,7 @@ export function Lobby({
             <div className="min-w-0 flex-1">
               <CinemaArt className="w-full bg-co/[0.07] px-2 pt-3" />
               <div className="px-3.5 py-3 md:px-4">
-                <p className="font-hand text-[17px] leading-none text-co">watch rooms</p>
+                <p className="text-[14px] first-letter:uppercase leading-none text-co">Watch rooms</p>
                 <h3 className="headword mt-1 text-[20px] leading-tight md:text-[22px]">Watch a video with friends</h3>
                 <p className="mt-1.5 text-[15px] leading-relaxed">Make a room, add a YouTube video and watch it at the same moment. Everyone sees your room in the list.</p>
                 <ul className="mt-2 flex flex-col gap-1.5 text-[14.5px] leading-snug">
@@ -241,7 +209,7 @@ export function Lobby({
                   ))}
                 </ul>
               ) : (
-                <p className="mt-1 font-hand text-[20px] text-mute">{loaded ? "no rooms yet. make the first one!" : "looking for rooms…"}</p>
+                <p className="mt-1 text-[16px] first-letter:uppercase text-mute">{loaded ? "No rooms yet. Make the first one!" : "looking for rooms…"}</p>
               )}
             </section>
           ) : (

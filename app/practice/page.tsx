@@ -11,8 +11,10 @@ import { IRREGULAR_VERBS } from "@/lib/content/irregularVerbs";
 import { Icon } from "../ui/Icon";
 import { Loading } from "../ui/Loading";
 import { usePracticeAccess } from "./access";
-import { Marker } from "@/app/ui/Scribble";
-import { BookSpot, CardsSpot, ListenSpot, PracticeArt, ReadSpot, VerbSpot } from "@/app/ui/art/Art";
+import { BookSpot, ListenSpot, ReadSpot } from "@/app/ui/art/Art";
+import { Art, Fish, Pad } from "@/app/ui/pond/bits";
+import { PondPage, POND_H2 } from "@/app/ui/pond/PondPage";
+import { BOOK, BOTTLE, CARDS, SAIL, SPOT_BOX } from "@/lib/pondSpots";
 import { solvedPassages } from "@/lib/store/readingSolved";
 
 export default function PracticePage() {
@@ -87,100 +89,129 @@ function PracticeHome({ open, closedForOthers, progress }: { open: boolean; clos
     return t ? Math.round((rows.reduce((n, r) => n + r.correct, 0) / t) * 100) : null;
   };
 
+  const reading = Boolean(graded?.length);
+  const floats = [
+    { href: "/practice/irregular", title: "Irregular verbs", text: `${IRREGULAR_VERBS.length} verbs, one at a time`, art: SAIL },
+    { href: "/taboo", title: "Taboo", text: "A word game for teams", art: CARDS },
+    reading
+      ? { href: "/practice/levels", title: "Reading by level", text: `${graded!.length} short texts`, art: BOOK }
+      : { href: "/practice/example", title: "Example passages", text: `${EXAMPLE_PASSAGES.length} short texts with gaps`, art: BOOK },
+  ];
+  const chooseLevel = (l: remote.ReadLevel) => {
+    setLevel(l);
+    try {
+      localStorage.setItem(LEVEL_KEY, l);
+    } catch {
+      // Kept for this visit only.
+    }
+  };
+
   return (
-    <div lang="en" className="flex flex-col gap-8 pb-10">
-      <header className="grid items-center gap-4 sm:grid-cols-[1fr_minmax(0,300px)] sm:gap-6">
-        <div>
-          <p className="rise label">Read, listen and play</p>
-          <h1 className="rise headword mt-1 text-[52px] leading-none" style={{ animationDelay: "60ms" }}>
-            <Marker delay={450}>Practice</Marker>
-          </h1>
-          <p className="rise mt-4 max-w-[420px] text-[18px] leading-relaxed text-mute" style={{ animationDelay: "120ms" }}>
-            Use the words you learn in real texts. Pick your level and start.
-          </p>
-        </div>
-        <PracticeArt className="rise mx-auto w-full max-w-[220px] sm:max-w-[300px]" />
-      </header>
-
-      {developer && closedForOthers && (
-        <Link href="/dev" className="tap -mt-4 flex items-center justify-between gap-3 rounded-2xl bg-warnbg px-5 py-3 text-warn">
-          <span className="text-[15px]">The daily sets are closed to everyone else. You see them as the developer.</span>
-          <span className="flex shrink-0 items-center gap-1 font-semibold">Panel <Icon name="arrow" size={18} /></span>
-        </Link>
+    <PondPage
+      title="Practice"
+      note="Pick one and use your words."
+      line={(wide) => (wide ? 236 : 226)}
+      height={(wide) => (wide ? 548 : 886)}
+      scene={({ x, wide, side, room }) => (
+        <>
+          <div className="absolute inset-y-0 right-0" style={{ left: side }} aria-hidden="true">
+            <Fish colour="lime" s={0.5} y={wide ? 500 : 838} time={24} late={9} />
+            <Fish colour="coral" s={0.62} y={wide ? 478 : 604} time={31} late={22} left />
+          </div>
+          <div className="absolute" style={{ left: wide ? x(33.5) - 50 : x(82) - 42, top: wide ? 356 : 306 }} aria-hidden="true">
+            <Pad s={wide ? 0.8 : 0.68} />
+          </div>
+          <span data-perch="pad" className="absolute block h-px" style={{ left: wide ? x(33.5) - 40 : x(82) - 34, width: 84, top: wide ? 404 : 348 }} />
+          <nav data-tour="pc-kinds" aria-label="Kinds of practice" className="absolute" style={{ left: side, right: 0, top: 150, height: wide ? 350 : 690 }}>
+            {floats.map((f, i) => {
+              const s = wide ? Math.min(1.4, room / 720) : [1.1, 0.98, 0.98][i];
+              const left = (wide ? [17, 50, 82] : [37, 62, 38])[i];
+              const y = (wide ? [192, 206, 196] : [166, 390, 594])[i];
+              return (
+                <Link key={f.href} href={f.href} className="tap group absolute flex -translate-x-1/2 flex-col items-center rounded-2xl outline-offset-4 focus-visible:outline-hl" style={{ left: `${left}%`, top: y - 126 * s }}>
+                  <span className="pond-bob block" style={{ ["--bob" as string]: "4px", animationDelay: `-${i * 1.7}s` }} aria-hidden="true">
+                    <Art art={f.art} box={SPOT_BOX} s={s} />
+                  </span>
+                  <span className="-mt-2 h-2.5 rounded-full bg-white/30" style={{ width: 150 * s }} aria-hidden="true" />
+                  <span className="mt-3 flex items-center gap-3 whitespace-nowrap rounded-2xl bg-white py-2 pl-4 pr-3 text-left text-[#15171e] transition-colors group-hover:bg-hl">
+                    <span>
+                      <b className="block font-show text-[19px] leading-tight">{f.title}</b>
+                      <span className="text-[15px] text-[#4a5066]">{f.text}</span>
+                    </span>
+                    <Icon name="arrow" size={20} />
+                  </span>
+                </Link>
+              );
+            })}
+          </nav>
+        </>
       )}
-
-      <ReadingCard graded={graded} solved={solved} level={level} onLevel={(l) => {
-        setLevel(l);
-        try {
-          localStorage.setItem(LEVEL_KEY, l);
-        } catch {
-          // Kept for this visit only.
-        }
-      }} />
-
-      {open && (
-        <section className="rise tb-panel flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:p-5" style={{ animationDelay: "180ms" }} aria-label="Today's set">
-          <span className="grid h-[64px] w-[64px] shrink-0 -rotate-2 place-items-center rounded-[18px] border border-ink/70 bg-co/10">
-            <ListenSpot className="h-[48px] w-[48px]" />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="tb-hand block">today&apos;s set · {latest ? new Date(`${latest}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "long" }) : "ready-made"}</span>
-            <span className="mt-1 block text-[18px] font-semibold leading-tight">
-              {todayRead.length} {todayRead.length === 1 ? "passage" : "passages"}, {todayListen.length} listening {todayListen.length === 1 ? "sentence" : "sentences"}
+    >
+      <div className="flex flex-col gap-10">
+        {developer && closedForOthers && (
+          <Link href="/dev" className="tap flex items-center justify-between gap-3 rounded-2xl bg-warnbg px-5 py-3 text-warn">
+            <span className="text-[15px]">The daily sets are closed to everyone else. You see them as the developer.</span>
+            <span className="flex shrink-0 items-center gap-1 font-semibold">
+              Panel <Icon name="arrow" size={18} />
             </span>
-          </span>
-          <Link href="/practice/read-complete?set=today" className="btn btn-primary min-h-[48px] px-6 text-[16px]">
-            Start
           </Link>
-        </section>
-      )}
+        )}
 
-      <nav data-tour="pc-kinds" aria-label="More practice" className="flex flex-col gap-2.5">
-        <p className="rise tb-hand" style={{ animationDelay: "220ms" }}>
-          more ways to practise
-        </p>
-        <div data-tour="pc-try" className="stagger grid gap-3 sm:grid-cols-2">
-          {open && (
-            <>
-              <Tile href="/practice/listen-type" art={<ListenSpot className="h-[50px] w-[50px]" />} tint="bg-co/10" title="Listening" text={`Listen and type what you hear${avg("listen_type") !== null ? ` · your average ${avg("listen_type")}%` : ""}`} />
-              <Tile href="/practice/read-complete" art={<ReadSpot className="h-[50px] w-[50px]" />} tint="bg-ok/15" title="Daily passages" text={`Harder texts, every day${avg("read_complete") !== null ? ` · your average ${avg("read_complete")}%` : ""}`} />
-            </>
-          )}
-          <Tile href="/practice/irregular" art={<VerbSpot className="h-[50px] w-[50px]" />} tint="bg-hl" title="Irregular verbs" text={`${IRREGULAR_VERBS.length} verbs, A1 to B2, one at a time`} />
-          <Tile href="/taboo" art={<CardsSpot className="h-[50px] w-[50px]" />} tint="bg-co/15" title="Taboo" text="A word game for teams" />
-          <Tile href="/practice/example" art={<BookSpot className="h-[50px] w-[50px]" />} tint="bg-soft" title="Example passages" text={`${EXAMPLE_PASSAGES.length} short passages to try the gaps`} soft />
-        </div>
-      </nav>
+        <ReadingCard graded={graded} solved={solved} level={level} onLevel={chooseLevel} />
 
-      {!open && <ComingSoon progress={progress} graded={graded?.length ?? 0} />}
-    </div>
+        {open && (
+          <section aria-labelledby="today-set">
+            <h2 id="today-set" className={POND_H2}>
+              Today&apos;s set
+            </h2>
+            <p className="mt-1 text-[16px] text-mute">
+              {latest ? new Date(`${latest}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "long" }) : "Ready-made"}: {todayRead.length} {todayRead.length === 1 ? "passage" : "passages"}, {todayListen.length} listening{" "}
+              {todayListen.length === 1 ? "sentence" : "sentences"}.
+            </p>
+            <Link href="/practice/read-complete?set=today" className="press mt-4 inline-flex min-h-[52px] items-center gap-2 rounded-2xl bg-hl px-6 font-show text-[18px] font-bold text-[#15171e] hover:bg-[#dcf53f]">
+              Start today&apos;s set <Icon name="arrow" size={20} />
+            </Link>
+          </section>
+        )}
+
+        {(open || reading) && (
+          <section aria-labelledby="more-h">
+            <h2 id="more-h" className={POND_H2}>
+              More practice
+            </h2>
+            <ul className="mt-3 grid gap-x-12 lg:grid-cols-2">
+              {open && (
+                <>
+                  <More href="/practice/listen-type" art={<ListenSpot className="h-[52px] w-[52px]" />} title="Listening" text={`Listen and type what you hear${avg("listen_type") !== null ? `. Your average is ${avg("listen_type")}%` : ""}`} />
+                  <More href="/practice/read-complete" art={<ReadSpot className="h-[52px] w-[52px]" />} title="Daily passages" text={`Harder texts, every day${avg("read_complete") !== null ? `. Your average is ${avg("read_complete")}%` : ""}`} />
+                </>
+              )}
+              {reading && <More href="/practice/example" art={<BookSpot className="h-[52px] w-[52px]" />} title="Example passages" text={`${EXAMPLE_PASSAGES.length} short passages to try the gaps`} />}
+            </ul>
+          </section>
+        )}
+
+        {!open && <ComingSoon progress={progress} graded={graded?.length ?? 0} />}
+      </div>
+    </PondPage>
   );
 }
 
-/** The main card: reading by level, with the three levels, progress on each and the next passage. */
+/** Reading by level: the three levels, how far each one is, and the next passage. */
 function ReadingCard({ graded, solved, level, onLevel }: { graded: DetItem[] | null; solved: Set<number>; level: remote.ReadLevel; onLevel: (l: remote.ReadLevel) => void }) {
-  if (graded === null)
-    return <section className="tb-panel h-[260px] animate-pulse bg-soft/50" aria-busy="true" aria-label="Reading by level" />;
+  if (graded === null) return <section className="h-[230px] animate-pulse rounded-3xl bg-soft/60" aria-busy="true" aria-label="Reading by level" />;
   if (!graded.length) return null;
   const list = graded.filter((p) => p.cefr === level);
   const finished = list.filter((p) => solved.has(p.id)).length;
   const next = list.find((p) => !solved.has(p.id));
   return (
-    <section data-tour="pc-read" aria-labelledby="read-title" className="rise tb-panel relative overflow-hidden bg-hl/40 p-4 sm:p-6" style={{ animationDelay: "160ms" }}>
-      <div className="flex items-start gap-4">
-        <span className="hidden h-[84px] w-[84px] shrink-0 -rotate-2 place-items-center rounded-[18px] border border-ink/70 bg-paper sm:grid">
-          <ReadSpot className="h-[64px] w-[64px]" />
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="tb-hand">read and fill the gaps</p>
-          <h2 id="read-title" className="headword mt-0.5 text-[30px] leading-tight sm:text-[34px]">
-            Reading by level
-          </h2>
-          <p className="mt-1 text-[15px] leading-snug text-mute">{graded.length} passages. Every gap is an Oxford word of your level.</p>
-        </div>
-      </div>
+    <section data-tour="pc-read" data-perch aria-labelledby="read-title">
+      <h2 id="read-title" className={POND_H2}>
+        Read and fill the gaps
+      </h2>
+      <p className="mt-1 text-[16px] text-mute">Every gap is an Oxford word of your level.</p>
 
-      <div role="tablist" aria-label="Level" className="mt-4 grid grid-cols-3 gap-2">
+      <div role="tablist" aria-label="Level" className="mt-5 grid grid-cols-3 gap-2 sm:max-w-[620px] sm:gap-3">
         {remote.READ_LEVELS.map((l) => {
           const all = graded.filter((p) => p.cefr === l);
           const n = all.filter((p) => solved.has(p.id)).length;
@@ -192,31 +223,31 @@ function ReadingCard({ graded, solved, level, onLevel }: { graded: DetItem[] | n
               type="button"
               aria-selected={on}
               onClick={() => onLevel(l)}
-              className={`tap press flex min-h-[78px] flex-col items-start justify-between rounded-2xl border-2 px-3 py-2 text-left transition-colors ${on ? "border-ink bg-paper shadow-[2px_3px_0_0_rgb(var(--ink)/0.9)]" : "border-ink/20 bg-paper/60 hover:border-ink/50"}`}
+              className={`tap press flex min-h-[84px] flex-col justify-between rounded-2xl px-3.5 py-3 text-left transition-colors ${on ? "bg-co text-white" : "bg-soft text-ink hover:bg-line"}`}
             >
               <span className="flex w-full items-baseline justify-between gap-1">
-                <span className="text-[22px] font-bold leading-none">{l}</span>
-                <span className="text-[12px] font-semibold tabular-nums text-mute">
+                <b className="font-show text-[24px] leading-none">{l}</b>
+                <span className={`text-[14px] tabular-nums ${on ? "text-white" : "text-mute"}`}>
                   {n}/{all.length}
                 </span>
               </span>
-              <span className="mt-1 hidden text-[12.5px] leading-tight text-mute sm:block">{LEVEL_NOTE[l]}</span>
-              <span className="mt-1.5 block h-1.5 w-full overflow-hidden rounded-full bg-line" aria-hidden="true">
-                <span className="block h-full rounded-full bg-ok" style={{ width: `${all.length ? Math.round((n / all.length) * 100) : 0}%` }} />
+              <span className={`mt-1 hidden text-[14px] leading-tight sm:block ${on ? "text-white" : "text-mute"}`}>{LEVEL_NOTE[l]}</span>
+              <span className={`mt-2 block h-2 w-full overflow-hidden rounded-full ${on ? "bg-white/30" : "bg-line"}`} aria-hidden="true">
+                <span className={`block h-full rounded-full ${on ? "bg-hl" : "bg-co"}`} style={{ width: `${all.length ? Math.round((n / all.length) * 100) : 0}%` }} />
               </span>
             </button>
           );
         })}
       </div>
 
-      <div className="mt-4 flex flex-col gap-3 rounded-2xl border-2 border-ink bg-paper p-3 sm:flex-row sm:items-center sm:p-4">
+      <div className="mt-6 flex flex-col gap-4 sm:max-w-[620px] sm:flex-row sm:items-center">
         {next ? (
           <>
             <span className="min-w-0 flex-1">
-              <span className="block text-[13px] font-semibold uppercase tracking-wide text-mute">{finished ? "next for you" : "start here"}</span>
-              <span className="mt-0.5 block truncate font-serif text-[22px] font-bold leading-tight">{next.title}</span>
+              <span className="block text-[15px] text-mute">{finished ? "Next for you" : "Start here"}</span>
+              <b className="mt-0.5 block font-show text-[21px] leading-tight">{next.title}</b>
             </span>
-            <Link href={`/practice/read-complete?id=${next.id}`} className="btn btn-primary cta-sheen press min-h-[52px] shrink-0 gap-2 px-6 text-[17px]">
+            <Link href={`/practice/read-complete?id=${next.id}`} className="press inline-flex min-h-[54px] shrink-0 items-center justify-center gap-2 rounded-2xl bg-hl px-6 font-show text-[18px] font-bold text-[#15171e] hover:bg-[#dcf53f]">
               {finished ? "Go on reading" : "Start reading"} <Icon name="arrow" size={20} />
             </Link>
           </>
@@ -224,25 +255,25 @@ function ReadingCard({ graded, solved, level, onLevel }: { graded: DetItem[] | n
           <span className="flex-1 text-[17px] font-semibold">You finished every {level} passage. Try the next level!</span>
         )}
       </div>
-      <Link href="/practice/levels" className="tap mt-3 inline-flex items-center gap-1.5 text-[15px] font-semibold text-co hover:underline">
+      <Link href="/practice/levels" className="tap mt-3 inline-flex min-h-[44px] items-center gap-1.5 text-[16px] font-semibold text-co hover:underline">
         See all {list.length} {level} passages <Icon name="arrow" size={16} />
       </Link>
     </section>
   );
 }
 
-function Tile({ href, art, tint, title, text, soft = false }: { href: string; art: React.ReactNode; tint: string; title: string; text: string; soft?: boolean }) {
+function More({ href, art, title, text }: { href: string; art: React.ReactNode; title: string; text: string }) {
   return (
-    <Link href={href} className={`press tap group flex min-h-[96px] items-center gap-4 p-3 pr-4 transition-colors ${soft ? "tb-soft hover:border-ink/50" : "tb-panel hover:bg-hl/30"}`}>
-      <span className={`grid h-[72px] w-[80px] shrink-0 -rotate-2 place-items-center rounded-[18px] ${soft ? "" : "border border-ink/70"} ${tint} transition-transform duration-300 group-hover:rotate-1`}>{art}</span>
-      <span className="min-w-0 flex-1">
-        <span className="block text-[18px] font-semibold leading-tight">{title}</span>
-        <span className="mt-0.5 block text-[14px] leading-snug text-mute">{text}</span>
-      </span>
-      <span className="text-co transition-transform group-hover:translate-x-0.5">
-        <Icon name="arrow" size={20} />
-      </span>
-    </Link>
+    <li className="border-t border-line">
+      <Link href={href} className="tap group flex min-h-[92px] items-center gap-4 rounded-xl py-2">
+        <span className="grid h-[68px] w-[76px] shrink-0 place-items-center rounded-2xl bg-soft">{art}</span>
+        <span className="min-w-0 flex-1">
+          <b className="block font-show text-[19px] leading-snug group-hover:underline">{title}</b>
+          <span className="block text-[15px] leading-snug text-mute">{text}</span>
+        </span>
+        <Icon name="arrow" size={20} className="text-co transition-transform group-hover:translate-x-0.5" />
+      </Link>
+    </li>
   );
 }
 
@@ -251,32 +282,18 @@ function ComingSoon({ progress, graded }: { progress: remote.PracticeProgress | 
   // The server counts every passage; the graded ones are already open above.
   const passages = useCountUp(Math.max(0, (progress?.passages ?? 0) - graded));
   const sentences = useCountUp(progress?.sentences ?? 0);
+  const written = progress ? [passages > 0 && `${passages} passages`, sentences > 0 && `${sentences} sentences`].filter(Boolean).join(" and ") : "";
   return (
-    <section aria-labelledby="soon-title" className="rise tb-soft flex flex-col gap-3 p-4 sm:p-5" style={{ animationDelay: "300ms" }}>
-      <div className="flex items-center gap-2">
-        <span className="writing flex gap-1" aria-hidden>
-          <span className="h-1.5 w-1.5 rounded-full bg-co" />
-          <span className="h-1.5 w-1.5 rounded-full bg-co" />
-          <span className="h-1.5 w-1.5 rounded-full bg-co" />
-        </span>
-        <p className="tb-hand">coming soon</p>
+    <section aria-labelledby="soon-title" data-perch className="flex items-center gap-4 border-t border-line pt-6">
+      <span className="grid h-[76px] w-[84px] shrink-0 place-items-center rounded-2xl bg-soft" aria-hidden="true">
+        <Art art={BOTTLE} box={[-34, -56, 80, 104]} s={0.6} />
+      </span>
+      <div className="min-w-0">
+        <h2 id="soon-title" className={POND_H2}>
+          Coming soon
+        </h2>
+        <p className="mt-0.5 text-[16px] leading-snug text-mute">Daily listening and reading. We are writing it now{written ? `: ${written} so far` : ""}.</p>
       </div>
-      <h2 id="soon-title" className="text-[20px] font-bold leading-tight">
-        Daily listening and reading sets
-      </h2>
-      <p className="text-[15px] leading-relaxed text-mute">A new set every day, with harder texts and sentences to listen to and type. We&apos;re writing them now.</p>
-      {progress && (progress.passages - graded > 0 || progress.sentences > 0) && (
-        <div className="grid grid-cols-2 gap-2">
-          <div className="rounded-2xl bg-soft px-4 py-3">
-            <p className="font-serif text-[28px] font-bold leading-none tabular-nums">{passages}</p>
-            <p className="mt-1 text-[13px] text-mute">passages written</p>
-          </div>
-          <div className="rounded-2xl bg-soft px-4 py-3">
-            <p className="font-serif text-[28px] font-bold leading-none tabular-nums">{sentences}</p>
-            <p className="mt-1 text-[13px] text-mute">listening sentences</p>
-          </div>
-        </div>
-      )}
     </section>
   );
 }

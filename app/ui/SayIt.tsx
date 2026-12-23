@@ -90,7 +90,7 @@ export function SayIt({ word }: { word: string }) {
         disabled={listening}
         aria-label={`Say ${word}`}
         className={`tap press inline-flex min-h-[44px] items-center gap-2 rounded-full border-2 px-4 text-[15px] font-semibold ${
-          listening ? "border-co bg-co text-white dark:text-paper" : "border-line bg-paper hover:border-ink/50"
+          listening ? "border-co bg-co text-white dark:text-paper" : "border-line bg-paper hover:border-co/50"
         }`}
       >
         <Icon name="mic" size={18} />

@@ -130,10 +130,10 @@ export const HoldToConfirm = forwardRef<HTMLButtonElement, { onDone: () => void;
             disabled
               ? "border-line bg-soft text-line"
               : progress >= 1
-                ? "border-ink bg-ok/25 text-ok"
+                ? "border-transparent bg-ok/25 text-ok"
                 : holding
-                  ? "border-ink bg-hl text-ink"
-                  : "border-ink bg-paper text-ink"
+                  ? "border-transparent bg-hl text-ink"
+                  : "border-transparent bg-paper text-ink"
           }`}
           aria-hidden="true"
         >

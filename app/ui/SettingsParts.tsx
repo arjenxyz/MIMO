@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Icon } from "./Icon";
+import { POND_H2 } from "./pond/PondPage";
 
 /** Pieces shared by the Settings and Account pages. */
 
@@ -28,9 +29,9 @@ export function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section id={id} className="rise flex scroll-mt-20 flex-col gap-2" style={{ animationDelay: `${delay}ms` }} aria-labelledby={`${id}-h`}>
-      <div className="flex min-h-[20px] items-center justify-between px-1">
-        <h2 id={`${id}-h`} className="label">
+    <section id={id} className="rise flex scroll-mt-20 flex-col gap-3" style={{ animationDelay: `${delay}ms` }} aria-labelledby={`${id}-h`}>
+      <div className="flex min-h-[20px] items-center justify-between">
+        <h2 id={`${id}-h`} className={POND_H2}>
           {title}
         </h2>
         <span className="text-[13px] font-medium text-ok" aria-live="polite">

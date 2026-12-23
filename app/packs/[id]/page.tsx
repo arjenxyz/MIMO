@@ -11,6 +11,8 @@ import { LockMark } from "../../ui/LockMark";
 import { Loading } from "../../ui/Loading";
 import { quickReviewHref } from "../../drill/source";
 import { LOCK_LABEL, LOCK_TEXT, lockReason } from "@/lib/locks";
+import { POND_H2, PondPage } from "@/app/ui/pond/PondPage";
+import { CHEST_SPOT } from "@/lib/pondSpots";
 
 const LEVEL = {
   new: { label: "New", dot: "bg-line" },
@@ -41,14 +43,12 @@ export default function PackPage({ params }: { params: { id: string } }) {
   if (!ready) return <Loading />;
   if (!pack)
     return (
-      <div className="flex flex-col gap-4">
-        <p className="text-mute">This pack isn&apos;t on your device.</p>
-        <Link href="/packs" className="btn btn-ghost self-start">Back to Packs</Link>
-      </div>
+      <PondPage title="No such pack" note="This pack isn’t on your device." back={{ href: "/packs", label: "Packs" }} spot={CHEST_SPOT} max={680}>
+        <Link href="/packs" className="btn btn-primary press">See all packs</Link>
+      </PondPage>
     );
 
   const ox = /^ox3000-(a1|a2|b1|b2)-(\d+)$/.exec(pack.id);
-  const level = ox ? { a1: "A1 · Beginner", a2: "A2 · Elementary", b1: "B1 · Intermediate", b2: "B2 · Upper intermediate" }[ox[1]] : null;
   const words = new Set(rows.map((r) => r.e.lemma)).size;
   const counts: Record<Lv, number> = { new: 0, learning: 0, mastered: 0 };
   for (const r of rows) counts[r.lv]++;
@@ -62,27 +62,24 @@ export default function PackPage({ params }: { params: { id: string } }) {
   }
 
   return (
-    <div className="flex flex-col gap-5">
-      <Link href="/packs" className="tap inline-flex min-h-[40px] items-center gap-1 self-start text-[15px] text-mute hover:text-ink">
-        <Icon name="back" size={18} /> Packs
-      </Link>
-
-      <header className="rise relative overflow-hidden rounded-2xl p-5 text-white" style={{ background: pack.color }}>
-        <span className="drift pointer-events-none absolute -right-12 -top-14 h-44 w-44 rounded-full bg-white/10" aria-hidden="true" />
-        <p className="relative text-[14px] opacity-90">{ox ? `Oxford 3000 · ${level}` : "Pack on your device"}</p>
-        <div className="relative mt-1 flex items-end justify-between gap-3">
-          <h1 className="font-serif text-[32px] font-bold leading-tight">{ox ? `Part ${ox[2]}` : pack.name}</h1>
-          <p className="pb-1 text-[15px] font-semibold tabular-nums">{learned}% learned</p>
+    <PondPage
+      title={ox ? `${ox[1].toUpperCase()}, part ${ox[2]}` : pack.name}
+      note={ox ? `Oxford 3000. ${words} words, ${rows.length} meanings.` : pack.description || `${words} words, ${rows.length} meanings.`}
+      back={{ href: "/packs", label: "Packs" }}
+      spot={CHEST_SPOT}
+      max={860}
+    >
+      <div className="flex flex-col gap-6">
+        <div>
+          <p className="flex items-baseline justify-between gap-3">
+            <b className={POND_H2}>{learned}% learned</b>
+            <span className="text-[15px] text-mute">{counts.learning} on the way</span>
+          </p>
+          <div className="mt-2.5 flex h-3 overflow-hidden rounded-full bg-soft" role="img" aria-label={`${counts.mastered} learned, ${counts.learning} learning, ${counts.new} new`}>
+            <span className="fill-x h-full bg-co" style={{ width: `${learned}%` }} />
+            <span className="fill-x h-full bg-co/35" style={{ width: `${rows.length ? (counts.learning / rows.length) * 100 : 0}%` }} />
+          </div>
         </div>
-        {!ox && pack.description && <p className="relative mt-1 opacity-90">{pack.description}</p>}
-        <div className="relative mt-3 flex h-2 overflow-hidden rounded-full bg-white/20" role="img" aria-label={`${counts.mastered} learned, ${counts.learning} learning, ${counts.new} new`}>
-          <span className="fill-x h-full bg-white" style={{ width: `${learned}%` }} />
-          <span className="fill-x h-full bg-white/50" style={{ width: `${rows.length ? (counts.learning / rows.length) * 100 : 0}%` }} />
-        </div>
-        <p className="relative mt-3 text-[14px] opacity-90">
-          {words} words · {rows.length} meanings
-        </p>
-      </header>
 
       {lock && (
         <p className="lock-note flex items-start gap-3 rounded-xl bg-warnbg px-4 py-3 text-[14px] leading-relaxed text-warn">
@@ -165,7 +162,6 @@ export default function PackPage({ params }: { params: { id: string } }) {
           <ConfirmModal
             title="Remove this pack?"
             text="It goes from this device. Your progress stays, so you can add it again later."
-            icon={<Icon name="trash" size={24} />}
             confirm="Remove pack"
             cancel="Keep it"
             busy={removing}
@@ -183,6 +179,7 @@ export default function PackPage({ params }: { params: { id: string } }) {
           <Icon name="trash" size={18} /> Remove pack
         </button>
       </section>
-    </div>
+      </div>
+    </PondPage>
   );
 }

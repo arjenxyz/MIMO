@@ -35,7 +35,7 @@ function Compare({ from, to }: { from: string; to: string }) {
 export function CorrectionCard({ c, body, canThank, onThank }: { c: Correction; body: string; canThank: boolean; onThank: () => void }) {
   return (
     <div className="mt-1 max-w-[560px] rounded-xl bg-soft px-3.5 py-3">
-      <p className="mb-2 font-hand text-[17px] leading-none text-co">a small correction</p>
+      <p className="mb-2 text-[14px] first-letter:uppercase leading-none text-co">a small correction</p>
       <Compare from={c.from} to={body} />
       {c.note && <p className="mt-2 whitespace-pre-wrap break-words border-t border-line pt-2 text-[14.5px] leading-relaxed">{c.note}</p>}
       {c.thanked ? (

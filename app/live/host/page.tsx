@@ -27,6 +27,8 @@ import { Marker } from "../../ui/Scribble";
 import { ordinal } from "@/lib/live/ordinal";
 import { Mark } from "../../ui/Mark";
 import { ConfirmModal, MenuRow, Modal, ModalHead, anyModalOpen } from "../../ui/Modal";
+import { PixelFriend } from "@/app/ui/pond/PixelFriend";
+import { PondEnd } from "@/app/ui/pond/PondScene";
 
 /** How long the answer stays on the screen before the next question, in ms. */
 const NEXT_AFTER = 4000;
@@ -196,7 +198,7 @@ function LiveHost() {
   if (!room || (key === null && view === undefined))
     return (
       <Centered>
-        <p className="font-hand text-[26px] text-mute">This game can only be run from the screen that opened it.</p>
+        <p className="text-[21px] first-letter:uppercase text-mute">This game can only be run from the screen that opened it.</p>
         <Link href="/live" className="btn btn-primary mt-6">
           Open a new game
         </Link>
@@ -205,17 +207,17 @@ function LiveHost() {
   if (view === undefined)
     return (
       <Centered>
-        <p className="font-hand text-[26px] text-mute">opening the game…</p>
+        <PixelFriend who="mimo" act="walk" scale={5} />
+        <p className="mt-4 text-[20px] text-mute">Opening the game…</p>
       </Centered>
     );
   if (view === null)
     return (
-      <Centered>
-        <p className="font-hand text-[26px] text-mute">This game is closed.</p>
-        <Link href="/live" className="btn btn-primary mt-6">
+      <PondEnd title="This game is closed" note="You can open a new one any time." act="stand">
+        <Link href="/live" className="btn btn-primary press min-h-[56px] text-[18px]">
           Open a new game
         </Link>
-      </Centered>
+      </PondEnd>
     );
 
   return (
@@ -265,7 +267,6 @@ function LiveHost() {
         <ConfirmModal
           title="End the game?"
           text="The game needs this screen. If you leave it, the game ends for everyone and the phones show why."
-          icon={<Icon name="flag" size={24} />}
           confirm="End the game and leave"
           cancel="Stay in the game"
           onCancel={() => setLeaving(false)}
@@ -380,13 +381,13 @@ function TopBar({
     <header className="relative flex items-center gap-3">
       <span className="flex min-w-0 items-center gap-2">
         <Mark size={26} className="shrink-0 rounded-[7px]" />
-        <span className="truncate -rotate-1 font-hand text-[20px] text-co" title={view.title}>
+        <span className="truncate text-[16px] first-letter:uppercase text-co" title={view.title}>
           {compactTitle(view.title)}
         </span>
       </span>
       <span className="flex-1" />
       <SoundToggle />
-      {running && <span className="shrink-0 rounded-xl border-2 border-ink bg-hl px-2.5 py-0.5 text-[15px] font-bold tabular-nums">{view.code}</span>}
+      {running && <span className="shrink-0 rounded-xl border-2 border-transparent bg-hl px-2.5 py-0.5 text-[15px] font-bold tabular-nums">{view.code}</span>}
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
@@ -450,7 +451,6 @@ function TopBar({
         <ConfirmModal
           title="End the game now?"
           text="The questions stop here and everyone sees the winners."
-          icon={<Icon name="flag" size={24} />}
           confirm="End the game"
           cancel="Keep playing"
           onCancel={() => setEnding(false)}
@@ -495,9 +495,9 @@ function PlayersPanel({
       />
       <ul className="-mx-1 flex flex-col">
         {view.players.length === 0 && <li className="px-1 py-3 text-mute">Nobody yet.</li>}
-        {view.players.map((p, i) => (
+        {view.players.map((p) => (
           <li key={p.id} className="flex min-h-[54px] items-center gap-3 rounded-2xl px-1 hover:bg-soft/60">
-            <Initial nick={p.nick} tilt={i} />
+            <Initial nick={p.nick} />
             <span className="min-w-0 flex-1 truncate text-[16px] font-semibold">{p.nick}</span>
             <span className="text-[14px] font-semibold tabular-nums text-mute">{p.score}</span>
             <button
@@ -513,7 +513,7 @@ function PlayersPanel({
       </ul>
       {banned.length > 0 && (
         <div className="mt-3 border-t-2 border-dashed border-line pt-3">
-          <p className="font-hand text-[19px] text-bad">removed from this game</p>
+          <p className="text-[15px] first-letter:uppercase text-bad">removed from this game</p>
           <ul className="-mx-1 mt-1 flex flex-col">
             {banned.map((p) => (
               <li key={p.id} className="flex min-h-[50px] items-center gap-3 px-1">
@@ -557,7 +557,6 @@ function KickQuestion({ nick, onConfirm, onCancel }: { nick: string; onConfirm: 
     <ConfirmModal
       title={`Remove ${nick}?`}
       text="They can’t join this game again from that phone or with that name. You can let them back in from Players."
-      icon={<Icon name="users" size={24} />}
       confirm="Remove"
       cancel="Keep"
       onConfirm={onConfirm}
@@ -567,14 +566,14 @@ function KickQuestion({ nick, onConfirm, onCancel }: { nick: string; onConfirm: 
 }
 
 /** The first letter of a nickname in a small drawn box. */
-function Initial({ nick, tilt = 0, big = false }: { nick: string; tilt?: number; big?: boolean }) {
+function Initial({ nick, big = false }: { nick: string; big?: boolean }) {
   return (
     <span
-      className={`grid shrink-0 place-items-center border-2 border-ink bg-hl font-serif font-bold uppercase ${
+      className={`grid shrink-0 place-items-center border-2 border-transparent bg-hl font-serif font-bold uppercase ${
         big
           ? "h-[clamp(40px,6vh,56px)] w-[clamp(40px,6vh,56px)] rounded-2xl bg-paper text-[clamp(18px,2.6vh,24px)]"
           : "h-9 w-9 rounded-xl text-[16px]"
-      } ${tilt % 2 ? "rotate-2" : "-rotate-2"}`}
+      }`}
       aria-hidden="true"
     >
       {Array.from(nick)[0] ?? "?"}
@@ -616,8 +615,8 @@ function Lobby({ view, busy, onStart, onKick }: { view: LiveView; busy: boolean;
 
   return (
     <main className="mt-6 grid flex-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-      <section className="flex flex-col items-center rounded-[28px] border-2 border-ink bg-paper p-6 text-center shadow-[5px_6px_0_0_rgb(var(--ink)/0.9)]">
-        <p className="-rotate-1 font-hand text-[30px] leading-none text-co">join on your phone</p>
+      <section className="flex flex-col items-center rounded-[28px] border-2 border-line bg-paper p-6 text-center shadow-[0_16px_36px_-22px_rgb(13_36_130/0.5)]">
+        <p className="text-[24px] first-letter:uppercase leading-none text-co">join on your phone</p>
         <p className="mt-2 text-[clamp(18px,2.2vw,26px)] font-semibold">{joinUrl}</p>
         <p className="mt-4 whitespace-nowrap font-mono text-[clamp(44px,6vw,88px)] font-bold leading-none tracking-[0.1em] tabular-nums">
           {view.code.slice(0, 3)} {view.code.slice(3)}
@@ -627,7 +626,7 @@ function Lobby({ view, busy, onStart, onKick }: { view: LiveView; busy: boolean;
           <img
             src={qr}
             alt={`QR code to join with code ${view.code}`}
-            className="mt-5 aspect-square w-[min(300px,60vw)] -rotate-1 rounded-2xl border-2 border-ink"
+            className="mt-5 aspect-square w-[min(300px,60vw)] rounded-2xl border-2 border-line"
           />
         )}
       </section>
@@ -638,18 +637,18 @@ function Lobby({ view, busy, onStart, onKick }: { view: LiveView; busy: boolean;
             <Marker>{view.players.length}</Marker> {view.players.length === 1 ? "player" : "players"}
             <span className="ml-2 text-[0.55em] font-semibold text-mute">of {LIVE_MAX_PLAYERS}</span>
           </h2>
-          <span className="font-hand text-[20px] text-mute">
+          <span className="text-[16px] first-letter:uppercase text-mute">
             {view.players.length >= LIVE_MAX_PLAYERS ? "the room is full" : "tap × to remove a name"}
           </span>
         </div>
         <ul className={`mt-4 flex max-h-[56vh] flex-wrap content-start overflow-y-auto pb-2 ${many ? "gap-1.5" : "gap-2.5"}`}>
-          {view.players.length === 0 && <li className="font-hand text-[24px] text-mute">waiting for players…</li>}
-          {view.players.map((p, i) => (
+          {view.players.length === 0 && <li className="text-[19px] first-letter:uppercase text-mute">waiting for players…</li>}
+          {view.players.map((p) => (
             <li
               key={p.id}
-              className={`pop flex items-center gap-1 rounded-2xl border-2 border-ink bg-paper font-bold ${
+              className={`pop flex items-center gap-1 rounded-2xl border-2 border-line bg-paper font-bold ${
                 many ? "py-0.5 pl-2.5 pr-0.5 text-[clamp(14px,1.3vw,17px)]" : "py-1.5 pl-3.5 pr-1 text-[clamp(17px,1.8vw,22px)]"
-              } ${i % 2 ? "rotate-1" : "-rotate-1"}`}
+              }`}
             >
               {p.nick}
               <button
@@ -784,7 +783,7 @@ function QuestionBoard({
         )}
       </div>
 
-      <section className="rounded-[26px] border-2 border-ink bg-paper px-5 py-5 text-center shadow-[4px_5px_0_0_rgb(var(--ink)/0.9)] sm:px-8 sm:py-8">
+      <section className="rounded-[26px] border-2 border-line bg-paper px-5 py-5 text-center shadow-[0_16px_36px_-22px_rgb(13_36_130/0.5)] sm:px-8 sm:py-8">
         <p className="text-[clamp(14px,1.4vw,18px)] text-mute">What does this word mean?</p>
         <h1 className="headword mt-1 leading-[1.05] [hyphens:none] [overflow-wrap:normal] [word-break:keep-all]" style={{ fontSize: wordSize(q.p) }}>
           {q.p}
@@ -799,9 +798,9 @@ function QuestionBoard({
           return (
             <div
               key={i}
-              className={`relative flex min-h-[64px] items-center gap-3 overflow-hidden rounded-[20px] border-2 border-ink px-4 py-3 transition-opacity duration-300 sm:min-h-[96px] sm:gap-4 sm:px-5 ${st.bg} ${
+              className={`relative flex min-h-[64px] items-center gap-3 overflow-hidden rounded-[20px] border-2 border-line px-4 py-3 transition-opacity duration-300 sm:min-h-[96px] sm:gap-4 sm:px-5 ${st.bg} ${
                 open && !right ? "opacity-35" : ""
-              } ${right ? "shadow-[4px_5px_0_0_rgb(var(--ink)/0.9)]" : ""}`}
+              } ${right ? "shadow-[0_16px_36px_-22px_rgb(13_36_130/0.5)]" : ""}`}
             >
               {open && (
                 <span
@@ -864,9 +863,9 @@ const CLOSE_AFTER = 20;
 const REVEAL_AT = { 3: 1800, 2: 4200, 1: 7000, rest: 9200 } as const;
 
 const PLACE_STYLE = {
-  1: { step: "h-[clamp(120px,24vh,260px)]", tint: "bg-hl", tilt: "rotate-[0.6deg]", face: "bg-hl", size: "text-[clamp(30px,3.6vw,58px)]" },
-  2: { step: "h-[clamp(84px,16vh,180px)]", tint: "bg-co/15", tilt: "-rotate-[1.2deg]", face: "bg-co/20", size: "text-[clamp(22px,2.5vw,40px)]" },
-  3: { step: "h-[clamp(56px,10vh,120px)]", tint: "bg-ok/20", tilt: "rotate-[1.4deg]", face: "bg-ok/25", size: "text-[clamp(20px,2.2vw,34px)]" },
+  1: { step: "h-[clamp(120px,24vh,260px)]", tint: "bg-hl", face: "bg-hl", size: "text-[clamp(30px,3.6vw,58px)]" },
+  2: { step: "h-[clamp(84px,16vh,180px)]", tint: "bg-co/15", face: "bg-co/20", size: "text-[clamp(22px,2.5vw,40px)]" },
+  3: { step: "h-[clamp(56px,10vh,120px)]", tint: "bg-ok/20", face: "bg-ok/25", size: "text-[clamp(20px,2.2vw,34px)]" },
 } as const;
 
 /** Whether the person asked their device for less motion. */
@@ -931,7 +930,7 @@ function Podium({ view }: { view: LiveView }) {
     <main className="relative mt-1 flex min-h-0 flex-1 flex-col overflow-hidden">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <p className="mm-write -rotate-1 font-hand text-[clamp(20px,2vw,28px)] leading-none text-co">game over</p>
+          <p className="font-show text-[clamp(20px,2vw,28px)] leading-none text-co">Game over</p>
           <h1 className="headword mt-1 text-[clamp(30px,3.8vw,56px)] leading-none">
             {waitingFor ? (
               <>And the winners are…</>
@@ -962,19 +961,19 @@ function Podium({ view }: { view: LiveView }) {
               <div key={place} className="flex min-w-0 flex-col items-center">
                 <div className={`flex min-w-0 max-w-full flex-col items-center transition-all duration-500 ${on ? "translate-y-0 opacity-100" : "translate-y-6 opacity-0"}`} aria-hidden={!on}>
                   {place === 1 && on && <BigCrown />}
-                  <span className={`grid aspect-square w-[clamp(52px,6vw,104px)] shrink-0 place-items-center rounded-full border-[3px] border-ink font-serif font-bold ${st.face} ${place === 1 ? "text-[clamp(26px,3vw,52px)]" : "text-[clamp(20px,2.2vw,38px)]"}`}>
+                  <span className={`grid aspect-square w-[clamp(52px,6vw,104px)] shrink-0 place-items-center rounded-full border-[3px] border-co font-serif font-bold ${st.face} ${place === 1 ? "text-[clamp(26px,3vw,52px)]" : "text-[clamp(20px,2.2vw,38px)]"}`}>
                     {Array.from(p!.nick)[0]?.toUpperCase() ?? "?"}
                   </span>
                   <span className={`headword mt-2 max-w-full truncate leading-tight ${st.size}`} title={p!.nick}>
                     {place === 1 ? <Marker delay={300}>{p!.nick}</Marker> : p!.nick}
                   </span>
-                  <span className="mt-1 rounded-full border-2 border-ink bg-paper px-3 py-0.5 text-[clamp(14px,1.3vw,20px)] font-bold tabular-nums shadow-[2px_3px_0_rgb(var(--ink))]">
+                  <span className="mt-1 rounded-full border-2 border-line bg-paper px-3 py-0.5 text-[clamp(14px,1.3vw,20px)] font-bold tabular-nums shadow-[0_16px_36px_-22px_rgb(13_36_130/0.5)]">
                     {p!.score} points
                   </span>
                 </div>
                 <div
                   aria-label={`${ordinal(place)} place`}
-                  className={`relative mt-3 grid w-full origin-bottom place-items-center rounded-t-[22px] border-[3px] border-b-0 border-ink ${st.step} ${st.tint} ${st.tilt} transition-transform duration-700 ${on ? "scale-y-100" : "scale-y-[0.15]"}`}
+                  className={`relative mt-3 grid w-full origin-bottom place-items-center rounded-t-[22px] border-[3px] border-b-0 border-co ${st.step} ${st.tint} transition-transform duration-700 ${on ? "scale-y-100" : "scale-y-[0.15]"}`}
                 >
                   <span className={`font-serif text-[clamp(40px,5.5vw,96px)] font-bold leading-none transition-opacity duration-300 ${on ? "opacity-100" : "opacity-0"}`}>{place}</span>
                 </div>
@@ -987,21 +986,21 @@ function Podium({ view }: { view: LiveView }) {
         {/* Places four and five, the fastest hand, and where everyone else can see their place. */}
         <div className={`mt-[clamp(10px,2.4vh,28px)] flex w-full max-w-[min(1080px,88vw)] flex-wrap items-stretch justify-center gap-3 transition-opacity duration-500 ${restShown ? "opacity-100" : "opacity-0"}`}>
           {next.map((p, i) => (
-            <div key={p.id} className="flex min-w-0 items-center gap-3 rounded-2xl border-2 border-ink bg-paper px-4 py-2 text-[clamp(15px,1.3vw,20px)]">
+            <div key={p.id} className="flex min-w-0 items-center gap-3 rounded-2xl border-2 border-line bg-paper px-4 py-2 text-[clamp(15px,1.3vw,20px)]">
               <span className="font-serif font-bold tabular-nums text-mute">{ordinal(i + 4)}</span>
               <span className="max-w-[22vw] truncate font-semibold">{p.nick}</span>
               <span className="tabular-nums text-mute">{p.score}</span>
             </div>
           ))}
           {speedy && (
-            <div className="flex min-w-0 items-center gap-2 rounded-2xl border-2 border-ink bg-hl/40 px-4 py-2 text-[clamp(15px,1.3vw,20px)]">
-              <span className="-rotate-2 font-hand text-[clamp(18px,1.6vw,24px)] font-semibold text-co">⚡ fastest hand</span>
+            <div className="flex min-w-0 items-center gap-2 rounded-2xl border-2 border-transparent bg-hl/40 px-4 py-2 text-[clamp(15px,1.3vw,20px)]">
+              <span className="font-show text-[clamp(18px,1.6vw,24px)] font-semibold text-co">⚡ Fastest hand</span>
               <span className="max-w-[18vw] truncate font-bold">{speedy.nick}</span>
               <span className="tabular-nums text-mute">{secs(speedy.ms)}</span>
             </div>
           )}
           {count > 5 && (
-            <div className="flex items-center gap-2 rounded-2xl border-2 border-dashed border-ink/40 px-4 py-2 text-[clamp(15px,1.3vw,20px)] text-mute">
+            <div className="flex items-center gap-2 rounded-2xl border-2 border-dashed border-co px-4 py-2 text-[clamp(15px,1.3vw,20px)] text-mute">
               <Icon name="users" size={20} /> Everyone else: your place is on your phone
             </div>
           )}
@@ -1016,7 +1015,7 @@ function Podium({ view }: { view: LiveView }) {
 /** "3rd place…" while the board waits to show the next winner. */
 function Drumroll({ place }: { place: 1 | 2 | 3 }) {
   return (
-    <p className="pointer-events-none absolute left-1/2 top-[38%] -translate-x-1/2 -rotate-2 font-hand text-[clamp(24px,2.6vw,40px)] text-co" aria-live="polite">
+    <p className="pointer-events-none absolute left-1/2 top-[38%] -translate-x-1/2 font-show text-[clamp(24px,2.6vw,40px)] text-co" aria-live="polite">
       <span className="pulse-dot inline-block">{place === 1 ? "and the winner is…" : `${ordinal(place)} place…`}</span>
     </p>
   );
@@ -1058,7 +1057,7 @@ function Countdown({ left }: { left: number }) {
       <span className="hidden text-right text-[14px] leading-tight text-mute sm:block">
         back to Live game
         <br />
-        <span className="font-hand text-[19px] text-co">in {left} s</span>
+        <span className="text-[15px] first-letter:uppercase text-co">in {left} s</span>
       </span>
       <svg viewBox="0 0 56 56" className="h-14 w-14 -rotate-90" aria-hidden="true">
         <circle cx="28" cy="28" r={r} fill="none" className="stroke-line" strokeWidth="5" />
@@ -1092,7 +1091,7 @@ function Countdown({ left }: { left: number }) {
 function Banned({ view, onUnban }: { view: LiveView; onUnban: (id: string) => void }) {
   return (
     <aside className="mt-6 rounded-[22px] border-2 border-dashed border-bad/50 bg-badbg/40 p-4">
-      <p className="font-hand text-[21px] text-bad">removed from this game</p>
+      <p className="text-[17px] first-letter:uppercase text-bad">removed from this game</p>
       <ul className="mt-2 flex flex-wrap gap-2">
         {view.banned!.map((p) => (
           <li key={p.id} className="flex items-center gap-2 rounded-xl border-2 border-line bg-paper py-1 pl-3 pr-1 text-[16px] font-semibold">
@@ -1117,11 +1116,11 @@ function Fastest({ view }: { view: LiveView }) {
   if (!list.length) return null;
   return (
     <div className="flex flex-wrap items-center gap-2" aria-label="Fastest right answers">
-      <span className="-rotate-2 font-hand text-[24px] font-semibold text-co">⚡ fastest</span>
+      <span className="text-[19px] first-letter:uppercase font-semibold text-co">⚡ fastest</span>
       {list.map((f, i) => (
         <span
           key={f.nick}
-          className={`mm-pop flex items-center gap-2 rounded-xl border-2 border-ink px-3 py-1 text-[clamp(15px,1.5vw,19px)] font-bold ${i === 0 ? "bg-hl" : "bg-paper"}`}
+          className={`mm-pop flex items-center gap-2 rounded-xl border-2 border-transparent px-3 py-1 text-[clamp(15px,1.5vw,19px)] font-bold ${i === 0 ? "bg-hl" : "bg-paper"}`}
           style={{ animationDelay: `${i * 120}ms` }}
         >
           {f.nick}

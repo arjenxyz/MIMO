@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { Squiggle } from "../../ui/Scribble";
-import { BookArt, StepGuess, StepLook, StepTalk } from "../Art";
-import { DemoCard, HandHead, SubTop } from "../parts";
+import { StepGuess, StepLook, StepTalk } from "../Art";
+import { DemoCard, HandHead, SubPage } from "../parts";
 
 const STEPS = [
   { Art: StepLook, title: "Look", text: "One player looks at the card. The team can't see it." },
@@ -26,11 +26,10 @@ const TIPS = [
 
 export default function TabooHow() {
   return (
-    <div lang="en" className="flex flex-col gap-9 pb-10">
-      <SubTop label="The rules" title="How to play" art={<BookArt className="h-[60px] w-[76px]" />} />
+    <SubPage title="How to play" note="Three steps, the points and a few tips.">
 
       <section aria-labelledby="steps-h" className="flex flex-col gap-3">
-        <HandHead id="steps-h">three steps</HandHead>
+        <HandHead id="steps-h">Three steps</HandHead>
         <ol className="stagger grid gap-3 sm:grid-cols-3">
           {STEPS.map(({ Art, title, text }, i) => (
             <li key={title} className="tb-soft flex items-center gap-4 p-4 sm:flex-col sm:items-start">
@@ -39,7 +38,7 @@ export default function TabooHow() {
               </span>
               <span className="min-w-0">
                 <span className="flex items-baseline gap-2">
-                  <span className="font-hand text-[22px] leading-none text-co">{i + 1}.</span>
+                  <span className="text-[18px] first-letter:uppercase leading-none text-co">{i + 1}.</span>
                   <span className="text-[17px] font-semibold">{title}</span>
                 </span>
                 <span className="mt-1 block text-[15px] leading-snug text-mute">{text}</span>
@@ -62,7 +61,7 @@ export default function TabooHow() {
       </section>
 
       <section aria-labelledby="pts-h" className="flex flex-col gap-3">
-        <HandHead id="pts-h">the points</HandHead>
+        <HandHead id="pts-h">The points</HandHead>
         <ul className="stagger grid gap-2 sm:grid-cols-3">
           {POINTS.map((p) => (
             <li key={p.name} className="tb-soft flex items-center gap-3 p-3.5">
@@ -80,7 +79,7 @@ export default function TabooHow() {
       </section>
 
       <section aria-labelledby="tips-h" className="flex flex-col gap-3">
-        <HandHead id="tips-h">good to know</HandHead>
+        <HandHead id="tips-h">Good to know</HandHead>
         <ul className="stagger flex flex-col gap-2">
           {TIPS.map((t) => (
             <li key={t} className="flex items-start gap-3 rounded-[18px] border border-dashed border-line px-4 py-3 text-[15px] leading-snug">
@@ -96,6 +95,6 @@ export default function TabooHow() {
       <Link href="/taboo/setup" className="press btn btn-primary w-full min-h-[56px] text-[18px]">
         Set up a game
       </Link>
-    </div>
+    </SubPage>
   );
 }

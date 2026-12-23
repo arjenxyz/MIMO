@@ -8,10 +8,9 @@ import { hasBackend } from "@/lib/store/remote";
 import { FeedbackError, KINDS, deviceContext, submitFeedback, type FeedbackKind } from "@/lib/feedback";
 import { KindSelect } from "../ui/KindSelect";
 import { Icon } from "../ui/Icon";
-import { PageHero } from "../ui/PageHero";
-import { Squiggle } from "../ui/Scribble";
-import { FeedbackArt } from "../ui/art/Art";
 import { NO_FILL } from "@/lib/noFill";
+import { PondPage, POND_H2 } from "@/app/ui/pond/PondPage";
+import { LETTER } from "@/lib/pondSpots";
 
 const VERSION = process.env.NEXT_PUBLIC_BUILD_NUMBER ?? "";
 const MAX = 2000;
@@ -76,14 +75,9 @@ function FeedbackForm() {
 
   if (sent)
     return (
-      <div className="rise mx-auto flex max-w-[520px] flex-col items-center py-10 text-center">
-        <FeedbackArt className="w-[240px]" />
-        <p className="mt-2 font-hand text-[21px] text-co">got it ✦</p>
-        <h1 className="headword mt-1 text-[32px] leading-tight">
-          Thanks, it&apos;s <Squiggle>on its way</Squiggle>
-        </h1>
-        <p className="mt-3 text-[16px] leading-relaxed text-mute">Your message reached the developer. It helps make MIMO better for everyone.</p>
-        <div className="mt-7 flex flex-wrap justify-center gap-3">
+      <PondPage title="Thank you!" note="Your message is on its way." spot={LETTER} max={680}>
+        <p className="max-w-[480px] text-[17px] leading-relaxed text-mute">It reached the developer. It helps make MIMO better for everyone.</p>
+        <div className="mt-6 flex flex-wrap gap-3">
           <Link href={from ?? "/"} className="btn btn-primary">
             {from ? "Back where I was" : "Back to MIMO"}
           </Link>
@@ -99,38 +93,26 @@ function FeedbackForm() {
             Send another
           </button>
         </div>
-      </div>
+      </PondPage>
     );
 
   return (
-    <div className="mx-auto max-w-[640px] pb-12">
-      <PageHero
-        className="border-b border-line pb-6"
-        label="Feedback"
-        title={
-          <>
-            Tell us <Squiggle>anything</Squiggle>
-          </>
-        }
-        art={<FeedbackArt className="w-full" />}
-      >
-        Found something broken, or have an idea? Send it here and it goes straight to the developer.
-      </PageHero>
+    <PondPage title="Tell us anything" note="A bug or an idea? It goes to the developer." spot={LETTER} max={680}>
 
       {!hasBackend ? (
-        <p className="mt-8 text-mute">This copy of MIMO has no server, so it can&apos;t send reports.</p>
+        <p className="text-mute">This copy of MIMO has no server, so it can&apos;t send reports.</p>
       ) : (
-        <form autoComplete="off" onSubmit={send} className="rise mt-8 flex flex-col gap-7" style={{ animationDelay: "150ms" }}>
+        <form autoComplete="off" onSubmit={send} className="flex flex-col gap-7" style={{ animationDelay: "150ms" }}>
           <div>
-            <p id="fb-kind" className="font-hand text-[19px] font-semibold text-co">
-              what is it about?
+            <p id="fb-kind" className={POND_H2}>
+              What is it about?
             </p>
             <KindSelect value={kind} onChange={setKind} labelId="fb-kind" />
           </div>
 
           <div>
-            <label htmlFor="fb-message" className="font-hand text-[19px] font-semibold text-co">
-              tell us more
+            <label htmlFor="fb-message" className={POND_H2}>
+              Tell us more
             </label>
             <textarea {...NO_FILL}
               id="fb-message"
@@ -211,10 +193,9 @@ function FeedbackForm() {
               {!busy && <Icon name="arrow" size={18} />}
             </button>
             {!kind && <p className="text-[13.5px] text-mute">Pick what it&apos;s about first.</p>}
-            <p className="ml-auto -rotate-2 font-hand text-[18px] text-mute">every note helps ✦</p>
           </div>
         </form>
       )}
-    </div>
+    </PondPage>
   );
 }

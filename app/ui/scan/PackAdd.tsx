@@ -8,8 +8,6 @@ import { packTitle } from "@/app/drill/source";
 import { PackPreview } from "./PackPreview";
 import { PackScan } from "./PackScan";
 import { ScanSummary } from "./ScanSummary";
-import { Squiggle } from "../Scribble";
-import { DrawnTick } from "../setup/SetupBits";
 import { wordsToScan, type ScanAnswers } from "./shared";
 
 export type AddStage = "preview" | "scan" | "summary";
@@ -93,18 +91,6 @@ export function PackAdd({
 
   return (
     <section className="flex flex-col gap-5">
-      <div className="flex items-center gap-4">
-        <DrawnTick className="mm-pop h-16 w-16 shrink-0" />
-        <div className="min-w-0">
-          <p className="label">{packTitle(pack)}</p>
-          <h1 className="rise headword mt-1 text-[30px] leading-tight sm:text-[34px]">
-            All words <Squiggle delay={700}>checked</Squiggle>
-          </h1>
-          <p className="mm-write -rotate-1 font-hand text-[20px] leading-tight text-co" style={{ animationDelay: "300ms" }}>
-            here&apos;s what happens next
-          </p>
-        </div>
-      </div>
       <ScanSummary answers={answers} total={words.length} />
       {extra}
       {err && (
@@ -119,11 +105,11 @@ export function PackAdd({
         </button>
         <button
           type="button"
-          className="tap min-h-[44px] font-hand text-[19px] text-mute underline decoration-dashed underline-offset-4 hover:text-ink"
+          className="tap min-h-[44px] text-[15px] first-letter:uppercase text-mute underline decoration-dashed underline-offset-4 hover:text-ink"
           disabled={busy}
           onClick={() => setStage("scan")}
         >
-          change my answers
+          Change my answers
         </button>
       </div>
     </section>

@@ -27,6 +27,7 @@ function isRunDraft(x: unknown): x is RunDraft {
 }
 import { Loading } from "../../ui/Loading";
 import { RunHeader } from "../../ui/RunHeader";
+import { PondEnd } from "@/app/ui/pond/PondScene";
 
 /**
  * One Read and Complete round. `practice` rounds count toward the learner's
@@ -67,11 +68,13 @@ function Run({ items, practice, title = "Read and Complete", deviceId }: Props &
 
   if (!item)
     return (
-      <div className="mx-auto flex min-h-[100dvh] max-w-[560px] flex-col justify-center gap-4 px-5 pop">
-        <h1 className="headword text-[34px]">{score.total ? "Set done." : "No passages right now."}</h1>
-        {score.total > 0 && <p className="text-[18px]">You filled {score.correct} of {score.total} gaps right.</p>}
-        <Link href="/practice" className="btn btn-primary">Back to Practice</Link>
-      </div>
+      <PondEnd
+        title={score.total ? "Set done!" : "No passages right now"}
+        note={score.total ? `You filled ${score.correct} of ${score.total} gaps right.` : "Come back a little later."}
+        act={score.total ? "hop" : "stand"}
+      >
+        <Link href="/practice" className="btn btn-primary press min-h-[56px] text-[18px]">Back to Practice</Link>
+      </PondEnd>
     );
 
   const gaps = extractGaps(parseClozePassage(item.body, item.answers.join("|")));

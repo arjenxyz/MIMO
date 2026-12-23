@@ -140,9 +140,13 @@ const PETALS = { pink: ["#ffb3c4", "#f08aa2"], coral: ["#ff8a70", "#e0634e"], li
 export function drawPad(flower?: keyof typeof PETALS, light = false): string {
   const [c, e] = light ? ["#c4db3b", "#a5bc2a"] : ["#a5bc2a", "#7d9b2f"];
   const pad = `<ellipse cy="8" rx="62" ry="17" fill="#0b1f66" opacity=".22"/><path d="M0 0L58-8A62 17 0 1 1 34-14Z" fill="${e}" transform="translate(0 3)"/><path d="M0 0L58-8A62 17 0 1 1 34-14Z" fill="${c}"/>`;
-  if (!flower) return pad;
-  const [a, b] = PETALS[flower];
-  return `${pad}<g transform="translate(6 -2) scale(.9)"><path d="M0 0C-40 0-46-22-44-30-24-28-8-14 0 0ZM0 0C40 0 46-22 44-30 24-28 8-14 0 0Z" fill="${b}"/><path d="M0 0C-30-6-32-36-26-46-10-38-2-20 0 0ZM0 0C30-6 32-36 26-46 10-38 2-20 0 0Z" fill="${a}"/><path d="M0 0C-16-16-12-46 0-58 12-46 16-16 0 0Z" fill="#fff"/></g>`;
+  return flower ? pad + drawFlower(flower) : pad;
+}
+
+/** The flower of a pad, in a 100 × 66 box (from -44,-58). */
+export function drawFlower(colour: keyof typeof PETALS): string {
+  const [a, b] = PETALS[colour];
+  return `<g transform="translate(6 -2) scale(.9)"><path d="M0 0C-40 0-46-22-44-30-24-28-8-14 0 0ZM0 0C40 0 46-22 44-30 24-28 8-14 0 0Z" fill="${b}"/><path d="M0 0C-30-6-32-36-26-46-10-38-2-20 0 0ZM0 0C30-6 32-36 26-46 10-38 2-20 0 0Z" fill="${a}"/><path d="M0 0C-16-16-12-46 0-58 12-46 16-16 0 0Z" fill="#fff"/></g>`;
 }
 
 export const DUCK = `<path d="M-34-10C-26-4-20-8-14-10L20-10C28 2 16 12 0 12-20 12-32 4-34-10Z" fill="#fff"/><path d="M-12-6C-4-14 12-12 14-4 8 4-6 6-12-6Z" fill="#cbd5ff"/><path d="M10-8C6-18 8-26 10-30A12 12 0 1 1 28-22C24-16 26-10 22-4Z" fill="#fff"/><path d="M29-32C36-32 38-28 37-26 32-24 28-25 27-27Z" fill="#ff8a70"/><circle cx="22" cy="-32" r="2.6" fill="#0b1f66"/><path d="M12-24q8 5 14-1" stroke="#a5bc2a" stroke-width="4" fill="none"/>`;

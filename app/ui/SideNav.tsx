@@ -172,13 +172,13 @@ export function SideNav({
           href="/"
           aria-label={mini ? "MIMO home" : undefined}
           {...tipProps("Today")}
-          className={`tap flex shrink-0 items-center gap-2.5 font-show text-[28px] font-extrabold tracking-[-0.04em] ${mini ? "mx-auto" : "px-3"}`}
+          className={`tap flex min-w-0 items-center gap-2.5 font-show text-[28px] font-extrabold tracking-[-0.04em] ${mini ? "mx-auto" : "pl-3"}`}
         >
-          <Mark size={30} className="rounded-[8px]" />
-          {!mini && <DayWordmark />}
+          <Mark size={30} className="shrink-0 rounded-[8px]" />
+          {!mini && <DayWordmark side />}
         </Link>
         {!mini && <span className="flex-1" />}
-        {!mini && toggle}
+        {!mini && <span className="shrink-0">{toggle}</span>}
       </div>
 
       <nav

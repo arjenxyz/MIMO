@@ -6,6 +6,7 @@ import { chatError } from "@/lib/chat";
 import { Icon } from "../ui/Icon";
 import { Modal, ModalHead } from "../ui/Modal";
 import type { Account } from "./Members";
+import { PixelFriend } from "../ui/pond/PixelFriend";
 
 type Sb = ReturnType<typeof createClient>;
 const client = (): Sb | null => {
@@ -178,9 +179,7 @@ export function DirectMessages({ me, accounts, open, onOpened, dmOn }: { me: str
     return (
       <div className="grid flex-1 place-items-center px-6 py-10 text-center">
         <div className="flex max-w-[360px] flex-col items-center gap-3">
-          <span className="grid h-16 w-16 -rotate-3 place-items-center rounded-2xl bg-soft text-mute">
-            <Icon name="lock" size={28} />
-          </span>
+          <PixelFriend who="snail" scale={5} act="sleep" />
           <h2 className="headword text-[24px] leading-tight">Direct messages are off</h2>
           <p className="text-[15px] text-mute">The developer has turned off direct messages for now. You can still talk in the channels.</p>
         </div>
@@ -370,8 +369,9 @@ export function DirectMessages({ me, accounts, open, onOpened, dmOn }: { me: str
   return (
     <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-6 md:px-6">
       <div className="flex flex-col items-start gap-1 pb-2 pt-5 md:pt-6">
-        <span className="grid h-14 w-14 -rotate-3 place-items-center rounded-2xl bg-hl text-ink">
-          <Icon name="send" size={26} />
+        <span className="flex items-end gap-1">
+          <PixelFriend who="frog" scale={3} />
+          <PixelFriend who="mimo" scale={3} />
         </span>
         <h2 className="headword mt-2 text-[23px] leading-tight md:text-[28px]">Direct messages</h2>
         <p className="max-w-[600px] text-[14px] text-mute md:text-[15px]">
@@ -426,7 +426,7 @@ export function DirectMessages({ me, accounts, open, onOpened, dmOn }: { me: str
       {list === null ? (
         <p className="py-6 text-[15px] text-mute">Loading…</p>
       ) : rest.length === 0 ? (
-        <p className="py-6 font-hand text-[20px] text-mute">no messages yet.</p>
+        <p className="py-6 text-[16px] first-letter:uppercase text-mute">no messages yet.</p>
       ) : (
         <ul className="flex max-w-[700px] flex-col gap-2">
           {rest.map((c) => {

@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { type FormEvent, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@/app/ui/Icon";
 import { Loading } from "@/app/ui/Loading";
@@ -28,6 +27,9 @@ import { clearDraft, isInt, isObj, isStr, loadDraft, saveDraft } from "@/lib/sto
 import { useLearner } from "@/lib/store/LearnerProvider";
 import { flushIrregularLearning, readIrregularLearning, saveIrregularLearning } from "@/lib/store/irregularLearning";
 import { NO_FILL } from "@/lib/noFill";
+import { POND_H2, PondPage } from "@/app/ui/pond/PondPage";
+import { PondEnd } from "@/app/ui/pond/PondScene";
+import { BOOK } from "@/lib/pondSpots";
 
 // ---------------------------------------------------------------------------
 // Words on screen
@@ -468,19 +470,17 @@ export default function IrregularVerbsClient() {
     const following = IRREGULAR_STAGES[IRREGULAR_STAGES.indexOf(stage) + 1];
     const canGoOn = result.passed && !!following && stageIsUnlocked(verbRows, following) && !isVerbStagePassed(verbRows, following);
     return (
-      <div className="mx-auto flex min-h-[100dvh] max-w-[560px] flex-col px-4 pb-6 pt-3 md:pt-8">
-        <TopBar onClose={() => show("verb")} closeLabel="Close" />
-        <div className="flex flex-1 flex-col justify-center pop">
-          <p className="label">
-            {verb.base} · {STEPS[stage].title}
-          </p>
-          <h1 className="headword mt-2 text-[34px] leading-tight">{result.passed ? "Step done" : "Not there yet"}</h1>
-          <p className="mt-2 text-[16px] text-mute">
-            {stage === "discover"
-              ? "You've met all three forms."
-              : `${result.correct} of ${result.total} right.${result.passed ? "" : " Practise the forms you missed, then try again."}`}
-          </p>
-          <ul className="card mt-6 divide-y divide-line">
+      <PondEnd
+        label={`${verb.base}: ${STEPS[stage].title}`}
+        title={result.passed ? "Step done!" : "Not there yet"}
+        note={
+          stage === "discover"
+            ? "You’ve met all three forms."
+            : `${result.correct} of ${result.total} right.${result.passed ? "" : " Practise the forms you missed, then try again."}`
+        }
+        act={result.passed ? "hop" : "stand"}
+      >
+          <ul className="divide-y divide-line">
             {VERB_FORMS.map((form) => {
               const ok = verbRows.find((row) => row.form === form)?.stages[stage]?.passed;
               return (
@@ -497,8 +497,7 @@ export default function IrregularVerbsClient() {
               );
             })}
           </ul>
-        </div>
-        <div className="flex flex-col gap-2 pt-6">
+        <div className="flex flex-col gap-2.5">
           {!result.passed && stage !== "discover" && (
             <button type="button" autoFocus className="btn btn-primary w-full" onClick={() => startStage(verb, stage, verbRows, result.retry)}>
               Practise the missed forms
@@ -516,7 +515,7 @@ export default function IrregularVerbsClient() {
             All verbs
           </button>
         </div>
-      </div>
+      </PondEnd>
     );
   }
 
@@ -645,20 +644,10 @@ function Home({
   };
 
   return (
-    <div className="mx-auto flex max-w-[720px] flex-col px-4 pb-12 pt-3 md:pt-8">
-      <Link href="/practice" className="tap -ml-2 inline-flex min-h-11 items-center gap-1.5 self-start rounded-lg px-2 text-[15px] text-mute hover:text-ink">
-        <Icon name="back" size={18} /> Practice
-      </Link>
-
-      <header className="mt-3 rise">
-        <h1 className="headword text-[34px] leading-tight md:text-[40px]">Irregular verbs</h1>
-        <p className="mt-1.5 max-w-[520px] text-[16px] text-mute">
-          {catalog.length} verbs from A1 to B2, one at a time. Each verb goes through six short steps, and forms you miss come back for review.
-        </p>
-      </header>
-
+    <PondPage title="Irregular verbs" note={`${catalog.length} verbs from A1 to B2, one at a time.`} back={{ href: "/practice", label: "Practice" }} spot={BOOK} max={860}>
+      <div className="flex flex-col">
       {up && (
-        <section className="card mt-6 overflow-hidden rise" aria-label={up.review ? "Review" : "Up next"}>
+        <section className="overflow-hidden rounded-[26px] bg-soft rise" aria-label={up.review ? "Review" : "Up next"}>
           <div className="p-5 md:p-6">
             <p className="label">{up.review ? "Ready to review" : stats.started.has(up.verb.base) ? "Pick up where you left off" : "Up next"}</p>
             <p className="mt-2 font-serif text-[30px] font-bold leading-tight md:text-[34px]">
@@ -676,7 +665,7 @@ function Home({
               {upStage ? `Step ${IRREGULAR_STAGES.indexOf(upStage) + 1} of 6 · ${up.review ? "Review: write the forms" : STEPS[upStage].title}` : "All six steps done"}
             </p>
           </div>
-          <button type="button" className="btn btn-primary w-full rounded-none" onClick={() => onOpen(up.verb.base)}>
+          <button type="button" className="btn btn-hl press mx-5 mb-5 min-h-[54px] w-[calc(100%-2.5rem)] px-7 text-[18px] md:mx-6 md:mb-6 md:w-auto" onClick={() => onOpen(up.verb.base)}>
             {up.review ? "Review now" : stats.started.has(up.verb.base) ? "Continue" : "Start"} <Icon name="arrow" size={18} />
           </button>
         </section>
@@ -699,7 +688,7 @@ function Home({
 
       <section className="mt-10" aria-labelledby="all-verbs">
         <div className="flex items-baseline justify-between gap-3">
-          <h2 id="all-verbs" className="text-[19px] font-semibold">
+          <h2 id="all-verbs" className={POND_H2}>
             All verbs
           </h2>
           <span className="text-[14px] text-mute">{list.length}</span>
@@ -741,7 +730,7 @@ function Home({
               role="radio"
               aria-checked={level === l}
               onClick={() => setLevel(l)}
-              className={`tap min-h-[38px] shrink-0 rounded-full border px-3.5 text-[14px] font-medium transition-colors ${level === l ? "border-ink bg-ink text-paper" : "border-line text-mute hover:bg-soft hover:text-ink"}`}
+              className={`tap min-h-[38px] shrink-0 rounded-full border px-3.5 text-[14px] font-medium transition-colors ${level === l ? "border-co bg-co text-white" : "border-line text-mute hover:bg-soft hover:text-ink"}`}
             >
               {l === "all" ? "All levels" : `${l} · ${levelCount[l]}`}
             </button>
@@ -803,7 +792,8 @@ function Home({
           </button>
         )}
       </section>
-    </div>
+      </div>
+    </PondPage>
   );
 }
 

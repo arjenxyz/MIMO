@@ -108,7 +108,7 @@ export function WordSheet({ word, onClose }: { word: string; onClose: () => void
   return (
     <Modal onClose={onClose} label={`The word ${word}`} width={480}>
       <div className="mb-2 flex items-center justify-between gap-2">
-        <p className="font-hand text-[18px] leading-none text-co">from the chat: {word}</p>
+        <p className="text-[14px] first-letter:uppercase leading-none text-co">from the chat: {word}</p>
         <button type="button" onClick={onClose} aria-label="Close" className="tap -mr-2 -mt-1 grid h-10 w-10 shrink-0 place-items-center rounded-xl text-mute hover:bg-soft hover:text-ink">
           <Icon name="close" size={18} />
         </button>
@@ -133,7 +133,7 @@ export function WordSheet({ word, onClose }: { word: string; onClose: () => void
               {note}
             </p>
           ) : (
-            <button type="button" disabled={busy} onClick={() => void ask()} className="btn mt-4 min-h-[48px] border-2 border-ink disabled:opacity-50">
+            <button type="button" disabled={busy} onClick={() => void ask()} className="btn mt-4 min-h-[48px] border-2 border-line disabled:opacity-50">
               Ask to add it
             </button>
           )}
@@ -149,7 +149,7 @@ export function WordSheet({ word, onClose }: { word: string; onClose: () => void
                 {note}
               </p>
             )}
-            <button type="button" disabled={busy} onClick={() => void toggle()} aria-pressed={saved} className={`btn press min-h-[50px] w-full justify-center text-[16px] ${saved ? "border-2 border-ink" : "btn-primary"} disabled:opacity-60`}>
+            <button type="button" disabled={busy} onClick={() => void toggle()} aria-pressed={saved} className={`btn press min-h-[50px] w-full justify-center text-[16px] ${saved ? "border-2 border-line" : "btn-primary"} disabled:opacity-60`}>
               <Icon name={saved ? "check" : "plus"} size={18} />
               {saved ? "In My words" : "Add to My words"}
             </button>

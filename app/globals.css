@@ -42,7 +42,7 @@ body {
 
 @layer components {
   .btn {
-    @apply inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl px-5 text-[16px] font-semibold transition-colors disabled:opacity-50;
+    @apply inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl px-5 font-show text-[17px] font-bold transition-colors disabled:opacity-50;
   }
   .btn:focus-visible,
   .tap:focus-visible {
@@ -56,7 +56,7 @@ body {
     @apply bg-hl text-[#15171e] hover:brightness-95;
   }
   .btn-ghost {
-    @apply border border-line bg-paper text-ink hover:bg-soft;
+    @apply bg-soft text-ink hover:bg-line;
   }
   .card {
     @apply rounded-2xl border border-line bg-paper;
@@ -68,10 +68,10 @@ body {
     @apply min-h-[48px] w-full rounded-xl border border-line bg-paper px-4 text-[16px] text-ink outline-none placeholder:text-mute focus:border-co focus:ring-2 focus:ring-co/20;
   }
   .label {
-    @apply text-[13px] font-medium text-mute;
+    @apply text-[14px] font-medium text-mute;
   }
   .headword {
-    @apply font-serif font-bold tracking-[-0.01em] text-ink;
+    @apply font-show font-bold tracking-[-0.02em] text-ink;
   }
   .mark {
     background: rgb(var(--hl));
@@ -353,9 +353,9 @@ body {
 
 /* The Arjen card on the welcome screen (Signature.tsx). */
 dialog.arjen::backdrop {
-  background: rgb(var(--paper) / 0.72);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  background: rgb(15 35 113 / 0.55);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
 }
 @media (prefers-reduced-motion: no-preference) {
   dialog.arjen[open] {
@@ -365,7 +365,7 @@ dialog.arjen::backdrop {
     animation: mm-fade 0.2s ease-out both;
   }
   @keyframes arjen-in {
-    from { opacity: 0; transform: translateY(14px) scale(0.94) rotate(-1.5deg); }
+    from { opacity: 0; transform: translateY(14px) scale(0.94); }
   }
   .arjen-wave {
     display: inline-block;
@@ -538,17 +538,17 @@ dialog.arjen::backdrop {
 @layer components {
   /* Thin pen lines: the drawn look of the rest of MIMO, without heavy borders. */
   .tb-opt {
-    @apply inline-flex min-h-[44px] min-w-[52px] items-center justify-center rounded-full border border-line bg-paper px-4 text-[15px] font-medium text-mute transition-colors hover:border-ink/50 hover:text-ink;
+    @apply inline-flex min-h-[44px] min-w-[52px] items-center justify-center rounded-full border border-line bg-paper px-4 text-[15px] font-medium text-mute transition-colors hover:border-co/50 hover:text-ink;
   }
   .tb-opt:focus-visible {
     outline: 3px solid rgb(var(--co) / 0.45);
     outline-offset: 2px;
   }
   .tb-opt-on {
-    @apply border-ink bg-hl text-ink hover:border-ink;
+    @apply border-transparent bg-hl font-semibold text-ink hover:border-transparent;
   }
   .tb-panel {
-    @apply rounded-[22px] border border-ink/80 bg-paper;
+    @apply rounded-[22px] border border-line bg-paper;
   }
   .tb-soft {
     @apply rounded-[22px] border border-line bg-paper;
@@ -938,7 +938,7 @@ html[data-bare] .app-head {
   }
   @keyframes modal-in {
     from {
-      transform: translateY(10px) scale(0.94) rotate(-0.6deg);
+      transform: translateY(10px) scale(0.94);
       opacity: 0;
     }
   }
@@ -1222,19 +1222,19 @@ svg {
   }
 }
 
-/* The home page is one picture up to every edge of the window. */
-html[data-sky] .app-main {
+/* A page with a pond is one picture up to every edge of the window. */
+.app-main:has(.pond-page) {
   max-width: none;
   padding: 0;
-  background: var(--pond-floor);
+  background: var(--pond-floor, rgb(var(--paper)));
 }
-html[data-sky] .app-head {
+html:has(.pond-page) .app-head {
   background: transparent;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
   pointer-events: none;
 }
-html[data-sky] .app-head > * {
+html:has(.pond-page) .app-head > * {
   pointer-events: auto;
 }
 .pond-page {
@@ -1249,6 +1249,21 @@ html[data-sky] .app-head > * {
   .pond-page {
     margin-top: -78px;
   }
+}
+
+/* A screen without the menus (a run, a game): the picture starts at the very edge. */
+.app-focus {
+  --side: 0px;
+}
+.app-focus .pond-page {
+  margin-top: 0;
+}
+/* Setup has no menus, so its pictures start at the window's own edges. */
+html[data-bare] {
+  --side: 0px;
+}
+html[data-bare] .pond-page {
+  margin-top: 0;
 }
 
 /* In the evening and at night the animals sleep (useSky.ts). */
@@ -1360,4 +1375,20 @@ html:not([data-awake]) .pond-fly-menu {
   52%, 64% { transform: translate(2px, 196px) scale(0.75); }
   74%, 86% { transform: translate(-14px, 280px) scale(0.75); }
   92% { transform: translate(-40px, 150px) scale(0.75); }
+}
+
+/* The dictionary's search box stays under the top bar; the words go away behind it. */
+.search-stick::before {
+  content: "";
+  position: absolute;
+  inset: 0 -4px 0;
+  z-index: -1;
+  background: rgb(var(--paper) / 0.96);
+}
+@media (min-width: 768px) {
+  /* Only once the page is scrolled under the bar (search/page.tsx). */
+  .search-stick[data-stuck]::before {
+    top: -90px;
+    inset-inline: -44px;
+  }
 }

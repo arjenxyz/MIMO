@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useVoiceListeners, type Listener } from "@/lib/voice/room";
 import { joinLofi, leaveLofi, setLofiVolume, useLofi } from "@/lib/voice/lofi";
 import { Icon } from "../ui/Icon";
+import { PixelFace } from "../ui/pond/PixelFriend";
 
 /** The one voice channel: lofi music all day, no microphones. */
 export const VOICE = { id: "lofi-lounge", name: "lofi-lounge", topic: "Lofi music, 24/7. Music only, no talking." } as const;
@@ -14,14 +15,7 @@ export { useVoiceListeners };
 function BotFace({ size }: { size: number }) {
   return (
     <span style={{ width: size, height: size }} className="grid shrink-0 place-items-center rounded-full bg-co text-white" aria-hidden="true">
-      <svg viewBox="0 0 32 32" style={{ width: size * 0.7, height: size * 0.7 }}>
-        <path d="M16 4v4" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" />
-        <circle cx="16" cy="3.6" r="1.8" fill="rgb(var(--hl))" stroke="currentColor" strokeWidth={1.6} />
-        <rect x="6" y="9" width="20" height="16" rx="5" fill="rgb(var(--paper))" stroke="currentColor" strokeWidth={2.2} />
-        <circle cx="12" cy="16" r="2" fill="rgb(var(--ink))" />
-        <circle cx="20" cy="16" r="2" fill="rgb(var(--ink))" />
-        <path d="M12.5 20.8c2 1.3 5 1.3 7 0" fill="none" stroke="rgb(var(--ink))" strokeWidth={1.8} strokeLinecap="round" />
-      </svg>
+      <PixelFace who="mimo" className="h-[74%] w-auto" />
     </span>
   );
 }

@@ -11,9 +11,9 @@ import { CHECK_MIN_WORDS, CHECK_SIZE, saveCheck, type CheckResult } from "@/lib/
 import { NO_FILL } from "@/lib/noFill";
 import { Icon } from "../ui/Icon";
 import { Loading } from "../ui/Loading";
-import { Marker } from "../ui/Scribble";
+import { PondEnd } from "@/app/ui/pond/PondScene";
 
-const PROMPT = "mt-3 rounded-[24px] border-2 border-ink bg-paper p-5 shadow-[4px_5px_0_0_rgb(var(--ink)/0.9)]";
+const PROMPT = "mt-3 rounded-[24px] border-2 border-line bg-paper p-5 shadow-[0_16px_36px_-22px_rgb(13_36_130/0.5)]";
 
 type Item = { senseId: string; lemma: string; tr: string; pos: string; predicted: number };
 
@@ -86,40 +86,32 @@ export default function CheckPage() {
 
   if (items.length < Math.min(CHECK_MIN_WORDS, CHECK_SIZE))
     return (
-      <Frame>
-        <p className="tb-hand">not yet</p>
-        <h1 className="headword mt-2 text-[34px] leading-tight">Learn a few more words first</h1>
-        <p className="mt-3 text-mute">
+      <PondEnd title="Learn a few more words first" act="stand">
+        <p className="text-center text-[17px] leading-relaxed text-mute">
           The check asks words you have studied. It opens once you have started {CHECK_MIN_WORDS} words. You have {started} now.
         </p>
-        <Link href="/" className="btn btn-primary mt-6 w-full">
+        <Link href="/" className="btn btn-primary mt-2 min-h-[56px] w-full">
           Back to Today
         </Link>
-      </Frame>
+      </PondEnd>
     );
 
   if (result) {
     const pct = Math.round((result.right / result.asked) * 100);
     const expected = Math.round(result.predicted * 100);
     return (
-      <Frame>
-        <p className="tb-hand">your check</p>
-        <h1 className="headword mt-2 text-[40px] leading-tight">
-          <Marker>
-            {result.right} of {result.asked}
-          </Marker>
-        </h1>
-        <p className="mt-4 text-[17px]">
+      <PondEnd label="Your check" title={`${result.right} of ${result.asked}`} act={pct >= expected - 5 ? "hop" : "stand"}>
+        <p className="text-[17px] leading-relaxed">
           You wrote {pct}% of the words right. So of the {result.started} words you have started, you know about{" "}
           <b>{Math.round((result.started * result.right) / result.asked)}</b> well enough to write them.
         </p>
-        <p className="mt-3 text-mute">
+        <p className="leading-relaxed text-mute">
           MIMO expected about {expected}%.{" "}
           {pct >= expected - 5 ? "Your reviews are working as planned." : "That is lower than planned, so your words may need more reviews. Fewer new words a day can help."}
         </p>
-        <ol className="mt-5 flex flex-col gap-1.5 text-[15px]">
+        <ol className="divide-y divide-line text-[16px]">
           {items.map((it, i) => (
-            <li key={it.senseId} className="flex items-baseline gap-2">
+            <li key={it.senseId} className="flex items-baseline gap-3 py-2.5">
               <span className={answers[i]?.correct ? "text-ok" : "text-bad"} aria-label={answers[i]?.correct ? "right" : "wrong"}>
                 {answers[i]?.correct ? "✓" : "✕"}
               </span>
@@ -130,11 +122,11 @@ export default function CheckPage() {
             </li>
           ))}
         </ol>
-        <p className="mt-5 text-[14px] text-mute">This check does not change your reviews. The next one is in a month.</p>
-        <Link href="/progress" className="btn btn-primary mt-4 w-full">
+        <p className="text-[14px] text-mute">This check does not change your reviews. The next one is in a month.</p>
+        <Link href="/progress" className="btn btn-primary min-h-[56px] w-full">
           See your progress
         </Link>
-      </Frame>
+      </PondEnd>
     );
   }
 
@@ -172,10 +164,10 @@ export default function CheckPage() {
   return (
     <Frame>
       <div className="flex items-center gap-3">
-        <Link href="/" aria-label="Stop the check" className="tap grid h-11 w-11 shrink-0 place-items-center rounded-full border-2 border-line bg-paper hover:border-ink/50">
+        <Link href="/" aria-label="Stop the check" className="tap grid h-11 w-11 shrink-0 place-items-center rounded-full border-2 border-line bg-paper hover:border-co/50">
           <Icon name="close" />
         </Link>
-        <div className="h-3 flex-1 overflow-hidden rounded-full border border-ink/70 bg-paper" role="progressbar" aria-valuemin={0} aria-valuemax={items.length} aria-valuenow={index}>
+        <div className="h-3 flex-1 overflow-hidden rounded-full border border-line bg-paper" role="progressbar" aria-valuemin={0} aria-valuemax={items.length} aria-valuenow={index}>
           <div className="h-full rounded-full bg-co transition-[width] duration-300" style={{ width: `${(index / items.length) * 100}%` }} />
         </div>
         <span className="text-[14px] tabular-nums text-mute">
@@ -205,7 +197,7 @@ export default function CheckPage() {
           ref={box}
           id="check-answer"
           className={`mt-3 min-h-[58px] w-full rounded-[18px] border-2 bg-paper px-4 text-[20px] outline-none focus:ring-4 focus:ring-co/20 ${
-            shown ? (shown.correct ? "border-ok bg-okbg" : "border-bad bg-badbg") : "border-ink"
+            shown ? (shown.correct ? "border-ok bg-okbg" : "border-bad bg-badbg") : "border-transparent"
           }`}
           value={input}
           onChange={(e) => {
@@ -232,7 +224,7 @@ export default function CheckPage() {
           {!shown && (
             <button
               type="button"
-              className="tap press min-h-[48px] w-full rounded-2xl border border-dashed border-line text-[16px] font-medium text-mute hover:border-ink/40 hover:text-ink"
+              className="tap press min-h-[48px] w-full rounded-2xl border border-dashed border-line text-[16px] font-medium text-mute hover:border-co/50 hover:text-ink"
               onClick={() => submit(true)}
             >
               I don&apos;t know

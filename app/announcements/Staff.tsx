@@ -130,7 +130,7 @@ function StaffHead({ title, lead, note = "only you can see this", children }: { 
   return (
     <header className="flex flex-col gap-3 pb-4 pt-5 md:pt-7">
       <div>
-        <p className="inline-flex items-center gap-1.5 font-hand text-[17px] leading-none text-co">
+        <p className="inline-flex items-center gap-1.5 text-[14px] first-letter:uppercase leading-none text-co">
           <Icon name="lock" size={14} /> {note}
         </p>
         <h2 className="headword mt-1.5 text-[26px] leading-tight md:text-[32px]">{title}</h2>
@@ -587,12 +587,12 @@ export function StaffFeed({ channel }: { channel: Exclude<StaffChannel, "tickets
         ) : items.length === 0 ? (
           <div className="card flex flex-col items-center gap-1 px-4 py-10 text-center">
             <Icon name="check" size={28} className="text-ok" />
-            <p className="font-hand text-[22px] text-mute">all quiet here.</p>
+            <p className="text-[18px] first-letter:uppercase text-mute">all quiet here.</p>
           </div>
         ) : (
           days.map((d) => (
             <section key={d.day} aria-label={d.day}>
-              <h3 className="mb-1.5 px-1 font-hand text-[19px] leading-none text-mute">{d.day}</h3>
+              <h3 className="mb-1.5 px-1 font-show text-[24px] font-bold leading-tight tracking-[-0.02em] first-letter:uppercase text-mute">{d.day}</h3>
               <ol className="card divide-y divide-line overflow-hidden">{d.list.map((i) => <Fragment key={i.key}>{i.node}</Fragment>)}</ol>
             </section>
           ))
@@ -727,7 +727,7 @@ export function Tickets({ me, staff, open: openId, onOpened }: { me: string; sta
               </button>
             </div>
             <header className="card mt-2 p-4 md:p-5">
-              <p className="font-hand text-[17px] leading-none text-co">{staff ? `ticket from ${ticket.user_name}` : "your ticket"}</p>
+              <p className="text-[14px] first-letter:uppercase leading-none text-co">{staff ? `ticket from ${ticket.user_name}` : "your ticket"}</p>
               <h2 className="headword mt-1.5 break-words text-[23px] leading-tight md:text-[28px]">{ticket.subject}</h2>
               <div className="mt-2.5 flex flex-wrap items-center gap-2">
                 <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[12.5px] font-semibold ${st.look}`}>{st.text}</span>
@@ -759,7 +759,7 @@ export function Tickets({ me, staff, open: openId, onOpened }: { me: string; sta
                 );
               })}
             </ol>
-            {ticket.status === "closed" && <p className="mt-4 text-center font-hand text-[19px] text-mute">this ticket is closed. open it again to write more.</p>}
+            {ticket.status === "closed" && <p className="mt-4 text-center text-[15px] first-letter:uppercase text-mute">this ticket is closed. open it again to write more.</p>}
             <div ref={end} />
           </div>
         </div>
@@ -822,7 +822,7 @@ export function Tickets({ me, staff, open: openId, onOpened }: { me: string; sta
         {creating && (
           <form onSubmit={(e) => void create(e)} className="card flex flex-col gap-3 p-4 md:p-5">
             <div>
-              <p className="font-hand text-[17px] leading-none text-co">new ticket</p>
+              <p className="text-[14px] first-letter:uppercase leading-none text-co">new ticket</p>
               <h3 className="headword mt-1 text-[21px] leading-tight">What can Arjen help with?</h3>
             </div>
             <label className="flex flex-col gap-1.5">
@@ -850,7 +850,7 @@ export function Tickets({ me, staff, open: openId, onOpened }: { me: string; sta
         ) : list.length === 0 ? (
           <div className="card flex flex-col items-center gap-1 px-4 py-10 text-center">
             <Icon name="help" size={28} className="text-co" />
-            <p className="font-hand text-[22px] text-mute">{staff ? "no tickets. all quiet." : "no tickets yet."}</p>
+            <p className="text-[18px] first-letter:uppercase text-mute">{staff ? "no tickets. all quiet." : "no tickets yet."}</p>
           </div>
         ) : (
           <ul className="card divide-y divide-line overflow-hidden">

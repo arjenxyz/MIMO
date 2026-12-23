@@ -12,8 +12,7 @@ import {
 import { DECK, DRAFT_KEY, DRAFT_NAME, readSettings, saveSettings, TEAM_COLORS, teamName } from "@/lib/taboo/shared";
 import { unlockSound } from "@/lib/taboo/sound";
 import { Icon } from "../../ui/Icon";
-import { FanArt } from "../Art";
-import { HandHead, SubTop, useSavedGame } from "../parts";
+import { HandHead, SubPage, useSavedGame } from "../parts";
 import { NO_FILL } from "@/lib/noFill";
 
 /** A game needs enough cards that no team sees the same word twice. */
@@ -71,8 +70,7 @@ export default function TabooNewGame() {
   }
 
   return (
-    <div lang="en" className="flex flex-col gap-8 pb-10">
-      <SubTop label="Get ready" title="New game" art={<FanArt className="h-[60px] w-[76px]" />} />
+    <SubPage title="New game" note="Make your teams, then pick the words.">
 
       {saved && (
         <p className="rise flex items-start gap-2 rounded-[18px] border border-warn/40 bg-warnbg px-4 py-3 text-[15px]" style={{ animationDelay: "100ms" }}>
@@ -90,7 +88,7 @@ export default function TabooNewGame() {
 
       <section className="rise flex flex-col gap-3" style={{ animationDelay: "140ms" }} aria-labelledby="teams-h">
         <HandHead id="teams-h" note={`${s.teams.length} of 6`}>
-          1. make teams
+          1. Make teams
         </HandHead>
         <ul className="grid gap-2 sm:grid-cols-2">
           {s.teams.map((t, i) => (
@@ -133,7 +131,7 @@ export default function TabooNewGame() {
 
       <section className="rise flex flex-col gap-3" style={{ animationDelay: "180ms" }} aria-labelledby="words-h">
         <HandHead id="words-h" note={<span className={enough ? "" : "text-bad"}>{cards.length} words</span>}>
-          2. choose the words
+          2. Choose the words
         </HandHead>
         <div className="flex flex-wrap gap-2" role="group" aria-label="Word levels">
           {TABOO_LEVELS.map((l) => {
@@ -161,7 +159,7 @@ export default function TabooNewGame() {
       </section>
 
       <section className="rise flex flex-col gap-3" style={{ animationDelay: "220ms" }} aria-labelledby="time-h">
-        <HandHead id="time-h">3. time and rounds</HandHead>
+        <HandHead id="time-h">3. Time and rounds</HandHead>
         <div className="grid gap-4 sm:grid-cols-3">
           <Choice label="Time for a turn" value={s.seconds} options={[[45, "45 s"], [60, "60 s"], [90, "90 s"], [120, "2 min"]]} onChange={(v) => set({ seconds: v })} />
           <Choice label="Rounds" value={s.rounds} options={[[2, "2"], [3, "3"], [4, "4"], [5, "5"]]} onChange={(v) => set({ rounds: v })} />
@@ -176,11 +174,11 @@ export default function TabooNewGame() {
         <p className="text-center text-[14px] text-mute">
           {s.rounds} {s.rounds === 1 ? "round" : "rounds"} · about {Math.max(1, Math.round((s.rounds * s.teams.length * (s.seconds + 25)) / 60))} minutes
         </p>
-        <Link href="/taboo/how" className="tap mx-auto inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-3 font-hand text-[19px] text-co hover:bg-soft">
-          new to Taboo? how to play →
+        <Link href="/taboo/how" className="tap mx-auto inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-3 text-[15px] first-letter:uppercase text-co hover:bg-soft">
+          New to Taboo? How to play →
         </Link>
       </div>
-    </div>
+    </SubPage>
   );
 }
 

@@ -68,7 +68,7 @@ export function EntryView({
   /** How many example sentences to show for the main meaning. A lesson keeps one back for a later question. */
   examples?: number;
 }) {
-  const Heading = page ? "h1" : "h2";
+  const Heading = "h2";
   const Sub = page ? "h2" : "h3";
   const main = focus ?? entry.senses[0];
   const others = only ? [] : entry.senses.filter((s) => s.id !== main?.id);
@@ -77,6 +77,16 @@ export function EntryView({
 
   return (
     <article>
+      {page ? (
+        // The page's title already says the word; here is how it sounds.
+        <div className="flex items-center gap-4">
+          <SpeakButton text={entry.lemma} big />
+          <p className="text-[16px] text-mute">
+            Listen to the word
+            {entry.quality === "user" && <span className="chip ml-2">added by you</span>}
+          </p>
+        </div>
+      ) : (
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
           <Heading className={`headword break-words ${compact ? "text-[34px]" : "text-[44px]"} leading-[1.05]`}>{entry.lemma}</Heading>
@@ -91,6 +101,7 @@ export function EntryView({
         </div>
         <SpeakButton text={entry.lemma} />
       </div>
+      )}
       {!compact && <SayIt word={entry.lemma} />}
 
       {main && (

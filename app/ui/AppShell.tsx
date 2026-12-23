@@ -29,6 +29,7 @@ import { RespectMinute } from "./special/RespectMinute";
 import { DayBroadcast } from "./special/DayBroadcast";
 import { useSectionLocks } from "@/lib/store/sectionLocks";
 import { sectionOf, type SectionKey } from "@/lib/locks";
+import { PondEnd } from "./pond/PondScene";
 import { SectionLocked, SectionLockedNote } from "./SectionLocked";
 
 /** Set on a device once its account is found banned; see the banned page below. */
@@ -216,35 +217,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   // No button, no close: this page is all a banned account sees until the ban is lifted.
   if (suspended && !developer)
     return (
-      <main className="fixed inset-0 z-[200] grid place-items-center bg-paper px-6 py-10" role="alertdialog" aria-modal="true" aria-label="Your account is banned">
-        <div className="card flex max-w-[420px] flex-col items-center gap-3 p-7 text-center">
-          <span className="grid h-14 w-14 -rotate-3 place-items-center rounded-2xl border-2 border-ink bg-badbg text-bad" aria-hidden="true">
-            <Icon name="lock" size={24} />
-          </span>
-          <h1 className="headword text-[26px] leading-tight">Your account is banned</h1>
-          <p className="text-[15px] leading-relaxed text-mute">This account can’t use MIMO. If you think this is a mistake, write to the developer.</p>
-        </div>
+      <main className="fixed inset-0 z-[200] overflow-y-auto bg-paper" role="alertdialog" aria-modal="true" aria-label="Your account is banned">
+        <PondEnd title="Your account is banned" note="This account can’t use MIMO. If you think this is a mistake, write to the developer." act="sleep" friends={false} />
       </main>
     );
 
   // Same rule as the banned page: nothing to press, nothing to close.
   if (deleted && !developer)
     return (
-      <main className="fixed inset-0 z-[200] grid place-items-center bg-paper px-6 py-10" role="alertdialog" aria-modal="true" aria-label="Your account was deleted">
-        <div className="card flex max-w-[420px] flex-col items-center gap-3 p-7 text-center">
-          <span className="grid h-14 w-14 -rotate-3 place-items-center rounded-2xl border-2 border-ink bg-badbg text-bad" aria-hidden="true">
-            <Icon name="trash" size={24} />
-          </span>
-          <h1 className="headword text-[26px] leading-tight">Your account was deleted</h1>
-          <p className="text-[15px] leading-relaxed text-mute">This MIMO account and its data were removed. If you think this is a mistake, write to the developer.</p>
-        </div>
+      <main className="fixed inset-0 z-[200] overflow-y-auto bg-paper" role="alertdialog" aria-modal="true" aria-label="Your account was deleted">
+        <PondEnd title="Your account was deleted" note="This MIMO account and its data were removed. If you think this is a mistake, write to the developer." act="sleep" friends={false} />
       </main>
     );
 
   if (focus)
     return (
-      <main className="min-h-[100dvh]">
-        {lock && !developer ? <div className="px-4 pt-10">{body}</div> : body}
+      <main className="app-focus min-h-[100dvh]">
+        <Daylight />
+        {body}
         <RespectMinute />
         <DayBroadcast />
         <LofiMini path={path} />
@@ -257,11 +247,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <SideNav path={path} hidden={chat} unread={annUnread} isLocked={isLocked} />
 
       <div className="relative flex min-h-[100dvh] min-w-0 flex-1 flex-col">
-        {/* On a wide screen the empty sides get the dotted notebook paper, fading out toward the page. */}
-        <div
-          aria-hidden="true"
-          className={`pointer-events-none absolute inset-0 hidden ${chat ? "" : "xl:block"} [background-image:radial-gradient(rgb(var(--line))_1.2px,transparent_1.2px)] [background-size:22px_22px] [mask-image:linear-gradient(90deg,#000_0%,transparent_26%,transparent_74%,#000_100%)]`}
-        />
         {/* Account first, Settings at the far right; level with the logo, in the sidebar's own type. */}
         <header
           className={`app-head sticky top-0 z-20 hidden h-[78px] items-center justify-end bg-paper/90 px-5 backdrop-blur ${chat ? "" : "md:flex"}`}
@@ -285,7 +270,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </Link>
           ) : (
             <>
-              <span className="mr-1 hidden -rotate-3 items-center gap-1 font-hand text-[18px] leading-none text-mute lg:flex" aria-hidden="true">
+              <span className="mr-1 hidden items-center gap-1 text-[14px] leading-none text-mute lg:flex" aria-hidden="true">
                 keep your words
                 <svg viewBox="0 0 34 16" className="h-[14px] w-[30px] text-co">
                   <path
@@ -341,9 +326,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <Icon name="back" />
               </Link>
             )}
-            <Link href="/" className="tap flex min-w-0 items-center gap-2 font-show text-[25px] font-extrabold tracking-[-0.04em]">
+            <Link href="/" className="tap flex min-w-0 items-center gap-2 font-show text-[22px] min-[360px]:text-[25px] font-extrabold tracking-[-0.04em]">
               <Mark size={26} className={`shrink-0 rounded-[7px] ${path === "/" ? "hop" : ""}`} />
-              <DayWordmark />
+              <span className={onSettings ? "max-[359px]:sr-only" : undefined}>
+                <DayWordmark />
+              </span>
             </Link>
           </div>
           <div className="flex items-center gap-1">

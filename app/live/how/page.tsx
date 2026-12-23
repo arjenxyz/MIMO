@@ -2,8 +2,7 @@
 
 import Link from "next/link";
 import { CHOICE_STYLE } from "@/lib/live/client";
-import { BookArt } from "../../taboo/Art";
-import { LiveSubTop } from "../parts";
+import { LiveSubPage } from "../parts";
 
 const STEPS = [
   { title: "Open", text: "Someone opens a game on a big screen. It shows a code and a QR code." },
@@ -30,15 +29,14 @@ const TIPS = [
 
 export default function LiveHow() {
   return (
-    <div lang="en" className="flex flex-col gap-9 pb-10">
-      <LiveSubTop label="The rules" title="How it works" art={<BookArt className="h-[64px] w-[84px]" />} />
+    <LiveSubPage title="How it works" note="One big screen, and a phone for everyone.">
 
       <section aria-label="Steps">
         <ol className="stagger grid gap-3 sm:grid-cols-2">
           {STEPS.map(({ title, text }, i) => (
             <li key={title} className="card flex items-start gap-4 p-4">
               <span
-                className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl border-2 border-ink text-[22px] ${CHOICE_STYLE[i].bg}`}
+                className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl border-2 border-transparent text-[22px] ${CHOICE_STYLE[i].bg}`}
                 aria-hidden="true"
               >
                 {CHOICE_STYLE[i].shape}
@@ -107,6 +105,6 @@ export default function LiveHow() {
       <Link href="/live/setup" className="press btn btn-primary min-h-[56px] w-full text-[18px]">
         Set up a game
       </Link>
-    </div>
+    </LiveSubPage>
   );
 }

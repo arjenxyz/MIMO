@@ -9,9 +9,10 @@ import { useWatch } from "@/lib/watchRoom";
 import { Icon } from "../ui/Icon";
 import { ConfirmModal, Modal, ModalHead } from "../ui/Modal";
 import { REASONS } from "./Chat";
-import { DoorArt, TicketArt } from "./Lobby";
+import { DoorArt } from "./Lobby";
 import { SectionLabel, type Account } from "./Members";
 import { Face, WatchRoomView } from "./Watch";
+import { PondScene } from "../ui/pond/PondScene";
 
 /** How many people the server lets in, with the room admin. */
 const maxIn = (open: boolean) => (open ? 30 : 10);
@@ -101,9 +102,8 @@ function CodeForm({ code = "", focus, onJoined }: { code?: string; focus?: boole
 /** Come in with a code or an invite link. */
 export function JoinPartyModal({ code, onClose, onJoined }: { code: string; onClose: () => void; onJoined: (id: string) => void }) {
   return (
-    <Modal onClose={onClose} labelledBy="party-join" width={400}>
+    <Modal onClose={onClose} labelledBy="party-join" width={400} top={<PondScene h={118} friends />}>
       <ModalHead id="party-join" title="Join with a code" onClose={onClose} note="Ask the room admin for the code. The people in the room will see your name." />
-      <TicketArt className="mx-auto mb-3 w-[170px]" />
       <CodeForm code={code} focus onJoined={onJoined} />
     </Modal>
   );
@@ -236,7 +236,7 @@ export function NewPartyModal({ onClose, onMade }: { onClose: () => void; onMade
     setBusy(false);
   }
   return (
-    <Modal onClose={onClose} labelledBy="party-new" width={400}>
+    <Modal onClose={onClose} labelledBy="party-new" width={400} top={<PondScene h={118} act="hop" friends />}>
       <ModalHead id="party-new" title="Create a room" onClose={onClose} />
       <form onSubmit={(e) => void make(e)} className="flex flex-col gap-3.5">
         <input autoFocus required minLength={2} maxLength={40} value={name} onChange={(e) => setName(e.target.value)} placeholder="Name of the room" aria-label="Name of the room" className={nameField} />

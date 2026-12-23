@@ -6,9 +6,10 @@ import { totalTurns, type TabooSettings } from "@/lib/engine/taboo";
 import { readSettings, TEAM_COLORS, teamName } from "@/lib/taboo/shared";
 import { Icon } from "../ui/Icon";
 import { ConfirmModal } from "../ui/Modal";
-import { Marker } from "../ui/Scribble";
-import { BookArt, FanArt, HeroArt, PhoneArt } from "./Art";
+import { BookArt, FanArt, PhoneArt } from "./Art";
 import { useSavedGame } from "./parts";
+import { POND_H2, PondPage } from "@/app/ui/pond/PondPage";
+import { CARDS } from "@/lib/pondSpots";
 
 /** The Taboo home: a picture, a game to pick up, and the way to a new game or the rules. */
 export default function TabooHome() {
@@ -21,24 +22,13 @@ export default function TabooHome() {
   }, []);
 
   return (
-    <div lang="en" className="flex flex-col gap-8 pb-10">
-      <header className="grid items-center gap-4 sm:grid-cols-[1fr_minmax(0,330px)] sm:gap-6">
-        <div>
-          <p className="rise label" style={{ animationDelay: "0ms" }}>A word game for teams</p>
-          <h1 className="rise headword mt-1 text-[52px] leading-none" style={{ animationDelay: "60ms" }}>
-            <Marker delay={450}>Taboo</Marker>
-          </h1>
-          <p className="rise mt-4 max-w-[400px] text-[18px] leading-relaxed text-mute" style={{ animationDelay: "120ms" }}>
-            Talk about the word. Don&apos;t say the red words. Your team guesses.
-          </p>
-        </div>
-        <HeroArt className="rise mx-auto w-full max-w-[330px]" />
-      </header>
+    <PondPage title="Taboo" note="Talk about the word. Don’t say the red words. Your team guesses." spot={CARDS} max={860}>
+      <div lang="en" className="flex flex-col gap-8">
 
       {saved && (
         <section className="rise tb-panel flex flex-col gap-3 bg-hl/40 p-4 sm:flex-row sm:items-center sm:p-5" style={{ animationDelay: "160ms" }} aria-label="Your game">
           <span className="min-w-0 flex-1">
-            <span className="tb-hand block">you have a game</span>
+            <span className={`${POND_H2} block`}>You have a game</span>
             <span className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[16px] font-medium">
               {saved.settings.teams.map((t, i) => (
                 <span key={i} className="inline-flex items-center gap-1.5">
@@ -66,7 +56,6 @@ export default function TabooHome() {
         <ConfirmModal
           title="Delete this game?"
           text="The teams and scores of this game go away. You can’t get them back."
-          icon={<Icon name="trash" size={24} />}
           confirm="Delete game"
           cancel="Keep it"
           onCancel={() => setAsking(false)}
@@ -78,16 +67,14 @@ export default function TabooHome() {
       )}
 
       <nav aria-label="Taboo" className="flex flex-col gap-2.5">
-        <p className="rise tb-hand" style={{ animationDelay: "200ms" }}>
-          play with your friends
-        </p>
+        <h2 className={POND_H2}>Play with your friends</h2>
         <div className="stagger grid gap-3 sm:grid-cols-2">
           <Link
             href="/taboo/setup"
             data-tour="tb-new"
             className="press tap tb-panel group flex min-h-[96px] items-center gap-4 p-3 pr-4 transition-colors hover:bg-hl/30"
           >
-            <span className="grid h-[72px] w-[84px] shrink-0 -rotate-2 place-items-center rounded-[18px] border border-ink/70 bg-hl transition-transform duration-300 group-hover:rotate-1">
+            <span className="grid h-[72px] w-[84px] shrink-0 place-items-center rounded-[18px] border-2 border-transparent bg-hl transition-transform duration-300">
               <FanArt className="h-[58px] w-[72px]" />
             </span>
             <span className="min-w-0 flex-1">
@@ -110,8 +97,8 @@ export default function TabooHome() {
             </span>
           </Link>
 
-          <Link href="/taboo/how" data-tour="tb-how" className="press tap tb-soft group flex min-h-[96px] items-center gap-4 p-3 pr-4 transition-colors hover:border-ink/50">
-            <span className="grid h-[72px] w-[84px] shrink-0 rotate-2 place-items-center rounded-[18px] bg-soft transition-transform duration-300 group-hover:-rotate-1">
+          <Link href="/taboo/how" data-tour="tb-how" className="press tap tb-soft group flex min-h-[96px] items-center gap-4 p-3 pr-4 transition-colors hover:border-co/50">
+            <span className="grid h-[72px] w-[84px] shrink-0 place-items-center rounded-[18px] bg-soft transition-transform duration-300">
               <BookArt className="h-[58px] w-[72px]" />
             </span>
             <span className="min-w-0 flex-1">
@@ -129,6 +116,7 @@ export default function TabooHome() {
         <PhoneArt className="h-9 w-9 shrink-0" />
         <span>Best with four or more players. One phone is enough.</span>
       </p>
-    </div>
+      </div>
+    </PondPage>
   );
 }

@@ -23,9 +23,9 @@ type Spot = { el: HTMLElement; shift: number };
  * fading words, hops when the day's work is done and sleeps at night. When the page is scrolled and
  * its place leaves the screen, its sprout turns like a propeller and it flies along, then lands on
  * the part being read. Places are kept in the coordinates of the page's own box, so Mimo scrolls
- * with what it stands on.
+ * with what it stands on. `stay`: it never leaves its pad (pages with forms and long lists).
  */
-export function PixelPal({ scale, mood }: { scale: number; mood: PalMood }) {
+export function PixelPal({ scale, mood, stay = false }: { scale: number; mood: PalMood; stay?: boolean }) {
   const box = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -47,7 +47,7 @@ export function PixelPal({ scale, mood }: { scale: number; mood: PalMood }) {
     let tick = 0;
     let flip = false;
     let wait = 0;
-let spot: Spot = { el: pad, shift: Math.round((pad.offsetWidth - w) / 2) };
+    let spot: Spot = { el: pad, shift: Math.round((pad.offsetWidth - w) / 2) };
 
     const paint = (pose: Pose, mirror: boolean) => {
       ctx.clearRect(0, 0, PAL_W, PAL_H);
@@ -81,7 +81,7 @@ let spot: Spot = { el: pad, shift: Math.round((pad.offsetWidth - w) / 2) };
       return y + 6 * scale >= v.from && y + h <= v.to;
     };
     const perches = () =>
-      [...root.querySelectorAll<HTMLElement>("[data-perch]")]
+      stay ? [] : [...root.querySelectorAll<HTMLElement>("[data-perch]")]
         .filter((p) => p !== pad)
         .map((p): Spot => ({ el: p, shift: 0 }))
         .filter((p) => fits(find(p).y));
@@ -213,7 +213,7 @@ let spot: Spot = { el: pad, shift: Math.round((pad.offsetWidth - w) / 2) };
 
     const onScroll = () => {
       scrolled = performance.now();
-      if (!flying && !fits(pos.y)) takeOff(null);
+      if (!stay && !flying && !fits(pos.y)) takeOff(null);
     };
 
     let timer: ReturnType<typeof setInterval> | undefined;
@@ -237,7 +237,7 @@ let spot: Spot = { el: pad, shift: Math.round((pad.offsetWidth - w) / 2) };
       window.removeEventListener("scroll", onScroll);
       document.removeEventListener("visibilitychange", run);
     };
-  }, [scale, mood, w, h]);
+  }, [scale, mood, stay, w, h]);
 
   useEffect(() => {
     if (!line) return;

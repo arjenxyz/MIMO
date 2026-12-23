@@ -15,6 +15,7 @@ import { RunHeader } from "../../ui/RunHeader";
 import { SpeakButton } from "../../ui/SpeakButton";
 import { usePracticeAccess } from "../access";
 import { NO_FILL } from "@/lib/noFill";
+import { PondEnd } from "@/app/ui/pond/PondScene";
 
 function compare(input: string, target: string) {
   const want = normalize(target).split(" ");
@@ -85,11 +86,13 @@ export default function ListenTypePage() {
 
   if (!item)
     return (
-      <div className="mx-auto flex min-h-[100dvh] max-w-[560px] flex-col justify-center gap-4 px-5">
-        <h1 className="headword text-[34px]">{score.total ? "Done." : "No sentences right now."}</h1>
-        {score.total > 0 && <p className="text-[18px]">You typed {score.correct} of {score.total} words right.</p>}
-        <Link href="/practice" className="btn btn-primary">Back to Practice</Link>
-      </div>
+      <PondEnd
+        title={score.total ? "Done!" : "No sentences right now"}
+        note={score.total ? `You typed ${score.correct} of ${score.total} words right.` : "Come back a little later."}
+        act={score.total ? "hop" : "stand"}
+      >
+        <Link href="/practice" className="btn btn-primary press min-h-[56px] text-[18px]">Back to Practice</Link>
+      </PondEnd>
     );
 
   async function check() {

@@ -25,7 +25,7 @@ export function ArjenNote({ stack = false, delay = 450, live = false }: { stack?
   if (stack)
     return (
       <div className={live ? "mm-float" : ""}>
-        <p className="mm-write -rotate-3 font-hand text-[26px] leading-[1.05] text-ink" style={{ animationDelay: `${delay}ms` }}>
+        <p className="mm-write font-hand text-[26px] leading-[1.05] text-ink" style={{ animationDelay: `${delay}ms` }}>
           made with care
           <br />
           <span className="ml-5">
@@ -35,7 +35,7 @@ export function ArjenNote({ stack = false, delay = 450, live = false }: { stack?
             </span>
           </span>
         </p>
-        <p className="mm-write ml-1 mt-3 rotate-1 font-hand text-[21px] leading-[1.1] text-mute" style={{ animationDelay: `${delay + 350}ms` }}>
+        <p className="mm-write ml-1 mt-3 font-hand text-[21px] leading-[1.1] text-mute" style={{ animationDelay: `${delay + 350}ms` }}>
           keep going,
           <br />
           every word counts <span className={`${star} text-[22px] text-co`}>✦</span>
@@ -45,7 +45,7 @@ export function ArjenNote({ stack = false, delay = 450, live = false }: { stack?
   return (
     <div className={live ? "mm-float" : ""}>
       <p
-        className="mm-write -rotate-2 whitespace-nowrap font-hand text-[clamp(20px,6.6vw,27px)] leading-none text-ink"
+        className="mm-write whitespace-nowrap font-hand text-[clamp(20px,6.6vw,27px)] leading-none text-ink"
         style={{ animationDelay: `${delay}ms` }}
       >
         made with care by{" "}
@@ -71,7 +71,7 @@ export function ArjenNote({ stack = false, delay = 450, live = false }: { stack?
         </span>
       </p>
       <p
-        className="mm-write ml-2 mt-3 rotate-1 whitespace-nowrap font-hand text-[clamp(16px,5.2vw,21px)] leading-none text-mute"
+        className="mm-write ml-2 mt-3 whitespace-nowrap font-hand text-[clamp(16px,5.2vw,21px)] leading-none text-mute"
         style={{ animationDelay: `${delay + 350}ms` }}
       >
         keep going, every word counts <span className={`${star} text-co`}>✦</span>

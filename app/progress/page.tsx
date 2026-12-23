@@ -5,14 +5,16 @@ import { useEffect, useMemo, useState } from "react";
 import { readChecks, type CheckResult } from "@/lib/store/checks";
 import { senseLevel } from "@/lib/engine/facets";
 import { FACETS } from "@/lib/engine/types";
-import { ASSESSMENT_STATUS_LABEL, isScreeningReview, type AssessmentStatus } from "@/lib/engine/assessment";
+import { isScreeningReview, type AssessmentStatus } from "@/lib/engine/assessment";
 import { useLearner } from "@/lib/store/LearnerProvider";
 import { oxford, packTitle, quickReviewHref } from "../drill/source";
 import { Icon } from "../ui/Icon";
 import { Loading } from "../ui/Loading";
-import { Marker } from "@/app/ui/Scribble";
-import { PageHero } from "@/app/ui/PageHero";
-import { ProgressArt } from "@/app/ui/art/Art";
+import { Art, At, Bubbles, Weed, Pad } from "@/app/ui/pond/bits";
+import { PondPage, POND_H2 } from "@/app/ui/pond/PondPage";
+import { isDark } from "@/app/ui/pond/useSky";
+import { drawFish, drawRidge, POND } from "@/lib/pond";
+import { CHEST } from "@/lib/pondSpots";
 
 const FACET_LABEL = {
   recognize: "Understanding the English word",
@@ -27,12 +29,26 @@ function dayKey(d: Date) {
   return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
 }
 
-const STATES: { id: AssessmentStatus; hint: string; dot: string; bar: string }[] = [
-  { id: "known", hint: "Right on different days", dot: "bg-hl", bar: "bg-hl" },
-  { id: "review", hint: "Words you said you know, being checked with short questions", dot: "bg-co/60", bar: "bg-white/80 dark:bg-paper/80" },
-  { id: "learning", hint: "Words you've started learning", dot: "bg-co", bar: "bg-white/45 dark:bg-paper/45" },
-  { id: "new", hint: "Waiting their turn in your packs", dot: "bg-line", bar: "" },
+/** From the surface down: the further a word sinks, the better you know it. */
+const LAYERS: { id: AssessmentStatus; name: string; hint: string }[] = [
+  { id: "new", name: "New", hint: "Waiting in your packs" },
+  { id: "learning", name: "Learning", hint: "You started these words" },
+  { id: "review", name: "To check", hint: "You said you know them" },
 ];
+/** Colour, size, layer, head start in seconds. */
+const FISH = [
+  ["lime", 0.5, 0.5, 6],
+  ["coral", 0.75, 1.5, 26],
+  ["white", 0.65, 2.5, 38],
+] as const;
+/** Across in %, height, dark. */
+const WEEDS: [number, number, boolean][] = [
+  [96.5, 120, false],
+  [44, 96, true],
+  [47, 66, false],
+  [92, 84, true],
+];
+const GO = "press inline-flex min-h-[52px] items-center gap-2 rounded-2xl bg-hl px-6 font-show text-[18px] font-bold text-[#15171e] hover:bg-[#dcf53f]";
 
 export default function ProgressPage() {
   const { ready, reviews, cards, assessment, queue, senses, packs, settings } = useLearner();
@@ -175,171 +191,199 @@ export default function ProgressPage() {
 
   if (!ready) return <Loading />;
 
-  if (data.answered === 0 && data.learned === 0 && Object.values(data.statusCounts).every((n) => n === 0))
-    return (
-      <div className="flex flex-col gap-5 pop">
-        <PageHero label="Your words" title={<Marker>Progress</Marker>} art={<ProgressArt className="w-full" />}>
-        How many words you know and how your packs are going.
-      </PageHero>
-        <section className="card flex flex-col gap-3 p-5">
-          <p className="font-semibold">Nothing here yet.</p>
-          <p className="text-[15px] text-mute">
-            Once you learn your first words, you&apos;ll see here how many you know, how many days in a row you&apos;ve studied and how far along your packs are.
-          </p>
-          <Link href="/study" className="btn btn-primary self-start">Start learning</Link>
-        </section>
-      </div>
-    );
-
   const c = data.statusCounts;
-  const wordTotal = c.new + c.learning + c.review + c.known;
   const maxDay = Math.max(1, ...data.days.map((d) => d.n));
+  const empty = data.answered === 0 && data.learned === 0 && Object.values(c).every((n) => n === 0);
+  const plural = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`;
 
   return (
-    <div className="flex flex-col gap-4 pop">
-      <PageHero label="Your words" title={<Marker>Progress</Marker>} art={<ProgressArt className="w-full" />}>
-        How many words you know and how your packs are going.
-      </PageHero>
-
-      <section data-tour="pr-known" className="rounded-2xl bg-co p-5 text-white dark:text-paper">
-        <p className="text-[15px] opacity-90">Words you know</p>
-        <p className="mt-1 font-serif text-[64px] font-bold leading-none tabular-nums">{c.known}</p>
-        <p className="mt-2 text-[15px] opacity-90">
-          {c.known > 0
-            ? "You got them right on different days, so they count as learned for good."
-            : "A word comes here once you get it right a few times on different days."}
-        </p>
-        {wordTotal > 0 && (
-          <div
-            className="mt-4 flex h-3 overflow-hidden rounded-full bg-white/20 dark:bg-paper/20"
-            role="img"
-            aria-label={STATES.map((st) => `${ASSESSMENT_STATUS_LABEL[st.id]} ${c[st.id]}`).join(", ")}
-          >
-            {STATES.filter((st) => st.id !== "new").map((st) => (
-              <div key={st.id} className={`h-full ${st.bar}`} style={{ width: `${(c[st.id] / wordTotal) * 100}%` }} />
-            ))}
-          </div>
-        )}
-      </section>
-
-      <section data-tour="pr-where" className="card p-5">
-        <h2 className="font-semibold">Where your words are</h2>
-        <ul className="mt-3 flex flex-col divide-y divide-line">
-          {STATES.map((st) => (
-            <li key={st.id} className="flex items-center gap-3 py-3">
-              <span className={`h-3 w-3 shrink-0 rounded-full ${st.dot}`} aria-hidden="true" />
-              <div className="min-w-0 flex-1">
-                <p className="font-medium">{ASSESSMENT_STATUS_LABEL[st.id]}</p>
-                <p className="text-[13px] leading-snug text-mute">{st.hint}</p>
+    <PondPage
+      title="Progress"
+      note="Go deeper with every word."
+      line={(wide) => (wide ? 168 : 196)}
+      height={(wide) => (wide ? 716 : 740)}
+      scene={({ x, wide, side, w, sky }) => {
+        const top = wide ? 236 : 262;
+        const step = wide ? 74 : 84;
+        const H = wide ? 716 : 740;
+        const edge = wide ? 44 : 22;
+        const floor = H - 26;
+        return (
+          <>
+            <svg className="absolute left-0" style={{ top: H - 250 }} width={w} height={250} aria-hidden="true">
+              <path d={drawRidge(w, 250, 60, 14, 0.8, 150)} fill={POND[sky].deep} />
+              <path d={drawRidge(w, 250, 196, 7, 2.2, 130)} fill={POND[sky].sand} />
+            </svg>
+            {/* The fish stay in the middle, between the names and the numbers. */}
+            {wide && !isDark(sky) && (
+              <div className="absolute inset-y-0 right-0" style={{ left: side }} aria-hidden="true">
+                {FISH.map(([colour, s, row, late]) => (
+                  <div key={colour} className="pond-lane absolute inset-x-0" style={{ top: top + step * row - 22 * s }}>
+                    <div className="pond-lake w-max" style={{ animationDelay: `-${late}s` }}>
+                      <Art art={drawFish(colour)} box={[-60, -22, 100, 44]} s={s} />
+                    </div>
+                  </div>
+                ))}
               </div>
-              <span className="headword text-[24px] tabular-nums">{c[st.id]}</span>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <div className="grid grid-cols-3 gap-3">
-        <div className="card p-4">
-          <p className="headword text-[30px] leading-none tabular-nums">{data.streak}</p>
-          <p className="mt-1 text-[13px] leading-snug text-mute">days in a row</p>
-        </div>
-        <div className="card p-4">
-          <p className="headword text-[30px] leading-none tabular-nums">{data.dueToday}</p>
-          <p className="mt-1 text-[13px] leading-snug text-mute">reviews today</p>
-        </div>
-        <div className="card p-4">
-          <p className="headword text-[30px] leading-none tabular-nums">{data.right === null ? "–" : `${data.right}%`}</p>
-          <p className="mt-1 text-[13px] leading-snug text-mute">right, last 30 days</p>
-        </div>
-      </div>
-      <WeekGoal newWords={data.newThisWeek} goal={settings.dailyNew * 5} days={data.daysThisWeek} />
-      <LastCheck />
-      {data.dueToday === 0 && data.dueTomorrow > 0 && (
-        <p className="-mt-1 px-1 text-[14px] text-mute">{data.dueTomorrow} {data.dueTomorrow === 1 ? "word is" : "words are"} due for review tomorrow.</p>
-      )}
-
-      <section data-tour="pr-days" className="card p-5">
-        <div className="flex items-baseline justify-between gap-3">
-          <h2 className="font-semibold">Last 14 days</h2>
-          <span className="text-[13px] text-mute">questions answered each day</span>
-        </div>
-        <div className="mt-4 flex h-28 items-end gap-1" role="img" aria-label={data.days.map((d) => `${d.label} ${d.n}`).join(", ")}>
-          {data.days.map((d) => (
-            <div key={d.key} className="flex h-full flex-1 flex-col items-center justify-end">
-              <div
-                className={`w-full rounded-t ${d.n ? (d.isToday ? "bg-hl" : "bg-co") : "bg-soft"}`}
-                style={{ height: d.n ? `${Math.max(6, (d.n / maxDay) * 100)}%` : 4 }}
-              />
-            </div>
-          ))}
-        </div>
-        <div className="mt-1 flex gap-1">
-          {data.days.map((d) => (
-            <span key={d.key} className={`flex-1 text-center text-[11px] ${d.isToday ? "font-semibold text-ink" : "text-mute"}`}>
-              {d.label}
-            </span>
-          ))}
-        </div>
-      </section>
-
-      {data.active.length > 0 && (
-        <section className="card p-5">
-          <h2 className="font-semibold">Your packs</h2>
-          <ul className="mt-3 flex flex-col gap-3">
-            {data.active.map((p) => {
-              const pct = p.total ? Math.round((p.started / p.total) * 100) : 0;
-              return (
-                <li key={p.id}>
-                  <Link href={`/packs/${encodeURIComponent(p.id)}`} className="tap block rounded-lg">
-                    <div className="flex items-baseline justify-between gap-3 text-[15px]">
-                      <span className="font-medium">{p.title}</span>
-                      <span className="shrink-0 tabular-nums text-mute">{p.started} / {p.total} words</span>
-                    </div>
-                    <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-soft">
-                      <div className="h-full rounded-full bg-co" style={{ width: `${pct}%` }} />
-                    </div>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      )}
-
-      {data.hard.length > 0 && (
-        <section className="card p-5">
-          <h2 className="font-semibold">Words you find hard</h2>
-          <p className="mt-1 text-[14px] text-mute">You&apos;ve forgotten these a few times. Quick review asks them first.</p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            {data.hard.map((l) => (
-              <Link key={l} href={`/w/${encodeURIComponent(l)}`} className="chip tap min-h-[36px] px-3">{l}</Link>
+            )}
+            <dl data-tour="pr-where" className="absolute" style={{ left: side + edge, right: edge, top }}>
+              {LAYERS.map((l) => (
+                <div key={l.id} className="flex items-center gap-4 border-t border-white/25" style={{ height: step }}>
+                  <dt className="min-w-0 flex-1">
+                    <b className="block font-show text-[21px] leading-tight">{l.name}</b>
+                    <span className="text-[15px] text-[#e0eaff]">{l.hint}</span>
+                  </dt>
+                  <dd className="font-show text-[34px] font-extrabold leading-none tracking-[-0.03em] tabular-nums">{c[l.id]}</dd>
+                </div>
+              ))}
+              <div className="border-t border-white/25" />
+            </dl>
+            <p data-tour="pr-known" className="absolute" style={{ left: side + edge, top: top + step * 3 + 20 }}>
+              <b className={`block font-show font-extrabold leading-[0.85] tracking-[-0.04em] text-hl tabular-nums ${wide ? "text-[104px]" : "text-[80px]"}`}>{c.known}</b>
+              <b className="mt-2.5 block font-show text-[24px] leading-tight">{c.known === 1 ? "word you know" : "words you know"}</b>
+              {wide && <span className="mt-1 block text-[16px]">You got them right on different days.</span>}
+            </p>
+            {(wide ? WEEDS : WEEDS.slice(0, 1)).map(([p, h, d], i) => (
+              <At key={p} x={x(p) - 30} y={floor - 14 - h}>
+                <Weed h={h} dark={d} late={i} />
+              </At>
             ))}
-          </div>
-          <Link href={quickReviewHref()} className="btn btn-ghost mt-4 w-full">
-            <Icon name="bolt" size={18} className="text-co" /> Quick review
+            <At x={wide ? x(74) - 60 : w - (w < 360 ? 112 : 154)} y={w < 360 ? floor - 88 : floor - 118}>
+              <Art art={CHEST} box={[-60, -84, 120, 94]} s={wide ? 1.25 : w < 360 ? 0.8 : 1.05} />
+            </At>
+            <Bubbles x={x(wide ? 76 : 74)} y={floor - 100} n={4} rise={150} />
+            {/* On a small phone the sand may be under the screen: then Mimo waits up here, not over the numbers. */}
+            {!wide && (
+              <>
+                <At x={w - 128} y={196}>
+                  <Pad s={0.72} late={1} />
+                </At>
+                <span data-perch className="absolute block h-px" style={{ left: w - 118, width: 70, top: 220 }} />
+              </>
+            )}
+            <span data-perch="pad" className="absolute block h-px" style={{ left: x(wide ? 60 : 32), width: 90, top: floor - 20 }} />
+          </>
+        );
+      }}
+    >
+      {empty ? (
+        <section>
+          <h2 className={POND_H2}>Nothing here yet</h2>
+          <p className="mt-1 max-w-[520px] text-[17px] leading-relaxed text-mute">Learn your first words. Then you see them here, and they sink down to your treasure.</p>
+          <Link href="/study" className={`${GO} mt-5`}>
+            Start learning <Icon name="arrow" size={20} />
           </Link>
         </section>
-      )}
-
-      {data.byFacet.length > 0 && (
-        <section className="card p-5">
-          <h2 className="font-semibold">Right answers by question type</h2>
-          <div className="mt-3 flex flex-col gap-3">
-            {data.byFacet.map((r) => (
-              <div key={r.f}>
-                <div className="flex justify-between gap-3 text-[15px]">
-                  <span>{FACET_LABEL[r.f]}</span>
-                  <span className="shrink-0 tabular-nums text-mute">{r.pct}%</span>
-                </div>
-                <div className="mt-1 h-2 overflow-hidden rounded-full bg-soft">
-                  <div className={`h-full rounded-full ${r.pct < 75 ? "bg-warn" : "bg-co"}`} style={{ width: `${r.pct}%` }} />
-                </div>
+      ) : (
+        <>
+          <dl className="grid grid-cols-3 gap-4 sm:max-w-[760px]">
+            {[
+              { n: data.streak, t: "days in a row" },
+              { n: data.dueToday, t: "reviews today" },
+              { n: data.right === null ? "–" : `${data.right}%`, t: "right this month" },
+            ].map((d) => (
+              <div key={d.t} className="flex flex-col-reverse justify-end">
+                <dt className="mt-1 text-[15px] leading-snug text-mute">{d.t}</dt>
+                <dd className="font-show text-[clamp(32px,9vw,44px)] font-extrabold leading-none tracking-[-0.03em] tabular-nums">{d.n}</dd>
               </div>
             ))}
+          </dl>
+          {data.dueToday === 0 && data.dueTomorrow > 0 && <p className="mt-4 text-[16px] text-mute">{plural(data.dueTomorrow, "word")} to review tomorrow.</p>}
+
+          <div className="mt-10 grid gap-x-12 gap-y-10 lg:grid-cols-2">
+            <section data-tour="pr-days" aria-labelledby="days-h">
+              <h2 id="days-h" className={POND_H2}>
+                Last 14 days
+              </h2>
+              <p className="mt-0.5 text-[15px] text-mute">Questions each day</p>
+              <div data-perch className="mt-4 flex h-[120px] items-end gap-1 sm:gap-1.5" role="img" aria-label={data.days.map((d) => `${d.label} ${d.n}`).join(", ")}>
+                {data.days.map((d) => (
+                  <span key={d.key} title={`${d.label}: ${d.n}`} className={`flex-1 rounded-t-lg ${d.n ? (d.isToday ? "bg-hl" : "bg-co") : "bg-line"}`} style={{ height: d.n ? `${Math.max(7, (d.n / maxDay) * 100)}%` : 4 }} />
+                ))}
+              </div>
+              <div className="mt-1.5 flex gap-1 sm:gap-1.5" aria-hidden="true">
+                {data.days.map((d) => (
+                  <span key={d.key} className={`min-w-0 flex-1 overflow-hidden text-center text-[11.5px] sm:text-[13px] ${d.isToday ? "font-bold text-ink" : "text-mute"}`}>
+                    {d.label}
+                  </span>
+                ))}
+              </div>
+            </section>
+            <div>
+              <WeekGoal newWords={data.newThisWeek} goal={settings.dailyNew * 5} days={data.daysThisWeek} />
+              <LastCheck />
+            </div>
           </div>
-        </section>
+
+          {data.active.length > 0 && (
+            <section className="mt-10" aria-labelledby="packs-h">
+              <h2 id="packs-h" className={POND_H2}>
+                Your packs
+              </h2>
+              <p className="mt-0.5 text-[15px] text-mute">Words you started</p>
+              <ul data-perch className="mt-3 grid gap-x-12 lg:grid-cols-2">
+                {data.active.map((p) => {
+                  const pct = p.total ? Math.round((p.started / p.total) * 100) : 0;
+                  return (
+                    <li key={p.id} className="border-t border-line">
+                      <Link href={`/packs/${encodeURIComponent(p.id)}`} className="tap group flex min-h-[64px] items-center gap-4 rounded-xl">
+                        <b className="min-w-0 flex-1 truncate font-show text-[18px] group-hover:underline">{p.title}</b>
+                        <span className="h-2.5 w-[92px] shrink-0 overflow-hidden rounded-full bg-line sm:w-[120px]">
+                          <span className="block h-full rounded-full bg-co" style={{ width: `${pct}%` }} />
+                        </span>
+                        <span className="w-[68px] shrink-0 text-right text-[15px] tabular-nums text-mute">
+                          {p.started}/{p.total}
+                        </span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          )}
+
+          {data.hard.length > 0 && (
+            <section className="mt-10" aria-labelledby="hard-h">
+              <h2 id="hard-h" className={POND_H2}>
+                Hard words
+              </h2>
+              <p className="mt-0.5 text-[16px] text-mute">You forgot these a few times. Quick review asks them first.</p>
+              <div data-perch className="mt-4 flex flex-wrap gap-2">
+                {data.hard.map((l) => (
+                  <Link key={l} href={`/w/${encodeURIComponent(l)}`} className="tap inline-flex min-h-[44px] items-center rounded-xl bg-soft px-4 font-show text-[17px] font-bold hover:bg-line">
+                    {l}
+                  </Link>
+                ))}
+              </div>
+              <Link href={quickReviewHref()} className={`${GO} mt-4`}>
+                <Icon name="bolt" size={18} /> Quick review
+              </Link>
+            </section>
+          )}
+
+          {data.byFacet.length > 0 && (
+            <section className="mt-10" aria-labelledby="facet-h">
+              <h2 id="facet-h" className={POND_H2}>
+                Right answers by question
+              </h2>
+              <ul className="mt-3 grid gap-x-12 lg:grid-cols-2">
+                {data.byFacet.map((r) => (
+                  <li key={r.f} className="border-t border-line py-3.5">
+                    <span className="flex justify-between gap-3 text-[16px]">
+                      <span>{FACET_LABEL[r.f]}</span>
+                      <b className="shrink-0 font-show tabular-nums">{r.pct}%</b>
+                    </span>
+                    <span className="mt-2 block h-2.5 overflow-hidden rounded-full bg-line">
+                      <span className={`block h-full rounded-full ${r.pct < 75 ? "bg-[#ff8a70]" : "bg-co"}`} style={{ width: `${r.pct}%` }} />
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </>
       )}
-    </div>
+    </PondPage>
   );
 }
 
@@ -347,19 +391,15 @@ export default function ProgressPage() {
 function WeekGoal({ newWords, goal, days }: { newWords: number; goal: number; days: number }) {
   const pct = Math.min(100, Math.round((newWords / Math.max(1, goal)) * 100));
   return (
-    <section className="card p-5" aria-labelledby="week-h">
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 id="week-h" className="font-semibold">
-          This week
-        </h2>
-        <span className="text-[13px] text-mute">goal: {goal} new meanings on 5 days</span>
-      </div>
-      <p className="mt-2 text-[15px]">
-        <span className="headword text-[26px] tabular-nums">{newWords}</span> <span className="text-mute">new meanings · studied on</span>{" "}
-        <span className="font-semibold tabular-nums">{Math.min(days, 7)}</span> <span className="text-mute">of the last 7 days</span>
+    <section aria-labelledby="week-h">
+      <h2 id="week-h" className={POND_H2}>
+        This week
+      </h2>
+      <p className="mt-0.5 text-[15px] text-mute">
+        {newWords} of {goal} new meanings. You studied on {Math.min(days, 7)} of 7 days.
       </p>
-      <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-soft" role="progressbar" aria-label="Week goal" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
-        <div className={`h-full rounded-full ${pct >= 100 ? "bg-ok" : "bg-co"}`} style={{ width: `${pct}%` }} />
+      <div className="mt-4 h-3.5 overflow-hidden rounded-full bg-line" role="progressbar" aria-label="Week goal" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
+        <div className={`h-full rounded-full ${pct >= 100 ? "bg-[#a5bc2a]" : "bg-co"}`} style={{ width: `${pct}%` }} />
       </div>
     </section>
   );
@@ -371,20 +411,16 @@ function LastCheck() {
   useEffect(() => setLast(readChecks().at(-1) ?? null), []);
   if (last === undefined) return null;
   return (
-    <section className="card flex items-center gap-4 p-5" aria-labelledby="check-h">
-      <div className="min-w-0 flex-1">
-        <h2 id="check-h" className="font-semibold">
-          Monthly check
-        </h2>
-        <p className="mt-1 text-[14px] leading-snug text-mute">
+    <Link href="/check" className="tap group mt-6 flex min-h-[76px] items-center gap-4 border-y border-line py-3">
+      <span className="min-w-0 flex-1">
+        <b className="block font-show text-[19px] leading-snug group-hover:underline">Monthly check</b>
+        <span className="block text-[15px] leading-snug text-mute">
           {last
-            ? `${last.right} of ${last.asked} written right on ${new Date(last.at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}. MIMO expected about ${Math.round(last.predicted * 100)}%.`
-            : "Thirty words you have studied, written from Turkish. It shows how many you really know and never changes your reviews."}
-        </p>
-      </div>
-      <Link href="/check" className="btn btn-primary shrink-0 px-4">
-        {last ? "Again" : "Start"}
-      </Link>
-    </section>
+            ? `${last.right} of ${last.asked} right on ${new Date(last.at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}. MIMO expected about ${Math.round(last.predicted * 100)}%.`
+            : "Write 30 words you studied. It never changes your reviews."}
+        </span>
+      </span>
+      <Icon name="arrow" size={22} className="shrink-0 text-co transition-transform group-hover:translate-x-0.5" />
+    </Link>
   );
 }

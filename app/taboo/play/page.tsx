@@ -14,7 +14,7 @@ import { DECK, DRAFT_KEY, DRAFT_NAME, TEAM_COLORS, teamName } from "@/lib/taboo/
 import { playSound, setSoundOn, soundOn, unlockSound } from "@/lib/taboo/sound";
 import { Icon } from "../../ui/Icon";
 import { Loading } from "../../ui/Loading";
-import { Marker } from "../../ui/Scribble";
+import { PondCard, PondEnd } from "@/app/ui/pond/PondScene";
 
 const OUTCOME_LABEL: Record<TabooOutcome, string> = { correct: "Correct", taboo: "Taboo", pass: "Pass" };
 
@@ -129,12 +129,9 @@ export default function TabooPlay() {
   if (state === "loading") return <Loading />;
   if (state === "none" || !game) {
     return (
-      <div lang="en" className="mx-auto flex min-h-[70dvh] max-w-[420px] flex-col items-center justify-center gap-4 px-4 text-center">
-        <span className="tb-hand">nothing here yet</span>
-        <h1 className="headword text-[28px]">No game is open</h1>
-        <p className="text-mute">Make teams and start a new game.</p>
-        <Link href="/taboo/setup" className="btn btn-primary">Set up a game</Link>
-      </div>
+      <PondEnd title="No game is open" note="Make teams and start a new game." act="stand">
+        <Link href="/taboo/setup" className="btn btn-primary press min-h-[56px] text-[18px]">Set up a game</Link>
+      </PondEnd>
     );
   }
 
@@ -213,8 +210,9 @@ function Ready({ game, color, onStart }: { game: TabooGame; color: string; onSta
   const total = scores(game);
   return (
     <section className="flex flex-1 flex-col items-center justify-center gap-7 py-8 text-center" aria-live="polite">
-      <div className="pop flex flex-col items-center gap-2">
-        <span className="tb-hand -rotate-2 text-[26px]">pass the phone to</span>
+      <div className="pop flex w-full flex-col items-center gap-2">
+        <PondCard friends h={200} className="mb-5" />
+        <span className="text-[18px] font-semibold text-co">Pass the phone to</span>
         <h1 className="headword mt-1 text-[42px] leading-tight sm:text-[54px]">{teamName(game.settings, team)}</h1>
         <TeamLine color={color} />
         <p className="mt-2 max-w-[360px] text-[16px] leading-relaxed text-mute">
@@ -284,12 +282,12 @@ function Turn({ game, deck, color, fx, onAct, onPause, onEnd }: {
             className={`tb-card tb-panel relative flex min-h-[320px] flex-col items-center px-6 pb-6 pt-6 text-center ${fx?.kind === "taboo" ? "tb-after-taboo" : ""}`}
           >
             <span className="absolute right-4 top-4 rounded-full border border-line px-2 py-0.5 text-[12px] text-mute">{card.l}</span>
-            <span className="font-hand text-[21px] leading-none text-co">say this</span>
+            <span className="text-[17px] first-letter:uppercase leading-none text-co">Say this</span>
             <h2 className="headword mt-2 break-words text-[44px] leading-[1.05] sm:text-[56px]" aria-live="polite">
               {card.w}
             </h2>
             <div className="my-5 w-full border-t border-dashed border-line" aria-hidden="true" />
-            <span className="font-hand text-[21px] leading-none text-bad">don&apos;t say</span>
+            <span className="text-[17px] first-letter:uppercase leading-none text-bad">Don&apos;t say</span>
             <ul className="mt-2 flex flex-col gap-1.5 text-[21px] leading-snug sm:text-[24px]">
               {card.t.map((t, i) => (
                 <li key={t} className="tb-word" style={{ animationDelay: `${60 + i * 35}ms` }}>{t}</li>
@@ -336,7 +334,7 @@ function Review({ game, deck, color, onSet, onDone }: {
   return (
     <section className="flex flex-1 flex-col gap-4 py-4" aria-labelledby="review-h">
       <div className="pop flex flex-col items-center text-center">
-        <span className="tb-hand -rotate-2">time&apos;s up!</span>
+        <span className="text-[18px] font-semibold text-co">Time&apos;s up!</span>
         <h1 id="review-h" className="headword mt-2 text-[32px] leading-tight">
           {teamName(game.settings, turn.team)} {signed(pts)}
         </h1>
@@ -364,7 +362,7 @@ function Review({ game, deck, color, onSet, onDone }: {
                             ? "border-ok/40 bg-okbg text-ok"
                             : o === "taboo"
                               ? "border-bad/40 bg-badbg text-bad"
-                              : "border-ink/60 bg-soft text-ink"
+                              : "border-transparent bg-soft text-ink"
                           : "border-transparent text-mute hover:text-ink"
                       }`}
                     >
@@ -391,9 +389,9 @@ function Board({ game, onNext }: { game: TabooGame; onNext: () => void }) {
   return (
     <section className="flex flex-1 flex-col gap-5 py-4" aria-labelledby="board-h">
       <div className="pop">
-        <span className="tb-hand">after turn {game.turns.length} of {totalTurns(game)}</span>
+        <span className="text-[16px] font-semibold text-co">After turn {game.turns.length} of {totalTurns(game)}</span>
         <h1 id="board-h" className="headword mt-1 text-[32px]">
-          <Marker delay={200}>Scores</Marker>
+          Scores
         </h1>
       </div>
       <ul className="flex flex-col gap-3">
@@ -425,11 +423,12 @@ function Over({ game, onAgain, onNew }: { game: TabooGame; onAgain: () => void; 
   return (
     <section className="flex flex-1 flex-col gap-6 py-6" aria-labelledby="over-h">
       <div className="pop text-center">
-        <span className="tb-hand -rotate-2 inline-block">game over</span>
+        <PondCard friends act="hop" h={210} className="mb-5" />
+        <span className="text-[18px] font-semibold text-co">Game over</span>
         <h1 id="over-h" className="headword mt-2 text-[38px] leading-tight sm:text-[48px]">
           {winners.length === 1 ? (
             <>
-              <Marker delay={300}>{teamName(game.settings, winners[0].team)}</Marker> wins
+              {teamName(game.settings, winners[0].team)} wins
             </>
           ) : (
             "It's a tie"
@@ -444,7 +443,7 @@ function Over({ game, onAgain, onNew }: { game: TabooGame; onAgain: () => void; 
             className={`rise flex items-center gap-3 px-4 py-3 ${r.place === 1 ? "tb-panel bg-hl/30" : "tb-soft"}`}
             style={{ animationDelay: `${150 + i * 90}ms` }}
           >
-            <span className="w-6 font-hand text-[26px] leading-none text-co">{r.place}.</span>
+            <span className="w-6 text-[21px] first-letter:uppercase leading-none text-co">{r.place}.</span>
             <span className="min-w-0 flex-1">
               <TeamName game={game} team={r.team} className="font-medium" />
               <span className="mt-1.5 block h-2 overflow-hidden rounded-full bg-soft">
@@ -458,7 +457,7 @@ function Over({ game, onAgain, onNew }: { game: TabooGame; onAgain: () => void; 
         ))}
       </ol>
       <div className="mt-auto grid gap-2 sm:grid-cols-2">
-        <button type="button" onClick={onNew} className="btn min-h-[52px] border border-line bg-paper font-medium">
+        <button type="button" onClick={onNew} className="btn btn-ghost min-h-[52px]">
           New game
         </button>
         <button type="button" onClick={onAgain} className="btn btn-primary min-h-[52px]">Play again</button>
