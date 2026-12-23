@@ -32,8 +32,8 @@ export type Watch = {
   cheer: (emoji: string) => void;
 };
 
-/** The room, kept fresh. `watching` puts this member in the list of watchers. */
-export function useWatch(me: string | null, open: boolean, watching: boolean): Watch {
+/** A room (the big one, or a private one), kept fresh. `watching` puts this member in the list of watchers. */
+export function useWatch(me: string | null, open: boolean, watching: boolean, roomId = "main"): Watch {
   const [room, setRoom] = useState<WatchRoom | null>(null);
   const [items, setItems] = useState<WatchItem[]>([]);
   const [voteRows, setVoteRows] = useState<WatchVote[]>([]);
@@ -55,12 +55,13 @@ export function useWatch(me: string | null, open: boolean, watching: boolean): W
     let stop = false;
     let t = 0;
     let asked = 0;
+    const known = new Set<number>();
     const read = async () => {
       const n = ++asked;
       const [r, open_, played] = await Promise.all([
-        sb.from("watch_room").select("item_id,playing,position,rate,at,next_at,next_note").eq("id", "main").maybeSingle(),
-        sb.from("watch_items").select("*").in("status", ["suggested", "queued", "playing"]).order("created_at").limit(150),
-        sb.from("watch_items").select("*").eq("status", "played").order("played_at", { ascending: false }).limit(6),
+        sb.from("watch_room").select("item_id,playing,position,rate,at,next_at,next_note,shared").eq("id", roomId).maybeSingle(),
+        sb.from("watch_items").select("*").eq("room_id", roomId).in("status", ["suggested", "queued", "playing"]).order("created_at").limit(150),
+        sb.from("watch_items").select("*").eq("room_id", roomId).eq("status", "played").order("played_at", { ascending: false }).limit(6),
       ]);
       const list = [...((open_.data as WatchItem[] | null) ?? []), ...((played.data as WatchItem[] | null) ?? [])];
       const ids = list.filter((i) => i.status === "suggested" || i.status === "queued").map((i) => i.id);
@@ -68,6 +69,8 @@ export function useWatch(me: string | null, open: boolean, watching: boolean): W
       // A slower, older answer never replaces a newer one.
       if (stop || n !== asked || r.error) return;
       setRoom((r.data as WatchRoom | null) ?? null);
+      known.clear();
+      list.forEach((i) => known.add(i.id));
       setItems(list);
       setVoteRows((v.data as WatchVote[] | null) ?? []);
     };
@@ -95,10 +98,14 @@ export function useWatch(me: string | null, open: boolean, watching: boolean): W
     void read();
     const db = sb
       .channel(`watch-${Math.random().toString(36).slice(2)}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "watch_room" }, soon)
-      .on("postgres_changes", { event: "*", schema: "public", table: "watch_items" }, soon)
-      .on("postgres_changes", { event: "*", schema: "public", table: "watch_votes" }, soon)
-      .subscribe();
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "watch_room", filter: `id=eq.${roomId}` }, soon)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "watch_items", filter: `room_id=eq.${roomId}` }, soon)
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "watch_items", filter: `room_id=eq.${roomId}` }, soon)
+      // A deleted row only says its number, for every room.
+      .on("postgres_changes", { event: "DELETE", schema: "public", table: "watch_items" }, (p) => known.has((p.old as { id?: number }).id ?? -1) && soon());
+    // Private rooms have no votes.
+    if (roomId === "main") db.on("postgres_changes", { event: "*", schema: "public", table: "watch_votes" }, soon);
+    db.subscribe();
     // A laptop that slept can have a different clock and missed changes.
     const back = () => {
       if (document.visibilityState !== "visible") return;
@@ -118,7 +125,7 @@ export function useWatch(me: string | null, open: boolean, watching: boolean): W
       window.removeEventListener("online", back);
       void sb.removeChannel(db);
     };
-  }, [on]);
+  }, [on, roomId]);
 
   // Who is watching, and quick reactions. Nothing here is stored; only an account id and an emoji go out.
   useEffect(() => {
@@ -126,7 +133,7 @@ export function useWatch(me: string | null, open: boolean, watching: boolean): W
     if (!on || !me) return;
     const sb = client();
     if (!sb) return;
-    const ch = sb.channel("mimo-watch", { config: { presence: { key: `${me}:${Math.random().toString(36).slice(2, 8)}` } } });
+    const ch = sb.channel(roomId === "main" ? "mimo-watch" : `mimo-watch-${roomId}`, { config: { presence: { key: `${me}:${Math.random().toString(36).slice(2, 8)}` } } });
     const mine = { ch, ready: false };
     live.current = mine;
     let n = 0;
@@ -153,7 +160,7 @@ export function useWatch(me: string | null, open: boolean, watching: boolean): W
       setCheers([]);
       void sb.removeChannel(ch);
     };
-  }, [on, me]);
+  }, [on, me, roomId]);
 
   useEffect(() => {
     const l = live.current;

@@ -70,6 +70,56 @@ const PARTS: { id: string; t: string; d: string[]; href?: string; link?: string 
     href: "/progress",
     link: "Go to Progress",
   },
+  {
+    id: "dictionary",
+    t: "Dictionary",
+    d: ["Look up a word to see its meanings, examples and how it sounds. In the community chat you can also tap an English word to open its card, and add it to My words."],
+    href: "/search",
+    link: "Go to the dictionary",
+  },
+  {
+    id: "games",
+    t: "Taboo and live games",
+    d: [
+      "Taboo is for teams next to each other: explain the word without saying the forbidden ones.",
+      "In a live game one person opens a room and the others join with its code on their own phones. You don't need an account to join, only a nickname.",
+    ],
+    href: "/taboo",
+    link: "Go to Taboo",
+  },
+  {
+    id: "community",
+    t: "Community",
+    d: [
+      "Sign in to read and write. Each channel has its own topic. Messages in general are deleted after 24 hours.",
+      "Reply to a message, open a thread under it, react with an emoji or correct a sentence kindly from the message's menu. Press + next to the message box to make a poll.",
+      "You can send a member a direct message. The other person must accept it first.",
+      "On a computer, Ctrl and K jumps to any channel or person.",
+    ],
+    href: "/announcements",
+    link: "Go to the community",
+  },
+  {
+    id: "watch",
+    t: "Watch together",
+    d: [
+      "In the watch-together channel everyone sees the same YouTube video at the same moment. Paste a link to suggest a video and vote for the ones you like. A moderator chooses what plays.",
+      "Press Watch together to join. If you pause, the others go on, and Join the others brings you back.",
+      "To watch with only your friends, press Make a room under Private watch rooms. Give it a name and choose who you invite. When you leave, the room closes and everything in it is deleted.",
+    ],
+    href: "/announcements?c=watch-together",
+    link: "Go to the watch room",
+  },
+  {
+    id: "safety",
+    t: "Staying safe",
+    d: [
+      "Never share your address, phone number or passwords. If a message is wrong, choose Report in its menu. You can block a person too.",
+      "The community rules say what is fine and what isn't. The privacy notice says what MIMO keeps about you.",
+    ],
+    href: "/rules",
+    link: "Read the community rules",
+  },
 ];
 
 const TOC = [{ id: "every-day", t: "Every day" }, ...PARTS.map(({ id, t }) => ({ id, t })), { id: "account", t: "Account" }];

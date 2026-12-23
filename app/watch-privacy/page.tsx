@@ -15,7 +15,11 @@ export default function WatchPrivacyPage() {
     <article lang="en" className="mx-auto flex max-w-[640px] flex-col gap-5 pb-10 text-[16px] leading-relaxed">
       <h1 className="headword text-[34px] leading-tight">Watch together and your data</h1>
       <p>
-        The watch room uses YouTube API Services: YouTube’s own player shows the videos. This page says what that means for you. It is only about the watch room.
+        The watch room uses YouTube API Services: YouTube’s own player shows the videos. This page says what that means for you. It is only about watching together. For everything else, read the{" "}
+        <Link href="/privacy" className="font-medium text-co underline decoration-co/40 underline-offset-4">
+          privacy notice
+        </Link>
+        .
       </p>
       <section>
         <h2 className="headword text-[22px]">What YouTube gets</h2>
@@ -34,6 +38,15 @@ export default function WatchPrivacyPage() {
           <li>While you watch, members see your name in the list of watchers. This isn’t saved.</li>
         </ul>
         <p className="mt-2">When a link is added, MIMO’s server asks YouTube for the video’s title. It sends the video’s id and nothing about you.</p>
+      </section>
+      <section>
+        <h2 className="headword text-[22px]">Private rooms</h2>
+        <ul className="mt-1 list-disc pl-5">
+          <li>MIMO keeps the name of the room, who is invited and who joined, the videos and the messages, while the room is open.</li>
+          <li>Other members can’t see the room. Moderators can’t open it either.</li>
+          <li>When the room admin leaves, or is away for about 3 minutes, all of this is deleted from MIMO’s database. Backups of our database service can keep it a little longer.</li>
+          <li>If someone reports a message, the developer gets a copy of only that message, and the copy stays.</li>
+        </ul>
       </section>
       <section>
         <h2 className="headword text-[22px]">Take it back</h2>

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import {
   EMOJIS,
@@ -887,7 +888,7 @@ function Composer({
 const PAGE = 150;
 const MOST = 600;
 
-const REASONS = ["Rude or hurtful", "Bullying", "Not safe for kids", "Spam", "Something else"];
+export const REASONS = ["Rude or hurtful", "Bullying", "Not safe for kids", "Spam", "Something else"];
 
 export type ChatFocus = { id: number; thread: number | null } | null;
 
@@ -1382,7 +1383,11 @@ export function ChatRoom({
               </button>
             </div>
           ) : narrow ? (
-            <p className="px-1.5 pb-1 pt-4 text-[14px] leading-snug text-mute">Talk about the video in English. Be kind, and don’t tell the ending.</p>
+            <p className="px-1.5 pb-1 pt-4 text-[14px] leading-snug text-mute">Talk about the video in English. Be kind, and don’t tell the ending.{" "}
+              <Link href="/rules" className="font-semibold text-co underline underline-offset-2">
+                Community rules
+              </Link>
+            </p>
           ) : (
           <div className="flex flex-col items-start gap-1 pb-2 pt-5 md:pt-6">
             <span className="grid h-14 w-14 -rotate-3 place-items-center rounded-2xl bg-hl text-ink">
@@ -1394,7 +1399,10 @@ export function ChatRoom({
                 ? "Write in English and help each other. Mistakes are welcome: that’s how we learn. Start a thread under a sentence to talk about it."
                 : channel === "general"
                   ? "Talk with other MIMO learners. Be kind, keep it safe and never share private things like your address or phone number."
-                  : topic || "Be kind, keep it safe and never share private things like your address or phone number."}
+                  : topic || "Be kind, keep it safe and never share private things like your address or phone number."}{" "}
+              <Link href="/rules" className="font-semibold text-co underline underline-offset-2">
+                Community rules
+              </Link>
             </p>
             {welcome && (
               <p className="mt-2 max-w-[560px] whitespace-pre-wrap rounded-xl bg-hl/40 px-3.5 py-2.5 text-[14.5px] leading-relaxed">{welcome}</p>
@@ -1757,7 +1765,11 @@ export function ChatSignIn({ name, onSignIn }: { name: string; onSignIn: () => v
           <Icon name="lock" size={28} />
         </span>
         <h2 className="headword text-[26px] leading-tight">#{name} is for members</h2>
-        <p className="text-[15px] leading-relaxed text-mute">Sign in to read and write here. It keeps the chat friendly and safe for everyone.</p>
+        <p className="text-[15px] leading-relaxed text-mute">Sign in to read and write here. It keeps the chat friendly and safe for everyone.{" "}
+              <Link href="/rules" className="font-semibold text-co underline underline-offset-2">
+                Community rules
+              </Link>
+            </p>
         <button type="button" onClick={onSignIn} className="press tap mt-1 inline-flex min-h-[46px] items-center gap-2 rounded-xl bg-co px-5 font-semibold text-white">
           <Icon name="user" size={19} />
           Sign in to join

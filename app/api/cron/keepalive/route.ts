@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { timingSafeEqual } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { sendLegalNotices } from "@/lib/server/legalMail";
 import { logSystem } from "@/lib/server/log";
 
 /**
@@ -98,6 +99,8 @@ async function run(source: "cron" | "manual") {
         .delete()
         .lt("checked_at", new Date(Date.now() - 90 * 86400000).toISOString());
   }
+  // Members hear about a change to the legal texts at least 30 days before it counts.
+  if (admin && ok) await sendLegalNotices(admin);
   return NextResponse.json({ ok, ms, error, discord, saved }, { status: ok ? 200 : 503, headers: { "Cache-Control": "no-store" } });
 }
 

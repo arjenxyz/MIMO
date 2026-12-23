@@ -18,7 +18,7 @@ export type WatchItem = {
   created_at: string;
   played_at: string | null;
 };
-export type WatchRoom = { item_id: number | null; playing: boolean; position: number; rate: number; at: string; next_at: string | null; next_note: string };
+export type WatchRoom = { item_id: number | null; playing: boolean; position: number; rate: number; at: string; next_at: string | null; next_note: string; shared: boolean };
 export type WatchVote = { item_id: number; user_id: string };
 
 const ID = /^[A-Za-z0-9_-]{11}$/;
@@ -95,13 +95,21 @@ export function watchError(message: string | undefined): string {
   if (m.includes("three videos")) return "You have 3 videos waiting. Remove one, or wait until one is approved.";
   if (m.includes("list full")) return "The list is full. Watch some videos first!";
   if (m.includes("not suitable")) return "This video doesn’t fit here. Pick another one.";
+  if (m.includes("one room")) return "You already have an open room. Close it first.";
+  if (m.includes("room name")) return "Give the room a name with 2 to 40 letters.";
+  if (m.includes("room full")) return "The room is full: ten people.";
+  if (m.includes("no room")) return "This room is closed, or you aren’t in it any more.";
+  if (m.includes("not available")) return "This isn’t possible right now.";
+  if (m.includes("slow down")) return "That’s a lot at once. Wait a few seconds.";
+  if (m.includes("length")) return "A message can have up to 500 letters.";
+  if (m.includes("no message")) return "That message isn’t there any more.";
   if (m.includes("no video")) return "That video isn’t there any more, or it is private.";
   if (m.includes("bad words")) return "Those words can’t be used. Each one can be up to 40 letters.";
   if (m.includes("bad time")) return "Pick a time in the next 60 days.";
   if (m.includes("kind words")) return "Please use kind words.";
   if (m.includes("muted")) return "You can’t do this for a while. You can still watch.";
   if (m.includes("bad channel")) return "The room is closed for you right now.";
-  if (m.includes("not allowed") || m.includes("not yours")) return "Only a moderator can do that.";
+  if (m.includes("not allowed") || m.includes("not yours")) return "You can’t do that here.";
   if (m.includes("sign in")) return "Sign in first.";
   return "That didn’t work. Try again.";
 }

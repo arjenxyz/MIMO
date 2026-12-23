@@ -21,7 +21,9 @@ import { guestIdentity } from "@/lib/presence";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { WATCH_CHANNEL } from "@/lib/watch";
 import { useWatch } from "@/lib/watchRoom";
+import { useParties } from "@/lib/watchParty";
 import { WatchRoomView } from "./Watch";
+import { NewPartyModal, PartyNav, PartyRoom } from "./Party";
 import { QuickSwitch } from "./QuickSwitch";
 import { anyModalOpen } from "../ui/Modal";
 import { ChatRoom, ChatSignIn, NotificationBell, useChatAccounts, type ChatFocus } from "./Chat";
@@ -284,7 +286,10 @@ export default function AnnouncementsPage() {
   const closePicked = useCallback(() => setPicked(null), []);
   const [focus, setFocus] = useState<ChatFocus>(null);
   const clearFocus = useCallback(() => setFocus(null), []);
+  // An open private watch room stands in the place of the channel.
+  const [room, setRoom] = useState<string | null>(null);
   const goTo = useCallback((c: ChannelId, id: number, thread: number | null) => {
+    setRoom(null);
     setChannel(c);
     setFocus({ id, thread });
   }, []);
@@ -340,6 +345,32 @@ export default function AnnouncementsPage() {
   const inWatch = channel === WATCH_CHANNEL && chat && Boolean(user);
   const [watching, setWatching] = useState(false);
   const watch = useWatch(user?.id ?? null, Boolean(community.channels?.some((c) => c.id === WATCH_CHANNEL)), watching);
+  const roomsOpen = Boolean(user && community.channels?.some((c) => c.id === WATCH_CHANNEL));
+  const { parties, loaded: partiesLoaded, reload: reloadParties } = useParties(roomsOpen ? user!.id : null);
+  const party = parties.find((p) => p.id === room) ?? null;
+  const invited = parties.filter((p) => p.mine === "invited" && p.id !== room);
+  const [making, setMaking] = useState(false);
+  const [partyNote, setPartyNote] = useState<string | null>(null);
+  const openParty = useCallback((id: string) => {
+    setPartyNote(null);
+    setRoom(id);
+    setLeft(false);
+  }, []);
+  // The room admin left, or took this member out.
+  const wasIn = useRef<{ id: string; name: string } | null>(null);
+  useEffect(() => {
+    if (party) wasIn.current = { id: party.id, name: party.name };
+    else if (room && partiesLoaded && wasIn.current?.id === room) {
+      setPartyNote(`“${wasIn.current.name}” is closed for you now.`);
+      setRoom(null);
+      setChannel(WATCH_CHANNEL);
+    }
+  }, [party, room, partiesLoaded]);
+  useEffect(() => {
+    if (!partyNote || room) return;
+    const t = window.setTimeout(() => setPartyNote(null), 8000);
+    return () => window.clearTimeout(t);
+  }, [partyNote, room]);
   const online = useOnline();
   // A name in the chat opens the same card as the member list.
   const showProfile = useCallback(
@@ -443,6 +474,7 @@ export default function AnnouncementsPage() {
         const i = visible.findIndex((c) => c.id === channel);
         if (i < 0) return;
         e.preventDefault();
+        setRoom(null);
         setChannel(visible[(i + (e.key === "ArrowUp" ? -1 : 1) + visible.length) % visible.length].id);
       }
     };
@@ -558,7 +590,7 @@ export default function AnnouncementsPage() {
         {visible.map((c, i) => {
           const group = (k: string) => (k === "news" ? "News" : k === "staff" ? "Staff" : "Community");
           const head = i === 0 || group(c.kind) !== group(visible[i - 1].kind) ? group(c.kind) : null;
-          const on = c.id === channel;
+          const on = c.id === channel && !room;
           const n = unread[c.id] ?? 0;
           return (
             <div key={c.id} className="contents">
@@ -587,6 +619,7 @@ export default function AnnouncementsPage() {
             <button
               type="button"
               onClick={() => {
+                setRoom(null);
                 setChannel(c.id);
                 setLeft(false);
               }}
@@ -624,6 +657,19 @@ export default function AnnouncementsPage() {
             </div>
           );
         })}
+        {roomsOpen && (
+          <PartyNav
+            parties={parties}
+            me={user!.id}
+            accounts={accounts}
+            open={room}
+            onOpen={openParty}
+            onNew={() => {
+              setLeft(false);
+              setMaking(true);
+            }}
+          />
+        )}
         <div className="mt-4">
           <SectionLabel>Voice</SectionLabel>
         </div>
@@ -662,11 +708,27 @@ export default function AnnouncementsPage() {
       {/* The server and its channels, like a chat app, drawn like the rest of MIMO. */}
       <aside className="hidden w-[264px] shrink-0 flex-col bg-[rgb(247_248_252)] px-4 pb-4 md:flex">{column}</aside>
 
+      {party && user ? (
+        <PartyRoom
+          key={party.id}
+          party={party}
+          me={user.id}
+          accounts={accounts}
+          notice={partyNote}
+          onMenu={() => setLeft(true)}
+          onLeft={() => {
+            wasIn.current = null;
+            setRoom(null);
+            setChannel(WATCH_CHANNEL);
+          }}
+          reload={reloadParties}
+        />
+      ) : (
       <section aria-label={`#${info.name}`} className="flex min-h-0 min-w-0 flex-1 flex-col bg-paper">
         <header className="relative z-[1] flex h-14 shrink-0 items-center gap-1 bg-paper/95 shadow-[0_1px_0_rgb(var(--ink)/0.06),0_2px_6px_rgb(var(--ink)/0.03)] px-2 pt-[env(safe-area-inset-top)] md:h-[64px] md:gap-2 md:px-6 md:pt-0">
           <button type="button" onClick={() => setLeft(true)} aria-label="Channels" className="tap relative grid h-11 w-11 place-items-center rounded-full hover:bg-soft md:hidden">
             <Icon name="menu" />
-            {Object.values(unread).some(Boolean) && <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-co" aria-hidden="true" />}
+            {(Object.values(unread).some(Boolean) || invited.length > 0) && <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-co" aria-hidden="true" />}
           </button>
           <Icon name={inWatch ? "play" : "hash"} size={20} className="shrink-0 text-co" />
           <h1 className="min-w-0 truncate text-[16px] font-bold">{info.name}</h1>
@@ -708,6 +770,21 @@ export default function AnnouncementsPage() {
           </button>
         </header>
 
+        {!room && partyNote && (
+          <p role="status" className="mx-3 mt-2 shrink-0 rounded-xl bg-soft px-3 py-2 text-[14.5px]">
+            {partyNote}
+          </p>
+        )}
+        {invited[0] && (
+          <div role="status" className="mx-3 mt-2 flex shrink-0 flex-wrap items-center gap-2 rounded-xl bg-hl/60 px-3 py-1.5 text-[14.5px]">
+            <span className="min-w-0 flex-1">
+              <strong>{accounts.find((a) => a.id === invited[0].owner_id)?.name ?? "A member"}</strong> invites you to watch together: “{invited[0].name}”
+            </span>
+            <button type="button" onClick={() => openParty(invited[0].id)} className="press tap min-h-[40px] rounded-lg bg-co px-3 font-semibold text-white">
+              Look
+            </button>
+          </div>
+        )}
         {staffChannel ? (
           !developer ? null : channel === "tickets" ? (
             <Tickets me={user?.id ?? ""} staff open={openTicket} onOpened={ticketOpened} />
@@ -937,8 +1014,9 @@ export default function AnnouncementsPage() {
         </>
         )}
       </section>
+      )}
       {/* Who's here, like a chat app's member list. */}
-      <aside className={`hidden w-[280px] shrink-0 flex-col bg-[rgb(247_248_252)] px-4 pb-4 ${inWatch ? "" : "lg:flex"}`}>
+      <aside className={`hidden w-[280px] shrink-0 flex-col bg-[rgb(247_248_252)] px-4 pb-4 ${inWatch || party ? "" : "lg:flex"}`}>
         <SidePanel tabs={chat && !!user} tab={panelTab} setTab={setPanelTab} pins={pinCount} target={setDeskPanel}>
           <MemberList myKey={myKey} onPick={setPicked} tag={tagOf} head={!(chat && user)} />
         </SidePanel>
@@ -958,11 +1036,26 @@ export default function AnnouncementsPage() {
           onClose={() => setJump(false)}
           onChannel={(id) => {
             setJump(false);
+            setRoom(null);
             setChannel(id);
           }}
           onPerson={(id) => {
             setJump(false);
             showProfile(id);
+          }}
+        />
+      )}
+      {making && user && (
+        <NewPartyModal
+          me={user.id}
+          accounts={accounts}
+          onClose={() => setMaking(false)}
+          onMade={(id, note) => {
+            setMaking(false);
+            void reloadParties().then(() => {
+              openParty(id);
+              setPartyNote(note);
+            });
           }}
         />
       )}

@@ -27,7 +27,7 @@ function ScreenArt({ className = "" }: { className?: string }) {
   );
 }
 
-function Face({ a, size = 28 }: { a: { name: string; avatar: string | null }; size?: number }) {
+export function Face({ a, size = 28 }: { a: { name: string; avatar: string | null }; size?: number }) {
   const [broken, setBroken] = useState(false);
   return a.avatar && !broken ? (
     // eslint-disable-next-line @next/next/no-img-element
@@ -142,12 +142,12 @@ function HostBar({ item, w, run, onStop }: { item: WatchItem; w: Watch; run: (fn
   );
 }
 
-function VideoRow({ item, votes, me, host, thumb, onVote, onRemove, onApprove, onPlay, onWords }: { item: WatchItem; votes: string[]; me: string; host: boolean; thumb: boolean; onVote: () => void; onRemove: () => void; onApprove: () => void; onPlay: () => void; onWords: () => void }) {
+function VideoRow({ item, votes, me, host, thumb, party, onVote, onRemove, onApprove, onPlay, onWords }: { item: WatchItem; votes: string[]; me: string; host: boolean; thumb: boolean; party: boolean; onVote: () => void; onRemove: () => void; onApprove: () => void; onPlay: () => void; onWords: () => void }) {
   const mine = votes.includes(me);
   const act = "tap min-h-[38px] rounded-lg px-2 text-[13.5px] font-semibold hover:bg-soft";
   return (
     <li className="flex items-start gap-3 border-b border-line py-3 last:border-0">
-      {item.status !== "played" && (
+      {item.status !== "played" && !party && (
         <button
           type="button"
           onClick={onVote}
@@ -176,7 +176,7 @@ function VideoRow({ item, votes, me, host, thumb, onVote, onRemove, onApprove, o
               {item.status === "played" ? "Play again" : "Play now"}
             </button>
           )}
-          {host && item.status !== "played" && (
+          {host && !party && item.status !== "played" && (
             <button type="button" onClick={onApprove} className={`${act} ${item.status === "suggested" ? "text-co" : "text-mute"}`}>
               {item.status === "suggested" ? "Approve" : "Take back"}
             </button>
@@ -189,7 +189,7 @@ function VideoRow({ item, votes, me, host, thumb, onVote, onRemove, onApprove, o
           <a href={`https://www.youtube.com/watch?v=${item.yt_id}`} target="_blank" rel="noopener noreferrer nofollow" className={`${act} inline-flex items-center text-mute`}>
             On YouTube
           </a>
-          {(host || (item.suggested_by === me && item.status === "suggested")) && (
+          {(host || (item.suggested_by === me && item.status === (party ? "queued" : "suggested"))) && (
             <button type="button" onClick={onRemove} className={`${act} text-bad`}>
               Remove
             </button>
@@ -272,9 +272,9 @@ function TimeModal({ onSave, onClose }: { onSave: (at: string, note: string) => 
 
 /**
  * The watch room: the video, what comes next, and the chat beside it.
- * The chat is the normal chat room of the #watch-together channel, passed in as `children`.
+ * The chat is passed in as `children`. `party` is the id of a private room: no votes and no approval there.
  */
-export function WatchRoomView({ w, me, host, accounts, watching, setWatching, children }: { w: Watch; me: string; host: boolean; accounts: Account[]; watching: boolean; setWatching: (v: boolean) => void; children: React.ReactNode }) {
+export function WatchRoomView({ w, me, host, accounts, watching, setWatching, party = null, children }: { w: Watch; me: string; host: boolean; accounts: Account[]; watching: boolean; setWatching: (v: boolean) => void; party?: string | null; children: React.ReactNode }) {
   const [tab, setTab] = useState<"chat" | "list">("chat");
   const [status, setStatus] = useState<PlayerStatus>("loading");
   const [rejoin, setRejoin] = useState(0);
@@ -320,11 +320,11 @@ export function WatchRoomView({ w, me, host, accounts, watching, setWatching, ch
     if (!link.trim() || adding) return;
     setAdding(true);
     try {
-      const r = await fetch("/api/watch", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url: link }) });
+      const r = await fetch("/api/watch", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(party ? { url: link, room: party } : { url: link }) });
       const j = (await r.json()) as { ok?: boolean; error?: string; title?: string };
       if (j.ok) {
         setLink("");
-        setNote({ text: host ? `Added: ${j.title}` : `Thanks! A moderator will look at “${j.title}”.`, bad: false });
+        setNote({ text: host || party ? `Added: ${j.title}` : `Thanks! A moderator will look at “${j.title}”.`, bad: false });
         reload();
       } else setNote({ text: watchError(j.error), bad: true });
     } catch {
@@ -350,6 +350,7 @@ export function WatchRoomView({ w, me, host, accounts, watching, setWatching, ch
           me={me}
           host={host}
           thumb={watching}
+          party={Boolean(party)}
           onVote={() => void run("watch_vote", { p_id: i.id })}
           onRemove={() => setRemoving(i)}
           onApprove={() => void run("watch_approve", { p_id: i.id, p_on: i.status === "suggested" })}
@@ -420,7 +421,9 @@ export function WatchRoomView({ w, me, host, accounts, watching, setWatching, ch
                     {room.next_note && <span className="block text-[14.5px] text-mute">{room.next_note}</span>}
                   </p>
                 ) : (
-                  <p className="max-w-[420px] text-[15px] text-mute">Add a YouTube link and vote. When a moderator starts a video, everyone sees the same moment.</p>
+                  <p className="max-w-[420px] text-[15px] text-mute">
+                    {!party ? "Add a YouTube link and vote. When a moderator starts a video, everyone sees the same moment." : host ? "Add a YouTube link and start it. Everyone in the room sees the same moment." : "Add a YouTube link. When the room admin starts it, everyone sees the same moment."}
+                  </p>
                 )}
                 {host && (
                   <div className="mt-1 flex flex-wrap justify-center gap-2">
@@ -430,9 +433,11 @@ export function WatchRoomView({ w, me, host, accounts, watching, setWatching, ch
                         Start the first video
                       </button>
                     )}
-                    <button type="button" onClick={() => (room.next_at ? void run("watch_schedule", { p_at: null }) : setTiming(true))} className="tap min-h-[44px] rounded-xl bg-soft px-4 font-semibold hover:bg-line">
-                      {room.next_at ? "Remove the time" : "Set a time"}
-                    </button>
+                    {!party && (
+                      <button type="button" onClick={() => (room.next_at ? void run("watch_schedule", { p_at: null }) : setTiming(true))} className="tap min-h-[44px] rounded-xl bg-soft px-4 font-semibold hover:bg-line">
+                        {room.next_at ? "Remove the time" : "Set a time"}
+                      </button>
+                    )}
                   </div>
                 )}
               </>
@@ -522,7 +527,7 @@ export function WatchRoomView({ w, me, host, accounts, watching, setWatching, ch
             <Icon name="link" size={18} className="ml-1.5 shrink-0 text-mute" />
             <input value={link} onChange={(e) => setLink(e.target.value)} inputMode="url" autoComplete="off" maxLength={400} placeholder="Paste a YouTube link" aria-label="YouTube link" className="min-h-[42px] min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-mute" />
             <button type="submit" disabled={!link.trim() || adding} className="press tap min-h-[42px] shrink-0 rounded-xl bg-co px-4 text-[15px] font-semibold text-white disabled:opacity-40">
-              {adding ? "Checking…" : host ? "Add" : "Suggest"}
+              {adding ? "Checking…" : host || party ? "Add" : "Suggest"}
             </button>
           </form>
           {note && (

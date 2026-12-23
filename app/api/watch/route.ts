@@ -14,9 +14,12 @@ const no = (error: string, status = 400) => NextResponse.json({ ok: false, error
 
 export async function POST(req: Request) {
   if (!getSupabaseAdminKey()) return no("not ready", 500);
-  const body = (await req.json().catch(() => null)) as { url?: unknown } | null;
+  const body = (await req.json().catch(() => null)) as { url?: unknown; room?: unknown } | null;
   const id = typeof body?.url === "string" && body.url.length < 500 ? youTubeId(body.url) : null;
   if (!id) return no("bad link");
+  // A private room; the database checks that this member is in it.
+  const room = typeof body?.room === "string" ? body.room : "main";
+  if (!/^(main|[0-9a-f]{32})$/.test(room)) return no("no room");
   const {
     data: { user },
   } = await (await createClient()).auth.getUser();
@@ -33,7 +36,7 @@ export async function POST(req: Request) {
     return no("no youtube", 502);
   }
   if (typeof info.title !== "string" || !info.title.trim()) return no("no video");
-  const { data, error } = await createAdminClient().rpc("watch_suggest", { p_user: user.id, p_yt: id, p_title: info.title, p_author: typeof info.author_name === "string" ? info.author_name : "" });
+  const { data, error } = await createAdminClient().rpc("watch_suggest", { p_user: user.id, p_yt: id, p_title: info.title, p_author: typeof info.author_name === "string" ? info.author_name : "", p_room: room });
   if (error) return no(error.message);
   return NextResponse.json({ ok: true, id: data, title: info.title.slice(0, 200) });
 }

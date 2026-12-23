@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import Script from "next/script";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -176,6 +177,18 @@ export function LoginContent({ next, onClose }: { next: string; onClose: () => v
               {error}
             </p>
           )}
+
+          <p className="mt-4 text-[13px] leading-relaxed text-mute">
+            By signing in you say that you are 15 or older and accept the{" "}
+            <Link href="/terms" onClick={onClose} className="font-medium text-ink underline underline-offset-2">
+              Terms
+            </Link>
+            . How we use your data:{" "}
+            <Link href="/privacy" onClick={onClose} className="font-medium text-ink underline underline-offset-2">
+              Privacy notice (KVKK)
+            </Link>
+            .
+          </p>
 
           <div className="mt-5 flex items-end justify-between gap-3">
             <p className="-rotate-2 font-hand text-[19px] leading-tight text-co">

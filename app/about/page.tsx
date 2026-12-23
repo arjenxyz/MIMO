@@ -105,7 +105,7 @@ export default function AboutPage() {
           ))}
         </ul>
         <p className="mt-4 text-[14px] leading-relaxed text-mute">
-          The word list is the Oxford 3000 by Oxford University Press. Only the list itself is used: the meanings and example sentences are written
+          The word list is the Oxford 3000 by Oxford University Press. MIMO is not connected with Oxford University Press or approved by it. Only the list itself is used: the meanings and example sentences are written
           for MIMO. Pronunciations come from ipa-dict (MIT License).
         </p>
       </section>
@@ -173,6 +173,14 @@ export default function AboutPage() {
           . Music and sounds:{" "}
           <Link href="/licenses" className="font-medium text-ink underline decoration-co/50 underline-offset-4 hover:decoration-co">
             licences
+          </Link>
+          . Your data and rights:{" "}
+          <Link href="/privacy" className="font-medium text-ink underline decoration-co/50 underline-offset-4 hover:decoration-co">
+            privacy
+          </Link>{" "}
+          and{" "}
+          <Link href="/terms" className="font-medium text-ink underline decoration-co/50 underline-offset-4 hover:decoration-co">
+            terms
           </Link>
           .
         </p>

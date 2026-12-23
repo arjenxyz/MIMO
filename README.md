@@ -115,6 +115,14 @@ Başka bir liste eklemek için `packs` tablosuna `kind = 'official'` bir satır,
 - **Birlikte izleme:** `watch-together` kanalı videoyu sohbetin yanında açar (`Watch.tsx`, `WatchPlayer.tsx`, `lib/watchRoom.ts`). Videoyu YouTube'un kendi oynatıcısı gösterir; `watch_room` tablosu yalnızca hangi videonun nerede olduğunu tutar ve yer sunucu saatine göre hesaplanır. Öneriler `/api/watch` üzerinden gelir (başlık YouTube'dan alınır), moderatör onaylar. Kanal arşivlenirse oda kapanır.
   - YouTube kuralları: oynatıcının üstüne bir şey çizilmez, sayfa görünmezken video durur, "Watch together"a basılmadan YouTube'a bağlanılmaz, şartlar ve gizlilik bağlantıları (`/watch-privacy`) kaldırılmaz.
 
+## Hukuki metinler
+
+`/privacy` (KVKK aydınlatma), `/terms` ve `/rules` metinleri `lib/legal` klasöründedir; Türkçe metin geçerlidir. İşletenin adı ve iletişim adresi yalnızca `lib/legal/types.ts` içindeki `OWNER` alanından değişir.
+
+- **Yeni veri toplayan ya da yeni bir hizmete veri yollayan her özellik önce bu metinlerin değişmesini gerektirir.**
+- **Metin değiştirme:** Yürürlükteki metnin anlamını yerinde değiştirme. `lib/legal/changes.ts` içindeki `CHANGES` listesine yeni metni, `announced` ve `effective` günlerini ekle (arada en az 37 gün; test denetler). Günlük kontrol (`/api/cron/keepalive`) her üyeye Resend ile e-posta yollar, günde en çok 100. Kime ne zaman gittiği `legal_notices` tablosunda durur. Yeni metin gününde kendiliğinden geçer. 30 günden az kalmışken haber verilmemiş üye varsa `#system-logs` hata yazar: `effective` gününü ileri al.
+- Gereken ayarlar (Vercel): `RESEND_API_KEY` ve `LEGAL_MAIL_FROM` (Resend'de doğrulanmış alan adından bir adres).
+
 ## Paketler
 
 Sitede yalnızca Oxford 3000 paketleri var. Paketler ekranı düzeye göre (A1, A2, B1, B2) gruplanır; her paketin ilerlemesi cihazdaki tekrarlardan hesaplanır. Kullanıcı paketi oluşturma, kodla paket açma ve `.mimo` dosyası içe aktarma kaldırıldı; eski `/p/<kod>` bağlantıları paketler ekranına yönlenir. Daha önce cihaza eklenmiş başka paketler silinmez, ekranın altında "Cihazındaki diğer paketler" başlığıyla durur. Veritabanındaki kullanıcı paketlerine dokunulmadı.

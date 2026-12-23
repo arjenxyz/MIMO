@@ -18,8 +18,8 @@ import { Modal } from "../ui/Modal";
 const DATA_LINES = [
   "Your answers are saved on this device.",
   "When you sign in, they are saved to your account too.",
-  "We use your email only to sign you in.",
-  "MIMO has no ads and no tracking tools.",
+  "We use your email to sign you in, to keep MIMO safe and to tell you when our legal texts change. Other members never see it.",
+  "MIMO shows no ads of its own and uses no tracking tools.",
 ];
 
 /** ArjenHub signs in by email link, so an email identity in MIMO is an ArjenHub sign-in. */
@@ -223,6 +223,17 @@ export default function AccountPage() {
           </button>
         </div>
       </Section>
+
+      <p className="-mt-3 px-1 text-[14px] text-mute">
+        Read more:{" "}
+        <Link href="/privacy" className="font-semibold text-co underline decoration-co/30 underline-offset-4">
+          Privacy
+        </Link>{" "}
+        ·{" "}
+        <Link href="/terms" className="font-semibold text-co underline decoration-co/30 underline-offset-4">
+          Terms of use
+        </Link>
+      </p>
 
       {user && (
         <Section title="Sign out" id="signout" delay={160}>

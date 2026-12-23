@@ -13,6 +13,29 @@ export type Release = {
 
 export const RELEASES: Release[] = [
   {
+    key: "2026-12-23-private-watch-rooms",
+    title: "Your own watch room",
+    summary: "You can now open a private room and watch YouTube with only the people you choose.",
+    points: [
+      "Press Make a room in the community, give it a name and invite up to nine people.",
+      "Nobody else can see the room, its videos or its messages.",
+      "You choose: only you control the video, or everyone in the room.",
+      "When you leave, the room closes and everything in it is deleted.",
+    ],
+  },
+  {
+    key: "2026-12-23-legal-texts",
+    title: "Your data, your rights",
+    summary: "MIMO now has a privacy notice, terms of use and community rules, in Turkish and English.",
+    points: [
+      "Privacy says what MIMO keeps, why, for how long, and what you can ask for.",
+      "Terms of use and Community rules say what is fine and what isn’t. You must be 15 or older to have an account.",
+      "If these texts change one day, we email you at least 30 days before.",
+      "The guide How MIMO works now explains the community, the games and the watch room too.",
+      "Find them all in Settings, under Help.",
+    ],
+  },
+  {
     key: "2026-12-23-watch-together",
     title: "Watch videos together",
     summary: "A new room in the community: everyone sees the same YouTube video at the same moment.",
