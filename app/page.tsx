@@ -15,7 +15,8 @@ import { skyAt } from "@/lib/meadow";
 import { createScheduler } from "@/lib/engine/scheduler";
 import { cardKey } from "@/lib/engine/types";
 import { MeadowHero } from "./ui/home/MeadowHero";
-import { HomeLinks, MoreToDo, WeekRow, WordList, type HomeWord, type WeekDay } from "./ui/home/HomeSections";
+import { PixelGarden } from "./ui/home/PixelGarden";
+import { MoreToDo, WeekRow, WordList, type HomeWord, type WeekDay } from "./ui/home/HomeSections";
 import { HomeTour } from "./ui/tour/Tour";
 
 /** "1 day", "3 days": the home page is in English. */
@@ -165,7 +166,7 @@ export default function TodayPage() {
         <MoreToDo quickHref={quickReviewHref()} roundSize={roundSize} showQuick={packs.length > 0 && reviews.some((r) => !isScreeningReview(r))} showCheck={showCheck} />
       </div>
 
-      <HomeLinks />
+      <PixelGarden sky={skyAt(hour)} />
       <HomeTour />
     </div>
   );

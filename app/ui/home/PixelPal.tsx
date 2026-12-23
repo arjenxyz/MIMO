@@ -7,12 +7,13 @@ import { PAL_COLORS, PAL_H, PAL_W, palFrame, type Pose } from "@/lib/pixelPal";
 export type PalMood = "water" | "walk" | "happy" | "sleep";
 
 const FRAME = 140;
-const SAY: Record<PalMood | "perch", string[]> = {
+const SAY: Record<PalMood | "perch" | "home", string[]> = {
   water: ["This word is thirsty!", "Help me! Start a session.", "Water it with a review."],
   walk: ["Hi! I’m Mimo.", "New words are here!", "Let’s learn!"],
   happy: ["Well done!", "Your words are happy.", "See you tomorrow!"],
   sleep: ["Zzz… good night.", "Zzz… five more minutes."],
   perch: ["I can fly!", "I come with you.", "It is nice here."],
+  home: ["This is my home!", "My house is a pot.", "Do you see the book worm?"],
 };
 
 /** Where Mimo can stand: on the meadow, or on the top edge of an element marked data-perch. */
@@ -46,7 +47,7 @@ export function PixelPal({
   const button = useRef<HTMLButtonElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const hop = useRef(0);
-  const perched = useRef(false);
+  const perched = useRef<"" | "perch" | "home">("");
   const said = useRef(0);
   const [line, setLine] = useState<{ text: string; shift: number } | null>(null);
   const w = PAL_W * scale;
@@ -109,8 +110,7 @@ export function PixelPal({
       // The empty rows above the sprout may be under the top bar.
       return y + 6 * scale >= v.from && y + h <= v.to;
     };
-    const perches = () =>
-      [...root.querySelectorAll<HTMLElement>("[data-perch]")].map((p): Spot => ({ at: "perch", el: p, shift: 0 })).filter((p) => fits(find(p).y));
+    const perches = () => [...root.querySelectorAll<HTMLElement>("[data-perch]")].map((p): Spot => ({ at: "perch", el: p, shift: 0 })).filter((p) => fits(find(p).y));
     const meadow = (): Spot => {
       if (mood === "water" && stops.length) return { at: "meadow", x: stops[next].x };
       return { at: "meadow", x: clamp(low + Math.random() * (high - low)) };
@@ -136,7 +136,7 @@ export function PixelPal({
 
     const land = () => {
       flying = false;
-      perched.current = spot.at === "perch";
+      perched.current = spot.at !== "perch" ? "" : spot.el.dataset.perch === "home" ? "home" : "perch";
       if (button.current) button.current.style.pointerEvents = "";
       wait = mood === "water" && spot.at === "meadow" ? 34 : 20 + Math.floor(Math.random() * 30);
       place();
@@ -152,7 +152,10 @@ export function PixelPal({
       else if (!landing || !fits(find(landing).y)) {
         const home = meadow();
         const middle = (v.from + v.to) / 2;
-        landing = fits(find(home).y) ? home : (perches().sort((a, b) => Math.abs(find(a).y - middle) - Math.abs(find(b).y - middle))[0] ?? null);
+        const near = perches();
+        // At the end of the page Mimo goes to its own home first.
+        const own = near.find((p) => p.at === "perch" && p.el.dataset.perch === "home");
+        landing = fits(find(home).y) ? home : (own ?? near.sort((a, b) => Math.abs(find(a).y - middle) - Math.abs(find(b).y - middle))[0] ?? null);
       }
       const bob = Math.sin(now / 170) * 5;
       const to = landing ? find(landing) : { x: root.clientWidth - w + 6, y: v.from + (v.to - v.from) * 0.42 + bob };
@@ -279,7 +282,7 @@ export function PixelPal({
   const say = () => {
     const sleeping = mood === "sleep";
     if (!sleeping && hop.current === 0) hop.current = 12;
-    const lines = SAY[perched.current && !sleeping ? "perch" : mood];
+    const lines = SAY[(!sleeping && perched.current) || mood];
     // The bubble is 192 px wide and stays on the screen.
     const b = box.current?.getBoundingClientRect();
     const middle = b ? b.left + w / 2 : 0;

@@ -41,3 +41,12 @@ export const showFontExt = localFont({
   adjustFontFallback: false,
   declarations: [{ prop: "unicode-range", value: "U+0100-0130, U+0132-02BA, U+1E00-1E9F" }],
 });
+
+/** Pixelify Sans (SIL Open Font License, see Pixelify-OFL.txt), for the pixel garden at the end of the home page. */
+export const pixelFont = localFont({
+  src: [{ path: "./fonts/Pixelify-latin.woff2", weight: "400 700", style: "normal" }],
+  variable: "--font-pixel",
+  display: "swap",
+  preload: false,
+  adjustFontFallback: false,
+});

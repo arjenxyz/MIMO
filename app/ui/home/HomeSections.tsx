@@ -114,20 +114,3 @@ export function MoreToDo({ quickHref, roundSize, showQuick, showCheck }: { quick
     </section>
   );
 }
-
-export function HomeLinks() {
-  const link = "tap inline-flex min-h-[44px] items-center underline decoration-line decoration-2 underline-offset-4 hover:text-co hover:decoration-co";
-  return (
-    <footer data-perch className="flex flex-wrap items-center justify-center gap-x-6 text-[15px] text-mute">
-      <Link href="/rehber" className={link}>
-        How MIMO works
-      </Link>
-      <Link href="/about" className={link}>
-        About MIMO
-      </Link>
-      <span lang="la" className="inline-flex min-h-[44px] items-center">
-        per aspera ad astra
-      </span>
-    </footer>
-  );
-}
