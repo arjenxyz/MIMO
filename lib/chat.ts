@@ -133,6 +133,67 @@ export function chatParts(text: string): { text: string; kind: "text" | "mention
   return out;
 }
 
+export type RichPart =
+  | { kind: "text" | "mention" | "link" | "code"; text: string }
+  | { kind: "bold" | "italic" | "strike" | "spoiler"; parts: RichPart[] };
+
+/**
+ * Message text with the small set of marks people know from chat apps:
+ * **bold**, *italic*, ~~crossed out~~, `code` and ||hidden until tapped||.
+ * Links are matched first, so a mark inside an address stays part of it.
+ */
+export function richParts(text: string): RichPart[] {
+  const out: RichPart[] = [];
+  const re =
+    /https?:\/\/(?:(?!\*\*|~~|\|\|)[^\s<>"')`])+|`([^`\n]+)`|\*\*(?=\S)([^\n]*?[^\s*])\*\*(?!\*)|~~(?=\S)([^\n]*?\S)~~|\|\|(?=\S)([^|]*[^\s|])\|\||(?<![\p{L}\p{N}*])\*(?=[^\s*])([^*\n]*[^\s*])\*(?![\p{L}\p{N}*])/gu;
+  let last = 0;
+  for (const m of text.matchAll(re)) {
+    const [, code, bold, strike, spoiler, italic] = m;
+    const inner = bold ?? strike ?? spoiler ?? italic;
+    // A plain link stays in the text; chatParts finds it with its own rules.
+    if (code === undefined && inner === undefined) continue;
+    if (m.index! > last) out.push(...chatParts(text.slice(last, m.index)));
+    if (code !== undefined) out.push({ kind: "code", text: code });
+    else out.push({ kind: bold !== undefined ? "bold" : strike !== undefined ? "strike" : spoiler !== undefined ? "spoiler" : "italic", parts: richParts(inner!) });
+    last = m.index! + m[0].length;
+  }
+  if (last < text.length) out.push(...chatParts(text.slice(last)));
+  return out;
+}
+
+/** One plain line for previews: marks taken out, and hidden parts stay hidden. */
+export function previewText(text: string): string {
+  const flat = (parts: RichPart[]): string => parts.map((p) => (p.kind === "spoiler" ? "[hidden]" : "parts" in p ? flat(p.parts) : p.text)).join("");
+  return flat(richParts(text));
+}
+
+/** Puts a mark around the selected text, or takes it off when it is already there. */
+export function wrapSelection(text: string, from: number, to: number, mark: string): { text: string; from: number; to: number } {
+  const n = mark.length;
+  if (from >= n && text.slice(from - n, from) === mark && text.slice(to, to + n) === mark)
+    return { text: text.slice(0, from - n) + text.slice(from, to) + text.slice(to + n), from: from - n, to: to - n };
+  return { text: text.slice(0, from) + mark + text.slice(from, to) + mark + text.slice(to), from: from + n, to: to + n };
+}
+
+/** New messages per channel: written by someone else, after the time this device last read the channel. */
+export function countUnread(rows: { channel: string; author_id: string; created_at: string }[], seen: Record<string, string>, me: string, blocked: Set<string>): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const r of rows) {
+    if (r.author_id === me || blocked.has(r.author_id)) continue;
+    const at = seen[r.channel];
+    if (at && r.created_at > at) out[r.channel] = (out[r.channel] ?? 0) + 1;
+  }
+  return out;
+}
+
+/** "Ayla is typing…", for up to three names. */
+export function typingLine(names: string[]): string {
+  if (!names.length) return "";
+  if (names.length === 1) return `${names[0]} is typing…`;
+  if (names.length > 3) return "Several people are typing…";
+  return `${names.slice(0, -1).join(", ")} and ${names.at(-1)} are typing…`;
+}
+
 /** What to tell the writer when the server says no. */
 export function chatError(message: string | undefined): string {
   const m = message ?? "";

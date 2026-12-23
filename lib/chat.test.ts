@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chatError, chatParts, countReactions, mentionedIds, typingMention } from "./chat";
+import { chatError, chatParts, countReactions, countUnread, mentionedIds, previewText, richParts, typingLine, typingMention, wrapSelection } from "./chat";
 
 describe("chat", () => {
   it("counts reactions in the emoji order and marks mine", () => {
@@ -36,5 +36,39 @@ describe("chat", () => {
   it("explains a refused message", () => {
     expect(chatError("kind words")).toMatch(/kind words/);
     expect(chatError("muted")).toMatch(/for a while/);
+  });
+  it("reads bold, italic, crossed out, code and hidden text", () => {
+    expect(richParts("**a** *b* ~~c~~ `d` ||e||").filter((p) => p.kind !== "text").map((p) => p.kind)).toEqual(["bold", "italic", "strike", "code", "spoiler"]);
+    expect(richParts("**hi @Ayla**")).toEqual([{ kind: "bold", parts: [{ kind: "text", text: "hi " }, { kind: "mention", text: "@Ayla" }] }]);
+    expect(richParts("`**a**`")).toEqual([{ kind: "code", text: "**a**" }]);
+  });
+  it("leaves ordinary stars, bars and links alone", () => {
+    for (const t of ["2*3*4", "a * b * c", "**", "a || b", "||||", "~~ ~~", "***"]) expect(richParts(t).every((p) => p.kind === "text")).toBe(true);
+    expect(richParts("https://a.com/x_*y*_z")).toEqual([{ kind: "link", text: "https://a.com/x_*y*_z" }]);
+    expect(richParts("**https://a.com**")).toEqual([{ kind: "bold", parts: [{ kind: "link", text: "https://a.com" }] }]);
+  });
+  it("keeps hidden text hidden in previews", () => {
+    expect(previewText("the answer is **||went||**, ok?")).toBe("the answer is [hidden], ok?");
+  });
+  it("adds and takes off a mark", () => {
+    const on = wrapSelection("say hi now", 4, 6, "**");
+    expect(on).toEqual({ text: "say **hi** now", from: 6, to: 8 });
+    expect(wrapSelection(on.text, on.from, on.to, "**")).toEqual({ text: "say hi now", from: 4, to: 6 });
+  });
+  it("counts what others wrote since the last visit", () => {
+    const at = (s: number) => `2026-12-20T10:00:0${s}+00:00`;
+    const rows = [
+      { channel: "general", author_id: "b", created_at: at(5) },
+      { channel: "general", author_id: "b", created_at: at(1) },
+      { channel: "general", author_id: "me", created_at: at(6) },
+      { channel: "general", author_id: "x", created_at: at(6) },
+      { channel: "new", author_id: "b", created_at: at(6) },
+    ];
+    expect(countUnread(rows, { general: at(2) }, "me", new Set(["x"]))).toEqual({ general: 1 });
+  });
+  it("names who is typing", () => {
+    expect(typingLine(["Ayla"])).toBe("Ayla is typing…");
+    expect(typingLine(["Ayla", "Bora"])).toBe("Ayla and Bora are typing…");
+    expect(typingLine(["a", "b", "c", "d"])).toBe("Several people are typing…");
   });
 });

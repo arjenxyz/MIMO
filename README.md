@@ -99,6 +99,14 @@ select refresh_packs_for('analyse');
 
 Başka bir liste eklemek için `packs` tablosuna `kind = 'official'` bir satır, `official_list_items` tablosuna kelimeleri ve `gen_jobs` tablosuna `word` işlerini ekle. Yayıncı listelerinden yalnızca kelimelerin kendisini al; tanım, örnek cümle ya da başka içerik kopyalama. Anlamlar ve örnekler MIMO'da yazılır, yayıncının sözlüğünden alınmaz.
 
+## Topluluk (sohbet)
+
+`app/announcements` sayfası: haber kanalları, sohbet kanalları, konu (thread), tepkiler, sabitler, arama ve sesli lofi odası. Yazma kuralları (süzgeç, hız, susturma, roller) veritabanındaki `chat_*` fonksiyonlarındadır.
+
+- **Okunmamışlar:** her kanalın en son okunduğu an cihazda, hesaba göre tutulur (`lib/chatUnread.ts`). Başka cihaza taşınmaz.
+- **Yazıyor göstergesi:** canlı kanaldan yalnızca hesap kimliği gider, metin gitmez, hiçbir şey kaydedilmez (`lib/chatTyping.ts`). Okuması bir role bağlı kanallarda kapalıdır.
+- **Metin biçimleri:** `**kalın**`, `*eğik*`, `~~üstü çizili~~`, `` `kod` `` ve `||dokununca açılan||` (`richParts`, `lib/chat.ts`).
+
 ## Paketler
 
 Sitede yalnızca Oxford 3000 paketleri var. Paketler ekranı düzeye göre (A1, A2, B1, B2) gruplanır; her paketin ilerlemesi cihazdaki tekrarlardan hesaplanır. Kullanıcı paketi oluşturma, kodla paket açma ve `.mimo` dosyası içe aktarma kaldırıldı; eski `/p/<kod>` bağlantıları paketler ekranına yönlenir. Daha önce cihaza eklenmiş başka paketler silinmez, ekranın altında "Cihazındaki diğer paketler" başlığıyla durur. Veritabanındaki kullanıcı paketlerine dokunulmadı.

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { createClient } from "@/lib/supabase/client";
 import {
@@ -8,21 +8,27 @@ import {
   MAX_LENGTH,
   MESSAGE_COLUMNS,
   chatError,
-  chatParts,
   countReactions,
   mentionedIds,
+  previewText,
+  richParts,
+  typingLine,
   typingMention,
+  wrapSelection,
   type ChatChannel,
   type ChatMessage,
   type ChatNotification,
   type MemberRole,
   type Reaction,
   type ReactionCount,
+  type RichPart,
   type Role,
   topRole,
 } from "@/lib/chat";
 import { Icon } from "../ui/Icon";
 import { useMutedList } from "@/lib/mutes";
+import { chatSeenAt, markChatSeen } from "@/lib/chatUnread";
+import { useTyping } from "@/lib/chatTyping";
 import { ConfirmModal, Modal, ModalHead } from "../ui/Modal";
 import type { Account } from "./Members";
 
@@ -76,21 +82,117 @@ function Face({ name, pic, size = 40 }: { name: string; pic: string | null; size
   );
 }
 
+/** Hidden text: covered until it is tapped, for answers and endings. */
+function Spoiler({ children }: { children: React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+  if (open) return <span className="rounded bg-ink/[0.08] px-0.5">{children}</span>;
+  const show = (e: React.SyntheticEvent) => {
+    e.preventDefault();
+    setOpen(true);
+  };
+  return (
+    <span
+      role="button"
+      tabIndex={0}
+      aria-label="Hidden text. Show it"
+      title="Tap to show"
+      onClick={show}
+      onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && show(e)}
+      className="cursor-pointer rounded bg-ink px-0.5 hover:bg-ink/80"
+    >
+      <span aria-hidden="true" className="invisible">
+        {children}
+      </span>
+    </span>
+  );
+}
+
+function Parts({ parts }: { parts: RichPart[] }) {
+  return (
+    <>
+      {parts.map((p, i) => {
+        switch (p.kind) {
+          case "link":
+            return (
+              <a key={i} href={p.text} target="_blank" rel="noopener noreferrer nofollow ugc" className="text-co underline decoration-co/40 underline-offset-2 hover:decoration-co">
+                {p.text}
+              </a>
+            );
+          case "mention":
+            return (
+              <span key={i} className="rounded bg-co/10 px-0.5 font-medium text-co">
+                {p.text}
+              </span>
+            );
+          case "code":
+            return (
+              <code key={i} className="rounded bg-ink/[0.07] px-1 py-px font-mono text-[14.5px]">
+                {p.text}
+              </code>
+            );
+          case "bold":
+            return (
+              <strong key={i} className="font-bold">
+                <Parts parts={p.parts} />
+              </strong>
+            );
+          case "italic":
+            return (
+              <em key={i}>
+                <Parts parts={p.parts} />
+              </em>
+            );
+          case "strike":
+            return (
+              <s key={i}>
+                <Parts parts={p.parts} />
+              </s>
+            );
+          case "spoiler":
+            return (
+              <Spoiler key={i}>
+                <Parts parts={p.parts} />
+              </Spoiler>
+            );
+          default:
+            return <span key={i}>{p.text}</span>;
+        }
+      })}
+    </>
+  );
+}
+
 function Text({ text }: { text: string }) {
   return (
     <p className="whitespace-pre-wrap break-words text-[16px] leading-relaxed text-ink">
-      {chatParts(text).map((p, i) =>
-        p.kind === "link" ? (
-          <a key={i} href={p.text} target="_blank" rel="noopener noreferrer nofollow ugc" className="text-co underline decoration-co/40 underline-offset-2 hover:decoration-co">
-            {p.text}
-          </a>
-        ) : p.kind === "mention" ? (
-          <span key={i} className="rounded bg-co/10 px-0.5 font-medium text-co">
-            {p.text}
+      <Parts parts={richParts(text)} />
+    </p>
+  );
+}
+
+/** The line over the first message you haven't read. */
+function NewLine() {
+  return (
+    <div className="my-2 flex items-center gap-2" role="separator" aria-label="New messages">
+      <span className="h-px flex-1 bg-co/50" />
+      <span className="font-hand text-[17px] leading-none text-co">new</span>
+    </div>
+  );
+}
+
+/** "Ayla is typing…". The line keeps its height, so the message box doesn't jump. */
+function TypingLine({ names }: { names: string[] }) {
+  return (
+    <p aria-live="polite" className="flex h-5 items-center gap-1.5 truncate px-1 text-[12.5px] text-mute">
+      {names.length > 0 && (
+        <>
+          <span className="inline-flex gap-0.5" aria-hidden="true">
+            {[0, 1, 2].map((i) => (
+              <span key={i} className="h-1.5 w-1.5 animate-pulse rounded-full bg-co motion-reduce:animate-none" style={{ animationDelay: `${i * 200}ms` }} />
+            ))}
           </span>
-        ) : (
-          <span key={i}>{p.text}</span>
-        ),
+          <span className="truncate">{typingLine(names)}</span>
+        </>
       )}
     </p>
   );
@@ -147,11 +249,11 @@ function ForYou({ kind }: { kind: "reply" | "mention" | "all" }) {
   );
 }
 
-function Line({ m, prev, a, inThread = false }: { m: ChatMessage; prev: ChatMessage | undefined; a: Actions; inThread?: boolean }) {
+function Line({ m, prev, a, inThread = false, firstNew = false }: { m: ChatMessage; prev: ChatMessage | undefined; a: Actions; inThread?: boolean; firstNew?: boolean }) {
   const at = new Date(m.created_at);
   const prevAt = prev ? new Date(prev.created_at) : null;
   const newDay = !prevAt || !sameDay(at, prevAt);
-  const grouped = !newDay && prev && prev.author_id === m.author_id && !m.reply_to && at.getTime() - prevAt!.getTime() < 7 * 60_000;
+  const grouped = !newDay && !firstNew && prev && prev.author_id === m.author_id && !m.reply_to && at.getTime() - prevAt!.getTime() < 7 * 60_000;
   const dev = a.devIds.has(m.author_id);
   const role = dev ? null : a.roleOf(m.author_id);
   const hiddenByBlock = a.blocked.has(m.author_id) && !a.showBlocked.has(m.id);
@@ -168,6 +270,7 @@ function Line({ m, prev, a, inThread = false }: { m: ChatMessage; prev: ChatMess
           <span className="h-px flex-1 bg-line" />
         </div>
       )}
+      {firstNew && <NewLine />}
       <article
         className={`group relative rounded-md px-1.5 py-1 md:px-2 ${grouped && !mine ? "" : "mt-2"} ${mine ? "rounded-xl bg-co/[0.05] pl-3 hover:bg-co/[0.08] md:pl-3.5" : "hover:bg-ink/[0.025]"} ${a.highlight === m.id ? "bg-hl/50" : ""} ${m.pinned && !inThread && !mine ? "shadow-[inset_3px_0_0_rgb(var(--co))]" : ""}`}
       >
@@ -178,7 +281,7 @@ function Line({ m, prev, a, inThread = false }: { m: ChatMessage; prev: ChatMess
             {replied ? (
               <button type="button" onClick={() => document.getElementById(`chat-${replied.id}`)?.scrollIntoView({ block: "center", behavior: "smooth" })} className="flex min-w-0 items-center gap-1 hover:text-ink">
                 <span className="shrink-0 font-semibold">@{replied.author_name}</span>
-                <span className="truncate">{a.blocked.has(replied.author_id) ? "Blocked message" : replied.body}</span>
+                <span className="truncate">{a.blocked.has(replied.author_id) ? "Blocked message" : previewText(replied.body)}</span>
               </button>
             ) : (
               <span className="italic">Original message not shown</span>
@@ -232,6 +335,15 @@ function Line({ m, prev, a, inThread = false }: { m: ChatMessage; prev: ChatMess
                 <textarea
                   value={a.editing.body}
                   onChange={(e) => a.setEditing({ id: m.id, body: e.target.value })}
+                  autoFocus
+                  onFocus={(e) => e.target.setSelectionRange(e.target.value.length, e.target.value.length)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Escape") a.setEditing(null);
+                    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                      e.preventDefault();
+                      a.saveEdit();
+                    }
+                  }}
                   rows={3}
                   maxLength={MAX_LENGTH}
                   aria-label="Edit message"
@@ -308,6 +420,24 @@ function Line({ m, prev, a, inThread = false }: { m: ChatMessage; prev: ChatMess
   );
 }
 
+type SavedDraft = { text: string; picked: { id: string; name: string }[] };
+const draftKeyOf = (id: string) => `mimo.chatDraft.${id}`;
+function readDraft(id: string): SavedDraft {
+  try {
+    const v = JSON.parse(sessionStorage.getItem(draftKeyOf(id)) ?? "null") as Partial<SavedDraft> | null;
+    if (v && typeof v.text === "string") return { text: v.text.slice(0, MAX_LENGTH), picked: Array.isArray(v.picked) ? v.picked : [] };
+  } catch {}
+  return { text: "", picked: [] };
+}
+
+const MARKS = [
+  { mark: "**", label: "Bold", sample: "B", look: "font-bold" },
+  { mark: "*", label: "Italic", sample: "I", look: "italic font-serif" },
+  { mark: "~~", label: "Cross out", sample: "S", look: "line-through" },
+  { mark: "`", label: "Code", sample: "</>", look: "font-mono text-[12px]" },
+  { mark: "||", label: "Hide until tapped", sample: "", look: "" },
+];
+
 /** The message box, with @ to name someone and a line for the message being answered. */
 function Composer({
   placeholder,
@@ -319,6 +449,9 @@ function Composer({
   disabled,
   note,
   canAll = false,
+  draftId,
+  onTyping,
+  onEditLast,
 }: {
   placeholder: string;
   accounts: Account[];
@@ -329,11 +462,17 @@ function Composer({
   disabled?: boolean;
   note?: string | null;
   canAll?: boolean;
+  /** What isn't sent yet is kept under this id, so changing channel doesn't lose it. */
+  draftId: string;
+  onTyping?: (typing: boolean) => void;
+  /** Up arrow in an empty box: edit your last message. */
+  onEditLast?: () => void;
 }) {
-  const [text, setText] = useState("");
+  const [text, setText] = useState(() => readDraft(draftId).text);
+  const [marks, setMarks] = useState(false);
   const [busy, setBusy] = useState(false);
   const [caret, setCaret] = useState(0);
-  const [picked, setPicked] = useState<{ id: string; name: string }[]>([]);
+  const [picked, setPicked] = useState<{ id: string; name: string }[]>(() => readDraft(draftId).picked);
   const box = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
     const el = box.current;
@@ -341,6 +480,24 @@ function Composer({
     el.style.height = "auto";
     el.style.height = `${Math.min(el.scrollHeight, 200)}px`;
   }, [text]);
+  useEffect(() => {
+    try {
+      if (text) sessionStorage.setItem(draftKeyOf(draftId), JSON.stringify({ text, picked }));
+      else sessionStorage.removeItem(draftKeyOf(draftId));
+    } catch {}
+  }, [text, picked, draftId]);
+  function mark(m: string) {
+    const el = box.current;
+    if (!el) return;
+    const next = wrapSelection(text, el.selectionStart, el.selectionEnd, m);
+    if (next.text.length > MAX_LENGTH) return;
+    setText(next.text);
+    requestAnimationFrame(() => {
+      el.focus();
+      el.setSelectionRange(next.from, next.to);
+      setCaret(next.to);
+    });
+  }
   useEffect(() => {
     if (replyTo) box.current?.focus();
   }, [replyTo]);
@@ -385,6 +542,7 @@ function Composer({
     if (ok) {
       setText("");
       setPicked([]);
+      onTyping?.(false);
     }
   }
   return (
@@ -417,7 +575,7 @@ function Composer({
         <div className="mb-1.5 flex items-center gap-2 rounded-lg bg-soft px-3 py-1.5 text-[13.5px] text-mute">
           <Icon name="reply" size={14} className="shrink-0" />
           <span className="min-w-0 flex-1 truncate">
-            Replying to <span className="font-semibold text-ink">{replyTo.author_name}</span>: {replyTo.body}
+            Replying to <span className="font-semibold text-ink">{replyTo.author_name}</span>: {previewText(replyTo.body)}
           </span>
           <button type="button" onClick={onCancelReply} aria-label="Stop replying" className="tap grid h-7 w-7 shrink-0 place-items-center rounded-full hover:bg-line">
             <Icon name="close" size={14} />
@@ -435,14 +593,44 @@ function Composer({
             e.preventDefault();
             void send();
           }}
-          className="flex items-end gap-2 rounded-xl bg-soft py-1.5 pl-3 pr-1.5 ring-co/40 focus-within:ring-2"
+          className="rounded-xl bg-soft py-1.5 pl-1.5 pr-1.5 ring-co/40 focus-within:ring-2"
         >
+          {marks && (
+            <div role="toolbar" aria-label="Text style" className="flex gap-0.5 pb-1">
+              {MARKS.map((x) => (
+                <button
+                  key={x.mark}
+                  type="button"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => mark(x.mark)}
+                  aria-label={x.label}
+                  title={x.label}
+                  className={`tap grid h-10 min-w-[40px] place-items-center rounded-lg px-2 text-[15px] hover:bg-ink/[0.06] ${x.look}`}
+                >
+                  {x.sample || <Icon name="eyeOff" size={17} />}
+                </button>
+              ))}
+            </div>
+          )}
+          <div className="flex items-end gap-1.5">
+          <button
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => setMarks((v) => !v)}
+            aria-expanded={marks}
+            aria-label="Text style"
+            title="Text style"
+            className={`tap grid h-10 w-10 shrink-0 place-items-center rounded-lg font-serif text-[16px] font-bold hover:bg-ink/[0.06] ${marks ? "text-co" : "text-mute"}`}
+          >
+            Aa
+          </button>
           <textarea
             ref={box}
             value={text}
             onChange={(e) => {
               setText(e.target.value);
               setCaret(e.target.selectionStart ?? e.target.value.length);
+              onTyping?.(Boolean(e.target.value.trim()));
             }}
             onSelect={(e) => setCaret((e.target as HTMLTextAreaElement).selectionStart ?? 0)}
             onKeyDown={(e) => {
@@ -452,6 +640,14 @@ function Composer({
                 else void send();
               }
               if (e.key === "Escape" && replyTo) onCancelReply();
+              if (e.key === "ArrowUp" && !text && onEditLast) {
+                e.preventDefault();
+                onEditLast();
+              }
+              if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && (e.key === "b" || e.key === "i")) {
+                e.preventDefault();
+                mark(e.key === "b" ? "**" : "*");
+              }
             }}
             rows={1}
             maxLength={MAX_LENGTH}
@@ -463,11 +659,16 @@ function Composer({
           <button type="submit" disabled={!text.trim() || busy || disabled} aria-label="Send" className="press tap grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-co text-white disabled:opacity-40">
             <Icon name="send" size={18} />
           </button>
+          </div>
         </form>
       )}
     </div>
   );
 }
+
+/** How many messages a channel opens with, how many more each step brings, and where it stops. */
+const PAGE = 150;
+const MOST = 600;
 
 const REASONS = ["Rude or hurtful", "Bullying", "Not safe for kids", "Spam", "Something else"];
 
@@ -490,7 +691,13 @@ export function ChatRoom({
   panelEl = null,
   onPanelPick,
   onPinCount,
+  onGo,
+  showTyping = true,
 }: {
+  /** Opens a message, in this channel or another. */
+  onGo: (channel: ChatChannel, id: number, thread: number | null) => void;
+  /** Off in channels only a role can read. */
+  showTyping?: boolean;
   /** Which part of the side panel is open; Search and Pinned are drawn there by this room. */
   panelTab?: "members" | "search" | "pinned";
   panelEl?: HTMLElement | null;
@@ -537,6 +744,19 @@ export function ChatRoom({
   const [toast, setToast] = useState<string | null>(null);
   const end = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
+  const threadEnd = useRef<HTMLDivElement>(null);
+  // Everything after this time is new: it was written since the last visit, or while this tab was away.
+  const [newFrom, setNewFrom] = useState<string | null>(() => chatSeenAt(me, channel));
+  const limit = useRef(PAGE);
+  const [older, setOlder] = useState(false);
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  /** The scroll height before older messages came in, to stay on the same message. */
+  const keepFrom = useRef<number | null>(null);
+  const opened = useRef(false);
+  const atEnd = useRef(true);
+  /** The newest message seen at the bottom; set while scrolled up, for the "jump" button. */
+  const [away, setAway] = useState<string | null>(null);
+  const { typing, tell } = useTyping(channel, me, showTyping);
   const threadRef = useRef<ChatMessage | null>(null);
   threadRef.current = thread;
 
@@ -549,8 +769,9 @@ export function ChatRoom({
       .eq("channel", channel)
       .is("thread_root", null)
       .order("created_at", { ascending: false })
-      .limit(150);
+      .limit(limit.current);
     if (error) {
+      keepFrom.current = null;
       setProblem("Messages can’t be loaded right now.");
       return setMsgs((m) => m ?? []);
     }
@@ -573,6 +794,7 @@ export function ChatRoom({
       : { data: [] as Reaction[] };
     setProblem(null);
     setMsgs(roots);
+    setOlder(roots.length >= limit.current && limit.current < MOST);
     setThreadCount(counts);
     setThreadMsgs(threadList);
     setPins((pinned as ChatMessage[] | null) ?? []);
@@ -619,31 +841,102 @@ export function ChatRoom({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [thread?.id]);
 
-  // Keep the newest message in view when you are near the bottom.
-  const lastId = msgs?.at(-1)?.id;
+  const lastAt = msgs?.at(-1)?.created_at;
+  const firstNewId = useMemo(() => (newFrom ? msgs?.find((m) => m.created_at > newFrom && m.author_id !== me && !blocked.has(m.author_id))?.id : undefined), [msgs, newFrom, me, blocked]);
+
+  const toEnd = useCallback(() => {
+    atEnd.current = true;
+    setAway(null);
+    end.current?.scrollIntoView({ block: "end" });
+  }, []);
+
+  // Open at the first new message, or at the newest. After that, follow new messages only from the bottom.
+  useLayoutEffect(() => {
+    const el = scroller.current;
+    if (!el || !msgs) return;
+    if (keepFrom.current !== null) {
+      el.scrollTop += el.scrollHeight - keepFrom.current;
+      keepFrom.current = null;
+      return;
+    }
+    const first = !opened.current;
+    opened.current = true;
+    if (first && firstNewId) document.getElementById(`chat-${firstNewId}`)?.scrollIntoView({ block: "center" });
+    else if (first || atEnd.current) toEnd();
+    // Only when messages change; the first new one is read as it is at that time.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [msgs, toEnd]);
+
+  // The box grows or a phone's keyboard opens: the newest message stays above it.
   useEffect(() => {
     const el = scroller.current;
     if (!el) return;
-    if (el.scrollHeight - el.scrollTop - el.clientHeight < 240 || el.dataset.first !== "done") {
-      end.current?.scrollIntoView({ block: "end" });
-      el.dataset.first = "done";
-    }
-  }, [lastId]);
+    const watch = new ResizeObserver(() => {
+      if (opened.current && atEnd.current) el.scrollTop = el.scrollHeight;
+    });
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, []);
 
-  // Coming from a notification or a search result.
+  function onScroll() {
+    const el = scroller.current;
+    if (!el || !opened.current) return;
+    const near = el.scrollHeight - el.scrollTop - el.clientHeight < 120;
+    if (near === atEnd.current) return;
+    atEnd.current = near;
+    setAway(near ? null : lastAt ?? "");
+  }
+  const missed = away === null ? 0 : (msgs ?? []).filter((m) => m.created_at > away && m.author_id !== me && !blocked.has(m.author_id)).length;
+
+  // An open channel on a visible page is read. When the page goes away, what comes next is new.
+  useEffect(() => {
+    if (!lastAt) return;
+    const seen = () => {
+      if (document.visibilityState === "visible") markChatSeen(me, channel, lastAt);
+      else setNewFrom(lastAt);
+    };
+    if (document.visibilityState === "visible") seen();
+    document.addEventListener("visibilitychange", seen);
+    return () => document.removeEventListener("visibilitychange", seen);
+  }, [lastAt, me, channel]);
+
+  const loadOlder = useCallback(async () => {
+    limit.current = Math.min(limit.current + PAGE, MOST);
+    setLoadingOlder(true);
+    keepFrom.current = scroller.current?.scrollHeight ?? null;
+    await load();
+    setLoadingOlder(false);
+  }, [load]);
+
+  // An open thread shows its newest reply.
+  useEffect(() => {
+    if (threadMsgs.length) threadEnd.current?.scrollIntoView({ block: "end" });
+  }, [threadMsgs.length, thread?.id]);
+
+  // Coming from a notification, a pin or a search result.
   useEffect(() => {
     if (!focus || !msgs) return;
-    if (focus.thread) {
-      const root = msgs.find((m) => m.id === focus.thread);
-      if (root) setThread(root);
-    }
     const id = focus.thread ?? focus.id;
+    const target = msgs.find((m) => m.id === id);
+    if (!target) {
+      if (older) {
+        if (!loadingOlder) void loadOlder();
+        return;
+      }
+      setToast("That message is too old to open here, or it was deleted.");
+      return onFocused();
+    }
+    if (focus.thread) setThread(target);
     requestAnimationFrame(() => document.getElementById(`chat-${id}`)?.scrollIntoView({ block: "center" }));
     setHighlight(focus.id);
-    const t = window.setTimeout(() => setHighlight(null), 2500);
     onFocused();
+  }, [focus, msgs, older, loadingOlder, loadOlder, onFocused]);
+
+  useEffect(() => {
+    if (highlight === null) return;
+    const t = window.setTimeout(() => setHighlight(null), 2500);
     return () => window.clearTimeout(t);
-  }, [focus, msgs, onFocused]);
+  }, [highlight]);
 
   useEffect(() => {
     if (!toast) return;
@@ -664,6 +957,11 @@ export function ChatRoom({
       return false;
     }
     setProblem(null);
+    // Your own message brings you back to the bottom.
+    if (!root) {
+      setNewFrom(null);
+      toEnd();
+    }
     void load();
     return true;
   }
@@ -677,6 +975,23 @@ export function ChatRoom({
     const { error } = await sb.rpc("chat_react", { p_id: m.id, p_emoji: emoji });
     if (error) setProblem(chatError(error.message));
     void load();
+  }
+
+  function editLast(list: ChatMessage[]) {
+    const m = [...list].reverse().find((x) => x.author_id === me);
+    if (!m) return;
+    setEditing({ id: m.id, body: m.body });
+    requestAnimationFrame(() => document.getElementById(`chat-${m.id}`)?.scrollIntoView({ block: "nearest" }));
+  }
+
+  async function copy(m: ChatMessage) {
+    setMenuFor(null);
+    try {
+      await navigator.clipboard.writeText(m.body);
+      setToast("Copied.");
+    } catch {
+      setToast("Your browser didn’t allow copying.");
+    }
   }
 
   async function saveEdit() {
@@ -734,6 +1049,11 @@ export function ChatRoom({
     [me, byId, devIds, roles, given, myTag],
   );
   const picById = useMemo(() => new Map(accounts.map((x) => [x.id, x.avatar])), [accounts]);
+  const typingIn = (root: number | null) =>
+    typing
+      .filter((t) => t.thread === root && !blocked.has(t.user))
+      .map((t) => accounts.find((x) => x.id === t.user)?.name)
+      .filter((n): n is string => Boolean(n));
   const actions: Actions = {
     picOf: (m) => picById.get(m.author_id) ?? m.author_avatar,
     forMe,
@@ -765,7 +1085,15 @@ export function ChatRoom({
   return (
     <div className="flex min-h-0 flex-1">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-3 md:px-6 md:pb-4">
+        <div className="relative flex min-h-0 flex-1 flex-col">
+        <div ref={scroller} onScroll={onScroll} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-3 md:px-6 md:pb-4">
+          {older ? (
+            <div className="flex justify-center py-4">
+              <button type="button" onClick={() => void loadOlder()} disabled={loadingOlder} className="tap min-h-[40px] rounded-full bg-soft px-4 text-[14px] font-semibold text-co hover:bg-line disabled:opacity-60">
+                {loadingOlder ? "Loading…" : "Show older messages"}
+              </button>
+            </div>
+          ) : (
           <div className="flex flex-col items-start gap-1 pb-2 pt-5 md:pt-6">
             <span className="grid h-14 w-14 -rotate-3 place-items-center rounded-2xl bg-hl text-ink">
               <Icon name="hash" size={28} />
@@ -787,6 +1115,7 @@ export function ChatRoom({
               </p>
             )}
           </div>
+          )}
           {problem && (
             <p role="status" className="mb-3 rounded-xl bg-badbg px-3 py-2 text-[14px] text-bad">
               {problem}
@@ -799,14 +1128,29 @@ export function ChatRoom({
           ) : (
             <ol className="flex flex-col">
               {msgs.map((m, i) => (
-                <Line key={m.id} m={m} prev={msgs[i - 1]} a={actions} />
+                <Line key={m.id} m={m} prev={msgs[i - 1]} a={actions} firstNew={m.id === firstNewId} />
               ))}
             </ol>
           )}
           <div ref={end} />
         </div>
-        <div className={muteNote && !replyTo ? "shrink-0 px-3 pb-[calc(0.6rem+env(safe-area-inset-bottom))] pt-2.5 md:px-6 md:pb-5 md:pt-3" : "shrink-0 bg-paper px-3 pb-[calc(0.6rem+env(safe-area-inset-bottom))] pt-2.5 md:px-6 md:pb-5 md:pt-3"}>
+        {away !== null && msgs && msgs.length > 0 && (
+          <button
+            type="button"
+            onClick={toEnd}
+            className="press tap absolute bottom-2 left-1/2 inline-flex min-h-[40px] -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full bg-co px-4 text-[14px] font-semibold text-white shadow-[0_4px_14px_rgb(var(--ink)/0.2)]"
+          >
+            {missed ? (missed === 1 ? "1 new message" : `${missed} new messages`) : "Jump to newest"}
+            <Icon name="arrow" size={16} className="rotate-90" />
+          </button>
+        )}
+        </div>
+        <div className={muteNote && !replyTo ? "shrink-0 px-3 pb-[calc(0.6rem+env(safe-area-inset-bottom))] pt-1 md:px-6 md:pb-5" : "shrink-0 bg-paper px-3 pb-[calc(0.6rem+env(safe-area-inset-bottom))] pt-1 md:px-6 md:pb-5"}>
+          <TypingLine names={typingIn(null)} />
           <Composer
+            draftId={`${me}.${channel}`}
+            onTyping={(on) => tell(on, null)}
+            onEditLast={() => editLast(msgs ?? [])}
             placeholder={`Message #${name}`}
             accounts={accounts}
             me={me}
@@ -849,9 +1193,15 @@ export function ChatRoom({
                 <Line key={m.id} m={m} prev={threadMsgs[i - 1] ?? thread} a={actions} inThread />
               ))}
             </ol>
+            <div ref={threadEnd} />
           </div>
-          <div className="shrink-0 px-3 pb-[calc(0.6rem+env(safe-area-inset-bottom))] pt-2 md:pb-4">
+          <div className="shrink-0 px-3 pb-[calc(0.6rem+env(safe-area-inset-bottom))] md:pb-4">
+            <TypingLine names={typingIn(thread.id)} />
             <Composer
+              key={thread.id}
+              draftId={`${me}.${channel}.${thread.id}`}
+              onTyping={(on) => tell(on, thread.id)}
+              onEditLast={() => editLast(threadMsgs)}
               placeholder="Reply in the thread"
               accounts={accounts}
               me={me}
@@ -882,6 +1232,7 @@ export function ChatRoom({
             {[
               { icon: "reply" as const, label: "Reply", on: true, run: () => (setMenuFor(null), actions.reply(menuFor)) },
               { icon: "thread" as const, label: "Open thread", on: !menuFor.thread_root, run: () => (setMenuFor(null), actions.openThread(menuFor)) },
+              { icon: "copy" as const, label: "Copy text", on: true, run: () => void copy(menuFor) },
               { icon: "edit" as const, label: "Edit", on: menuFor.author_id === me, run: () => (setMenuFor(null), setEditing({ id: menuFor.id, body: menuFor.body })) },
               { icon: "pin" as const, label: menuFor.pinned ? "Unpin" : "Pin to the channel", on: can.pin && !menuFor.thread_root, run: () => void act("chat_pin", { p_id: menuFor.id, p_on: !menuFor.pinned }, menuFor.pinned ? "Unpinned." : "Pinned.") },
               { icon: "flag" as const, label: "Report", on: menuFor.author_id !== me, run: () => (setMenuFor(null), setReason(REASONS[0]), setReporting(menuFor)) },
@@ -977,22 +1328,14 @@ export function ChatRoom({
                 type="button"
                 onClick={() => {
                   onPanelPick?.();
-                  if (m.channel !== channel) return setToast(`That message is in #${m.channel}.`);
-                  if (m.thread_root) {
-                    const root = msgs?.find((x) => x.id === m.thread_root);
-                    if (root) setThread(root);
-                  }
-                  const id = m.thread_root ?? m.id;
-                  document.getElementById(`chat-${id}`)?.scrollIntoView({ block: "center" });
-                  setHighlight(m.id);
-                  window.setTimeout(() => setHighlight(null), 2500);
+                  onGo(m.channel, m.id, m.thread_root);
                 }}
                 className="tap flex w-full flex-col rounded-xl bg-paper px-3 py-2 text-left shadow-[0_1px_0_rgb(var(--ink)/0.06)] hover:bg-soft"
               >
                 <span className="text-[12.5px] text-mute">
                   <span className="font-semibold text-ink">{m.author_name}</span> in #{m.channel} · {dayLabel(new Date(m.created_at))}
                 </span>
-                <span className="line-clamp-3 text-[14.5px]">{m.body}</span>
+                <span className="line-clamp-3 text-[14.5px]">{previewText(m.body)}</span>
               </button>
             ))}
           </div>,
@@ -1011,9 +1354,7 @@ export function ChatRoom({
                     type="button"
                     onClick={() => {
                       onPanelPick?.();
-                      document.getElementById(`chat-${m.id}`)?.scrollIntoView({ block: "center" });
-                      setHighlight(m.id);
-                      window.setTimeout(() => setHighlight(null), 2500);
+                      onGo(m.channel, m.id, null);
                     }}
                     className="tap w-full rounded-xl bg-paper px-3 py-2 text-left shadow-[0_1px_0_rgb(var(--ink)/0.06)] hover:bg-soft"
                   >
@@ -1021,7 +1362,7 @@ export function ChatRoom({
                       <Icon name="pin" size={12} />
                       <span className="font-semibold text-ink">{m.author_name}</span> · {dayLabel(new Date(m.created_at))}
                     </span>
-                    <span className="mt-0.5 line-clamp-4 block text-[14.5px]">{m.body}</span>
+                    <span className="mt-0.5 line-clamp-4 block text-[14.5px]">{previewText(m.body)}</span>
                   </button>
                 </li>
               ))}
@@ -1158,7 +1499,7 @@ export function NotificationBell({
                         ? n.support_tickets?.subject ?? "A ticket"
                         : n.kind.startsWith("dm")
                           ? "Open direct messages"
-                          : n.chat_messages?.body ?? "This message was deleted."}</span>
+                          : n.chat_messages ? previewText(n.chat_messages.body) : "This message was deleted."}</span>
                   </button>
                 </li>
               ))}

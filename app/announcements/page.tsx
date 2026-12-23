@@ -21,6 +21,7 @@ import { guestIdentity } from "@/lib/presence";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { ChatRoom, ChatSignIn, NotificationBell, useChatAccounts, type ChatFocus } from "./Chat";
 import { powers, topRole } from "@/lib/chat";
+import { useChatUnread } from "@/lib/chatUnread";
 import { useCommunity } from "@/lib/community";
 import { useOnline } from "@/lib/presence";
 import { StaffFeed, Tickets, isStaffChannel } from "./Staff";
@@ -294,6 +295,10 @@ export default function AnnouncementsPage() {
   const closePicked = useCallback(() => setPicked(null), []);
   const [focus, setFocus] = useState<ChatFocus>(null);
   const clearFocus = useCallback(() => setFocus(null), []);
+  const goTo = useCallback((c: ChannelId, id: number, thread: number | null) => {
+    setChannel(c);
+    setFocus({ id, thread });
+  }, []);
   const community = useCommunity();
   const mutes = useMutedChannels(user?.id ?? null);
   reloadCommunity.current = community.reload;
@@ -414,6 +419,8 @@ export default function AnnouncementsPage() {
   }, [load]);
 
   const shown = useMemo(() => (posts ?? []).filter((p) => p.channel === channel && (developer || !p.hidden)), [posts, channel, developer]);
+  const chatIds = useMemo(() => (community.channels ?? []).map((c) => c.id), [community.channels]);
+  const chatUnread = useChatUnread(user?.id ?? null, chatIds);
   const unread = useMemo(() => {
     const out: Partial<Record<ChannelId, number>> = {};
     let seen: string | null = null;
@@ -421,8 +428,9 @@ export default function AnnouncementsPage() {
       seen = localStorage.getItem("mimo.announcementsSeen");
     } catch {}
     for (const p of posts ?? []) if (!p.hidden && (!seen || p.created_at > seen) && p.channel !== channel && !mutes.muted.includes(p.channel)) out[p.channel] = (out[p.channel] ?? 0) + 1;
+    for (const [c, n] of Object.entries(chatUnread)) if (c !== channel && !mutes.muted.includes(c)) out[c] = n;
     return out;
-  }, [posts, channel, mutes.muted]);
+  }, [posts, channel, mutes.muted, chatUnread]);
 
   // Reading the page marks everything up to the newest post as seen, and keeps the newest in view.
   useEffect(() => {
@@ -553,13 +561,13 @@ export default function AnnouncementsPage() {
                 setLeft(false);
               }}
               aria-current={on ? "page" : undefined}
-              className={`tap flex min-h-[44px] w-full items-center gap-1.5 rounded-xl px-3 text-left text-[15px] ${on ? "bg-ink/[0.07] font-semibold text-ink" : "text-mute hover:bg-ink/[0.04] hover:text-ink"}`}
+              className={`tap flex min-h-[44px] w-full items-center gap-1.5 rounded-xl px-3 text-left text-[15px] ${on ? "bg-ink/[0.07] font-semibold text-ink" : n > 0 ? "font-semibold text-ink hover:bg-ink/[0.04]" : "text-mute hover:bg-ink/[0.04] hover:text-ink"}`}
             >
               <Icon name="hash" size={17} />
               <span className={`min-w-0 flex-1 truncate ${mutes.isMuted(c.id) && !on ? "opacity-60" : ""}`}>{c.name}</span>
               {mutes.isMuted(c.id) && <Icon name="bellOff" size={14} className="shrink-0 text-mute" />}
               {c.kind !== "news" && c.kind !== "staff" && authKnown && !user && <Icon name="lock" size={14} className="text-mute" />}
-              {n > 0 && <span className="rounded-full bg-co px-1.5 text-[12px] font-semibold tabular-nums text-white">{n}</span>}
+              {n > 0 && <span className="rounded-full bg-co px-1.5 text-[12px] font-semibold tabular-nums text-white">{n > 99 ? "99+" : n}</span>}
               {developer && c.kind === "chat" && <span className="w-7 shrink-0" aria-hidden="true" />}
             </button>
             {developer && c.kind === "chat" && (
@@ -645,10 +653,7 @@ export default function AnnouncementsPage() {
           {user && (
             <NotificationBell
               me={user.id}
-              onGo={(c, id, thread) => {
-                setChannel(c);
-                setFocus({ id, thread });
-              }}
+              onGo={goTo}
               staff={developer}
               onTicket={(id) => {
                 setChannel("tickets");
@@ -693,6 +698,8 @@ export default function AnnouncementsPage() {
               panelEl={right ? drawerPanel : deskPanel}
               onPanelPick={closeRight}
               onPinCount={setPinCount}
+              onGo={goTo}
+              showTyping={(community.channels?.find((c) => c.id === channel)?.read_role ?? null) === null}
             />
           ) : authKnown ? (
             <ChatSignIn name={info.name} onSignIn={() => openLogin(`/announcements?c=${channel}`)} />
