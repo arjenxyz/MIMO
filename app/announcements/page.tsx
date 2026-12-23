@@ -20,9 +20,8 @@ import { useMutedChannels } from "@/lib/mutes";
 import { guestIdentity } from "@/lib/presence";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { WATCH_CHANNEL, readCode } from "@/lib/watch";
-import { useWatch } from "@/lib/watchRoom";
 import { useParties } from "@/lib/watchParty";
-import { WatchRoomView } from "./Watch";
+import { Lobby } from "./Lobby";
 import { JoinPartyModal, NewPartyModal, PartyNav, PartyRoom } from "./Party";
 import { QuickSwitch } from "./QuickSwitch";
 import { anyModalOpen } from "../ui/Modal";
@@ -305,12 +304,16 @@ export default function AnnouncementsPage() {
   const visible = useMemo<NavChannel[]>(
     () => [
       ...CHANNELS.filter((c) => c.kind === "news"),
-      ...(community.channels ?? []).map((c) => ({ id: c.id, name: c.name, kind: "chat" as const, topic: c.topic })),
+      ...(community.channels ?? []).filter((c) => c.id !== WATCH_CHANNEL).map((c) => ({ id: c.id, name: c.name, kind: "chat" as const, topic: c.topic })),
       ...(developer ? CHANNELS.filter((c) => c.kind === "staff") : []),
     ],
     [community.channels, developer],
   );
-  const chat = Boolean(community.channels?.some((c) => c.id === channel));
+  // #make-a-room looks like a channel, but the bot's buttons and the rooms are in it. It stands above the rooms.
+  const lobbyRow = community.channels?.find((c) => c.id === WATCH_CHANNEL) ?? null;
+  const lobby = channel === WATCH_CHANNEL && lobbyRow !== null;
+  const stops = useMemo<NavChannel[]>(() => (lobbyRow ? [...visible, { id: lobbyRow.id, name: lobbyRow.name, kind: "chat", topic: lobbyRow.topic }] : visible), [visible, lobbyRow]);
+  const chat = !lobby && Boolean(community.channels?.some((c) => c.id === channel));
   const can = powers(user?.id ?? null, developer, community.roles, community.given);
   // A channel only one role may write in: say so in one short line instead of the message box.
   const writeRole = community.channels?.find((c) => c.id === channel)?.write_role ?? null;
@@ -330,7 +333,7 @@ export default function AnnouncementsPage() {
     const q = new URLSearchParams(window.location.search);
     const c = q.get("c");
     if (!c || ["dm", "direct-messages", "support", "lofi-lounge"].includes(c) || !/^[a-z0-9-]{2,30}$/.test(c)) return;
-    setChannel(c);
+    setChannel(c === "make-a-room" ? WATCH_CHANNEL : c);
     // A copied link opens its message.
     const num = (k: string) => (/^\d{1,15}$/.test(q.get(k) ?? "") ? Number(q.get(k)) : null);
     const m = num("m");
@@ -341,11 +344,7 @@ export default function AnnouncementsPage() {
     if (authKnown && !developer && isStaffChannel(channel)) setChannel("announcements");
   }, [authKnown, developer, channel]);
   const accounts = useChatAccounts(Boolean(user));
-  // The watch room: its channel shows a video next to the chat.
-  const inWatch = channel === WATCH_CHANNEL && chat && Boolean(user);
-  const [watching, setWatching] = useState(false);
-  const watch = useWatch(user?.id ?? null, Boolean(community.channels?.some((c) => c.id === WATCH_CHANNEL)), watching);
-  const roomsOpen = Boolean(user && community.channels?.some((c) => c.id === WATCH_CHANNEL));
+  const roomsOpen = Boolean(user && lobbyRow);
   const { parties, loaded: partiesLoaded, reload: reloadParties } = useParties(roomsOpen ? user!.id : null);
   const party = parties.find((p) => p.id === room) ?? null;
   const invited = parties.filter((p) => p.mine === "invited" && p.id !== room);
@@ -380,7 +379,7 @@ export default function AnnouncementsPage() {
   useEffect(() => {
     if (party) wasIn.current = { id: party.id, name: party.name };
     else if (room && partiesLoaded && wasIn.current?.id === room) {
-      setPartyNote(`“${wasIn.current.name}” is closed for you now.`);
+      setPartyNote(`“${wasIn.current.name}” is closed now.`);
       setRoom(null);
       setChannel(WATCH_CHANNEL);
     }
@@ -408,7 +407,7 @@ export default function AnnouncementsPage() {
   const live = useRef<RealtimeChannel | null>(null);
   const end = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLTextAreaElement>(null);
-  const info: NavChannel = visible.find((c) => c.id === channel) ?? { id: channel, name: channel, kind: "chat", topic: "" };
+  const info: NavChannel = stops.find((c) => c.id === channel) ?? { id: channel, name: channel, kind: "chat", topic: "" };
   // The lofi voice channel: a tap on it starts the music where you are. It keeps playing on other MIMO pages.
   const lofi = useLofi();
   const listeners = useVoiceListeners();
@@ -468,7 +467,7 @@ export default function AnnouncementsPage() {
   }, [load]);
 
   const shown = useMemo(() => (posts ?? []).filter((p) => p.channel === channel && (developer || !p.hidden)), [posts, channel, developer]);
-  const chatIds = useMemo(() => (community.channels ?? []).map((c) => c.id), [community.channels]);
+  const chatIds = useMemo(() => (community.channels ?? []).map((c) => c.id).filter((c) => c !== WATCH_CHANNEL), [community.channels]);
   const chatUnread = useChatUnread(user?.id ?? null, chatIds);
   const unread = useMemo(() => {
     const out: Partial<Record<ChannelId, number>> = {};
@@ -490,16 +489,16 @@ export default function AnnouncementsPage() {
         e.preventDefault();
         setJump(true);
       } else if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
-        const i = visible.findIndex((c) => c.id === channel);
+        const i = stops.findIndex((c) => c.id === channel);
         if (i < 0) return;
         e.preventDefault();
         setRoom(null);
-        setChannel(visible[(i + (e.key === "ArrowUp" ? -1 : 1) + visible.length) % visible.length].id);
+        setChannel(stops[(i + (e.key === "ArrowUp" ? -1 : 1) + stops.length) % stops.length].id);
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [visible, channel]);
+  }, [stops, channel]);
 
   // Reading the page marks everything up to the newest post as seen, and keeps the newest in view.
   useEffect(() => {
@@ -645,14 +644,8 @@ export default function AnnouncementsPage() {
               aria-current={on ? "page" : undefined}
               className={`tap flex min-h-[44px] w-full items-center gap-1.5 rounded-xl px-3 text-left text-[15px] ${on ? "bg-ink/[0.07] font-semibold text-ink" : n > 0 ? "font-semibold text-ink hover:bg-ink/[0.04]" : "text-mute hover:bg-ink/[0.04] hover:text-ink"}`}
             >
-              <Icon name={c.id === WATCH_CHANNEL ? "play" : "hash"} size={17} />
+              <Icon name="hash" size={17} />
               <span className={`min-w-0 flex-1 truncate ${mutes.isMuted(c.id) && !on ? "opacity-60" : ""}`}>{c.name}</span>
-              {c.id === WATCH_CHANNEL && watch.current && (
-                <span className="flex shrink-0 items-center gap-1 text-[12.5px] font-semibold text-ok">
-                  <span className="h-2 w-2 rounded-full bg-ok" aria-hidden="true" />
-                  {watch.watchers.length ? `${watch.watchers.length} watching` : watch.room?.playing ? "on now" : "paused"}
-                </span>
-              )}
               {mutes.isMuted(c.id) && <Icon name="bellOff" size={14} className="shrink-0 text-mute" />}
               {c.kind !== "news" && c.kind !== "staff" && authKnown && !user && <Icon name="lock" size={14} className="text-mute" />}
               {n > 0 && <span className="rounded-full bg-co px-1.5 text-[12px] font-semibold tabular-nums text-white">{n > 99 ? "99+" : n}</span>}
@@ -676,21 +669,20 @@ export default function AnnouncementsPage() {
             </div>
           );
         })}
-        {roomsOpen && (
+        {lobbyRow && (
           <PartyNav
+            name={lobbyRow.name}
+            lobby={lobby && !room}
             parties={parties}
-            me={user!.id}
             accounts={accounts}
             open={room}
+            guest={authKnown && !user}
+            onLobby={() => {
+              setRoom(null);
+              setChannel(WATCH_CHANNEL);
+              setLeft(false);
+            }}
             onOpen={openParty}
-            onNew={() => {
-              setLeft(false);
-              setMaking(true);
-            }}
-            onCode={() => {
-              setLeft(false);
-              setJoinCode("");
-            }}
           />
         )}
         <div className="mt-4">
@@ -745,6 +737,7 @@ export default function AnnouncementsPage() {
             setRoom(null);
             setChannel(WATCH_CHANNEL);
           }}
+          onJoined={(id) => void reloadParties().then(() => openParty(id))}
           reload={reloadParties}
         />
       ) : (
@@ -754,12 +747,12 @@ export default function AnnouncementsPage() {
             <Icon name="menu" />
             {(Object.values(unread).some(Boolean) || invited.length > 0) && <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-co" aria-hidden="true" />}
           </button>
-          <Icon name={inWatch ? "play" : "hash"} size={20} className="shrink-0 text-co" />
+          <Icon name="hash" size={20} className="shrink-0 text-co" />
           <h1 className="min-w-0 truncate text-[16px] font-bold">{info.name}</h1>
           <span className="mx-1 hidden h-5 w-[2px] shrink-0 rounded-full bg-line md:block" aria-hidden="true" />
           <span className="hidden min-w-0 flex-1 truncate text-[14px] text-mute md:inline">{info.topic}</span>
           <span className="ml-auto" />
-          {(info.kind === "news" || info.kind === "chat") && (
+          {(info.kind === "news" || info.kind === "chat") && !lobby && (
             <button
               type="button"
               onClick={() => void mutes.toggle(channel)}
@@ -788,7 +781,7 @@ export default function AnnouncementsPage() {
             onClick={() => setRight(true)}
             aria-label="Members"
             title="Members"
-            className={`tap grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-soft ${inWatch ? "" : "lg:hidden"}`}
+            className={`tap grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-soft lg:hidden`}
           >
             <Icon name="users" />
           </button>
@@ -815,41 +808,42 @@ export default function AnnouncementsPage() {
           ) : (
             <StaffFeed key={channel} channel={channel} />
           )
+        ) : lobby ? (
+          <Lobby
+            name={info.name}
+            topic={info.topic}
+            me={user?.id ?? null}
+            parties={parties}
+            loaded={partiesLoaded}
+            accounts={accounts}
+            onNew={() => (user ? setMaking(true) : openLogin(`/announcements?c=${WATCH_CHANNEL}`))}
+            onCode={() => (user ? setJoinCode("") : openLogin(`/announcements?c=${WATCH_CHANNEL}`))}
+            onOpen={openParty}
+            reload={reloadParties}
+          />
         ) : chat ? (
           user ? (
-            (() => {
-              const talk = (
-                <ChatRoom
-                  key={channel}
-                  channel={channel}
-                  name={info.name}
-                  topic={info.topic}
-                  me={user.id}
-                  can={can}
-                  roles={community.roles}
-                  given={community.given}
-                  welcome={channel === "general" ? community.settings.welcome : ""}
-                  readOnly={writeNote}
-                  onProfile={showProfile}
-                  focus={focus}
-                  onFocused={clearFocus}
-                  panelTab={panelTab}
-                  panelEl={right ? drawerPanel : deskPanel}
-                  onPanelPick={closeRight}
-                  onPinCount={setPinCount}
-                  onGo={goTo}
-                  narrow={inWatch}
-                  showTyping={(community.channels?.find((c) => c.id === channel)?.read_role ?? null) === null}
-                />
-              );
-              return inWatch ? (
-                <WatchRoomView w={watch} me={user.id} host={can.moderate} accounts={accounts} watching={watching} setWatching={setWatching}>
-                  {talk}
-                </WatchRoomView>
-              ) : (
-                talk
-              );
-            })()
+            <ChatRoom
+              key={channel}
+              channel={channel}
+              name={info.name}
+              topic={info.topic}
+              me={user.id}
+              can={can}
+              roles={community.roles}
+              given={community.given}
+              welcome={channel === "general" ? community.settings.welcome : ""}
+              readOnly={writeNote}
+              onProfile={showProfile}
+              focus={focus}
+              onFocused={clearFocus}
+              panelTab={panelTab}
+              panelEl={right ? drawerPanel : deskPanel}
+              onPanelPick={closeRight}
+              onPinCount={setPinCount}
+              onGo={goTo}
+              showTyping={(community.channels?.find((c) => c.id === channel)?.read_role ?? null) === null}
+            />
           ) : authKnown ? (
             <ChatSignIn name={info.name} onSignIn={() => openLogin(`/announcements?c=${channel}`)} />
           ) : (
@@ -1040,7 +1034,7 @@ export default function AnnouncementsPage() {
       </section>
       )}
       {/* Who's here, like a chat app's member list. */}
-      <aside className={`hidden w-[280px] shrink-0 flex-col bg-[rgb(247_248_252)] px-4 pb-4 ${inWatch || party ? "" : "lg:flex"}`}>
+      <aside className={`hidden w-[280px] shrink-0 flex-col bg-[rgb(247_248_252)] px-4 pb-4 ${party ? "" : "lg:flex"}`}>
         <SidePanel tabs={chat && !!user} tab={panelTab} setTab={setPanelTab} pins={pinCount} target={setDeskPanel}>
           <MemberList myKey={myKey} onPick={setPicked} tag={tagOf} head={!(chat && user)} />
         </SidePanel>
@@ -1055,7 +1049,7 @@ export default function AnnouncementsPage() {
       </Drawer>
       {jump && (
         <QuickSwitch
-          channels={visible.map((c) => ({ ...c, unread: unread[c.id] ?? 0 }))}
+          channels={stops.map((c) => ({ ...c, unread: unread[c.id] ?? 0 }))}
           people={accounts}
           onClose={() => setJump(false)}
           onChannel={(id) => {

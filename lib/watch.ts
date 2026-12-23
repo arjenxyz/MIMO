@@ -2,6 +2,7 @@
  * Watch together: what the room holds and the sums behind it. YouTube's own player shows the
  * video on each device; MIMO only shares which video it is and where it should be.
  */
+/** #make-a-room. The channel was the one big watch room before, so its id stays. */
 export const WATCH_CHANNEL = "watch-together";
 export const RATES = [0.5, 0.75, 1, 1.25] as const;
 
@@ -107,7 +108,7 @@ export function watchError(message: string | undefined): string {
   if (m.includes("not suitable")) return "This video doesn’t fit here. Pick another one.";
   if (m.includes("one room")) return "You already have an open room. Close it first.";
   if (m.includes("room name")) return "Give the room a name with 2 to 40 letters.";
-  if (m.includes("bad code")) return "No open room has this code. Check it, or ask for a new one.";
+  if (m.includes("bad code")) return "No room has this code. Check it, or ask for a new one.";
   if (m.includes("room full")) return "The room is full.";
   if (m.includes("no room")) return "This room is closed, or you aren’t in it any more.";
   if (m.includes("not available")) return "This isn’t possible right now.";

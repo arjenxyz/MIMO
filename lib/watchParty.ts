@@ -4,8 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
 /**
- * Members' own watch rooms: the private ones this member is in or is asked to join, the ones open to
- * everybody, and the chat inside one.
+ * Members' own watch rooms, open and locked, and the chat inside one. Everyone sees the list; who is
+ * inside shows only to the people in the room.
  * The owner's page says "still here" now and then; when it stops, the server deletes the room.
  */
 type Sb = ReturnType<typeof createClient>;
@@ -20,7 +20,7 @@ const client = (): Sb | null => {
 const PING_MS = 45_000;
 
 export type PartyMember = { id: number; user_id: string; status: "invited" | "joined" | "declined" | "removed" };
-export type Party = { id: string; name: string; owner_id: string; shared: boolean; open: boolean; /** Null: an open room this member isn't in. */ mine: "invited" | "joined" | null; people: number; members: PartyMember[] };
+export type Party = { id: string; name: string; owner_id: string; shared: boolean; open: boolean; /** Null: this member isn't in it. */ mine: "invited" | "joined" | null; people: number; members: PartyMember[] };
 type Row = PartyMember & { room_id: string };
 
 export function useParties(me: string | null): { parties: Party[]; loaded: boolean; reload: () => Promise<void> } {
@@ -47,12 +47,12 @@ export function useParties(me: string | null): { parties: Party[]; loaded: boole
     const counts = (c.data as { room_id: string; people: number }[] | null) ?? [];
     rooms.current = new Set(found.map((x) => x.id));
     setParties(
-      found.flatMap((x) => {
+      found.map((x) => {
         const members = rows.filter((y) => y.room_id === x.id);
         const status = members.find((y) => y.user_id === me)?.status;
         const mine = status === "joined" || status === "invited" ? status : null;
         const people = counts.find((y) => y.room_id === x.id)?.people ?? members.filter((y) => y.status === "joined").length;
-        return mine || x.open ? [{ ...x, mine, people, members }] : [];
+        return { ...x, mine, people, members };
       }),
     );
     setLoaded(true);
@@ -74,9 +74,9 @@ export function useParties(me: string | null): { parties: Party[]; loaded: boole
       .channel(`parties-${Math.random().toString(36).slice(2)}`)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "watch_members" }, soon)
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "watch_members" }, soon)
-      // Everyone hears about a deleted row, but only its number. Other people's rooms are none of our business.
+      // Everyone hears about a deleted row, but only its number.
       .on("postgres_changes", { event: "DELETE", schema: "public", table: "watch_members" }, (p) => known.current.has((p.old as { id?: number }).id ?? -1) && soon())
-      // Open rooms come and go. (Not UPDATE: every pause in every open room would reach every member.)
+      // Rooms come and go. (Not UPDATE: every pause in every room would reach every member.)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "watch_room" }, soon)
       .on("postgres_changes", { event: "DELETE", schema: "public", table: "watch_room" }, (p) => rooms.current.has((p.old as { id?: string }).id ?? "") && soon())
       .subscribe();

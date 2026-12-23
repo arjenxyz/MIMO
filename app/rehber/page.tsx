@@ -103,12 +103,12 @@ const PARTS: { id: string; t: string; d: string[]; href?: string; link?: string 
     id: "watch",
     t: "Watch together",
     d: [
-      "In the watch-together channel everyone sees the same YouTube video at the same moment. Paste a link to suggest a video and vote for the ones you like. A moderator chooses what plays.",
-      "Press Watch together to join. If you pause, the others go on, and Join the others brings you back.",
-      "To watch with only your friends, press Make a room under Watch rooms. Give it a name, then invite people or give them the room's code. They press Join with a code. You can also make a room that is open to every member. When you leave, the room closes and everything in it is deleted.",
+      "In a watch room everyone sees the same YouTube video at the same moment. Open the channel make-a-room and press Create a room. Give it a name and choose: open or locked.",
+      "Every member sees your room in the list. Into an open room everyone can come. For a locked room people need the code or an invitation. The code is in the room; give it to your friends.",
+      "In the room, paste a YouTube link and press Watch together. If you pause, the others go on, and Join the others brings you back. When the room admin leaves, the room closes and everything in it is deleted.",
     ],
     href: "/announcements?c=watch-together",
-    link: "Go to the watch room",
+    link: "Go to the watch rooms",
   },
   {
     id: "safety",
