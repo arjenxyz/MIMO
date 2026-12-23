@@ -107,8 +107,8 @@ export function useWatch(me: string | null, open: boolean, watching: boolean): W
     };
     document.addEventListener("visibilitychange", back);
     window.addEventListener("online", back);
-    // If a live note gets lost, the room is right again within half a minute.
-    const every = window.setInterval(() => document.visibilityState === "visible" && soon(), 30_000);
+    // If a live note gets lost, the room is right again within half a minute. Only for people who watch: it costs data.
+    const every = window.setInterval(() => here.current && document.visibilityState === "visible" && soon(), 30_000);
     return () => {
       stop = true;
       load.current = () => {};
