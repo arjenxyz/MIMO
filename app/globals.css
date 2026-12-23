@@ -1205,3 +1205,72 @@ svg {
 .side-scroll { scrollbar-width: thin; scrollbar-color: rgb(var(--line)) transparent; }
 .side-scroll::-webkit-scrollbar { width: 6px; }
 .side-scroll::-webkit-scrollbar-thumb { background: rgb(var(--line)); border-radius: 6px; }
+
+/* The first-visit film: scenes that fade in, lines that draw themselves, cards that fly in. */
+.film-bar > span {
+  transform-origin: left;
+  transform: scaleX(var(--done, 0));
+}
+@media (prefers-reduced-motion: no-preference) {
+  .film-bar.now > span {
+    animation: film-bar var(--len, 5s) linear forwards;
+  }
+  .film-bar.now.paused > span {
+    animation-play-state: paused;
+  }
+  @keyframes film-bar {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(1); }
+  }
+  .film-in {
+    animation: film-in 700ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  @keyframes film-in {
+    from { transform: translateY(16px) scale(0.98); opacity: 0; filter: blur(4px); }
+    to { transform: none; opacity: 1; filter: none; }
+  }
+  .film-draw {
+    stroke-dasharray: 400;
+    stroke-dashoffset: 400;
+    animation: film-draw 1.6s ease-out forwards;
+  }
+  @keyframes film-draw {
+    to { stroke-dashoffset: 0; }
+  }
+  .film-pop {
+    animation: film-pop 520ms cubic-bezier(0.3, 1.5, 0.5, 1) both;
+  }
+  @keyframes film-pop {
+    from { transform: scale(0.3); opacity: 0; }
+    to { transform: none; opacity: 1; }
+  }
+  .film-grow {
+    transform-origin: top;
+    animation: film-grow 3.6s cubic-bezier(0.4, 0, 0.2, 1) both;
+  }
+  @keyframes film-grow {
+    from { transform: scaleY(0); }
+    to { transform: none; }
+  }
+  .film-glow {
+    animation: film-glow 2.4s ease-in-out infinite alternate;
+  }
+  @keyframes film-glow {
+    from { opacity: 0.35; transform: scale(0.92); }
+    to { opacity: 0.9; transform: scale(1.08); }
+  }
+  .film-fly-l {
+    animation: film-fly-l 800ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  .film-fly-r {
+    animation: film-fly-r 800ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  @keyframes film-fly-l {
+    from { transform: translateX(-60px) rotate(-12deg); opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes film-fly-r {
+    from { transform: translateX(60px) rotate(12deg); opacity: 0; }
+    to { opacity: 1; }
+  }
+}
