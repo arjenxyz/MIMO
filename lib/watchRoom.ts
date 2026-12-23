@@ -30,6 +30,8 @@ export type Watch = {
   act: (change: Partial<WatchRoom>, send: () => Promise<unknown>) => void;
   /** Account ids of the people with the video open. */
   watchers: string[];
+  /** How many pages have the video open: one person can have two. */
+  screens: number;
   cheers: Cheer[];
   cheer: (emoji: string) => void;
 };
@@ -40,6 +42,7 @@ export function useWatch(me: string | null, open: boolean, watching: boolean, ro
   const [items, setItems] = useState<WatchItem[]>([]);
   const [voteRows, setVoteRows] = useState<WatchVote[]>([]);
   const [watchers, setWatchers] = useState<string[]>([]);
+  const [screens, setScreens] = useState(0);
   const [cheers, setCheers] = useState<Cheer[]>([]);
   const offset = useRef(0);
   const load = useRef<() => void>(() => {});
@@ -135,6 +138,7 @@ export function useWatch(me: string | null, open: boolean, watching: boolean, ro
   // Who is watching, and quick reactions. Nothing here is stored; only an account id and an emoji go out.
   useEffect(() => {
     setWatchers([]);
+    setScreens(0);
     if (!on || !me) return;
     const sb = client();
     if (!sb) return;
@@ -143,7 +147,11 @@ export function useWatch(me: string | null, open: boolean, watching: boolean, ro
     live.current = mine;
     let n = 0;
     const timers = new Set<number>();
-    ch.on("presence", { event: "sync" }, () => setWatchers([...new Set(Object.keys(ch.presenceState()).map((k) => k.split(":")[0]))]))
+    ch.on("presence", { event: "sync" }, () => {
+      const keys = Object.keys(ch.presenceState());
+      setWatchers([...new Set(keys.map((k) => k.split(":")[0]))]);
+      setScreens(keys.length);
+    })
       .on("broadcast", { event: "cheer" }, ({ payload }) => {
         const p = (payload ?? {}) as { u?: unknown; e?: unknown };
         if (typeof p.u !== "string" || typeof p.e !== "string" || !(EMOJIS as readonly string[]).includes(p.e)) return;
@@ -206,5 +214,5 @@ export function useWatch(me: string | null, open: boolean, watching: boolean, ro
       if (!sending.current) load.current();
     });
   }, []);
-  return { room, items, votes, current, serverNow, reload, act, watchers, cheers, cheer };
+  return { room, items, votes, current, serverNow, reload, act, watchers, screens, cheers, cheer };
 }

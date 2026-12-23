@@ -33,12 +33,17 @@ describe("watch together", () => {
   });
   it("jumps only when it helps", () => {
     expect(correction({ target: 100, current: 99, moving: true, sinceSeek: 9999 })).toBe("ok");
-    expect(correction({ target: 100, current: 90, moving: true, sinceSeek: 9999 })).toBe("seek");
+    expect(correction({ target: 100, current: 80, moving: true, sinceSeek: 9999 })).toBe("seek");
+    // Up to ten seconds: a little faster, no jump, until the gap is gone.
+    expect(correction({ target: 100, current: 95, moving: true, sinceSeek: 0 })).toBe("ease");
+    expect(correction({ target: 100, current: 99, moving: true, sinceSeek: 0, easing: true })).toBe("ease");
+    expect(correction({ target: 100, current: 99.8, moving: true, sinceSeek: 0, easing: true })).toBe("ok");
+    expect(correction({ target: 100, current: 95, moving: false, sinceSeek: 0 })).toBe("wait");
     // After a jump that did not help, wait longer.
-    expect(correction({ target: 100, current: 90, moving: true, sinceSeek: 9999, tries: 2 })).toBe("wait");
-    expect(correction({ target: 100, current: 90, moving: true, sinceSeek: 16500, tries: 2 })).toBe("seek");
+    expect(correction({ target: 100, current: 80, moving: true, sinceSeek: 9999, tries: 2 })).toBe("wait");
+    expect(correction({ target: 100, current: 80, moving: true, sinceSeek: 16500, tries: 2 })).toBe("seek");
     expect(correction({ target: 100, current: 0, moving: false, sinceSeek: 9999 })).toBe("wait");
-    expect(correction({ target: 100, current: 90, moving: true, sinceSeek: 500 })).toBe("wait");
+    expect(correction({ target: 100, current: 80, moving: true, sinceSeek: 500 })).toBe("wait");
   });
   it("orders by votes, then by who waits longest", () => {
     const i = (id: number, created_at: string) => ({ id, created_at }) as WatchItem;

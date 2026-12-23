@@ -64,14 +64,18 @@ export function byVotes(items: WatchItem[], votes: Map<number, string[]>): Watch
 
 /** A gap in seconds that nobody notices. */
 export const NEAR = 1.8;
+/** Up to here a page plays a little faster or slower until it is in time again, so nobody misses a word. */
+export const FAR = 10;
 
 /**
- * What a page should do about its place in the video. Small gaps are left alone (a jump is worse
- * than a second of difference), and nothing moves while the picture stands still: that is an ad or loading.
+ * What a page should do about its place in the video. Small gaps are left alone, middle ones are
+ * closed by speed (a jump loses words), and nothing moves while the picture stands still: that is an ad or loading.
  * When a jump didn't help, the next one waits twice as long: on a slow line jumping again and again is worse.
  */
-export function correction(o: { target: number; current: number; moving: boolean; sinceSeek: number; tries?: number }): "ok" | "wait" | "seek" {
-  if (Math.abs(o.target - o.current) <= NEAR) return "ok";
+export function correction(o: { target: number; current: number; moving: boolean; sinceSeek: number; tries?: number; /** Already closing a gap by speed: go on until it is really gone. */ easing?: boolean }): "ok" | "wait" | "ease" | "seek" {
+  const gap = Math.abs(o.target - o.current);
+  if (gap <= (o.easing ? 0.4 : NEAR)) return "ok";
+  if (gap <= FAR) return o.moving ? "ease" : "wait";
   if (!o.moving || o.sinceSeek < Math.min(4000 * 2 ** (o.tries ?? 0), 60_000)) return "wait";
   return "seek";
 }

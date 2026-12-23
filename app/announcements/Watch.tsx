@@ -259,6 +259,18 @@ export function WatchRoomView({ w, me, host, accounts, watching, setWatching, pa
     },
     [call],
   );
+  /** Start a video. While nobody has the video open it waits at the beginning, so the first one misses nothing. */
+  async function begin(id: number) {
+    const started = await run("watch_play", { p_id: id });
+    if (started && !watching && w.screens === 0) await run("watch_control", { p_item: id, p_action: "pause", p_value: null });
+  }
+  const alone = host && watching && w.screens === 1 && w.watchers[0] === me;
+  const itemId = current?.id;
+  const { act, serverNow } = w;
+  const onAlone = useCallback(
+    (seconds: number) => act({ position: seconds, at: new Date(serverNow()).toISOString() }, () => call("watch_control", { p_item: itemId, p_action: "seek", p_value: seconds })),
+    [act, serverNow, call, itemId],
+  );
   const onLength = useCallback((item: number, seconds: number) => void (host && call("watch_length", { p_item: item, p_seconds: seconds })), [host, call]);
   const onEnded = useCallback((item: number) => void call("watch_ended", { p_item: item }), [call]);
 
@@ -276,7 +288,7 @@ export function WatchRoomView({ w, me, host, accounts, watching, setWatching, pa
       if (j.ok) {
         setLink("");
         // The first video starts at once; the next ones wait in the list.
-        if (host && idle && typeof j.id === "number") await run("watch_play", { p_id: j.id });
+        if (host && idle && typeof j.id === "number") await begin(j.id);
         else {
           setNote({ text: `Added: ${j.title}`, bad: false });
           reload();
@@ -299,7 +311,7 @@ export function WatchRoomView({ w, me, host, accounts, watching, setWatching, pa
   const rows = (list: WatchItem[]) => (
     <ul>
       {list.map((i) => (
-        <VideoRow key={i.id} item={i} me={me} host={host} thumb={watching} onRemove={() => setRemoving(i)} onPlay={() => void run("watch_play", { p_id: i.id })} />
+        <VideoRow key={i.id} item={i} me={me} host={host} thumb={watching} onRemove={() => setRemoving(i)} onPlay={() => void begin(i.id)} />
       ))}
     </ul>
   );
@@ -327,7 +339,7 @@ export function WatchRoomView({ w, me, host, accounts, watching, setWatching, pa
         {live ? (
           <div className="flex shrink-0 justify-center bg-ink">
             <div className="aspect-video min-h-[200px] w-full lg:max-h-[54dvh] lg:w-auto lg:min-w-[60%] lg:max-w-full lg:flex-1">
-              <WatchPlayer item={current} room={room} serverNow={w.serverNow} onStatus={setStatus} onLength={onLength} onEnded={onEnded} rejoin={rejoin} place={place} />
+              <WatchPlayer item={current} room={room} serverNow={w.serverNow} onStatus={setStatus} onLength={onLength} onEnded={onEnded} rejoin={rejoin} place={place} onAlone={alone ? onAlone : null} />
             </div>
           </div>
         ) : (
@@ -344,6 +356,8 @@ export function WatchRoomView({ w, me, host, accounts, watching, setWatching, pa
                   onClick={() => {
                     leaveLofi();
                     setStatus("loading");
+                    // It waited for the first one.
+                    if (host && !room.playing && (w.screens === 0 || room.position < 3)) w.act({ playing: true, at: new Date(w.serverNow()).toISOString() }, () => run("watch_control", { p_item: current.id, p_action: "play", p_value: null }));
                     setWatching(true);
                   }}
                   className="btn btn-primary press min-h-[50px] px-6 text-[16.5px]"
@@ -376,7 +390,7 @@ export function WatchRoomView({ w, me, host, accounts, watching, setWatching, pa
                 <p className="text-[14px] text-mute">Up next</p>
                 <h2 className="headword -mt-1.5 line-clamp-2 max-w-[560px] break-words text-[21px] leading-tight md:text-[27px]">{next[0].title}</h2>
                 {host ? (
-                  <button type="button" onClick={() => void run("watch_play", { p_id: next[0].id })} className="btn btn-primary press min-h-[50px] px-6 text-[16.5px]">
+                  <button type="button" onClick={() => void begin(next[0].id)} className="btn btn-primary press min-h-[50px] px-6 text-[16.5px]">
                     <Icon name="play" size={18} />
                     Start
                   </button>
@@ -404,7 +418,7 @@ export function WatchRoomView({ w, me, host, accounts, watching, setWatching, pa
               <p role="status" className={status === "together" ? "sr-only" : `min-w-0 truncate text-[13.5px] font-semibold ${status === "paused-here" || status === "away" || status === "blocked" ? "" : "ml-auto"} ${STATUS[status].look}`}>
                 {STATUS[status].text}
               </p>
-              {(status === "paused-here" || status === "away") && (
+              {(status === "paused-here" || status === "away") && !alone && (
                 <span className="ml-auto flex shrink-0 gap-1.5">
                   {host && (
                     <button

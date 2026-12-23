@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { NEAR, correction, placeNow, type WatchItem, type WatchRoom } from "@/lib/watch";
+import { FAR, NEAR, correction, placeNow, type WatchItem, type WatchRoom } from "@/lib/watch";
 
 /** The few parts of YouTube's IFrame Player API used here. */
 type YTPlayer = {
@@ -65,6 +65,7 @@ export function WatchPlayer({
   onEnded,
   rejoin,
   place,
+  onAlone,
 }: {
   item: WatchItem;
   room: WatchRoom;
@@ -76,12 +77,14 @@ export function WatchPlayer({
   rejoin: number;
   /** Filled in here: where this member's own video is. */
   place: React.MutableRefObject<() => number>;
+  /** Set when a host watches alone: then the room follows this player, and this player never has to jump. */
+  onAlone: ((seconds: number) => void) | null;
 }) {
   const holder = useRef<HTMLDivElement>(null);
   const player = useRef<YTPlayer | null>(null);
   const [ready, setReady] = useState(false);
-  const now = useRef({ item, room, serverNow, onStatus, onLength, onEnded });
-  now.current = { item, room, serverNow, onStatus, onLength, onEnded };
+  const now = useRef({ item, room, serverNow, onStatus, onLength, onEnded, onAlone });
+  now.current = { item, room, serverNow, onStatus, onLength, onEnded, onAlone };
   /** Paused by this member with YouTube's own button. */
   const own = useRef(false);
   /** This member moved YouTube's own time bar. */
@@ -99,6 +102,10 @@ export function WatchPlayer({
   const landing = useRef(false);
   /** Jumps in a row that didn't help, and quiet seconds since. */
   const tries = useRef(0);
+  /** Closing a gap by speed, since when. */
+  const easing = useRef(0);
+  const followed = useRef(0);
+  const last = useRef<WatchRoom | null>(null);
   const calm = useRef(0);
   const blocked = useRef(false);
   const loadedAt = useRef(0);
@@ -115,6 +122,7 @@ export function WatchPlayer({
     told.current = seeked.current = Date.now();
     before.current = -1;
     settled.current = false;
+    easing.current = 0;
     landing.current = playing;
     const length = p.getDuration() || Infinity;
     p.seekTo(Math.min(playing ? to + lead.current : to, length), true);
@@ -197,12 +205,17 @@ export function WatchPlayer({
   const move = `${room.item_id}|${room.playing}|${room.position}|${room.rate}|${room.at}`;
   useEffect(() => {
     const p = player.current;
+    const was = last.current;
+    last.current = room;
     if (!ready || !p || shownItem.current !== now.current.item.id || document.hidden || blocked.current) return;
     if ((own.current || away.current) && room.playing) return;
     told.current = Date.now();
     tries.current = 0;
     const target = placeNow(room, now.current.serverNow());
-    if (Math.abs(p.getCurrentTime() - target) > NEAR) jump(p, target, room.playing);
+    const gap = Math.abs(p.getCurrentTime() - target);
+    // The room itself didn't leap (it only opened, or started again): a middle gap is closed by speed.
+    const leapt = was !== null && was.item_id === room.item_id && Math.abs(placeNow(was, now.current.serverNow()) - target) > NEAR;
+    if (gap > (room.playing && !leapt ? FAR : NEAR)) jump(p, target, room.playing);
     if (room.playing) p.playVideo();
     else {
       own.current = away.current = false;
@@ -237,7 +250,7 @@ export function WatchPlayer({
       // Further than the clock went, and MIMO didn't do it: the member moved YouTube's bar. (An ad has another length.)
       const went = current - before.current - ((Date.now() - beforeAt.current) / 1000) * r.rate;
       const same = !i.duration || Math.abs(length - i.duration) < 2;
-      if (r.playing && settled.current && same && before.current >= 0 && Date.now() - told.current > 3000 && (went > 3 || current - before.current < -2)) away.current = true;
+      if (r.playing && settled.current && !now.current.onAlone && same && before.current >= 0 && Date.now() - told.current > 3000 && (went > 3 || current - before.current < -2)) away.current = true;
       before.current = current;
       beforeAt.current = Date.now();
       if (length > 1 && moving && !i.duration && sentLength.current !== i.id) {
@@ -246,15 +259,20 @@ export function WatchPlayer({
       }
       const target = placeNow(r, n());
       const end = i.duration ?? 0;
-      if (r.playing && end > 1 && target >= end && sentEnd.current !== i.id) {
+      const alone = now.current.onAlone;
+      // Alone, the video ends when it ends here.
+      const waits = alone !== null && (own.current || (current > 0 && current < end - 2));
+      if (r.playing && end > 1 && target >= end && !waits && sentEnd.current !== i.id) {
         sentEnd.current = i.id;
         // Pages don't all ask in the same moment; the server takes the first.
         window.setTimeout(() => now.current.onEnded(i.id), Math.random() * 1500);
         window.setTimeout(() => sentEnd.current === i.id && (sentEnd.current = null), 6000);
       }
       if (blocked.current) return say("blocked");
-      if (Math.abs(p.getPlaybackRate() - r.rate) > 0.01) p.setPlaybackRate(r.rate);
+      const pace = (rate: number) => Math.abs(p.getPlaybackRate() - rate) > 0.01 && p.setPlaybackRate(rate);
+      if (!easing.current) pace(r.rate);
       if (!r.playing) {
+        easing.current = 0;
         if (state === PLAYING) {
           told.current = Date.now();
           p.pauseVideo();
@@ -268,14 +286,31 @@ export function WatchPlayer({
       if ((state === -1 || state === 5 || state === PAUSED) && Date.now() - Math.max(loadedAt.current, told.current) > 5000) return say("tap");
       // A live stream has no fixed length to follow.
       if (!length) return say(state === PLAYING ? "together" : "loading");
-      const what = correction({ target: Math.min(target, length), current, moving, sinceSeek: Date.now() - seeked.current, tries: tries.current });
+      if (alone) {
+        easing.current = 0;
+        if (moving && Math.abs(target - current) > NEAR && Date.now() - Math.max(followed.current, told.current) > 1500) {
+          followed.current = Date.now();
+          alone(current);
+        }
+        return say(moving ? "together" : "loading");
+      }
+      const what = correction({ target: Math.min(target, length), current, moving, sinceSeek: Date.now() - seeked.current, tries: tries.current, easing: easing.current > 0 });
       if (moving && landing.current) {
         landing.current = false;
         const late = target - current;
         // Much later than that is an ad, not loading.
         if (Math.abs(late) < 6) lead.current = Math.min(3, Math.max(0, lead.current + late));
       }
-      if (what === "ok" && moving) settled.current = true;
+      if ((what === "ok" || what === "ease") && moving) settled.current = true;
+      if (what === "ease") {
+        easing.current ||= Date.now();
+        // Some devices can't change the speed. Then a jump has to do it.
+        if (Date.now() - easing.current > 60_000) jump(p, target, true);
+        else pace(r.rate + (target > current ? 0.25 : -0.25));
+      } else if (easing.current && what === "ok") {
+        easing.current = 0;
+        pace(r.rate);
+      }
       if (what === "seek") {
         tries.current++;
         calm.current = 0;
