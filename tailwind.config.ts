@@ -28,7 +28,6 @@ const config: Config = {
         sans: ["var(--font-sans)", "system-ui", "Segoe UI", "Arial", "sans-serif"],
         serif: ["Iowan Old Style", "Charter", "Georgia", "Cambria", "serif"],
         show: ["var(--font-show)", "var(--font-show-ext)", "var(--font-sans)", "system-ui", "sans-serif"],
-        pixel: ["var(--font-pixel)", "var(--font-sans)", "monospace"],
         hand: ["var(--font-hand)", "Segoe Print", "Bradley Hand", "cursive"],
         mono: ["ui-monospace", "SFMono-Regular", "Menlo", "monospace"],
       },

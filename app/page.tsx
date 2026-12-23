@@ -15,7 +15,7 @@ import { skyAt } from "@/lib/meadow";
 import { createScheduler } from "@/lib/engine/scheduler";
 import { cardKey } from "@/lib/engine/types";
 import { MeadowHero } from "./ui/home/MeadowHero";
-import { PixelGarden } from "./ui/home/PixelGarden";
+import { Underground } from "./ui/home/Underground";
 import { MoreToDo, WeekRow, WordList, type HomeWord, type WeekDay } from "./ui/home/HomeSections";
 import { HomeTour } from "./ui/tour/Tour";
 
@@ -152,21 +152,21 @@ export default function TodayPage() {
         }}
       />
 
-      {full.catchUpActive && (
-        <div className="mt-5">
-          <Note tone="warn" title="Welcome back">
-            {count(full.dueTotal, "review")} have piled up while you were away. You’ll clear them in about {count(full.daysToClear, "day")}, and new words are paused until then.
-          </Note>
+      <Underground sky={skyAt(hour)}>
+        {full.catchUpActive && (
+          <div className="px-4 pt-8 text-ink md:px-12">
+            <Note tone="warn" title="Welcome back">
+              {count(full.dueTotal, "review")} have piled up while you were away. You’ll clear them in about {count(full.daysToClear, "day")}, and new words are paused until then.
+            </Note>
+          </div>
+        )}
+
+        <div className="grid gap-x-12 gap-y-9 px-[22px] pb-6 pt-10 md:grid-cols-2 md:px-8 md:pb-2 md:pt-12 xl:px-12 xl:grid-cols-[1fr_1.1fr_1fr]">
+          <WeekRow streak={week.streak} days={week.days} />
+          <WordList words={words.fading.length ? words.fading : words.newest} fading={words.fading.length > 0} />
+          <MoreToDo quickHref={quickReviewHref()} roundSize={roundSize} showQuick={packs.length > 0 && reviews.some((r) => !isScreeningReview(r))} showCheck={showCheck} />
         </div>
-      )}
-
-      <div className="grid gap-x-12 gap-y-9 px-1.5 pb-8 pt-7 md:grid-cols-2 md:px-6 md:pt-9 xl:grid-cols-[1fr_1.1fr_1fr]">
-        <WeekRow streak={week.streak} days={week.days} />
-        <WordList words={words.fading.length ? words.fading : words.newest} fading={words.fading.length > 0} />
-        <MoreToDo quickHref={quickReviewHref()} roundSize={roundSize} showQuick={packs.length > 0 && reviews.some((r) => !isScreeningReview(r))} showCheck={showCheck} />
-      </div>
-
-      <PixelGarden sky={skyAt(hour)} />
+      </Underground>
       <HomeTour />
     </div>
   );

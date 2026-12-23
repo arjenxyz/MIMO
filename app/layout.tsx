@@ -1,7 +1,7 @@
 import { NoCopy } from "./ui/NoCopy";
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
-import { appFont, handFont, pixelFont, showFont, showFontExt } from "./fonts";
+import { appFont, handFont, showFont, showFontExt } from "./fonts";
 import { AppShell } from "./ui/AppShell";
 import { AppGate } from "./ui/AppGate";
 import { LoginModalProvider } from "./ui/LoginModalProvider";
@@ -40,7 +40,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
-      <body className={`${appFont.variable} ${handFont.variable} ${showFont.variable} ${showFontExt.variable} ${pixelFont.variable} font-sans antialiased`}>
+      <body className={`${appFont.variable} ${handFont.variable} ${showFont.variable} ${showFontExt.variable} font-sans antialiased`}>
         <NoCopy />
         <LearnerProvider>
           <LoginModalProvider>

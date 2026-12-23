@@ -65,7 +65,6 @@ const LIME: Tint = ["#e9ff5e", "#c4db3b", "#a5bc2a"];
 const WHITE: Tint = ["#ffffff", "#cbd5ff", "#a9b7ff"];
 const CORAL: Tint = ["#ff8a70", "#e0634e", "#c04c3c"];
 const LILAC: Tint = ["#a9b7ff", "#8294f5", "#6a7deb"];
-const BLUE: Tint = ["#2b44d6", "#1d30ae", "#4a61ea"];
 const FADED: [string, string] = ["#c3b4de", "#9886bc"];
 
 type Rand = () => number;
@@ -423,8 +422,8 @@ export function drawMeadow(o: {
 export function drawDay(state: "done" | "missed" | "ahead", index: number): string {
   if (state === "done") {
     const kind = (["daisy", "tulip", "poppy"] as const)[index % 3];
-    return FLOWERS[kind]({ r: random(index + 1), x: 20, y: 58, h: 44, bend: [-3, 3, 2][index % 3], stem: "#1b2a98", tint: BLUE, eye: "#e9ff5e" });
+    return FLOWERS[kind]({ r: random(index + 1), x: 20, y: 58, h: 44, bend: [-3, 3, 2][index % 3], stem: "#7f95f5", tint: [WHITE, LIME, CORAL][index % 3], eye: "#0b1f66" });
   }
-  if (state === "missed") return `<path d="M13 57h14" stroke="#cdd3e6" stroke-width="2.4" stroke-linecap="round"/>`;
-  return sprout(20, 58, 22, "#b9c0d6", "#cdd3e6");
+  if (state === "missed") return `<path d="M13 57h14" stroke="#5a70dd" stroke-width="2.4" stroke-linecap="round"/>`;
+  return sprout(20, 58, 22, "#4259cc", "#5a70dd");
 }

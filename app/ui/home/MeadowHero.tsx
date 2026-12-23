@@ -114,7 +114,7 @@ export function MeadowHero({
 
   return (
     <>
-      <section ref={ref} className="relative -mx-4 -mt-5 overflow-hidden text-white md:mx-0 md:mt-0 md:rounded-[26px]" style={{ height: size?.h ?? 600, background: LOOKS[sky].top }}>
+      <section ref={ref} className="relative -mx-4 -mt-5 overflow-hidden text-white md:mx-0 md:mt-0 md:rounded-t-[26px]" style={{ height: size?.h ?? 600, background: LOOKS[sky].top }}>
         {art && size && (
           <div aria-hidden="true">
             <svg className={layer} width={size.w} height={size.h} viewBox={`0 0 ${size.w} ${size.h}`} dangerouslySetInnerHTML={{ __html: art.back }} />

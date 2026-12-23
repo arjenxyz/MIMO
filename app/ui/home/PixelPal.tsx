@@ -13,7 +13,7 @@ const SAY: Record<PalMood | "perch" | "home", string[]> = {
   happy: ["Well done!", "Your words are happy.", "See you tomorrow!"],
   sleep: ["Zzz… good night.", "Zzz… five more minutes."],
   perch: ["I can fly!", "I come with you.", "It is nice here."],
-  home: ["This is my home!", "My house is a pot.", "Do you see the book worm?"],
+  home: ["This is my home!", "I live under your words.", "Do you see the book worm?"],
 };
 
 /** Where Mimo can stand: on the meadow, or on the top edge of an element marked data-perch. */
