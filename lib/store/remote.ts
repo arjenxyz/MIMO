@@ -165,6 +165,57 @@ export async function searchWords(raw: string): Promise<WordHit[]> {
   }
 }
 
+/**
+ * Dictionary words that a word in a sentence can belong to: the word itself first,
+ * then words it is a form of ("left" → left, leave; "went" → go).
+ */
+export async function wordsFor(keys: string[]): Promise<string[]> {
+  const sb = supabase();
+  if (!keys.length) return [];
+  if (!sb) {
+    const all = SAMPLE_PACK.entries;
+    return [...new Set(keys.flatMap((k) => [...all.filter((e) => e.lemma === k), ...all.filter((e) => e.senses.some((s) => s.forms.includes(k)))].map((e) => e.lemma)))];
+  }
+  const [exact, forms] = await Promise.all([
+    sb.from("lexemes").select("lemma").eq("status", "live").in("lemma", keys),
+    sb.from("senses").select("forms,lexemes!inner(lemma)").overlaps("forms", keys).limit(30),
+  ]);
+  if (exact.error) throw exact.error;
+  if (forms.error) throw forms.error;
+  const lemmas = new Set((exact.data ?? []).map((r) => r.lemma as string));
+  const rows = (forms.data ?? []) as unknown as { forms: string[]; lexemes: { lemma: string } }[];
+  return [...new Set(keys.flatMap((k) => [...(lemmas.has(k) ? [k] : []), ...rows.filter((r) => r.forms.includes(k)).map((r) => r.lexemes.lemma)]))];
+}
+
+// --- the learner's own word list -------------------------------------------------
+
+/** Words this member saved, newest first. Null when signed out or without a server. */
+export async function savedWordIds(): Promise<string[] | null> {
+  const sb = supabase();
+  if (!sb) return null;
+  const { data, error } = await sb.from("saved_words").select("lexeme_id").order("created_at", { ascending: false }).limit(500);
+  if (error) throw error;
+  return (data ?? []).map((r) => r.lexeme_id as string);
+}
+
+export async function saveWordId(id: string) {
+  const { error } = (await supabase()?.from("saved_words").insert({ lexeme_id: id })) ?? { error: null };
+  if (error && error.code !== "23505") throw error;
+}
+
+export async function removeWordIds(ids: string[]) {
+  if (!ids.length) return;
+  const { error } = (await supabase()?.from("saved_words").delete().in("lexeme_id", ids)) ?? { error: null };
+  if (error) throw error;
+}
+
+export async function entryById(id: string): Promise<Entry | null> {
+  const { data, error } = (await supabase()?.rpc("entry_by_id", { p_id: id })) ?? { data: null, error: null };
+  if (error) throw error;
+  const entry = data as Entry | null;
+  return entry && Array.isArray(entry.senses) && entry.senses.length > 0 ? entry : null;
+}
+
 /** Puts a missing word in the generation queue. Signed-in only. */
 export async function requestWord(lemma: string): Promise<"queued" | "exists" | "offline"> {
   const sb = supabase();

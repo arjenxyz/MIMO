@@ -45,6 +45,9 @@ type Ctx = {
   setupChecked: boolean;
   addPack: (pack: Pack, activate?: boolean) => Promise<void>;
   removePack: (id: string) => Promise<void>;
+  /** Puts a word in "My words", first in line for the next sessions. Signed-in only. */
+  saveWord: (entry: Entry) => Promise<void>;
+  removeWord: (entryId: string) => Promise<void>;
   sync: () => Promise<void>;
   deviceId: string;
   /** Packs the developer has locked for now: not studied until they open again. */
@@ -54,6 +57,25 @@ type Ctx = {
   /** Set the learner's name once, on this device and on the account when signed in. */
   saveName: (name: string) => Promise<void>;
 };
+
+/** The learner's own list, made from words they tap in the chat. Its words are kept on the account. */
+export const MY_WORDS = "my-words";
+
+function myWordsPack(entries: Entry[]): Pack {
+  const senseIds = entries.flatMap((e) => e.senses.map((s) => s.id));
+  return {
+    id: MY_WORDS,
+    name: "My words",
+    description: "Words you saved from the community chat.",
+    color: "#3b5bdb",
+    kind: "user",
+    version: 1,
+    count: senseIds.length,
+    updatedAt: new Date().toISOString(),
+    senseIds,
+    entries,
+  };
+}
 
 export type PackLock = { reason: string | null; note: string | null };
 
@@ -211,6 +233,30 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  // The account decides what is in "My words"; the device keeps a copy for offline study.
+  const syncMyWords = useCallback(async () => {
+    const ids = await remote.savedWordIds();
+    if (!ids) return;
+    const old = await local.getPack(MY_WORDS);
+    const have = new Map((old?.entries ?? []).map((e) => [e.id, e]));
+    if (old && old.entries.length === ids.length && ids.every((id, i) => old.entries[i].id === id)) return;
+    if (!ids.length) {
+      if (old) await local.deletePack(MY_WORDS);
+    } else {
+      const entries: Entry[] = [];
+      for (const id of ids) {
+        const e = have.get(id) ?? (await remote.entryById(id));
+        if (e) entries.push(e);
+      }
+      if (!entries.length) return;
+      await local.savePack(myWordsPack(entries));
+      const s = await local.getSettings();
+      if (!old && !s.activePackIds.includes(MY_WORDS)) await local.saveSettings({ ...s, activePackIds: [MY_WORDS, ...s.activePackIds] });
+    }
+    setPacks(await local.localPacks());
+    setSettings(await local.getSettings());
+  }, []);
+
   const sync = useCallback(async () => {
     if (!remote.hasBackend) return;
     // A sign-in can land while an earlier sync is still running; run once more after it.
@@ -252,6 +298,7 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
       }
       if (!(await local.getSettings()).onboarded) await restoreSetup(u.id);
       setSetupChecked(true);
+      await syncMyWords().catch(() => undefined);
       await pushSetup();
     } catch {
       // Offline or signed out: local data is still complete; try again later.
@@ -264,7 +311,7 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
         void syncRef.current();
       }
     }
-  }, [scheduler, restoreSetup, pushSetup, syncName]);
+  }, [scheduler, restoreSetup, pushSetup, syncName, syncMyWords]);
   syncRef.current = sync;
 
   // Official packs grow as new words go live. Download a newer version once
@@ -322,7 +369,7 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
         if (!alive) return;
         const sorted = mergeReviews(r, []);
         // Setup that stopped after the packs were added still counts as done.
-        if (!s.onboarded && s.activePackIds.some((id) => p.some((x) => x.id === id))) {
+        if (!s.onboarded && s.activePackIds.some((id) => id !== MY_WORDS && p.some((x) => x.id === id))) {
           s.onboarded = true;
           await local.saveSettings(s);
         }
@@ -458,7 +505,28 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
     [updateSettings],
   );
 
+  const saveWord = useCallback(async (entry: Entry) => {
+    await remote.saveWordId(entry.id);
+    const old = await local.getPack(MY_WORDS);
+    await local.savePack(myWordsPack([entry, ...(old?.entries ?? []).filter((e) => e.id !== entry.id)]));
+    const s = await local.getSettings();
+    await local.saveSettings({ ...s, activePackIds: [MY_WORDS, ...s.activePackIds.filter((x) => x !== MY_WORDS)] });
+    setPacks(await local.localPacks());
+    setSettings(await local.getSettings());
+  }, []);
+
+  const removeWord = useCallback(async (entryId: string) => {
+    await remote.removeWordIds([entryId]);
+    const left = ((await local.getPack(MY_WORDS))?.entries ?? []).filter((e) => e.id !== entryId);
+    if (left.length) await local.savePack(myWordsPack(left));
+    else await local.deletePack(MY_WORDS);
+    setPacks(await local.localPacks());
+    setSettings(await local.getSettings());
+  }, []);
+
   const removePack = useCallback(async (id: string) => {
+    // Taken off the account first, or the next sync would bring the list back.
+    if (id === MY_WORDS && userId.current) await remote.removeWordIds(((await local.getPack(id))?.entries ?? []).map((e) => e.id)).catch(() => undefined);
     await local.deletePack(id);
     if (userId.current) void remote.forgetPack(userId.current, id).catch(() => undefined);
     setPacks((prev) => prev.filter((p) => p.id !== id));
@@ -487,6 +555,8 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
     keepGoing,
     addPack,
     removePack,
+    saveWord,
+    removeWord,
     sync,
     deviceId: device,
     lockedPacks,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chatError, chatParts, countReactions, countUnread, mentionedIds, previewText, richParts, typingLine, typingMention, wrapSelection } from "./chat";
+import { lookupKeys, readCorrection, readQuestion, wordDiff, wordTokens, chatError, chatParts, countReactions, countUnread, mentionedIds, previewText, richParts, typingLine, typingMention, wrapSelection } from "./chat";
 
 describe("chat", () => {
   it("counts reactions in the emoji order and marks mine", () => {
@@ -70,5 +70,28 @@ describe("chat", () => {
     expect(typingLine(["Ayla"])).toBe("Ayla is typing…");
     expect(typingLine(["Ayla", "Bora"])).toBe("Ayla and Bora are typing…");
     expect(typingLine(["a", "b", "c", "d"])).toBe("Several people are typing…");
+  });
+  it("marks the words that changed", () => {
+    expect(wordDiff("I goed home yesterday", "I went home yesterday")).toEqual([
+      { text: "I", kind: "same" },
+      { text: "goed", kind: "gone" },
+      { text: "went", kind: "added" },
+      { text: "home yesterday", kind: "same" },
+    ]);
+    expect(wordDiff("he like", "he likes it").filter((p) => p.kind !== "gone").map((p) => p.text).join(" ")).toBe("he likes it");
+  });
+  it("finds the words to look up", () => {
+    expect(lookupKeys("Don’t")).toEqual(["don't", "do"]);
+    expect(lookupKeys("can't")).toEqual(["can't", "can"]);
+    expect(lookupKeys("Went")).toEqual(["went"]);
+    expect(wordTokens("Hi, it’s çay 24x!").filter((t) => t.word).map((t) => t.text)).toEqual(["Hi", "it’s"]);
+    expect(wordTokens("a, b  c!").map((t) => t.text).join("")).toBe("a, b  c!");
+  });
+  it("reads only the cards it knows", () => {
+    expect(readCorrection({ kind: "correction", of: 3, from: "a", note: "", thanked: false })?.of).toBe(3);
+    expect(readCorrection({ kind: "question", of: 3 })).toBeNull();
+    expect(readQuestion({ kind: "question", word: "go", prompt: "Write" })?.word).toBe("go");
+    expect(readQuestion({ kind: "question", word: "go" })).toBeNull();
+    expect(readQuestion(null)).toBeNull();
   });
 });

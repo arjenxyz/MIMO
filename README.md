@@ -106,6 +106,9 @@ Başka bir liste eklemek için `packs` tablosuna `kind = 'official'` bir satır,
 - **Okunmamışlar:** her kanalın en son okunduğu an cihazda, hesaba göre tutulur (`lib/chatUnread.ts`). Başka cihaza taşınmaz.
 - **Yazıyor göstergesi:** canlı kanaldan yalnızca hesap kimliği gider, metin gitmez, hiçbir şey kaydedilmez (`lib/chatTyping.ts`). Okuması bir role bağlı kanallarda kapalıdır.
 - **Metin biçimleri:** `**kalın**`, `*eğik*`, `~~üstü çizili~~`, `` `kod` `` ve `||dokununca açılan||` (`richParts`, `lib/chat.ts`).
+- **Kelimeye dokun:** mesajdaki İngilizce kelime sözlük kartını açar (`WordSheet.tsx`). Çekimli biçimler de bulunur (went → go). "Add to My words" kelimeyi hesaptaki `saved_words` listesine ve cihazdaki `my-words` paketine ekler; bu paket çalışma sırasında öne alınır.
+- **Düzeltme:** `chat_correct` düzeltmeyi mesajın altındaki konuya yazar, `chat_thank` ile yazan kişi teşekkür eder. Düzeltilen mesaj silinince düzeltmesi de silinir.
+- **Günün sorusu:** `/api/word-of-the-day`, günün kelimesinden sonra soruyu bot adına yazar: `#english-practice` herkese açıksa oraya, değilse `#general` kanalına. Topluluk ayarlarından kapatılabilir.
 
 ## Paketler
 

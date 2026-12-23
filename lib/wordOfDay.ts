@@ -97,3 +97,27 @@ export function readWordEmbed(v: unknown): WordEmbed | null {
     day: str(o.day, 10),
   };
 }
+
+/** The daily question asks for one short, true thing, so anyone from A1 up can answer. */
+const PROMPTS = [
+  (w: string) => `Write one sentence with “${w}”.`,
+  (w: string) => `Tell us something true about you. Use “${w}”.`,
+  (w: string) => `Ask the others a question with “${w}”.`,
+  (w: string) => `Write about your day in one sentence. Use “${w}”.`,
+  (w: string) => `Write a tiny story: two sentences, with “${w}” in one of them.`,
+  (w: string) => `Two truths and a lie: write three short sentences, one with “${w}”. Which one is the lie?`,
+  (w: string) => `Write a sentence that starts with “I” and has “${w}” in it.`,
+];
+
+/** Today's question about the word of the day, as a chat message from the bot. The same day always gets the same question. */
+export function questionPost(e: WordEmbed, channel: string) {
+  const n = Math.floor(Date.parse(`${e.day}T00:00:00Z`) / 86_400_000);
+  const prompt = PROMPTS[(Number.isFinite(n) ? n : 0) % PROMPTS.length](e.word);
+  return {
+    channel,
+    author_id: null,
+    author_name: "MIMO",
+    body: `Question of the day: ${prompt}`,
+    embed: { kind: "question" as const, day: e.day, word: e.word, pos: e.pos, cefr: e.cefr, meaning: e.meaning, meaning_tr: e.meaning_tr, prompt },
+  };
+}

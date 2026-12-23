@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { pickWord, readWordEmbed, turkeyNow, wordPost } from "./wordOfDay";
+import { questionPost, pickWord, readWordEmbed, turkeyNow, wordPost } from "./wordOfDay";
+import { readQuestion } from "./chat";
 
 describe("word of the day", () => {
   it("never picks a word that was posted", () => {
@@ -24,5 +25,13 @@ describe("word of the day", () => {
     expect(e?.word).toBe("break");
     expect(e?.forms).toEqual(["broke", "broken"]);
     expect(readWordEmbed({ title: "x" })).toBeNull();
+  });
+  it("asks one question a day that the chat can read", () => {
+    const e = readWordEmbed({ kind: "word", word: "develop", meaning: "to grow", day: "2026-12-23" })!;
+    const p = questionPost(e, "general");
+    expect(p).toEqual(questionPost(e, "general"));
+    expect(readQuestion(p.embed)?.prompt).toContain("develop");
+    expect(questionPost({ ...e, day: "2026-12-24" }, "general").embed.prompt).not.toBe(p.embed.prompt);
+    expect(p.author_id).toBeNull();
   });
 });

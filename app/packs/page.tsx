@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import type { Pack, PackMeta } from "@/lib/content/types";
 import { senseLevel } from "@/lib/engine/facets";
-import { useLearner } from "@/lib/store/LearnerProvider";
+import { MY_WORDS, useLearner } from "@/lib/store/LearnerProvider";
 import * as remote from "@/lib/store/remote";
 import { Icon } from "../ui/Icon";
 import { Loading } from "../ui/Loading";
@@ -348,7 +348,7 @@ export default function PacksPage() {
 
       {others.length > 0 && (
         <section className="flex flex-col gap-2">
-          <h2 className="label">Other packs on this device</h2>
+          <h2 className="label">{others.every((p) => p.id === MY_WORDS) ? "Your own list" : "Other packs on this device"}</h2>
           <ul className="flex flex-col gap-2">
             {others.map((p) => (
               <li key={p.id} className="card flex items-center gap-3 px-4 py-3">

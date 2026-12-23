@@ -11,14 +11,18 @@ import {
   countReactions,
   mentionedIds,
   previewText,
+  readCorrection,
+  readQuestion,
   richParts,
   typingLine,
   typingMention,
+  wordTokens,
   wrapSelection,
   type ChatChannel,
   type ChatMessage,
   type ChatNotification,
   type MemberRole,
+  type Question,
   type Reaction,
   type ReactionCount,
   type RichPart,
@@ -31,6 +35,12 @@ import { chatSeenAt, markChatSeen } from "@/lib/chatUnread";
 import { useTyping } from "@/lib/chatTyping";
 import { ConfirmModal, Modal, ModalHead } from "../ui/Modal";
 import type { Account } from "./Members";
+import { BotAvatar } from "./BotAvatar";
+import { CorrectionCard, CorrectionModal } from "./Correction";
+import { WordPicker, WordSheet } from "./WordSheet";
+
+/** The writer's account; empty for the bot, which has none. */
+const by = (m: { author_id: string | null }) => m.author_id ?? "";
 
 type Sb = ReturnType<typeof createClient>;
 const client = (): Sb | null => {
@@ -155,18 +165,64 @@ function Parts({ parts }: { parts: RichPart[] }) {
               </Spoiler>
             );
           default:
-            return <span key={i}>{p.text}</span>;
+            return (
+              <span key={i}>
+                {wordTokens(p.text).map((t, k) =>
+                  t.word ? (
+                    <span key={k} data-word={t.text} className="cursor-pointer rounded-sm decoration-co/60 decoration-dotted underline-offset-4 hover:underline">
+                      {t.text}
+                    </span>
+                  ) : (
+                    t.text
+                  ),
+                )}
+              </span>
+            );
         }
       })}
     </>
   );
 }
 
-function Text({ text }: { text: string }) {
+/** Message text. A tap on an English word opens its dictionary card; "Look up a word" in the menu does the same from the keyboard. */
+function Text({ text, onWord }: { text: string; onWord: (word: string) => void }) {
   return (
-    <p className="whitespace-pre-wrap break-words text-[16px] leading-relaxed text-ink">
+    <p
+      onClick={(e) => {
+        const w = (e.target as HTMLElement).closest<HTMLElement>("[data-word]")?.dataset.word;
+        if (w) onWord(w);
+      }}
+      className="whitespace-pre-wrap break-words text-[16px] leading-relaxed text-ink">
       <Parts parts={richParts(text)} />
     </p>
+  );
+}
+
+/** The bot's question of the day: the word, what it means, and a way to answer in the thread. */
+function QuestionCard({ q, answers, onWord, onAnswer }: { q: Question; answers: number; onWord: (word: string) => void; onAnswer?: () => void }) {
+  return (
+    <div className="mt-1.5 max-w-[560px] overflow-hidden rounded-lg bg-soft">
+      <div className="flex">
+        <span className="w-1 shrink-0 bg-hl" aria-hidden="true" />
+        <div className="min-w-0 flex-1 px-3.5 py-3 md:px-4">
+          <p className="font-hand text-[17px] leading-none text-co">question of the day</p>
+          <h3 className="headword mt-2 text-[20px] leading-snug md:text-[22px]">{q.prompt}</h3>
+          <p className="mt-2 text-[14.5px] leading-snug text-mute">
+            <button type="button" onClick={() => onWord(q.word)} className="tap font-semibold text-co underline decoration-co/40 underline-offset-2">
+              {q.word}
+            </button>
+            {q.meaning && <>: {q.meaning}</>}
+            {q.meaning_tr && <span lang="tr"> ({q.meaning_tr})</span>}
+          </p>
+          {onAnswer && (
+            <button type="button" onClick={onAnswer} className="press tap mt-3 inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-co px-4 text-[15px] font-semibold text-white">
+              <Icon name="edit" size={16} />
+              {answers ? `Answer (${answers} so far)` : "Be the first to answer"}
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -217,6 +273,10 @@ type Actions = {
   setEditing: (e: { id: number; body: string } | null) => void;
   saveEdit: () => void;
   highlight: number | null;
+  word: (word: string) => void;
+  thank: (m: ChatMessage) => void;
+  /** Messages with at least one correction in their thread. */
+  corrected: Set<number>;
   /** Written to this member: a reply to them, their @name, or @all from the developer or a moderator. */
   forMe: (m: ChatMessage) => "reply" | "mention" | "all" | null;
   /** The writer's picture now (their Google picture), so older messages show it too. */
@@ -253,14 +313,17 @@ function Line({ m, prev, a, inThread = false, firstNew = false }: { m: ChatMessa
   const at = new Date(m.created_at);
   const prevAt = prev ? new Date(prev.created_at) : null;
   const newDay = !prevAt || !sameDay(at, prevAt);
-  const grouped = !newDay && !firstNew && prev && prev.author_id === m.author_id && !m.reply_to && at.getTime() - prevAt!.getTime() < 7 * 60_000;
-  const dev = a.devIds.has(m.author_id);
-  const role = dev ? null : a.roleOf(m.author_id);
-  const hiddenByBlock = a.blocked.has(m.author_id) && !a.showBlocked.has(m.id);
+  const grouped = !newDay && !firstNew && prev && by(prev) === by(m) && !m.reply_to && at.getTime() - prevAt!.getTime() < 7 * 60_000;
+  const dev = a.devIds.has(by(m));
+  const role = dev ? null : a.roleOf(by(m));
+  const hiddenByBlock = a.blocked.has(by(m)) && !a.showBlocked.has(m.id);
   const replied = m.reply_to ? a.byId.get(m.reply_to) : undefined;
   const reacts = a.reactions.get(m.id) ?? [];
   const replies = a.threadCount.get(m.id) ?? 0;
   const mine = a.forMe(m);
+  const bot = m.author_id === null;
+  const fix = readCorrection(m.embed);
+  const question = readQuestion(m.embed);
   return (
     <li id={`chat-${m.id}`}>
       {newDay && (
@@ -281,7 +344,7 @@ function Line({ m, prev, a, inThread = false, firstNew = false }: { m: ChatMessa
             {replied ? (
               <button type="button" onClick={() => document.getElementById(`chat-${replied.id}`)?.scrollIntoView({ block: "center", behavior: "smooth" })} className="flex min-w-0 items-center gap-1 hover:text-ink">
                 <span className="shrink-0 font-semibold">@{replied.author_name}</span>
-                <span className="truncate">{a.blocked.has(replied.author_id) ? "Blocked message" : previewText(replied.body)}</span>
+                <span className="truncate">{a.blocked.has(by(replied)) ? "Blocked message" : previewText(replied.body)}</span>
               </button>
             ) : (
               <span className="italic">Original message not shown</span>
@@ -291,22 +354,34 @@ function Line({ m, prev, a, inThread = false, firstNew = false }: { m: ChatMessa
         <div className="flex gap-2.5 md:gap-3">
           {grouped ? (
             <span className="w-9 shrink-0 pt-1 text-right text-[11px] tabular-nums text-mute opacity-0 group-hover:opacity-100 md:w-10">{timeLabel(at)}</span>
+          ) : bot ? (
+            <BotAvatar />
           ) : (
-            <button type="button" onClick={() => a.profile(m.author_id)} className="tap h-[38px] shrink-0 rounded-full" aria-label={`${m.author_name}’s profile`}>
+            <button type="button" onClick={() => a.profile(by(m))} className="tap h-[38px] shrink-0 rounded-full" aria-label={`${m.author_name}’s profile`}>
               <Face name={m.author_name} pic={a.picOf(m)} size={38} />
             </button>
           )}
           <div className="min-w-0 flex-1">
             {!grouped && (
               <p className="flex flex-wrap items-center gap-x-2 leading-tight">
+                {bot ? (
+                  <>
+                    <span className="font-semibold text-co">{m.author_name}</span>
+                    <span className="inline-flex items-center gap-0.5 rounded bg-co px-1 text-[10.5px] font-bold uppercase leading-[16px] tracking-wide text-white">
+                      <Icon name="check" size={11} />
+                      bot
+                    </span>
+                  </>
+                ) : (
                 <button
                   type="button"
-                  onClick={() => a.profile(m.author_id)}
+                  onClick={() => a.profile(by(m))}
                   className={`font-semibold hover:underline ${dev ? "text-co" : "text-ink"}`}
                   style={role ? { color: role.color } : undefined}
                 >
                   {m.author_name}
                 </button>
+                )}
                 {dev && <span className="rounded-md bg-co px-1.5 py-px text-[11px] font-semibold uppercase tracking-wide text-white">developer</span>}
                 {role && (
                   <span className="rounded-md px-1.5 py-px text-[11px] font-semibold uppercase tracking-wide text-white" style={{ backgroundColor: role.color }}>
@@ -360,7 +435,13 @@ function Line({ m, prev, a, inThread = false, firstNew = false }: { m: ChatMessa
               </div>
             ) : (
               <>
-                <Text text={m.body} />
+                {fix ? (
+                  <CorrectionCard c={fix} body={m.body} canThank={Boolean(a.byId.get(fix.of) && a.byId.get(fix.of)!.author_id === a.me)} onThank={() => a.thank(m)} />
+                ) : question ? (
+                  <QuestionCard q={question} answers={replies} onWord={a.word} onAnswer={inThread ? undefined : () => a.openThread(m)} />
+                ) : (
+                  <Text text={m.body} onWord={a.word} />
+                )}
                 {m.edited_at && <span className="text-[12px] text-mute">(edited)</span>}
               </>
             )}
@@ -383,6 +464,7 @@ function Line({ m, prev, a, inThread = false, firstNew = false }: { m: ChatMessa
                   <button type="button" onClick={() => a.openThread(m)} className="tap inline-flex h-7 items-center gap-1 rounded-full px-2 text-[13px] font-semibold text-co hover:bg-co/10">
                     <Icon name="thread" size={15} />
                     {replies === 1 ? "1 reply" : `${replies} replies`}
+                    {a.corrected.has(m.id) && <span className="font-medium text-mute">· with a correction</span>}
                   </button>
                 )}
               </div>
@@ -733,6 +815,10 @@ export function ChatRoom({
   const [menuFor, setMenuFor] = useState<ChatMessage | null>(null);
   const [editing, setEditing] = useState<{ id: number; body: string } | null>(null);
   const [removing, setRemoving] = useState<ChatMessage | null>(null);
+  const [corrected, setCorrected] = useState<Set<number>>(new Set());
+  const [correcting, setCorrecting] = useState<ChatMessage | null>(null);
+  const [picking, setPicking] = useState<ChatMessage | null>(null);
+  const [word, setWord] = useState<string | null>(null);
   const [reporting, setReporting] = useState<ChatMessage | null>(null);
   const [reason, setReason] = useState(REASONS[0]);
   const [pins, setPins] = useState<ChatMessage[]>([]);
@@ -779,14 +865,18 @@ export function ChatRoom({
     const ids = roots.map((m) => m.id);
     const t = threadRef.current;
     const [{ data: inThreads }, { data: tm }, { data: pinned }, { data: bl }, { data: to }] = await Promise.all([
-      ids.length ? sb.from("chat_messages").select("thread_root").in("thread_root", ids) : Promise.resolve({ data: [] as { thread_root: number }[] }),
+      ids.length ? sb.from("chat_messages").select("thread_root,embed").in("thread_root", ids) : Promise.resolve({ data: [] as { thread_root: number; embed: unknown }[] }),
       t ? sb.from("chat_messages").select(MESSAGE_COLUMNS).eq("thread_root", t.id).order("created_at", { ascending: true }).limit(300) : Promise.resolve({ data: [] as ChatMessage[] }),
       sb.from("chat_messages").select(MESSAGE_COLUMNS).eq("channel", channel).eq("pinned", true).order("created_at", { ascending: false }).limit(50),
       sb.from("chat_blocks").select("blocked_id"),
       sb.from("chat_timeouts").select("until").eq("user_id", me).maybeSingle(),
     ]);
     const counts = new Map<number, number>();
-    for (const r of (inThreads as { thread_root: number }[] | null) ?? []) counts.set(r.thread_root, (counts.get(r.thread_root) ?? 0) + 1);
+    const fixes = new Set<number>();
+    for (const r of (inThreads as { thread_root: number; embed: unknown }[] | null) ?? []) {
+      counts.set(r.thread_root, (counts.get(r.thread_root) ?? 0) + 1);
+      if (readCorrection(r.embed)) fixes.add(r.thread_root);
+    }
     const threadList = (tm as ChatMessage[] | null) ?? [];
     const allIds = [...ids, ...threadList.map((m) => m.id), ...(t ? [t.id] : [])];
     const { data: rx } = allIds.length
@@ -796,6 +886,7 @@ export function ChatRoom({
     setMsgs(roots);
     setOlder(roots.length >= limit.current && limit.current < MOST);
     setThreadCount(counts);
+    setCorrected(fixes);
     setThreadMsgs(threadList);
     setPins((pinned as ChatMessage[] | null) ?? []);
     setReactions((rx as Reaction[] | null) ?? []);
@@ -842,7 +933,7 @@ export function ChatRoom({
   }, [thread?.id]);
 
   const lastAt = msgs?.at(-1)?.created_at;
-  const firstNewId = useMemo(() => (newFrom ? msgs?.find((m) => m.created_at > newFrom && m.author_id !== me && !blocked.has(m.author_id))?.id : undefined), [msgs, newFrom, me, blocked]);
+  const firstNewId = useMemo(() => (newFrom ? msgs?.find((m) => m.created_at > newFrom && by(m) !== me && !blocked.has(by(m)))?.id : undefined), [msgs, newFrom, me, blocked]);
 
   const toEnd = useCallback(() => {
     atEnd.current = true;
@@ -886,7 +977,7 @@ export function ChatRoom({
     atEnd.current = near;
     setAway(near ? null : lastAt ?? "");
   }
-  const missed = away === null ? 0 : (msgs ?? []).filter((m) => m.created_at > away && m.author_id !== me && !blocked.has(m.author_id)).length;
+  const missed = away === null ? 0 : (msgs ?? []).filter((m) => m.created_at > away && by(m) !== me && !blocked.has(by(m))).length;
 
   // An open channel on a visible page is read. When the page goes away, what comes next is new.
   useEffect(() => {
@@ -944,7 +1035,7 @@ export function ChatRoom({
     return () => window.clearTimeout(t);
   }, [toast]);
 
-  const byId = useMemo(() => new Map([...(msgs ?? []), ...threadMsgs].map((m) => [m.id, m])), [msgs, threadMsgs]);
+  const byId = useMemo(() => new Map([...(thread ? [thread] : []), ...(msgs ?? []), ...threadMsgs].map((m) => [m.id, m])), [msgs, threadMsgs, thread]);
   const counted = useMemo(() => countReactions(reactions, me), [reactions, me]);
 
   async function post(body: string, mentions: string[], reply: ChatMessage | null, root: ChatMessage | null) {
@@ -978,10 +1069,19 @@ export function ChatRoom({
   }
 
   function editLast(list: ChatMessage[]) {
-    const m = [...list].reverse().find((x) => x.author_id === me);
+    const m = [...list].reverse().find((x) => by(x) === me && !x.embed);
     if (!m) return;
     setEditing({ id: m.id, body: m.body });
     requestAnimationFrame(() => document.getElementById(`chat-${m.id}`)?.scrollIntoView({ block: "nearest" }));
+  }
+
+  async function correct(m: ChatMessage, body: string, note: string): Promise<string | null> {
+    const { error } = (await client()?.rpc("chat_correct", { p_id: m.id, p_body: body, p_note: note })) ?? { error: { message: "" } };
+    if (error) return chatError(error.message);
+    setCorrecting(null);
+    setToast(`Sent. ${m.author_name} will see it in the thread.`);
+    void load();
+    return null;
   }
 
   async function copy(m: ChatMessage) {
@@ -1029,7 +1129,7 @@ export function ChatRoom({
       .ilike("body", `%${safe}%`)
       .order("created_at", { ascending: false })
       .limit(30)) ?? { data: [] };
-    setFound(((data as ChatMessage[] | null) ?? []).filter((m) => !blocked.has(m.author_id)));
+    setFound(((data as ChatMessage[] | null) ?? []).filter((m) => !blocked.has(by(m))));
   }
 
   const people = q.trim().length >= 1 && searchOpen ? accounts.filter((a) => a.name.toLowerCase().includes(q.trim().toLowerCase())).slice(0, 6) : [];
@@ -1040,10 +1140,10 @@ export function ChatRoom({
   }, [accounts, me]);
   const forMe = useCallback(
     (m: ChatMessage) => {
-      if (m.author_id === me) return null;
+      if (by(m) === me) return null;
       if (myTag?.test(m.body)) return "mention";
       if (m.reply_to && byId.get(m.reply_to)?.author_id === me) return "reply";
-      if (/(^|[^\p{L}\p{N}_])@all(?![\p{L}\p{N}_])/iu.test(m.body) && (devIds.has(m.author_id) || topRole(m.author_id, roles, given)?.can_moderate)) return "all";
+      if (/(^|[^\p{L}\p{N}_])@all(?![\p{L}\p{N}_])/iu.test(m.body) && (devIds.has(by(m)) || topRole(by(m), roles, given)?.can_moderate)) return "all";
       return null;
     },
     [me, byId, devIds, roles, given, myTag],
@@ -1055,7 +1155,7 @@ export function ChatRoom({
       .map((t) => accounts.find((x) => x.id === t.user)?.name)
       .filter((n): n is string => Boolean(n));
   const actions: Actions = {
-    picOf: (m) => picById.get(m.author_id) ?? m.author_avatar,
+    picOf: (m) => picById.get(by(m)) ?? m.author_avatar,
     forMe,
     me,
     roleOf: (id) => topRole(id, roles, given),
@@ -1078,6 +1178,9 @@ export function ChatRoom({
     setEditing,
     saveEdit: () => void saveEdit(),
     highlight,
+    word: setWord,
+    thank: (m) => void act("chat_thank", { p_id: m.id }, `You thanked ${m.author_name}.`),
+    corrected,
   };
 
   const muteNote = mutedUntil ? `Muted until ${new Date(mutedUntil).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}.` : readOnly;
@@ -1232,24 +1335,26 @@ export function ChatRoom({
             {[
               { icon: "reply" as const, label: "Reply", on: true, run: () => (setMenuFor(null), actions.reply(menuFor)) },
               { icon: "thread" as const, label: "Open thread", on: !menuFor.thread_root, run: () => (setMenuFor(null), actions.openThread(menuFor)) },
+              { icon: "search" as const, label: "Look up a word", on: !readQuestion(menuFor.embed), run: () => (setMenuFor(null), setPicking(menuFor)) },
+              { icon: "check" as const, label: "Suggest a correction", on: !readOnly && menuFor.author_id !== null && by(menuFor) !== me && !menuFor.embed, run: () => (setMenuFor(null), setCorrecting(menuFor)) },
               { icon: "copy" as const, label: "Copy text", on: true, run: () => void copy(menuFor) },
-              { icon: "edit" as const, label: "Edit", on: menuFor.author_id === me, run: () => (setMenuFor(null), setEditing({ id: menuFor.id, body: menuFor.body })) },
+              { icon: "edit" as const, label: "Edit", on: by(menuFor) === me, run: () => (setMenuFor(null), setEditing({ id: menuFor.id, body: menuFor.body })) },
               { icon: "pin" as const, label: menuFor.pinned ? "Unpin" : "Pin to the channel", on: can.pin && !menuFor.thread_root, run: () => void act("chat_pin", { p_id: menuFor.id, p_on: !menuFor.pinned }, menuFor.pinned ? "Unpinned." : "Pinned.") },
-              { icon: "flag" as const, label: "Report", on: menuFor.author_id !== me, run: () => (setMenuFor(null), setReason(REASONS[0]), setReporting(menuFor)) },
+              { icon: "flag" as const, label: "Report", on: menuFor.author_id !== null && by(menuFor) !== me, run: () => (setMenuFor(null), setReason(REASONS[0]), setReporting(menuFor)) },
               {
                 icon: "block" as const,
-                label: blocked.has(menuFor.author_id) ? `Unblock ${menuFor.author_name}` : `Block ${menuFor.author_name}`,
-                on: menuFor.author_id !== me && !devIds.has(menuFor.author_id),
+                label: blocked.has(by(menuFor)) ? `Unblock ${menuFor.author_name}` : `Block ${menuFor.author_name}`,
+                on: menuFor.author_id !== null && by(menuFor) !== me && !devIds.has(by(menuFor)),
                 run: () =>
                   void act(
                     "chat_block",
-                    { p_user: menuFor.author_id, p_on: !blocked.has(menuFor.author_id) },
-                    blocked.has(menuFor.author_id) ? `${menuFor.author_name} is unblocked.` : `You won’t see ${menuFor.author_name}’s messages. Unblock any time from the same menu.`,
+                    { p_user: by(menuFor), p_on: !blocked.has(by(menuFor)) },
+                    blocked.has(by(menuFor)) ? `${menuFor.author_name} is unblocked.` : `You won’t see ${menuFor.author_name}’s messages. Unblock any time from the same menu.`,
                   ),
               },
-              { icon: "lock" as const, label: "Mute for 1 hour", on: can.moderate && menuFor.author_id !== me && !devIds.has(menuFor.author_id), run: () => void act("chat_timeout", { p_user: menuFor.author_id, p_minutes: 60 }, `${menuFor.author_name} can’t write for 1 hour.`) },
-              { icon: "lock" as const, label: "Mute for 1 day", on: can.moderate && menuFor.author_id !== me && !devIds.has(menuFor.author_id), run: () => void act("chat_timeout", { p_user: menuFor.author_id, p_minutes: 1440 }, `${menuFor.author_name} can’t write for 1 day.`) },
-              { icon: "trash" as const, label: "Delete", on: menuFor.author_id === me || can.moderate, run: () => (setMenuFor(null), setRemoving(menuFor)), danger: true },
+              { icon: "lock" as const, label: "Mute for 1 hour", on: can.moderate && menuFor.author_id !== null && by(menuFor) !== me && !devIds.has(by(menuFor)), run: () => void act("chat_timeout", { p_user: by(menuFor), p_minutes: 60 }, `${menuFor.author_name} can’t write for 1 hour.`) },
+              { icon: "lock" as const, label: "Mute for 1 day", on: can.moderate && menuFor.author_id !== null && by(menuFor) !== me && !devIds.has(by(menuFor)), run: () => void act("chat_timeout", { p_user: by(menuFor), p_minutes: 1440 }, `${menuFor.author_name} can’t write for 1 day.`) },
+              { icon: "trash" as const, label: "Delete", on: by(menuFor) === me || can.moderate, run: () => (setMenuFor(null), setRemoving(menuFor)), danger: true },
             ]
               .filter((x) => x.on)
               .map((x) => (
@@ -1263,6 +1368,19 @@ export function ChatRoom({
           </ul>
         </Modal>
       )}
+
+      {picking && (
+        <WordPicker
+          text={picking.body}
+          onClose={() => setPicking(null)}
+          onPick={(w) => {
+            setPicking(null);
+            setWord(w);
+          }}
+        />
+      )}
+      {word && <WordSheet key={word} word={word} onClose={() => setWord(null)} />}
+      {correcting && <CorrectionModal m={correcting} onClose={() => setCorrecting(null)} onSend={(body, note) => correct(correcting, body, note)} />}
 
       {reporting && (
         <Modal onClose={() => setReporting(null)} label="Report this message" width={420}>
@@ -1466,7 +1584,7 @@ export function NotificationBell({
         <Modal onClose={() => setOpen(false)} label="Notifications" place="corner" width={400}>
           <ModalHead id="notes-title" title="Notifications" onClose={() => setOpen(false)} />
           {list.length === 0 ? (
-            <p className="text-[15px] text-mute">When someone names you with @, answers you, writes to you or writes in your ticket, it shows up here.</p>
+            <p className="text-[15px] text-mute">When someone names you with @, answers you, writes to you or writes in your ticket, it shows up here. So do corrections and thank-yous.</p>
           ) : (
             <ul className="flex max-h-[60vh] flex-col gap-1 overflow-y-auto">
               {list.map((n) => (
@@ -1492,6 +1610,10 @@ export function NotificationBell({
                               ? "sent you a message"
                               : n.kind === "mention"
                                 ? "named you"
+                                : n.kind === "correction"
+                                  ? "suggested a correction"
+                                  : n.kind === "thanks"
+                                    ? "thanked you for a correction"
                                 : "replied to you"}
                       {n.chat_messages ? ` in #${n.chat_messages.channel}` : ""} · {dayLabel(new Date(n.created_at))} {timeLabel(new Date(n.created_at))}
                     </span>

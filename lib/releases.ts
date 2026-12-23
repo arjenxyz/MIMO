@@ -13,6 +13,18 @@ export type Release = {
 
 export const RELEASES: Release[] = [
   {
+    key: "2026-12-23-learn-in-chat",
+    title: "Learn words in the chat",
+    summary: "The community chat now helps you learn while you talk.",
+    points: [
+      "Tap any English word in a message to see its meaning and hear it. Add it to My words and it comes first in your next sessions.",
+      "Open the menu of a message to suggest a correction. The writer sees both sentences and can say thank you.",
+      "Every day MIMO asks a question with the word of the day. Answer in one sentence.",
+      "Channels show how many messages are new, and you can see who is typing.",
+      "Make your text bold or italic, or hide an answer until someone taps it. Press Aa.",
+    ],
+  },
+  {
     key: "2026-12-22-new-menu",
     title: "A tidier menu on computers",
     summary: "The menu on the left is ready for more pages.",

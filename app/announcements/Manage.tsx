@@ -363,6 +363,13 @@ export function SettingsAdmin() {
           </span>
           <Switch on={s.wotd_on} label="Word of the day" onClick={() => void save({ ...s, wotd_on: !s.wotd_on })} />
         </div>
+        <div className="flex items-center justify-between gap-3">
+          <span>
+            <span className="font-semibold">Question of the day</span>
+            <span className="block text-[13px] text-mute">After the word, the bot asks for a sentence with it in #english-practice, or in #general while that channel is closed.</span>
+          </span>
+          <Switch on={s.question_on && s.wotd_on} label="Question of the day" onClick={() => void save({ ...s, question_on: !s.question_on })} />
+        </div>
         <label className="flex items-center justify-between gap-3">
           <span>
             <span className="font-semibold">Time (Turkey)</span>

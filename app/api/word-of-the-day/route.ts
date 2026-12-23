@@ -3,7 +3,7 @@ import { timingSafeEqual } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient, getSupabaseAdminKey } from "@/lib/supabase/admin";
 import { logSystem } from "@/lib/server/log";
-import { WOTD_CHANNEL, pickWord, turkeyNow, wordPost } from "@/lib/wordOfDay";
+import { WOTD_CHANNEL, pickWord, questionPost, readWordEmbed, turkeyNow, wordPost } from "@/lib/wordOfDay";
 import { readSettings } from "@/lib/chat";
 
 /**
@@ -17,6 +17,7 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 const DAY_KEY = (day: string) => `wotd_day:${day}`;
+const QUESTION_KEY = (day: string) => `chat_question:${day}`;
 const WORD_KEY = (id: string) => `wotd_word:${id}`;
 
 type Item = { sense_id: string | null; senses: { lexeme_id: string; position: number; lexemes: { status: string } | null } | null };
@@ -81,14 +82,40 @@ async function post(sb: SupabaseClient, day: string) {
   return { ok: true as const, word: lex.lemma };
 }
 
+/**
+ * The question of the day: a small writing task with today's word, in the chat.
+ * It goes to #english-practice while that channel is open to everyone, or else to #general.
+ */
+async function askQuestion(sb: SupabaseClient, day: string) {
+  const { data: posts, error } = await sb.from("announcements").select("embed").eq("channel", WOTD_CHANNEL).eq("hidden", false).order("id", { ascending: false }).limit(3);
+  if (error) return { ok: false as const, error: "read failed" };
+  const word = (posts ?? []).map((p) => readWordEmbed((p as { embed: unknown }).embed)).find((w) => w?.day === day);
+  if (!word) return { ok: true as const, skipped: "no word today" };
+  const { data: open, error: chErr } = await sb.from("chat_channels").select("id").in("id", ["english-practice", "general"]).eq("archived", false).is("read_role", null);
+  if (chErr) return { ok: false as const, error: "channel read failed" };
+  const ids = (open ?? []).map((c) => (c as { id: string }).id);
+  const channel = ["english-practice", "general"].find((c) => ids.includes(c));
+  if (!channel) return { ok: true as const, skipped: "no open channel" };
+  // Today's lock, as for the word: only one server asks.
+  const { error: lockErr } = await sb.from("app_flags").insert({ key: QUESTION_KEY(day), value: { channel } });
+  if (lockErr) return lockErr.code === "23505" ? { ok: true as const, skipped: "already asked" } : { ok: false as const, error: "lock failed" };
+  const { error: postErr } = await sb.from("chat_messages").insert(questionPost(word, channel));
+  if (postErr) {
+    await sb.from("app_flags").delete().eq("key", QUESTION_KEY(day));
+    return { ok: false as const, error: "post failed" };
+  }
+  return { ok: true as const, asked: channel };
+}
+
 let doneDay: string | null = null;
+let askedDay: string | null = null;
 
 async function run() {
   if (process.env.VERCEL_ENV !== "production" && process.env.RELEASE_BOT_LOCAL !== "1") {
     return NextResponse.json({ ok: true, skipped: "not production" });
   }
   const { day, hour } = turkeyNow();
-  if (doneDay === day) return NextResponse.json({ ok: true, day, already: true });
+  if (doneDay === day && askedDay === day) return NextResponse.json({ ok: true, day, already: true });
   if (!getSupabaseAdminKey()) return NextResponse.json({ ok: false, error: "no server key" }, { status: 500 });
   const sb = createAdminClient();
   // The developer can turn the word off or move its hour in the panel.
@@ -96,6 +123,17 @@ async function run() {
   const settings = readSettings((flag as { value?: unknown } | null)?.value);
   if (!settings.wotd_on) return NextResponse.json({ ok: true, skipped: "turned off" });
   if (hour < settings.wotd_hour) return NextResponse.json({ ok: true, skipped: "not yet" });
+  const res = doneDay === day ? NextResponse.json({ ok: true, day, already: true }) : await runWord(sb, day);
+  // The question needs today's word, so it comes after it. Its failure never holds the word back.
+  if (res.ok && askedDay !== day && settings.question_on) {
+    const q = await askQuestion(sb, day);
+    if (q.ok) askedDay = day;
+    if (!q.ok || "asked" in q) await logSystem(q.ok ? "info" : "error", "question of the day", q.ok ? `Asked in #${q.asked}` : `Question of the day failed: ${q.error}`, { day });
+  }
+  return res;
+}
+
+async function runWord(sb: SupabaseClient, day: string) {
   // Today's lock: the first server to write it posts; the others stop here.
   const { error: lockErr } = await sb.from("app_flags").insert({ key: DAY_KEY(day), value: { channel: WOTD_CHANNEL } });
   if (lockErr) {
