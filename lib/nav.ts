@@ -48,7 +48,6 @@ export const NAV: NavGroup[] = [
     items: [
       { href: "/taboo", label: "Taboo", icon: "cards", key: "taboo" },
       { href: "/live", label: "Live game", icon: "users", tour: "live" },
-      { href: "/place", label: "Pixel wall", icon: "pixel", key: "place" },
       { href: "/speaking", label: "Speaking exam", icon: "mic" },
     ],
   },
