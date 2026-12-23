@@ -11,6 +11,8 @@ import { useLoginModal } from "./LoginModalProvider";
 import { MobileMenu } from "./MobileMenu";
 import { LofiMini } from "./LofiMini";
 import { SideNav } from "./SideNav";
+import { BarColour } from "./pond/BarColour";
+import { Dragonfly, Wave } from "./pond/bits";
 import { DayWordmark } from "./special/DayWordmark";
 import { PageTours } from "./tour/tours";
 import { useReleaseCheck, useUnreadAnnouncements } from "@/lib/announcements";
@@ -260,9 +262,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         />
         {/* Account first, Settings at the far right; level with the logo, in the sidebar's own type. */}
         <header
-          className={`app-head sticky top-0 z-20 hidden h-[78px] items-center justify-end gap-1 bg-paper/90 px-6 backdrop-blur ${chat ? "" : "md:flex"}`}
+          className={`app-head sticky top-0 z-20 hidden h-[78px] items-center justify-end bg-paper/90 px-5 backdrop-blur ${chat ? "" : "md:flex"}`}
           aria-label="Account and settings"
         >
+          <div className="pond-menu relative flex h-[54px] items-center gap-1 rounded-[20px] px-2 shadow-[0_10px_26px_-10px_rgb(8_16_60/0.5)]">
+          <Dragonfly path="bar" className="-left-6 -top-3.5" />
           {!showAccount ? (
             <span className="h-10 w-24" aria-hidden="true" />
           ) : user ? (
@@ -318,17 +322,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </span>
             {active("/settings") && <span className="absolute bottom-1 h-1 w-1 rounded-full bg-co" aria-hidden="true" />}
           </Link>
+          </div>
         </header>
         <header
-          className={`app-top sticky top-0 z-20 h-14 items-center justify-between border-b border-line bg-paper/95 px-4 backdrop-blur md:hidden ${chat ? "hidden" : "flex"}`}
+          className={`app-top pond-menu sticky top-0 z-20 h-14 items-center justify-between px-4 md:hidden ${chat ? "hidden" : "flex"}`}
         >
+          <BarColour on={!chat} />
+          {/* The lower edge is a wave, drawn upside down. */}
+          <span className="pointer-events-none absolute inset-x-0 top-[55px] h-[11px] -scale-y-100 overflow-hidden" aria-hidden="true">
+            <Wave w={800} h={11} tall={4} fill="#12297c" />
+          </span>
+          <Dragonfly path="bar" className="left-[36px] top-7" />
           <div className="flex min-w-0 items-center gap-1">
             {onSettings && (
               <Link href="/" aria-label="Back to Today" className="tap -ml-2 grid h-11 w-11 place-items-center rounded-full hover:bg-soft">
                 <Icon name="back" />
               </Link>
             )}
-            <Link href="/" className="tap flex min-w-0 items-center gap-2 font-serif text-[24px] font-bold tracking-tight">
+            <Link href="/" className="tap flex min-w-0 items-center gap-2 font-show text-[25px] font-extrabold tracking-[-0.04em]">
               <Mark size={26} className={`shrink-0 rounded-[7px] ${path === "/" ? "hop" : ""}`} />
               <DayWordmark />
             </Link>

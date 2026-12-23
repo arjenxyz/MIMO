@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { PAL_COLORS, PAL_H, PAL_W, palFrame, type Pose } from "./pixelPal";
 
 describe("pixel pal", () => {
-  const acts: Pose["act"][] = ["stand", "walk", "water", "hop", "fly", "sleep"];
+  const acts: Pose["act"][] = ["stand", "walk", "hop", "fly", "sleep"];
   it("always draws a full grid with known colours", () => {
     for (const act of acts)
       for (let tick = 0; tick < 60; tick++) {

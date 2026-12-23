@@ -15,14 +15,11 @@ export const PAL_COLORS: Record<string, string> = {
   P: "#ff8a70", // cheeks
   L: "#e9ff5e", // sprout
   G: "#a5bc2a", // stem
-  C: "#ff8a70", // watering can
-  D: "#c04c3c", // its shade
-  A: "#d6e6ff", // water
 };
 
 export type Pose = {
-  /** walk: legs move; stand; water: holds the can; hop: eyes happy; fly: the sprout turns; sleep. */
-  act: "stand" | "walk" | "water" | "hop" | "fly" | "sleep";
+  /** walk: legs move; stand; hop: eyes happy; fly: the sprout turns; sleep. */
+  act: "stand" | "walk" | "hop" | "fly" | "sleep";
   /** Counts up; the picture repeats. */
   tick: number;
 };
@@ -51,7 +48,6 @@ const LEGS = {
   outer: ["SSS..SS..SSS", ".....SS....."],
   inner: ["SSS..SS..SSS", "SS........SS"],
 };
-const CAN = ["..DD....", ".D..D..C", "CCCCC.CC", "CCCCCCC.", "DCCCCC..", ".DDDD..."];
 const Z = ["WWW", "..W", ".W.", "WWW"];
 
 export function palFrame({ act, tick }: Pose): string[] {
@@ -101,16 +97,5 @@ export function palFrame({ act, tick }: Pose): string[] {
   // The body comes up by a pixel, the feet that carry it stay on the ground.
   if (act === "walk" && step === 1) put(["SS"], X + 5, y + 14);
   if (act === "walk" && step === 3) put(["SS........SS"], X, y + 14);
-  if (act === "water") {
-    put(CAN, 18, 12);
-    const d = tick % 3;
-    for (const [dx, off] of [
-      [25, 0],
-      [24, 1],
-    ]) {
-      const dy = (d + off) % 3;
-      put(["A"], dx, 16 + dy * 2);
-    }
-  }
   return grid.map((r) => r.join(""));
 }

@@ -13,7 +13,8 @@ import { NAV } from "@/lib/nav";
 import { DayWordmark } from "./special/DayWordmark";
 import { Mark } from "./Mark";
 import { useLoginModal } from "./LoginModalProvider";
-import { ArjenNote, PaperPlane, PenLine, Sparks } from "./HandNotes";
+import { ArjenNote } from "./HandNotes";
+import { Tank } from "./pond/bits";
 import { MenuTour } from "./tour/tours";
 
 type Row = {
@@ -30,9 +31,8 @@ type Row = {
 const GROUPS = NAV.filter((g) => g.phone !== false);
 
 /**
- * The phone menu. The top-bar button opens a panel from the top right with every
- * page, the account and settings. Behind it the page blurs, and small drawings and
- * handwritten notes about MIMO sit on the blur. Phones only: computers keep the sidebar.
+ * The phone menu. The top-bar button drops a full screen down with every page,
+ * the account and settings; a little pond and Arjen's note are at its foot. Phones only: computers keep the sidebar.
  */
 export function MobileMenu({ locks }: { locks: SectionLocks }) {
   const path = usePathname() || "/";
@@ -93,25 +93,21 @@ export function MobileMenu({ locks }: { locks: SectionLocks }) {
           data-tour={`menu-${r.tour ?? r.key}`}
           aria-current={on ? "page" : undefined}
           onClick={() => close(false)}
-          className={`tap group flex min-h-[46px] items-center gap-3 rounded-2xl px-2.5 py-1 [@media(max-height:700px)]:min-h-[44px] ${on ? "bg-co/10" : "hover:bg-soft focus-visible:bg-soft"}`}
+          className={`tap group flex min-h-[46px] items-center gap-3 rounded-2xl px-2.5 py-1 [@media(max-height:700px)]:min-h-[44px] ${on ? "bg-hl text-[#15171e]" : "hover:bg-soft focus-visible:bg-soft"}`}
         >
           <span
-            className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl transition-transform group-hover:-rotate-6 ${
-              on ? "bg-co text-white" : "bg-soft text-ink"
-            }`}
+            className="grid h-9 w-7 shrink-0 place-items-center transition-transform group-hover:-rotate-6"
           >
-            <Icon name={r.icon} size={19} />
+            <Icon name={r.icon} size={22} />
           </span>
-          <span className={`min-w-0 flex-1 font-semibold ${on ? "text-co" : ""}`}>{r.label}</span>
+          <span className={`min-w-0 flex-1 font-semibold`}>{r.label}</span>
           {r.dot && !on && <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-co" role="img" aria-label="New messages" />}
           {locked ? (
             <span className="text-mute">
               <Icon name="lock" size={16} />
               <span className="sr-only">Locked</span>
             </span>
-          ) : (
-            <Icon name="chevron" size={18} className="text-mute transition-transform group-hover:translate-x-0.5" />
-          )}
+          ) : null}
         </Link>
       </li>
     );
@@ -152,36 +148,22 @@ export function MobileMenu({ locks }: { locks: SectionLocks }) {
       </button>
 
       {open &&
-        // The top bar blurs what is under it, which would trap a fixed layer inside the bar,
-        // so the menu is drawn straight into the page body.
+        // The top bar has its own layer, so the menu is drawn straight into the page body.
         createPortal(
-          <div ref={dialog} role="dialog" aria-modal="true" aria-label="Menu" className="fixed inset-0 z-50 md:hidden">
-            {/* The blurred page behind. Only the cross closes the menu (or picking a page). */}
-            <div className="mm-fade absolute inset-0 bg-paper/80 backdrop-blur-[8px]" aria-hidden="true" />
-
+          <div ref={dialog} role="dialog" aria-modal="true" aria-label="Menu" className="pond-menu pond-drop fixed inset-0 z-50 flex flex-col md:hidden">
             {/* Same spot as the top bar, so the logo stays put and the button turns into a cross. */}
-            <div className="relative flex h-14 items-center justify-between px-4">
-              <Link href="/" onClick={() => close(false)} className="tap flex min-w-0 items-center gap-2 font-serif text-[24px] font-bold tracking-tight">
+            <div className="flex h-14 shrink-0 items-center justify-between px-4">
+              <Link href="/" onClick={() => close(false)} className="tap flex min-w-0 items-center gap-2 font-show text-[25px] font-extrabold tracking-[-0.04em]">
                 <Mark size={26} className="shrink-0 rounded-[7px]" />
                 <DayWordmark />
               </Link>
-              <button
-                type="button"
-                onClick={() => close()}
-                aria-label="Close menu"
-                data-tour="menu-close"
-                className="tap grid h-11 w-11 place-items-center rounded-full border border-line bg-paper shadow-sm hover:bg-soft"
-              >
-                <Icon name="close" size={20} />
+              <button type="button" onClick={() => close()} aria-label="Close menu" data-tour="menu-close" className="tap grid h-11 w-11 place-items-center rounded-full hover:bg-soft">
+                <Icon name="close" size={24} />
               </button>
             </div>
 
-            {/* The panel and, right under it, Arjen's note. The panel scrolls on short screens so the note always shows. */}
-            <div className="absolute inset-x-0 bottom-0 top-[60px] flex flex-col items-end px-3 pb-[calc(12px+env(safe-area-inset-bottom))]">
-              <nav
-                aria-label="All pages"
-                className="pmenu flex min-h-0 w-[min(320px,calc(100vw-52px))] shrink flex-col overflow-y-auto overscroll-contain rounded-[22px] border border-line bg-paper p-2 shadow-[0_18px_44px_-18px_rgb(0_0_0/0.4)]"
-              >
+            <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain">
+              <nav aria-label="All pages" className="shrink-0 px-3 pt-1">
                 {user && (
                   <>
                     <Link
@@ -189,7 +171,7 @@ export function MobileMenu({ locks }: { locks: SectionLocks }) {
                       data-first=""
                       data-tour="menu-account"
                       onClick={() => close(false)}
-                      className="tap group flex min-h-[54px] items-center gap-3 rounded-2xl px-2.5 py-1.5 hover:bg-soft focus-visible:bg-soft"
+                      className="tap group mb-2 flex min-h-[58px] items-center gap-3 rounded-2xl bg-white/10 px-3 py-2"
                     >
                       <Avatar user={user} size={36} className="shrink-0" />
                       <span className="min-w-0 flex-1">
@@ -198,13 +180,12 @@ export function MobileMenu({ locks }: { locks: SectionLocks }) {
                       </span>
                       <Icon name="chevron" size={18} className="text-mute" />
                     </Link>
-                    <div className="mx-3 my-1 h-px bg-line" aria-hidden="true" />
                   </>
                 )}
 
                 {GROUPS.map((g, gi) => (
                   <div key={g.id}>
-                    <p className={`px-3 pb-0.5 font-hand text-[19px] font-semibold leading-none text-co ${gi ? "pt-2.5" : "pt-1.5"}`}>{g.label}</p>
+                    <p className={`px-3 pb-0.5 font-hand text-[22px] font-semibold leading-none text-co ${gi ? "pt-2.5" : "pt-1.5"}`}>{g.label}</p>
                     <ul>
                       {g.items.map((it, i) =>
                         row({ ...it, dot: it.dot === "announcements" ? annUnread : undefined }, !user && g.id === "learn" && i === 0),
@@ -212,8 +193,7 @@ export function MobileMenu({ locks }: { locks: SectionLocks }) {
                     </ul>
                   </div>
                 ))}
-                <p className="px-3 pb-0.5 pt-2.5 font-hand text-[19px] font-semibold leading-none text-co">More</p>
-                <ul>
+                <ul className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 border-t border-line pt-3">
                   {row({
                     href: "/settings",
                     label: "Settings",
@@ -228,57 +208,15 @@ export function MobileMenu({ locks }: { locks: SectionLocks }) {
                   })}
                 </ul>
               </nav>
-              <MenuNotes />
+              <div className="shrink-0 px-6 pb-3 pt-6" aria-hidden="true">
+                <ArjenNote delay={300} live />
+              </div>
+              <Tank className="min-h-[168px] shrink-0 flex-1 overflow-hidden" />
             </div>
             <MenuTour />
           </div>,
           document.body,
         )}
     </>
-  );
-}
-
-/**
- * Under the panel, on the blurred page: Arjen's note sits right below the panel on every
- * screen, then a few drawings fill the space that is left, only where they fit whole.
- * Decoration only; everything writes itself in as the menu opens, and the note stays alive.
- */
-function MenuNotes() {
-  const room = useRef<HTMLDivElement>(null);
-  const [tall, setTall] = useState(false);
-
-  useEffect(() => {
-    const el = room.current;
-    if (!el || typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(([e]) => setTall(e.contentRect.height >= 150));
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-
-  const note = "mm-write absolute font-hand leading-none";
-  return (
-    <div className="pointer-events-none flex min-h-0 w-full flex-1 flex-col text-ink" aria-hidden="true">
-      {/* A paper tag pinned under the panel, so the writing reads the same on every page behind it. */}
-      <div className="mm-note shrink-0 self-end pt-3" style={{ animationDelay: "120ms" }}>
-        <div className="w-[min(320px,calc(100vw-52px))] rotate-[-1.5deg] rounded-[20px] border border-dashed border-co/30 bg-paper px-3.5 pb-3.5 pt-3 shadow-[0_12px_30px_-18px_rgb(0_0_0/0.35)]">
-          <ArjenNote delay={300} live />
-        </div>
-      </div>
-      <div ref={room} className="relative min-h-0 flex-1 overflow-hidden">
-        {tall && (
-          <>
-            <p className={`${note} left-4 top-[34%] -rotate-6 text-[24px] font-semibold`} style={{ animationDelay: "700ms" }}>
-              a few words a day
-            </p>
-            <PenLine className="absolute left-4 top-[calc(34%+30px)] h-[12px] w-[150px] -rotate-6" />
-            <p className={`${note} right-5 top-[30%] rotate-3 text-[20px] text-mute`} style={{ animationDelay: "950ms" }}>
-              hello → merhaba
-            </p>
-            <PaperPlane className="mm-write absolute bottom-3 right-6 h-[48px] w-[104px]" style={{ animationDelay: "1150ms" }} />
-            <Sparks className="mm-pop absolute bottom-6 left-8 h-[30px] w-[30px]" style={{ animationDelay: "1300ms" }} />
-          </>
-        )}
-      </div>
-    </div>
   );
 }

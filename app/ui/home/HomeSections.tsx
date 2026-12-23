@@ -16,7 +16,7 @@ export function WeekRow({ streak, days }: { streak: number; days: WeekDay[] }) {
   return (
     <section>
       <h2 className={H2}>{streak > 0 ? `${streak} ${streak === 1 ? "day" : "days"} in a row` : "This week"}</h2>
-      <ol data-perch className="mt-3 grid grid-cols-7 text-center text-[13px] text-[#b9c6ff] md:text-[12px] xl:text-[13px]">
+      <ol data-perch className="mt-3 grid grid-cols-7 text-center text-[13px] text-[#d3deff] md:text-[12px] xl:text-[13px]">
         {days.map((d, i) => (
           <li key={DAYS[i]} aria-current={d.today ? "date" : undefined} className={d.today ? "font-bold text-white" : ""}>
             <svg viewBox="0 0 40 60" className="mx-auto mb-1 block h-[60px] w-10" aria-hidden="true" dangerouslySetInnerHTML={{ __html: drawDay(d.state, i) }} />
@@ -52,15 +52,15 @@ export function WordList({ words, fading }: { words: HomeWord[]; fading: boolean
               <span className="min-w-0 flex-1">
                 <span className="mr-2 break-words font-show text-[20px] font-bold tracking-[-0.01em]">{w.word}</span>
                 {shown ? (
-                  <span lang="tr" className="text-[15px] text-[#b9c6ff]">
+                  <span lang="tr" className="text-[15px] text-[#d3deff]">
                     {w.tr}
                   </span>
                 ) : (
-                  <span className="text-[14px] text-[#b9c6ff] underline decoration-white/30 decoration-2 underline-offset-4">meaning</span>
+                  <span className="text-[14px] text-[#d3deff] underline decoration-white/30 decoration-2 underline-offset-4">meaning</span>
                 )}
               </span>
               {pct !== null && (
-                <span className="flex shrink-0 items-center gap-2 text-[13px] tabular-nums text-[#b9c6ff]">
+                <span className="flex shrink-0 items-center gap-2 text-[13px] tabular-nums text-[#d3deff]">
                   <span className="sr-only">Memory: </span>
                   {pct}%
                   <span className="block h-2 w-[72px] md:w-11 lg:w-[72px] overflow-hidden rounded-full bg-white/20" aria-hidden="true">
@@ -72,7 +72,7 @@ export function WordList({ words, fading }: { words: HomeWord[]; fading: boolean
           );
           const row = "flex min-h-[54px] w-full items-center gap-3 py-2.5 text-left";
           return (
-            <li key={w.id} className="border-t border-white/15">
+            <li key={w.id} className="border-t border-white/20">
               {fading ? (
                 <button type="button" aria-expanded={shown} onClick={() => setOpen(shown ? null : w.id)} className={`tap ${row}`}>
                   {body}
@@ -98,13 +98,13 @@ export function MoreToDo({ quickHref, roundSize, showQuick, showCheck }: { quick
   return (
     <section className="md:col-span-2 xl:col-span-1">
       <h2 className={H2}>More to do</h2>
-      <ul data-perch className="mt-2.5 border-b border-white/15">
+      <ul data-perch className="mt-2.5 border-b border-white/20">
         {rows.map((r) => (
-          <li key={r.href} className="border-t border-white/15">
+          <li key={r.href} className="border-t border-white/20">
             <Link href={r.href} data-tour={r.tour} className="tap group flex min-h-[68px] items-center gap-3 py-3">
               <span className="min-w-0 flex-1">
                 <span className="block font-show text-[19px] font-bold leading-snug tracking-[-0.01em] group-hover:text-hl">{r.title}</span>
-                <span className="block text-[15px] leading-snug text-[#b9c6ff]">{r.note}</span>
+                <span className="block text-[15px] leading-snug text-[#d3deff]">{r.note}</span>
               </span>
               <Icon name="arrow" size={22} className="shrink-0 transition-transform group-hover:translate-x-1 group-hover:text-hl" />
             </Link>

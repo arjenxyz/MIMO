@@ -13,6 +13,17 @@ export type Release = {
 
 export const RELEASES: Release[] = [
   {
+    key: "2026-12-23-word-pond",
+    title: "Welcome to the pond",
+    summary: "The home page and the menus have a new look: sky at the top, water below.",
+    points: [
+      "Every word you start is a hot-air balloon.",
+      "When you begin to forget a word, its balloon loses air. Study it and it flies again.",
+      "Scroll down to go under the water. Mimo lives there with the fish.",
+      "The sky changes: morning, day, evening and night.",
+    ],
+  },
+  {
     key: "2026-12-23-mimo-home",
     title: "Mimo has a home",
     summary: "Scroll down on the home page. Under your meadow there is a small room.",

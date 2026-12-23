@@ -6,7 +6,8 @@ import type { SectionKey } from "@/lib/locks";
 import { NAV, NAV_FOOT, navActive, type NavItem } from "@/lib/nav";
 import { Icon } from "./Icon";
 import { Mark } from "./Mark";
-import { SidebarNotes } from "./HandNotes";
+import { ArjenNote } from "./HandNotes";
+import { Dragonfly, Tank } from "./pond/bits";
 import { DayWordmark } from "./special/DayWordmark";
 
 const MINI_KEY = "mimo.nav.mini";
@@ -50,6 +51,12 @@ export function SideNav({
     setMini(read(MINI_KEY, false));
     setClosed(read<string[]>(CLOSED_KEY, []));
   }, []);
+  // The width of the menu is also known to the home page, whose picture goes behind it (globals.css).
+  useEffect(() => {
+    const root = document.documentElement;
+    if (mini) root.dataset.navMini = "";
+    else delete root.dataset.navMini;
+  }, [mini]);
   // A new page hides the name bubble.
   useEffect(() => setTip(null), [path]);
 
@@ -105,7 +112,7 @@ export function SideNav({
             mini
               ? "mx-auto h-11 w-11 justify-center"
               : "min-h-[42px] gap-3 px-3"
-          } ${on ? "bg-soft text-co" : "text-ink hover:bg-soft"}`}
+          } ${on ? "bg-hl text-[#15171e]" : "text-ink hover:bg-soft"}`}
         >
           <span
             className={`shrink-0 transition-transform ${on ? "" : "group-hover:-rotate-6"}`}
@@ -134,12 +141,6 @@ export function SideNav({
                 <span className="sr-only">Locked</span>
               </span>
             ))}
-          {on && mini && (
-            <span
-              className="absolute -left-[13px] top-2 h-7 w-1 rounded-r-full bg-co"
-              aria-hidden="true"
-            />
-          )}
         </Link>
       </li>
     );
@@ -163,16 +164,15 @@ export function SideNav({
 
   return (
     <aside
-      className={`app-side sticky top-0 hidden h-[100dvh] shrink-0 flex-col border-r border-line py-5 transition-[width] duration-200 ${
-        mini ? "w-[76px] px-2" : "w-[232px] px-3"
-      } ${hidden ? "" : "md:flex"}`}
+      className={`app-side sticky top-0 z-30 hidden h-[100dvh] w-[var(--side)] shrink-0 py-3 pl-3 ${hidden ? "" : "md:flex"}`}
     >
+      <div className={`pond-menu relative flex min-w-0 flex-1 flex-col overflow-hidden rounded-[26px] pt-5 shadow-[0_14px_36px_-12px_rgb(8_16_60/0.55)] ${mini ? "px-1.5" : "px-2.5"}`}>
       <div className="mb-4 flex shrink-0 items-center">
         <Link
           href="/"
           aria-label={mini ? "MIMO home" : undefined}
           {...tipProps("Today")}
-          className={`tap flex shrink-0 items-center gap-2.5 font-serif text-[28px] font-bold tracking-tight ${mini ? "mx-auto" : "px-3"}`}
+          className={`tap flex shrink-0 items-center gap-2.5 font-show text-[28px] font-extrabold tracking-[-0.04em] ${mini ? "mx-auto" : "px-3"}`}
         >
           <Mark size={30} className="rounded-[8px]" />
           {!mini && <DayWordmark />}
@@ -238,14 +238,19 @@ export function SideNav({
         })}
       </nav>
 
-      {!mini && <SidebarNotes />}
-      {mini && <span className="flex-1" />}
+      {!mini && <Dragonfly path="menu" className="right-4 top-[236px]" />}
+      {!mini && (
+        <div className="hidden shrink-0 px-3 pt-7 [@media(min-height:980px)]:block" aria-hidden="true">
+          <ArjenNote stack live />
+        </div>
+      )}
+      <Tank small={mini} className={`min-h-0 flex-1 overflow-hidden ${mini ? "-mx-1.5" : "-mx-2.5"}`} />
 
       <div
-        className={`mt-2 flex shrink-0 border-t border-line pt-2 text-[13.5px] text-mute ${
+        className={`relative flex shrink-0 bg-[#0b1f66] text-[14px] text-mute ${
           mini
-            ? "flex-col items-center gap-1"
-            : "items-center gap-3 whitespace-nowrap px-2"
+            ? "-mx-1.5 flex-col items-center gap-1 py-2"
+            : "-mx-2.5 items-center gap-4 whitespace-nowrap px-5 py-2.5"
         }`}
       >
         {NAV_FOOT.map((it) => (
@@ -263,11 +268,12 @@ export function SideNav({
         ))}
         {mini && toggle}
       </div>
+      </div>
 
       {mini && tip && (
         <span
           role="tooltip"
-          className="pointer-events-none fixed left-[84px] z-50 -translate-y-1/2 -rotate-1 whitespace-nowrap rounded-lg border-2 border-ink bg-paper px-2.5 py-1 text-[14px] font-semibold text-ink shadow-[2px_2px_0_rgb(var(--ink))]"
+          className="pointer-events-none fixed left-[98px] z-50 -translate-y-1/2 -rotate-1 whitespace-nowrap rounded-lg border-2 border-ink bg-paper px-2.5 py-1 text-[14px] font-semibold text-ink shadow-[2px_2px_0_rgb(var(--ink))]"
           style={{ top: tip.top }}
         >
           {tip.label}

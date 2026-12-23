@@ -14,8 +14,7 @@ import { quickReviewHref, useRoundSize } from "./drill/source";
 import { skyAt } from "@/lib/meadow";
 import { createScheduler } from "@/lib/engine/scheduler";
 import { cardKey } from "@/lib/engine/types";
-import { MeadowHero } from "./ui/home/MeadowHero";
-import { Underground } from "./ui/home/Underground";
+import { PondHome } from "./ui/home/PondHome";
 import { MoreToDo, WeekRow, WordList, type HomeWord, type WeekDay } from "./ui/home/HomeSections";
 import { HomeTour } from "./ui/tour/Tour";
 
@@ -116,12 +115,12 @@ export default function TodayPage() {
   const line =
     words.weak > 0
       ? answered
-        ? `${answered}${count(words.weak, "word")} ${words.weak === 1 ? "is" : "are"} still fading.`
-        : `${count(words.weak, "word")} ${words.weak === 1 ? "is fading. Bring it back." : "are fading. Bring them back."}`
+        ? `${answered}${count(words.weak, "word")} ${words.weak === 1 ? "is" : "are"} still losing air.`
+        : `${count(words.weak, "word")} ${words.weak === 1 ? "is losing air. Lift it up." : "are losing air. Lift them up."}`
       : reviewsLeft > 0
         ? `${answered}${count(reviewsLeft, "review")} ${reviewsLeft === 1 ? "is" : "are"} waiting for you.`
         : newLeft > 0
-          ? `${answered}${count(newLeft, "new word")} ${newLeft === 1 ? "is" : "are"} ready to grow.`
+          ? `${answered}${count(newLeft, "new word")} ${newLeft === 1 ? "is" : "are"} ready to fly.`
           : total > 0
             ? `${answered}${count(total, "question")} ${total === 1 ? "is" : "are"} waiting for you.`
             : full.limitReached
@@ -133,7 +132,7 @@ export default function TodayPage() {
   return (
     <div lang="en" className="relative flex flex-col">
       {ask}
-      <MeadowHero
+      <PondHome
         sky={skyAt(hour)}
         hello={hello}
         name={name}
@@ -150,23 +149,21 @@ export default function TodayPage() {
           await keepGoing();
           router.push("/study");
         }}
-      />
-
-      <Underground sky={skyAt(hour)}>
+      >
         {full.catchUpActive && (
-          <div className="px-4 pt-8 text-ink md:px-12">
+          <div className="px-4 pt-8 text-ink md:px-11">
             <Note tone="warn" title="Welcome back">
               {count(full.dueTotal, "review")} have piled up while you were away. You’ll clear them in about {count(full.daysToClear, "day")}, and new words are paused until then.
             </Note>
           </div>
         )}
 
-        <div className="grid gap-x-12 gap-y-9 px-[22px] pb-6 pt-10 md:grid-cols-2 md:px-8 md:pb-2 md:pt-12 xl:px-12 xl:grid-cols-[1fr_1.1fr_1fr]">
+        <div className="grid gap-x-12 gap-y-9 px-[22px] pb-9 pt-11 md:grid-cols-2 md:px-8 md:pt-14 lg:px-11 xl:grid-cols-[1fr_1.1fr_1fr]">
           <WeekRow streak={week.streak} days={week.days} />
           <WordList words={words.fading.length ? words.fading : words.newest} fading={words.fading.length > 0} />
           <MoreToDo quickHref={quickReviewHref()} roundSize={roundSize} showQuick={packs.length > 0 && reviews.some((r) => !isScreeningReview(r))} showCheck={showCheck} />
         </div>
-      </Underground>
+      </PondHome>
       <HomeTour />
     </div>
   );

@@ -77,7 +77,7 @@ export function useHomeSteps() {
         targets: ["session"],
         kicker: "every day",
         title: "Today’s session",
-        text: "Every flower is a word you are learning. When a flower hangs its head, the word needs a review. Study a little every day.",
+        text: "Every balloon is a word you are learning. When a balloon loses its air, the word needs a review. Study a little every day.",
       },
       {
         id: "quick",

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { Pack, PackMeta } from "@/lib/content/types";
 import { useLearner } from "@/lib/store/LearnerProvider";
+import { BarColour } from "./pond/BarColour";
 import { NameModal } from "./setup/NameModal";
 import { WelcomeAside, WelcomeTop } from "./setup/WelcomeAside";
 import { useLoginModal } from "./LoginModalProvider";
@@ -108,6 +109,7 @@ export function Onboarding() {
 
   return (
     <div className="mx-auto max-w-[560px]">
+      <BarColour colour="#ffffff" />
       {step === "welcome" && (
         <section className="relative z-10 flex min-h-[calc(100dvh-8.5rem)] flex-col items-center justify-center pb-6 pt-14 text-center sm:pt-16 md:min-h-[calc(100dvh-8rem)]">
           <WelcomeTop showSignIn={authKnown && !user} onSignIn={() => openLogin("/")} />

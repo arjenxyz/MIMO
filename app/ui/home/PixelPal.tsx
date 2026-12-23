@@ -1,48 +1,31 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { Tag } from "@/lib/meadow";
 import { PAL_COLORS, PAL_H, PAL_W, palFrame, type Pose } from "@/lib/pixelPal";
 
-export type PalMood = "water" | "walk" | "happy" | "sleep";
+export type PalMood = "help" | "walk" | "happy" | "sleep";
 
 const FRAME = 140;
 const SAY: Record<PalMood | "perch" | "home", string[]> = {
-  water: ["This word is thirsty!", "Help me! Start a session.", "Water it with a review."],
+  help: ["Oh no! This word is losing air.", "Help me! Start a session.", "A review lifts it up."],
   walk: ["Hi! I’m Mimo.", "New words are here!", "Let’s learn!"],
   happy: ["Well done!", "Your words are happy.", "See you tomorrow!"],
   sleep: ["Zzz… good night.", "Zzz… five more minutes."],
   perch: ["I can fly!", "I come with you.", "It is nice here."],
-  home: ["This is my home!", "I live under your words.", "Do you see the book worm?"],
+  home: ["This is my home!", "I live under your words.", "The fish are my friends."],
 };
 
-/** Where Mimo can stand: on the meadow, or on the top edge of an element marked data-perch. */
-type Spot = { at: "meadow"; x: number } | { at: "perch"; el: HTMLElement; shift: number };
+/** Where Mimo stands: on the top edge of an element marked data-perch, `shift` px from its right end. */
+type Spot = { el: HTMLElement; shift: number };
 
 /**
- * Mimo, a small pixel helper. It lives in the meadow: it waters the fading words, hops when the
- * day's work is done and sleeps at night. When the page is scrolled and its place leaves the screen,
- * its sprout turns like a propeller and it flies along, then lands on the part being read.
- * Places are kept in the coordinates of the page's own box, so Mimo scrolls with what it stands on.
+ * Mimo, a small pixel helper. It lives on the big lily pad (data-perch="pad"): it worries about the
+ * fading words, hops when the day's work is done and sleeps at night. When the page is scrolled and
+ * its place leaves the screen, its sprout turns like a propeller and it flies along, then lands on
+ * the part being read. Places are kept in the coordinates of the page's own box, so Mimo scrolls
+ * with what it stands on.
  */
-export function PixelPal({
-  left,
-  top,
-  width,
-  floor,
-  scale,
-  mood,
-  flowers,
-}: {
-  /** Where the meadow starts inside the page's box. */
-  left: number;
-  top: number;
-  width: number;
-  floor: number;
-  scale: number;
-  mood: PalMood;
-  flowers: Tag[];
-}) {
+export function PixelPal({ scale, mood }: { scale: number; mood: PalMood }) {
   const box = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -57,26 +40,14 @@ export function PixelPal({
     const el = box.current;
     const root = el?.offsetParent as HTMLElement | null;
     const ctx = canvas.current?.getContext("2d");
-    if (!el || !root || !ctx) return;
-
-    const low = 6;
-    const high = Math.max(low, width - w - 6);
-    const clamp = (v: number) => Math.round(Math.min(high, Math.max(low, v)) / scale) * scale;
-    // At the root of each flower, on the side away from its head, unless the picture ends there.
-    const stops = flowers.map(({ root: r, side }) => {
-      const before = { x: r - w + 2 * scale, left: false };
-      const after = { x: r - 2 * scale, left: true };
-      const [best, other] = side === 1 ? [before, after] : [after, before];
-      const s = best.x >= low && best.x <= high ? best : other;
-      return { x: clamp(s.x), left: s.left };
-    });
+    const pad = root?.querySelector<HTMLElement>('[data-perch="pad"]');
+    if (!el || !root || !ctx || !pad) return;
 
     const pos = { x: 0, y: 0 };
     let tick = 0;
     let flip = false;
-    let next = 0;
     let wait = 0;
-    let spot: Spot = { at: "meadow", x: mood === "water" && stops[0] ? stops[0].x : clamp(width * 0.55 - w / 2) };
+let spot: Spot = { el: pad, shift: Math.round((pad.offsetWidth - w) / 2) };
 
     const paint = (pose: Pose, mirror: boolean) => {
       ctx.clearRect(0, 0, PAL_W, PAL_H);
@@ -94,7 +65,6 @@ export function PixelPal({
     };
     /** The place of a spot in the page's box. */
     const find = (s: Spot) => {
-      if (s.at === "meadow") return { x: left + s.x, y: top + floor - h };
       const a = root.getBoundingClientRect();
       const b = s.el.getBoundingClientRect();
       return { x: b.right - a.left - w - s.shift, y: b.top - a.top - h };
@@ -102,7 +72,7 @@ export function PixelPal({
     /** The part of the page's box that is on screen, under the top bar. */
     const view = () => {
       const a = root.getBoundingClientRect();
-      const bar = window.innerWidth < 768 ? 56 : 78;
+      const bar = window.innerWidth < 768 ? 66 : 78;
       return { from: bar - a.top, to: window.innerHeight - a.top };
     };
     const fits = (y: number) => {
@@ -110,22 +80,23 @@ export function PixelPal({
       // The empty rows above the sprout may be under the top bar.
       return y + 6 * scale >= v.from && y + h <= v.to;
     };
-    const perches = () => [...root.querySelectorAll<HTMLElement>("[data-perch]")].map((p): Spot => ({ at: "perch", el: p, shift: 0 })).filter((p) => fits(find(p).y));
-    const meadow = (): Spot => {
-      if (mood === "water" && stops.length) return { at: "meadow", x: stops[next].x };
-      return { at: "meadow", x: clamp(low + Math.random() * (high - low)) };
-    };
+    const perches = () =>
+      [...root.querySelectorAll<HTMLElement>("[data-perch]")]
+        .filter((p) => p !== pad)
+        .map((p): Spot => ({ el: p, shift: 0 }))
+        .filter((p) => fits(find(p).y));
+    /** Somewhere on the pad. */
+    const onPad = (): Spot => ({ el: pad, shift: Math.round((Math.random() * (pad.offsetWidth - w)) / scale) * scale });
 
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const start = find(spot);
     pos.x = start.x;
     pos.y = start.y;
     if (still) {
-      paint({ act: mood === "sleep" ? "sleep" : mood === "water" ? "water" : "stand", tick: 1 }, mood === "water" && Boolean(stops[0]?.left));
+      paint({ act: mood === "sleep" ? "sleep" : "stand", tick: 1 }, false);
       place();
       return;
     }
-    if (mood === "water" || mood === "walk") pos.x = left + clamp(spot.x + (spot.x > width / 2 ? -1 : 1) * width * 0.3);
 
     // --- flying ---------------------------------------------------------------
     let flying = false;
@@ -136,9 +107,9 @@ export function PixelPal({
 
     const land = () => {
       flying = false;
-      perched.current = spot.at !== "perch" ? "" : spot.el.dataset.perch === "home" ? "home" : "perch";
+      perched.current = spot.el === pad ? "" : spot.el.dataset.perch === "home" ? "home" : "perch";
       if (button.current) button.current.style.pointerEvents = "";
-      wait = mood === "water" && spot.at === "meadow" ? 34 : 20 + Math.floor(Math.random() * 30);
+      wait = 20 + Math.floor(Math.random() * 30);
       place();
     };
     const fly = (now: number) => {
@@ -150,15 +121,15 @@ export function PixelPal({
       const moving = now - scrolled < 180;
       if (moving) landing = null;
       else if (!landing || !fits(find(landing).y)) {
-        const home = meadow();
+        const home = onPad();
         const middle = (v.from + v.to) / 2;
         const near = perches();
         // At the end of the page Mimo goes to its own home first.
-        const own = near.find((p) => p.at === "perch" && p.el.dataset.perch === "home");
+        const own = near.find((p) => p.el.dataset.perch === "home");
         landing = fits(find(home).y) ? home : (own ?? near.sort((a, b) => Math.abs(find(a).y - middle) - Math.abs(find(b).y - middle))[0] ?? null);
       }
       const bob = Math.sin(now / 170) * 5;
-      const to = landing ? find(landing) : { x: root.clientWidth - w + 6, y: v.from + (v.to - v.from) * 0.42 + bob };
+      const to = landing ? find(landing) : { x: root.clientWidth - w - 6, y: v.from + (v.to - v.from) * 0.42 + bob };
       const dx = to.x - pos.x;
       const dy = to.y - pos.y;
       const far = Math.hypot(dx, dy);
@@ -210,15 +181,13 @@ export function PixelPal({
         flip = gap < 0;
         pos.x += Math.sign(gap) * Math.min(scale, Math.abs(gap));
         paint({ act: "walk", tick }, flip);
-        // Arrived: water the flower for a while, or look around.
-        if (Math.abs(home.x - pos.x) < 1) wait = mood === "water" && spot.at === "meadow" ? 34 : 14 + Math.floor(Math.random() * 26);
+        // Arrived: look around.
+        if (Math.abs(home.x - pos.x) < 1) wait = 14 + Math.floor(Math.random() * 26);
         return place();
       }
       if (wait > 0) {
         wait--;
-        const here = mood === "water" && spot.at === "meadow" ? stops[next] : undefined;
-        if (here) flip = here.left;
-        paint({ act: here && wait > 6 ? "water" : "stand", tick }, flip);
+        paint({ act: "stand", tick }, flip);
         if (wait === 0 && (mood === "happy" || Math.random() < 0.25)) hop.current = 6;
         return place();
       }
@@ -226,20 +195,19 @@ export function PixelPal({
       place();
       // What next: a short walk, or now and then a flight to another place on the screen.
       const roll = Math.random();
-      if (spot.at === "perch") {
-        const other = perches().filter((p) => p.at === "perch" && spot.at === "perch" && p.el !== spot.el);
-        const back = meadow();
+      if (spot.el !== pad) {
+        const other = perches().filter((p) => p.el !== spot.el);
+        const back = onPad();
         if (roll < 0.5 && fits(find(back).y)) takeOff(back);
         else if (roll < 0.35 && other.length) takeOff(other[Math.floor(Math.random() * other.length)]);
-        else spot = { ...spot, shift: spot.shift ? 0 : 12 * scale };
+        else if (spot.el.offsetWidth > w * 1.6) spot = { ...spot, shift: spot.shift ? 0 : 12 * scale };
+        else wait = 30;
         return;
       }
-      if (mood === "water" && stops.length) next = (next + 1) % stops.length;
       const near = perches();
       if (roll < 0.25 && near.length) return takeOff(near[Math.floor(Math.random() * near.length)]);
-      const to = meadow();
-      if (roll < 0.5 && Math.abs(find(to).x - pos.x) > 60) return takeOff(to);
-      if (to.at === "meadow" && spot.at === "meadow" && to.x === spot.x) wait = mood === "water" ? 48 : 10;
+      const to = onPad();
+      if (to.shift === spot.shift) wait = 10;
       spot = to;
     };
 
@@ -269,9 +237,7 @@ export function PixelPal({
       window.removeEventListener("scroll", onScroll);
       document.removeEventListener("visibilitychange", run);
     };
-    // The flowers only change together with the width and the mood, which make a new Mimo (see key).
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [left, top, width, floor, scale, mood, w, h]);
+  }, [scale, mood, w, h]);
 
   useEffect(() => {
     if (!line) return;
