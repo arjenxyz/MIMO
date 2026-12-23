@@ -38,6 +38,7 @@ import { useTyping } from "@/lib/chatTyping";
 import { ConfirmModal, Modal, ModalHead } from "../ui/Modal";
 import type { Account } from "./Members";
 import { BotAvatar } from "./BotAvatar";
+import { readWatch } from "@/lib/watch";
 import { EmojiPicker } from "./EmojiPicker";
 import { PollCard, PollModal } from "./Poll";
 import { findEmoji, typingEmoji } from "@/lib/emoji";
@@ -337,6 +338,7 @@ function Line({ m, prev, a, inThread = false, firstNew = false }: { m: ChatMessa
   const fix = readCorrection(m.embed);
   const question = readQuestion(m.embed);
   const poll = readPoll(m.embed);
+  const film = readWatch(m.embed);
   return (
     <li id={`chat-${m.id}`}>
       {newDay && (
@@ -452,6 +454,24 @@ function Line({ m, prev, a, inThread = false, firstNew = false }: { m: ChatMessa
                   <CorrectionCard c={fix} body={m.body} canThank={Boolean(a.byId.get(fix.of) && a.byId.get(fix.of)!.author_id === a.me)} onThank={() => a.thank(m)} />
                 ) : question ? (
                   <QuestionCard q={question} answers={replies} onWord={a.word} onAnswer={inThread ? undefined : () => a.openThread(m)} />
+                ) : film ? (
+                  <div className="mt-1 max-w-[480px] rounded-xl bg-soft px-3.5 py-2.5">
+                    <p className="flex items-center gap-1.5 font-hand text-[17px] leading-none text-co">
+                      <Icon name="play" size={14} />
+                      now playing
+                    </p>
+                    <p className="mt-1.5 break-words text-[15.5px] font-semibold leading-snug">{film.title}</p>
+                    {film.words.length > 0 && (
+                      <p className="mt-1.5 flex flex-wrap items-baseline gap-x-2 text-[14.5px] text-mute">
+                        Listen for:
+                        {film.words.map((x) => (
+                          <button key={x} type="button" onClick={() => a.word(x)} className="tap font-semibold text-co hover:underline">
+                            {x}
+                          </button>
+                        ))}
+                      </p>
+                    )}
+                  </div>
                 ) : poll ? (
                   <PollCard
                     question={m.body}
@@ -890,11 +910,14 @@ export function ChatRoom({
   onPinCount,
   onGo,
   showTyping = true,
+  narrow = false,
 }: {
   /** Opens a message, in this channel or another. */
   onGo: (channel: ChatChannel, id: number, thread: number | null) => void;
   /** Off in channels only a role can read. */
   showTyping?: boolean;
+  /** Beside the video: a thread opens over the chat, not next to it. */
+  narrow?: boolean;
   /** Which part of the side panel is open; Search and Pinned are drawn there by this room. */
   panelTab?: "members" | "search" | "pinned";
   panelEl?: HTMLElement | null;
@@ -1358,6 +1381,8 @@ export function ChatRoom({
                 {loadingOlder ? "Loading…" : "Show older messages"}
               </button>
             </div>
+          ) : narrow ? (
+            <p className="px-1.5 pb-1 pt-4 text-[14px] leading-snug text-mute">Talk about the video in English. Be kind, and don’t tell the ending.</p>
           ) : (
           <div className="flex flex-col items-start gap-1 pb-2 pt-5 md:pt-6">
             <span className="grid h-14 w-14 -rotate-3 place-items-center rounded-2xl bg-hl text-ink">
@@ -1416,7 +1441,7 @@ export function ChatRoom({
             draftId={`${me}.${channel}`}
             onTyping={(on) => tell(on, null)}
             onEditLast={() => editLast(msgs ?? [])}
-            placeholder={`Message #${name}`}
+            placeholder={narrow ? "Write a message" : `Message #${name}`}
             accounts={accounts}
             me={me}
             replyTo={replyTo}
@@ -1437,9 +1462,9 @@ export function ChatRoom({
       {thread && (
         <aside
           aria-label="Thread"
-          className="fixed inset-0 z-[55] flex flex-col bg-paper lg:static lg:z-auto lg:w-[380px] lg:shrink-0 lg:shadow-[-1px_0_0_rgb(var(--ink)/0.07)]"
+          className={`${narrow ? "absolute inset-0 z-20" : "fixed inset-0 z-[55] lg:static lg:z-auto lg:w-[380px] lg:shrink-0 lg:shadow-[-1px_0_0_rgb(var(--ink)/0.07)]"} flex flex-col bg-paper`}
         >
-          <header className="flex h-14 shrink-0 items-center gap-2 px-3 pt-[env(safe-area-inset-top)] shadow-[0_1px_0_rgb(var(--ink)/0.06)] md:h-[64px] md:px-4 md:pt-0">
+          <header className={`flex h-14 shrink-0 items-center gap-2 px-3 ${narrow ? "" : "pt-[env(safe-area-inset-top)]"} shadow-[0_1px_0_rgb(var(--ink)/0.06)] md:h-[64px] md:px-4 md:pt-0`}>
             <Icon name="thread" size={20} className="text-co" />
             <h2 className="flex-1 text-[16px] font-bold">Thread</h2>
             <button type="button" onClick={() => setThread(null)} aria-label="Close thread" className="tap grid h-11 w-11 place-items-center rounded-full hover:bg-soft">

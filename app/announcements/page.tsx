@@ -19,6 +19,9 @@ import { CommunitySettingsSheet, RolePicker, type SettingsTab } from "./Manage";
 import { useMutedChannels } from "@/lib/mutes";
 import { guestIdentity } from "@/lib/presence";
 import type { RealtimeChannel } from "@supabase/supabase-js";
+import { WATCH_CHANNEL } from "@/lib/watch";
+import { useWatch } from "@/lib/watchRoom";
+import { WatchRoomView } from "./Watch";
 import { QuickSwitch } from "./QuickSwitch";
 import { anyModalOpen } from "../ui/Modal";
 import { ChatRoom, ChatSignIn, NotificationBell, useChatAccounts, type ChatFocus } from "./Chat";
@@ -333,6 +336,10 @@ export default function AnnouncementsPage() {
     if (authKnown && !developer && isStaffChannel(channel)) setChannel("announcements");
   }, [authKnown, developer, channel]);
   const accounts = useChatAccounts(Boolean(user));
+  // The watch room: its channel shows a video next to the chat.
+  const inWatch = channel === WATCH_CHANNEL && chat && Boolean(user);
+  const [watching, setWatching] = useState(false);
+  const watch = useWatch(user?.id ?? null, Boolean(community.channels?.some((c) => c.id === WATCH_CHANNEL)), watching);
   const online = useOnline();
   // A name in the chat opens the same card as the member list.
   const showProfile = useCallback(
@@ -586,8 +593,14 @@ export default function AnnouncementsPage() {
               aria-current={on ? "page" : undefined}
               className={`tap flex min-h-[44px] w-full items-center gap-1.5 rounded-xl px-3 text-left text-[15px] ${on ? "bg-ink/[0.07] font-semibold text-ink" : n > 0 ? "font-semibold text-ink hover:bg-ink/[0.04]" : "text-mute hover:bg-ink/[0.04] hover:text-ink"}`}
             >
-              <Icon name="hash" size={17} />
+              <Icon name={c.id === WATCH_CHANNEL ? "play" : "hash"} size={17} />
               <span className={`min-w-0 flex-1 truncate ${mutes.isMuted(c.id) && !on ? "opacity-60" : ""}`}>{c.name}</span>
+              {c.id === WATCH_CHANNEL && watch.current && (
+                <span className="flex shrink-0 items-center gap-1 text-[12.5px] font-semibold text-ok">
+                  <span className="h-2 w-2 rounded-full bg-ok" aria-hidden="true" />
+                  {watch.watchers.length ? `${watch.watchers.length} watching` : watch.room?.playing ? "on now" : "paused"}
+                </span>
+              )}
               {mutes.isMuted(c.id) && <Icon name="bellOff" size={14} className="shrink-0 text-mute" />}
               {c.kind !== "news" && c.kind !== "staff" && authKnown && !user && <Icon name="lock" size={14} className="text-mute" />}
               {n > 0 && <span className="rounded-full bg-co px-1.5 text-[12px] font-semibold tabular-nums text-white">{n > 99 ? "99+" : n}</span>}
@@ -655,7 +668,7 @@ export default function AnnouncementsPage() {
             <Icon name="menu" />
             {Object.values(unread).some(Boolean) && <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-co" aria-hidden="true" />}
           </button>
-          <Icon name="hash" size={20} className="shrink-0 text-co" />
+          <Icon name={inWatch ? "play" : "hash"} size={20} className="shrink-0 text-co" />
           <h1 className="min-w-0 truncate text-[16px] font-bold">{info.name}</h1>
           <span className="mx-1 hidden h-5 w-[2px] shrink-0 rounded-full bg-line md:block" aria-hidden="true" />
           <span className="hidden min-w-0 flex-1 truncate text-[14px] text-mute md:inline">{info.topic}</span>
@@ -689,7 +702,7 @@ export default function AnnouncementsPage() {
             onClick={() => setRight(true)}
             aria-label="Members"
             title="Members"
-            className="tap grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-soft lg:hidden"
+            className={`tap grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-soft ${inWatch ? "" : "lg:hidden"}`}
           >
             <Icon name="users" />
           </button>
@@ -703,27 +716,39 @@ export default function AnnouncementsPage() {
           )
         ) : chat ? (
           user ? (
-            <ChatRoom
-              key={channel}
-              channel={channel}
-              name={info.name}
-              topic={info.topic}
-              me={user.id}
-              can={can}
-              roles={community.roles}
-              given={community.given}
-              welcome={channel === "general" ? community.settings.welcome : ""}
-              readOnly={writeNote}
-              onProfile={showProfile}
-              focus={focus}
-              onFocused={clearFocus}
-              panelTab={panelTab}
-              panelEl={right ? drawerPanel : deskPanel}
-              onPanelPick={closeRight}
-              onPinCount={setPinCount}
-              onGo={goTo}
-              showTyping={(community.channels?.find((c) => c.id === channel)?.read_role ?? null) === null}
-            />
+            (() => {
+              const talk = (
+                <ChatRoom
+                  key={channel}
+                  channel={channel}
+                  name={info.name}
+                  topic={info.topic}
+                  me={user.id}
+                  can={can}
+                  roles={community.roles}
+                  given={community.given}
+                  welcome={channel === "general" ? community.settings.welcome : ""}
+                  readOnly={writeNote}
+                  onProfile={showProfile}
+                  focus={focus}
+                  onFocused={clearFocus}
+                  panelTab={panelTab}
+                  panelEl={right ? drawerPanel : deskPanel}
+                  onPanelPick={closeRight}
+                  onPinCount={setPinCount}
+                  onGo={goTo}
+                  narrow={inWatch}
+                  showTyping={(community.channels?.find((c) => c.id === channel)?.read_role ?? null) === null}
+                />
+              );
+              return inWatch ? (
+                <WatchRoomView w={watch} me={user.id} host={can.moderate} accounts={accounts} watching={watching} setWatching={setWatching}>
+                  {talk}
+                </WatchRoomView>
+              ) : (
+                talk
+              );
+            })()
           ) : authKnown ? (
             <ChatSignIn name={info.name} onSignIn={() => openLogin(`/announcements?c=${channel}`)} />
           ) : (
@@ -913,7 +938,7 @@ export default function AnnouncementsPage() {
         )}
       </section>
       {/* Who's here, like a chat app's member list. */}
-      <aside className="hidden w-[280px] shrink-0 flex-col bg-[rgb(247_248_252)] px-4 pb-4 lg:flex">
+      <aside className={`hidden w-[280px] shrink-0 flex-col bg-[rgb(247_248_252)] px-4 pb-4 ${inWatch ? "" : "lg:flex"}`}>
         <SidePanel tabs={chat && !!user} tab={panelTab} setTab={setPanelTab} pins={pinCount} target={setDeskPanel}>
           <MemberList myKey={myKey} onPick={setPicked} tag={tagOf} head={!(chat && user)} />
         </SidePanel>

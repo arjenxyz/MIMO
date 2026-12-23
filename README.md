@@ -112,6 +112,8 @@ Başka bir liste eklemek için `packs` tablosuna `kind = 'official'` bir satır,
 - **Anket:** `chat_poll` anketi mesaj olarak yazar (soru metinde, şıklar `embed` içinde), oylar `chat_poll_votes` tablosundadır. Oylar gizli değildir. Anket düzenlenemez, yazan kişi veya moderatör erken bitirebilir.
 - **Emoji:** liste `lib/emoji.ts` dosyasındadır ve veritabanındaki `chat_reactions_emoji_check` ile aynı olmalıdır (test bunu denetler).
 - **Kısayollar:** Ctrl+K kanal ve kişi arar, Alt+↑/↓ kanallar arasında gezer. `?c=kanal&m=mesaj&t=konu` bağlantısı mesajı açar.
+- **Birlikte izleme:** `watch-together` kanalı videoyu sohbetin yanında açar (`Watch.tsx`, `WatchPlayer.tsx`, `lib/watchRoom.ts`). Videoyu YouTube'un kendi oynatıcısı gösterir; `watch_room` tablosu yalnızca hangi videonun nerede olduğunu tutar ve yer sunucu saatine göre hesaplanır. Öneriler `/api/watch` üzerinden gelir (başlık YouTube'dan alınır), moderatör onaylar. Kanal arşivlenirse oda kapanır.
+  - YouTube kuralları: oynatıcının üstüne bir şey çizilmez, sayfa görünmezken video durur, "Watch together"a basılmadan YouTube'a bağlanılmaz, şartlar ve gizlilik bağlantıları (`/watch-privacy`) kaldırılmaz.
 
 ## Paketler
 

@@ -13,6 +13,18 @@ export type Release = {
 
 export const RELEASES: Release[] = [
   {
+    key: "2026-12-23-watch-together",
+    title: "Watch videos together",
+    summary: "A new room in the community: everyone sees the same YouTube video at the same moment.",
+    points: [
+      "Open watch-together in the channel list and press Watch together.",
+      "Paste a YouTube link to suggest a video, and vote for the ones you like. A moderator looks at each video first.",
+      "Talk in the chat next to the video, or send a quick reaction.",
+      "Some videos have words to listen for. Tap a word to see what it means.",
+      "If you pause, the others go on. One button brings you back to them.",
+    ],
+  },
+  {
     key: "2026-12-23-polls-emoji",
     title: "Polls and more emoji",
     summary: "New ways to talk in the community chat.",

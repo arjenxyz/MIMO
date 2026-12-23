@@ -1,0 +1,189 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { RealtimeChannel } from "@supabase/supabase-js";
+import { createClient } from "@/lib/supabase/client";
+import { EMOJIS } from "./chat";
+import type { WatchItem, WatchRoom, WatchVote } from "./watch";
+
+type Sb = ReturnType<typeof createClient>;
+const client = (): Sb | null => {
+  try {
+    return createClient();
+  } catch {
+    return null;
+  }
+};
+
+export type Cheer = { id: number; user: string; emoji: string };
+
+export type Watch = {
+  /** Null until the first load; the room is closed or can't be read if it stays null. */
+  room: WatchRoom | null;
+  items: WatchItem[];
+  votes: Map<number, string[]>;
+  current: WatchItem | null;
+  /** The server's time now, whatever this device's clock says. */
+  serverNow: () => number;
+  reload: () => void;
+  /** Account ids of the people with the video open. */
+  watchers: string[];
+  cheers: Cheer[];
+  cheer: (emoji: string) => void;
+};
+
+/** The room, kept fresh. `watching` puts this member in the list of watchers. */
+export function useWatch(me: string | null, open: boolean, watching: boolean): Watch {
+  const [room, setRoom] = useState<WatchRoom | null>(null);
+  const [items, setItems] = useState<WatchItem[]>([]);
+  const [voteRows, setVoteRows] = useState<WatchVote[]>([]);
+  const [watchers, setWatchers] = useState<string[]>([]);
+  const [cheers, setCheers] = useState<Cheer[]>([]);
+  const offset = useRef(0);
+  const load = useRef<() => void>(() => {});
+  const live = useRef<{ ch: RealtimeChannel; ready: boolean } | null>(null);
+  const here = useRef(watching);
+  here.current = watching;
+  const on = Boolean(me && open);
+
+  useEffect(() => {
+    setRoom(null);
+    setItems([]);
+    if (!on) return;
+    const sb = client();
+    if (!sb) return;
+    let stop = false;
+    let t = 0;
+    let asked = 0;
+    const read = async () => {
+      const n = ++asked;
+      const [r, open_, played] = await Promise.all([
+        sb.from("watch_room").select("item_id,playing,position,rate,at,next_at,next_note").eq("id", "main").maybeSingle(),
+        sb.from("watch_items").select("*").in("status", ["suggested", "queued", "playing"]).order("created_at").limit(150),
+        sb.from("watch_items").select("*").eq("status", "played").order("played_at", { ascending: false }).limit(6),
+      ]);
+      const list = [...((open_.data as WatchItem[] | null) ?? []), ...((played.data as WatchItem[] | null) ?? [])];
+      const ids = list.filter((i) => i.status === "suggested" || i.status === "queued").map((i) => i.id);
+      const v = ids.length ? await sb.from("watch_votes").select("item_id,user_id").in("item_id", ids) : { data: [] };
+      // A slower, older answer never replaces a newer one.
+      if (stop || n !== asked || r.error) return;
+      setRoom((r.data as WatchRoom | null) ?? null);
+      setItems(list);
+      setVoteRows((v.data as WatchVote[] | null) ?? []);
+    };
+    /** The best of three questions (the quickest answer) sets the clock. */
+    const setClock = async () => {
+      let best = Infinity;
+      for (let i = 0; i < 3 && !stop; i++) {
+        const a = Date.now();
+        const { data } = await sb.rpc("watch_now");
+        const b = Date.now();
+        if (typeof data === "string" && b - a < best) {
+          best = b - a;
+          offset.current = Date.parse(data) - (a + b) / 2;
+        }
+      }
+    };
+    const soon = () => {
+      window.clearTimeout(t);
+      t = window.setTimeout(() => void read(), 80);
+    };
+    load.current = () => void read();
+    void setClock().then(() => {
+      if (!stop) void read();
+    });
+    void read();
+    const db = sb
+      .channel(`watch-${Math.random().toString(36).slice(2)}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "watch_room" }, soon)
+      .on("postgres_changes", { event: "*", schema: "public", table: "watch_items" }, soon)
+      .on("postgres_changes", { event: "*", schema: "public", table: "watch_votes" }, soon)
+      .subscribe();
+    // A laptop that slept can have a different clock and missed changes.
+    const back = () => {
+      if (document.visibilityState !== "visible") return;
+      soon();
+      void setClock();
+    };
+    document.addEventListener("visibilitychange", back);
+    window.addEventListener("online", back);
+    // If a live note gets lost, the room is right again within half a minute.
+    const every = window.setInterval(() => document.visibilityState === "visible" && soon(), 30_000);
+    return () => {
+      stop = true;
+      load.current = () => {};
+      window.clearTimeout(t);
+      window.clearInterval(every);
+      document.removeEventListener("visibilitychange", back);
+      window.removeEventListener("online", back);
+      void sb.removeChannel(db);
+    };
+  }, [on]);
+
+  // Who is watching, and quick reactions. Nothing here is stored; only an account id and an emoji go out.
+  useEffect(() => {
+    setWatchers([]);
+    if (!on || !me) return;
+    const sb = client();
+    if (!sb) return;
+    const ch = sb.channel("mimo-watch", { config: { presence: { key: `${me}:${Math.random().toString(36).slice(2, 8)}` } } });
+    const mine = { ch, ready: false };
+    live.current = mine;
+    let n = 0;
+    const timers = new Set<number>();
+    ch.on("presence", { event: "sync" }, () => setWatchers([...new Set(Object.keys(ch.presenceState()).map((k) => k.split(":")[0]))]))
+      .on("broadcast", { event: "cheer" }, ({ payload }) => {
+        const p = (payload ?? {}) as { u?: unknown; e?: unknown };
+        if (typeof p.u !== "string" || typeof p.e !== "string" || !(EMOJIS as readonly string[]).includes(p.e)) return;
+        const c = { id: ++n, user: p.u, emoji: p.e };
+        setCheers((l) => [...l, c].slice(-8));
+        const t = window.setTimeout(() => {
+          timers.delete(t);
+          setCheers((l) => l.filter((x) => x !== c));
+        }, 3500);
+        timers.add(t);
+      })
+      .subscribe((s) => {
+        mine.ready = s === "SUBSCRIBED";
+        if (mine.ready && here.current) void ch.track({ w: 1 });
+      });
+    return () => {
+      live.current = null;
+      timers.forEach((t) => window.clearTimeout(t));
+      setCheers([]);
+      void sb.removeChannel(ch);
+    };
+  }, [on, me]);
+
+  useEffect(() => {
+    const l = live.current;
+    if (!l?.ready) return;
+    if (watching) void l.ch.track({ w: 1 });
+    else void l.ch.untrack();
+  }, [watching]);
+
+  const last = useRef(0);
+  const cheer = useCallback(
+    (emoji: string) => {
+      const l = live.current;
+      const now = Date.now();
+      if (!l?.ready || !me || now - last.current < 400) return;
+      last.current = now;
+      void l.ch.send({ type: "broadcast", event: "cheer", payload: { u: me, e: emoji } });
+      const c = { id: -now, user: me, emoji };
+      setCheers((x) => [...x, c].slice(-8));
+      window.setTimeout(() => setCheers((x) => x.filter((y) => y !== c)), 3500);
+    },
+    [me],
+  );
+
+  const votes = useMemo(() => {
+    const m = new Map<number, string[]>();
+    for (const v of voteRows) m.set(v.item_id, [...(m.get(v.item_id) ?? []), v.user_id]);
+    return m;
+  }, [voteRows]);
+  const current = items.find((i) => i.id === room?.item_id) ?? null;
+  const serverNow = useCallback(() => Date.now() + offset.current, []);
+  const reload = useCallback(() => load.current(), []);
+  return { room, items, votes, current, serverNow, reload, watchers, cheers, cheer };
+}

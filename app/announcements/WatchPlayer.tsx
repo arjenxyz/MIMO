@@ -1,0 +1,264 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { correction, placeNow, type WatchItem, type WatchRoom } from "@/lib/watch";
+
+/** The few parts of YouTube's IFrame Player API used here. */
+type YTPlayer = {
+  loadVideoById: (o: { videoId: string; startSeconds: number }) => void;
+  cueVideoById: (o: { videoId: string; startSeconds: number }) => void;
+  playVideo: () => void;
+  pauseVideo: () => void;
+  seekTo: (s: number, ahead: boolean) => void;
+  getCurrentTime: () => number;
+  getDuration: () => number;
+  getPlayerState: () => number;
+  getPlaybackRate: () => number;
+  setPlaybackRate: (r: number) => void;
+  destroy: () => void;
+};
+type YTApi = { Player: new (el: HTMLElement, o: Record<string, unknown>) => YTPlayer };
+type WithYT = Window & { YT?: Partial<YTApi>; onYouTubeIframeAPIReady?: () => void };
+
+let api: Promise<YTApi> | null = null;
+/** YouTube's script is only loaded once someone has pressed Watch. */
+function loadApi(): Promise<YTApi> {
+  api ??= new Promise<YTApi>((resolve, reject) => {
+    const w = window as WithYT;
+    if (w.YT?.Player) return resolve(w.YT as YTApi);
+    const before = w.onYouTubeIframeAPIReady;
+    w.onYouTubeIframeAPIReady = () => {
+      before?.();
+      resolve(w.YT as YTApi);
+    };
+    const s = document.createElement("script");
+    s.src = "https://www.youtube.com/iframe_api";
+    s.async = true;
+    const fail = () => {
+      api = null;
+      s.remove();
+      reject(new Error("no youtube"));
+    };
+    s.onerror = fail;
+    window.setTimeout(() => !w.YT?.Player && fail(), 15_000);
+    document.head.appendChild(s);
+  });
+  return api;
+}
+
+export type PlayerStatus = "loading" | "together" | "catching" | "paused-here" | "paused" | "tap" | "blocked" | "offline";
+
+const PLAYING = 1;
+const PAUSED = 2;
+const ENDED = 0;
+
+/**
+ * YouTube's player, kept at the room's place. YouTube's own buttons stay visible and work for
+ * this member only. It never plays while the page can't be seen: YouTube doesn't allow that.
+ */
+export function WatchPlayer({
+  item,
+  room,
+  serverNow,
+  onStatus,
+  onLength,
+  onEnded,
+  rejoin,
+}: {
+  item: WatchItem;
+  room: WatchRoom;
+  serverNow: () => number;
+  onStatus: (s: PlayerStatus) => void;
+  onLength: (item: number, seconds: number) => void;
+  onEnded: (item: number) => void;
+  /** Goes up when the member asks to catch up with the others. */
+  rejoin: number;
+}) {
+  const holder = useRef<HTMLDivElement>(null);
+  const player = useRef<YTPlayer | null>(null);
+  const [ready, setReady] = useState(false);
+  const now = useRef({ item, room, serverNow, onStatus, onLength, onEnded });
+  now.current = { item, room, serverNow, onStatus, onLength, onEnded };
+  /** Paused by this member with YouTube's own button. */
+  const own = useRef(false);
+  /** When MIMO last told the player something, so its answer isn't read as the member's. */
+  const told = useRef(0);
+  const seeked = useRef(0);
+  const blocked = useRef(false);
+  const loadedAt = useRef(0);
+  const sentLength = useRef<number | null>(null);
+  const sentEnd = useRef<number | null>(null);
+  const status = useRef<PlayerStatus | null>(null);
+  const say = (s: PlayerStatus) => {
+    if (status.current === s) return;
+    status.current = s;
+    now.current.onStatus(s);
+  };
+
+  useEffect(() => {
+    let stop = false;
+    const el = document.createElement("div");
+    holder.current?.appendChild(el);
+    say("loading");
+    void loadApi()
+      .then((YT) => {
+        if (stop) return;
+        const { item: i, room: r, serverNow: n } = now.current;
+        loadedAt.current = Date.now();
+        player.current = new YT.Player(el, {
+          host: "https://www.youtube-nocookie.com",
+          width: "100%",
+          height: "100%",
+          videoId: i.yt_id,
+          playerVars: { autoplay: r.playing ? 1 : 0, start: Math.floor(placeNow(r, n())), playsinline: 1, rel: 0, origin: window.location.origin },
+          events: {
+            onReady: () => {
+              if (stop) return;
+              told.current = Date.now();
+              setReady(true);
+            },
+            onStateChange: ({ data }: { data: number }) => {
+              if (data === PLAYING) {
+                own.current = false;
+                blocked.current = false;
+              }
+              if (data === PAUSED && now.current.room.playing && !document.hidden && Date.now() - told.current > 1200) own.current = true;
+            },
+            onError: () => {
+              blocked.current = true;
+              say("blocked");
+            },
+          },
+        });
+      })
+      .catch(() => !stop && say("offline"));
+    const box = holder.current;
+    return () => {
+      stop = true;
+      try {
+        player.current?.destroy();
+      } catch {}
+      player.current = null;
+      box?.replaceChildren();
+    };
+    // One player for as long as the member watches; the next video opens in the same one.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Another video.
+  const shown = useRef(item.yt_id);
+  const shownItem = useRef(item.id);
+  useEffect(() => {
+    const p = player.current;
+    if (!ready || !p) return;
+    if (shownItem.current === item.id && shown.current === item.yt_id) return;
+    shown.current = item.yt_id;
+    shownItem.current = item.id;
+    own.current = false;
+    blocked.current = false;
+    told.current = seeked.current = loadedAt.current = Date.now();
+    const { room: r, serverNow: n } = now.current;
+    const at = { videoId: item.yt_id, startSeconds: placeNow(r, n()) };
+    if (r.playing) p.loadVideoById(at);
+    else p.cueVideoById(at);
+    say("loading");
+  }, [item.id, item.yt_id, ready]);
+
+  // A moderator paused, played, jumped or changed the speed: follow at once.
+  useEffect(() => {
+    const p = player.current;
+    if (!ready || !p || shownItem.current !== now.current.item.id || document.hidden || blocked.current) return;
+    if (own.current && room.playing) return;
+    told.current = Date.now();
+    const target = placeNow(room, now.current.serverNow());
+    if (Math.abs(p.getCurrentTime() - target) > 1) {
+      seeked.current = Date.now();
+      p.seekTo(target, true);
+    }
+    if (room.playing) p.playVideo();
+    else {
+      own.current = false;
+      p.pauseVideo();
+    }
+  }, [room, ready]);
+
+  useEffect(() => {
+    if (!rejoin) return;
+    own.current = false;
+    const p = player.current;
+    if (!p) return;
+    told.current = seeked.current = Date.now();
+    p.seekTo(placeNow(now.current.room, now.current.serverNow()), true);
+    p.playVideo();
+  }, [rejoin]);
+
+  // Once a second: stay at the room's place.
+  useEffect(() => {
+    if (!ready) return;
+    let before = -1;
+    const step = () => {
+      const p = player.current;
+      const { item: i, room: r, serverNow: n } = now.current;
+      if (!p || document.hidden || shownItem.current !== i.id) return;
+      const state = p.getPlayerState();
+      const current = p.getCurrentTime() || 0;
+      const length = p.getDuration() || 0;
+      const moving = state === PLAYING && before >= 0 && current > before;
+      before = current;
+      if (length > 1 && moving && !i.duration && sentLength.current !== i.id) {
+        sentLength.current = i.id;
+        now.current.onLength(i.id, length);
+      }
+      const target = placeNow(r, n());
+      const end = i.duration ?? 0;
+      if (r.playing && end > 1 && target >= end && sentEnd.current !== i.id) {
+        sentEnd.current = i.id;
+        // Pages don't all ask in the same moment; the server takes the first.
+        window.setTimeout(() => now.current.onEnded(i.id), Math.random() * 1500);
+        window.setTimeout(() => sentEnd.current === i.id && (sentEnd.current = null), 6000);
+      }
+      if (blocked.current) return say("blocked");
+      if (Math.abs(p.getPlaybackRate() - r.rate) > 0.01) p.setPlaybackRate(r.rate);
+      if (!r.playing) {
+        if (state === PLAYING) {
+          told.current = Date.now();
+          p.pauseVideo();
+        }
+        return say("paused");
+      }
+      if (own.current) return say("paused-here");
+      if (state === ENDED) return say("together");
+      // The browser didn't let it start by itself.
+      if ((state === -1 || state === 5 || state === PAUSED) && Date.now() - Math.max(loadedAt.current, told.current) > 5000) return say("tap");
+      // A live stream has no fixed length to follow.
+      if (!length) return say(state === PLAYING ? "together" : "loading");
+      const what = correction({ target: Math.min(target, length), current, moving, sinceSeek: Date.now() - seeked.current });
+      if (what === "seek") {
+        told.current = seeked.current = Date.now();
+        // A little ahead, for the moment it takes to load.
+        p.seekTo(Math.min(target + 0.4, length), true);
+      }
+      say(what === "ok" ? "together" : "catching");
+    };
+    const t = window.setInterval(step, 1000);
+    const seen = () => {
+      const p = player.current;
+      if (!p) return;
+      told.current = Date.now();
+      if (document.hidden) p.pauseVideo();
+      else if (now.current.room.playing && !own.current && !blocked.current) {
+        seeked.current = Date.now();
+        p.seekTo(placeNow(now.current.room, now.current.serverNow()), true);
+        p.playVideo();
+      }
+    };
+    document.addEventListener("visibilitychange", seen);
+    return () => {
+      window.clearInterval(t);
+      document.removeEventListener("visibilitychange", seen);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready]);
+
+  return <div ref={holder} className="h-full w-full [&_iframe]:h-full [&_iframe]:w-full" />;
+}
