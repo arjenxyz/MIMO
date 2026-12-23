@@ -46,7 +46,7 @@ function loadApi(): Promise<YTApi> {
   return api;
 }
 
-export type PlayerStatus = "loading" | "together" | "catching" | "paused-here" | "paused" | "tap" | "blocked" | "offline";
+export type PlayerStatus = "loading" | "together" | "catching" | "paused-here" | "away" | "paused" | "tap" | "blocked" | "offline";
 
 const PLAYING = 1;
 const PAUSED = 2;
@@ -54,7 +54,7 @@ const ENDED = 0;
 
 /**
  * YouTube's player, kept at the room's place. YouTube's own buttons stay visible and work for
- * this member only. It never plays while the page can't be seen: YouTube doesn't allow that.
+ * this member only: who moves YouTube's time bar stays there until they join the others again. It never plays while the page can't be seen: YouTube doesn't allow that.
  */
 export function WatchPlayer({
   item,
@@ -64,6 +64,7 @@ export function WatchPlayer({
   onLength,
   onEnded,
   rejoin,
+  place,
 }: {
   item: WatchItem;
   room: WatchRoom;
@@ -73,6 +74,8 @@ export function WatchPlayer({
   onEnded: (item: number) => void;
   /** Goes up when the member asks to catch up with the others. */
   rejoin: number;
+  /** Filled in here: where this member's own video is. */
+  place: React.MutableRefObject<() => number>;
 }) {
   const holder = useRef<HTMLDivElement>(null);
   const player = useRef<YTPlayer | null>(null);
@@ -81,11 +84,16 @@ export function WatchPlayer({
   now.current = { item, room, serverNow, onStatus, onLength, onEnded };
   /** Paused by this member with YouTube's own button. */
   const own = useRef(false);
+  /** This member moved YouTube's own time bar. */
+  const away = useRef(false);
+  /** Was in time since the last jump. Before that, a leap is only an ad that ended or a late start. */
+  const settled = useRef(false);
   /** When MIMO last told the player something, so its answer isn't read as the member's. */
   const told = useRef(0);
   const seeked = useRef(0);
   /** The place at the last look, or -1 just after a jump. */
   const before = useRef(-1);
+  const beforeAt = useRef(0);
   /** Jumping costs loading time. Each jump teaches how far ahead to aim, so a slow phone lands in time. */
   const lead = useRef(0.4);
   const landing = useRef(false);
@@ -106,10 +114,13 @@ export function WatchPlayer({
   const jump = (p: YTPlayer, to: number, playing: boolean) => {
     told.current = seeked.current = Date.now();
     before.current = -1;
+    settled.current = false;
     landing.current = playing;
     const length = p.getDuration() || Infinity;
     p.seekTo(Math.min(playing ? to + lead.current : to, length), true);
   };
+
+  place.current = () => player.current?.getCurrentTime() ?? 0;
 
   useEffect(() => {
     let stop = false;
@@ -170,7 +181,8 @@ export function WatchPlayer({
     if (shownItem.current === item.id && shown.current === item.yt_id) return;
     shown.current = item.yt_id;
     shownItem.current = item.id;
-    own.current = false;
+    own.current = away.current = settled.current = landing.current = false;
+    before.current = -1;
     blocked.current = false;
     told.current = seeked.current = loadedAt.current = Date.now();
     const { room: r, serverNow: n } = now.current;
@@ -186,14 +198,14 @@ export function WatchPlayer({
   useEffect(() => {
     const p = player.current;
     if (!ready || !p || shownItem.current !== now.current.item.id || document.hidden || blocked.current) return;
-    if (own.current && room.playing) return;
+    if ((own.current || away.current) && room.playing) return;
     told.current = Date.now();
     tries.current = 0;
     const target = placeNow(room, now.current.serverNow());
     if (Math.abs(p.getCurrentTime() - target) > NEAR) jump(p, target, room.playing);
     if (room.playing) p.playVideo();
     else {
-      own.current = false;
+      own.current = away.current = false;
       p.pauseVideo();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -201,11 +213,14 @@ export function WatchPlayer({
 
   useEffect(() => {
     if (!rejoin) return;
-    own.current = false;
+    own.current = away.current = false;
     const p = player.current;
     if (!p) return;
-    jump(p, placeNow(now.current.room, now.current.serverNow()), true);
-    p.playVideo();
+    told.current = Date.now();
+    const { room: r, serverNow: n } = now.current;
+    if (Math.abs(p.getCurrentTime() - placeNow(r, n())) > NEAR) jump(p, placeNow(r, n()), r.playing);
+    if (r.playing) p.playVideo();
+    else p.pauseVideo();
   }, [rejoin]);
 
   // Once a second: stay at the room's place.
@@ -219,7 +234,12 @@ export function WatchPlayer({
       const current = p.getCurrentTime() || 0;
       const length = p.getDuration() || 0;
       const moving = state === PLAYING && before.current >= 0 && current > before.current;
+      // Further than the clock went, and MIMO didn't do it: the member moved YouTube's bar. (An ad has another length.)
+      const went = current - before.current - ((Date.now() - beforeAt.current) / 1000) * r.rate;
+      const same = !i.duration || Math.abs(length - i.duration) < 2;
+      if (r.playing && settled.current && same && before.current >= 0 && Date.now() - told.current > 3000 && (went > 3 || current - before.current < -2)) away.current = true;
       before.current = current;
+      beforeAt.current = Date.now();
       if (length > 1 && moving && !i.duration && sentLength.current !== i.id) {
         sentLength.current = i.id;
         now.current.onLength(i.id, length);
@@ -242,6 +262,7 @@ export function WatchPlayer({
         return say("paused");
       }
       if (own.current) return say("paused-here");
+      if (away.current) return say("away");
       if (state === ENDED) return say("together");
       // The browser didn't let it start by itself.
       if ((state === -1 || state === 5 || state === PAUSED) && Date.now() - Math.max(loadedAt.current, told.current) > 5000) return say("tap");
@@ -250,8 +271,11 @@ export function WatchPlayer({
       const what = correction({ target: Math.min(target, length), current, moving, sinceSeek: Date.now() - seeked.current, tries: tries.current });
       if (moving && landing.current) {
         landing.current = false;
-        lead.current = Math.min(8, Math.max(0, lead.current + target - current));
+        const late = target - current;
+        // Much later than that is an ad, not loading.
+        if (Math.abs(late) < 6) lead.current = Math.min(3, Math.max(0, lead.current + late));
       }
+      if (what === "ok" && moving) settled.current = true;
       if (what === "seek") {
         tries.current++;
         calm.current = 0;
@@ -265,7 +289,7 @@ export function WatchPlayer({
       if (!p) return;
       told.current = Date.now();
       if (document.hidden) p.pauseVideo();
-      else if (now.current.room.playing && !own.current && !blocked.current) {
+      else if (now.current.room.playing && !own.current && !away.current && !blocked.current) {
         jump(p, placeNow(now.current.room, now.current.serverNow()), true);
         p.playVideo();
       }

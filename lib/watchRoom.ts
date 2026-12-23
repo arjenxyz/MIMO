@@ -26,6 +26,8 @@ export type Watch = {
   /** The server's time now, whatever this device's clock says. */
   serverNow: () => number;
   reload: () => void;
+  /** Show a change at once and send it. The room is read again when the server has answered. */
+  act: (change: Partial<WatchRoom>, send: () => Promise<unknown>) => void;
   /** Account ids of the people with the video open. */
   watchers: string[];
   cheers: Cheer[];
@@ -41,6 +43,9 @@ export function useWatch(me: string | null, open: boolean, watching: boolean, ro
   const [cheers, setCheers] = useState<Cheer[]>([]);
   const offset = useRef(0);
   const load = useRef<() => void>(() => {});
+  const asked = useRef(0);
+  /** Changes on their way: until they arrive, what the server says is older than what is on the screen. */
+  const sending = useRef(0);
   const live = useRef<{ ch: RealtimeChannel; ready: boolean } | null>(null);
   const here = useRef(watching);
   here.current = watching;
@@ -54,10 +59,10 @@ export function useWatch(me: string | null, open: boolean, watching: boolean, ro
     if (!sb) return;
     let stop = false;
     let t = 0;
-    let asked = 0;
+    const count = asked;
     const known = new Set<number>();
     const read = async () => {
-      const n = ++asked;
+      const n = ++count.current;
       const [r, open_, played] = await Promise.all([
         sb.from("watch_room").select("item_id,playing,position,rate,at,next_at,next_note,shared,name,open").eq("id", roomId).maybeSingle(),
         sb.from("watch_items").select("*").eq("room_id", roomId).in("status", ["suggested", "queued", "playing"]).order("created_at").limit(150),
@@ -67,7 +72,7 @@ export function useWatch(me: string | null, open: boolean, watching: boolean, ro
       const ids = list.filter((i) => i.status === "suggested" || i.status === "queued").map((i) => i.id);
       const v = ids.length ? await sb.from("watch_votes").select("item_id,user_id").in("item_id", ids) : { data: [] };
       // A slower, older answer never replaces a newer one.
-      if (stop || n !== asked || r.error) return;
+      if (stop || n !== count.current || sending.current > 0 || r.error) return;
       setRoom((r.data as WatchRoom | null) ?? null);
       known.clear();
       list.forEach((i) => known.add(i.id));
@@ -192,5 +197,14 @@ export function useWatch(me: string | null, open: boolean, watching: boolean, ro
   const current = items.find((i) => i.id === room?.item_id) ?? null;
   const serverNow = useCallback(() => Date.now() + offset.current, []);
   const reload = useCallback(() => load.current(), []);
-  return { room, items, votes, current, serverNow, reload, watchers, cheers, cheer };
+  const act = useCallback((change: Partial<WatchRoom>, send: () => Promise<unknown>) => {
+    sending.current++;
+    setRoom((r) => r && { ...r, ...change });
+    void send().finally(() => {
+      sending.current--;
+      asked.current++;
+      if (!sending.current) load.current();
+    });
+  }, []);
+  return { room, items, votes, current, serverNow, reload, act, watchers, cheers, cheer };
 }

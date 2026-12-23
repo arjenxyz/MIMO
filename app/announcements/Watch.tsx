@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { EMOJIS } from "@/lib/chat";
 import { createClient } from "@/lib/supabase/client";
 import { leaveLofi } from "@/lib/voice/lofi";
@@ -58,16 +58,17 @@ function Watchers({ list }: { list: Account[] }) {
 const STATUS: Record<PlayerStatus, { text: string; look: string }> = {
   loading: { text: "Opening the video…", look: "text-mute" },
   together: { text: "In time with everyone", look: "text-ok" },
-  catching: { text: "Catching up… if an ad plays, this waits for it", look: "text-mute" },
-  "paused-here": { text: "You paused. The others are still watching", look: "text-ink" },
+  catching: { text: "Catching up…", look: "text-mute" },
+  "paused-here": { text: "You paused", look: "text-ink" },
+  away: { text: "You moved", look: "text-ink" },
   paused: { text: "Paused for everyone", look: "text-mute" },
-  tap: { text: "Press play in the video to start", look: "text-ink" },
-  blocked: { text: "This video can’t play here", look: "text-bad" },
-  offline: { text: "YouTube can’t be reached", look: "text-bad" },
+  tap: { text: "Press play above", look: "text-ink" },
+  blocked: { text: "Can’t play here", look: "text-bad" },
+  offline: { text: "No YouTube", look: "text-bad" },
 };
 
 /** Play, pause, jump and speed, for everyone in the room. */
-function HostBar({ item, w, run, onStop }: { item: WatchItem; w: Watch; run: (fn: string, args: Record<string, unknown>) => Promise<boolean>; onStop: () => void }) {
+function HostBar({ item, w, run, onStop, onMove }: { item: WatchItem; w: Watch; /** The one who presses comes along too. */ onMove: () => void; run: (fn: string, args: Record<string, unknown>) => Promise<boolean>; onStop: () => void }) {
   const [, tick] = useState(0);
   const [drag, setDrag] = useState<number | null>(null);
   const room = w.room!;
@@ -78,28 +79,39 @@ function HostBar({ item, w, run, onStop }: { item: WatchItem; w: Watch; run: (fn
   }, [room.playing]);
   const length = item.duration;
   const place = Math.min(placeNow(room, w.serverNow()), length ?? Infinity);
-  const go = (action: string, value: number | null = null) => run("watch_control", { p_item: item.id, p_action: action, p_value: value });
-  const drop = async () => {
+  const go = (action: string, value: number | null = null) => {
+    // The button answers at once; the others follow when the server has it.
+    const at = Math.max(0, action === "seek" ? value! : place);
+    const change = {
+      position: length ? Math.min(at, length) : at,
+      at: new Date(w.serverNow()).toISOString(),
+      ...(action === "play" || action === "pause" ? { playing: action === "play" } : action === "rate" ? { rate: value! } : {}),
+    };
+    w.act(change, () => run("watch_control", { p_item: item.id, p_action: action, p_value: value }));
+    onMove();
+  };
+  const drop = () => {
     if (drag === null) return;
-    await go("seek", drag);
+    go("seek", drag);
     setDrag(null);
   };
   const round = "tap grid h-11 min-w-[44px] shrink-0 place-items-center rounded-xl px-2 text-[14px] font-semibold tabular-nums hover:bg-line";
   return (
     <div className="rounded-2xl bg-soft px-2.5 py-2" role="group" aria-label="Controls for everyone">
+      <p className="px-1 pb-1 text-[13px] text-mute">These buttons move the video for everyone.</p>
       <div className="flex flex-wrap items-center gap-1">
-        <button type="button" onClick={() => void go(room.playing ? "pause" : "play")} aria-label={room.playing ? "Pause for everyone" : "Play for everyone"} className="press tap grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-co text-white">
+        <button type="button" onClick={() => go(room.playing ? "pause" : "play")} aria-label={room.playing ? "Pause for everyone" : "Play for everyone"} className="press tap grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-co text-white">
           <Icon name={room.playing ? "pause" : "play"} size={20} />
         </button>
-        <button type="button" onClick={() => void go("seek", Math.max(0, place - 10))} aria-label="Back 10 seconds" className={round}>
+        <button type="button" onClick={() => go("seek", Math.max(0, place - 10))} aria-label="Back 10 seconds" className={round}>
           −10
         </button>
-        <button type="button" onClick={() => void go("seek", place + 10)} aria-label="Forward 10 seconds" className={round}>
+        <button type="button" onClick={() => go("seek", place + 10)} aria-label="Forward 10 seconds" className={round}>
           +10
         </button>
         <label>
           <span className="sr-only">Speed</span>
-          <select value={room.rate} onChange={(e) => void go("rate", Number(e.target.value))} className="h-11 rounded-xl bg-paper px-1.5 text-[14px] font-semibold text-ink outline-none focus:ring-2 focus:ring-co">
+          <select value={room.rate} onChange={(e) => go("rate", Number(e.target.value))} className="h-11 rounded-xl bg-paper px-1.5 text-[14px] font-semibold text-ink outline-none focus:ring-2 focus:ring-co">
             {RATES.map((r) => (
               <option key={r} value={r}>
                 {r}×
@@ -126,9 +138,11 @@ function HostBar({ item, w, run, onStop }: { item: WatchItem; w: Watch; run: (fn
             step={1}
             value={Math.floor(drag ?? place)}
             onChange={(e) => setDrag(Number(e.target.value))}
-            onPointerUp={() => void drop()}
-            onKeyUp={() => void drop()}
-            onBlur={() => void drop()}
+            onPointerUp={drop}
+            onKeyUp={drop}
+            // The finger only scrolled the page over the bar: nothing was chosen.
+            onPointerCancel={() => setDrag(null)}
+            onBlur={() => setDrag(null)}
             aria-label="Place in the video, for everyone"
             aria-valuetext={clock(drag ?? place)}
             className="h-8 min-w-0 flex-1 accent-[rgb(var(--co))]"
@@ -211,6 +225,7 @@ export function WatchRoomView({ w, me, host, accounts, watching, setWatching, pa
   const [picked, setTab] = useState<"chat" | "list">("chat");
   const [status, setStatus] = useState<PlayerStatus>("loading");
   const [rejoin, setRejoin] = useState(0);
+  const place = useRef<() => number>(() => 0);
   const [link, setLink] = useState("");
   const [adding, setAdding] = useState(false);
   const [note, setNote] = useState<{ text: string; bad: boolean } | null>(null);
@@ -312,7 +327,7 @@ export function WatchRoomView({ w, me, host, accounts, watching, setWatching, pa
         {live ? (
           <div className="flex shrink-0 justify-center bg-ink">
             <div className="aspect-video min-h-[200px] w-full lg:max-h-[54dvh] lg:w-auto lg:min-w-[60%] lg:max-w-full lg:flex-1">
-              <WatchPlayer item={current} room={room} serverNow={w.serverNow} onStatus={setStatus} onLength={onLength} onEnded={onEnded} rejoin={rejoin} />
+              <WatchPlayer item={current} room={room} serverNow={w.serverNow} onStatus={setStatus} onLength={onLength} onEnded={onEnded} rejoin={rejoin} place={place} />
             </div>
           </div>
         ) : (
@@ -375,39 +390,60 @@ export function WatchRoomView({ w, me, host, accounts, watching, setWatching, pa
 
         {live && (
           <div className="shrink-0 px-3 pt-1.5 md:px-5">
-            {/* In time with everyone: nothing to say. */}
-            <p role="status" className={status === "together" ? "sr-only" : `flex min-h-[40px] flex-wrap items-center gap-2 text-[14px] font-semibold ${STATUS[status].look}`}>
-              {STATUS[status].text}
-              {status === "paused-here" && (
-                <button type="button" onClick={() => setRejoin((n) => n + 1)} className="press tap min-h-[36px] rounded-lg bg-co px-3 text-[13.5px] font-semibold text-white">
-                  Join the others
-                </button>
+            {/* One row of one height, whatever it says: nothing below may move under a finger. */}
+            <div className="flex h-11 items-center gap-1.5">
+              {status === "paused-here" || status === "away" || status === "blocked" ? null : (
+                <span className="flex shrink-0" role="group" aria-label="Quick reactions">
+                  {EMOJIS.slice(0, 5).map((e) => (
+                    <button key={e} type="button" onClick={() => w.cheer(e)} aria-label={`Send ${e}`} className="press tap grid h-10 w-10 shrink-0 place-items-center rounded-xl text-[20px] hover:bg-soft">
+                      {e}
+                    </button>
+                  ))}
+                </span>
+              )}
+              <p role="status" className={status === "together" ? "sr-only" : `min-w-0 truncate text-[13.5px] font-semibold ${status === "paused-here" || status === "away" || status === "blocked" ? "" : "ml-auto"} ${STATUS[status].look}`}>
+                {STATUS[status].text}
+              </p>
+              {(status === "paused-here" || status === "away") && (
+                <span className="ml-auto flex shrink-0 gap-1.5">
+                  {host && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const to = place.current();
+                        w.act({ position: to, at: new Date(w.serverNow()).toISOString() }, () => run("watch_control", { p_item: current.id, p_action: "seek", p_value: to }));
+                        setRejoin((n) => n + 1);
+                      }}
+                      className="press tap min-h-[38px] rounded-xl bg-soft px-2.5 text-[13.5px] font-semibold hover:bg-line"
+                    >
+                      Bring all here
+                    </button>
+                  )}
+                  <button type="button" onClick={() => setRejoin((n) => n + 1)} className="press tap min-h-[38px] rounded-xl bg-co px-2.5 text-[13.5px] font-semibold text-white">
+                    Join the others
+                  </button>
+                </span>
               )}
               {status === "blocked" && (
-                <a href={`https://www.youtube.com/watch?v=${current.yt_id}`} target="_blank" rel="noopener noreferrer nofollow" className="text-co underline underline-offset-2">
+                <a href={`https://www.youtube.com/watch?v=${current.yt_id}`} target="_blank" rel="noopener noreferrer nofollow" className="ml-auto text-[13.5px] font-semibold text-co underline underline-offset-2">
                   Open it on YouTube
                 </a>
               )}
-            </p>
-            <div className="flex items-center" role="group" aria-label="Quick reactions">
-              {EMOJIS.slice(0, 5).map((e) => (
-                <button key={e} type="button" onClick={() => w.cheer(e)} aria-label={`Send ${e}`} className="press tap grid h-10 w-10 shrink-0 place-items-center rounded-xl text-[20px] hover:bg-soft">
-                  {e}
-                </button>
-              ))}
               {/* A reaction takes the place of the faces for a moment. */}
-              <span className="ml-auto flex min-w-0 justify-end gap-1.5 overflow-hidden pl-2">
-                {w.cheers.length ? (
-                  w.cheers.slice(-1).map((c) => (
-                    <span key={c.id} className="pop-in inline-flex h-8 min-w-0 items-center gap-1 rounded-full bg-hl px-2.5 text-[13px] font-semibold text-ink motion-reduce:animate-none">
-                      <span className="text-[17px] leading-none">{c.emoji}</span>
-                      <span className="truncate">{nameOf(c.user)}</span>
-                    </span>
-                  ))
-                ) : (
-                  <Watchers list={people} />
-                )}
-              </span>
+              {status === "together" && (
+                <span className="ml-auto flex min-w-0 justify-end overflow-hidden pl-2">
+                  {w.cheers.length ? (
+                    w.cheers.slice(-1).map((c) => (
+                      <span key={c.id} className="pop-in inline-flex h-8 min-w-0 items-center gap-1 rounded-full bg-hl px-2.5 text-[13px] font-semibold text-ink motion-reduce:animate-none">
+                        <span className="text-[17px] leading-none">{c.emoji}</span>
+                        <span className="truncate">{nameOf(c.user)}</span>
+                      </span>
+                    ))
+                  ) : (
+                    <Watchers list={people} />
+                  )}
+                </span>
+              )}
             </div>
           </div>
         )}
@@ -453,7 +489,7 @@ export function WatchRoomView({ w, me, host, accounts, watching, setWatching, pa
           )}
           {host && current && room && (
             <div className="mb-4">
-              <HostBar item={current} w={w} run={run} onStop={() => setStopping(true)} />
+              <HostBar item={current} w={w} run={run} onStop={() => setStopping(true)} onMove={() => setRejoin((n) => n + 1)} />
             </div>
           )}
 
