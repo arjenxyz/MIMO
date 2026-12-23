@@ -12,6 +12,7 @@ import {
   mentionedIds,
   previewText,
   readCorrection,
+  readPoll,
   readQuestion,
   richParts,
   typingLine,
@@ -22,6 +23,7 @@ import {
   type ChatMessage,
   type ChatNotification,
   type MemberRole,
+  type PollVote,
   type Question,
   type Reaction,
   type ReactionCount,
@@ -31,11 +33,14 @@ import {
 } from "@/lib/chat";
 import { Icon } from "../ui/Icon";
 import { useMutedList } from "@/lib/mutes";
-import { chatSeenAt, markChatSeen } from "@/lib/chatUnread";
+import { chatSeenAt, markChatSeen, markChatUnread } from "@/lib/chatUnread";
 import { useTyping } from "@/lib/chatTyping";
 import { ConfirmModal, Modal, ModalHead } from "../ui/Modal";
 import type { Account } from "./Members";
 import { BotAvatar } from "./BotAvatar";
+import { EmojiPicker } from "./EmojiPicker";
+import { PollCard, PollModal } from "./Poll";
+import { findEmoji, typingEmoji } from "@/lib/emoji";
 import { CorrectionCard, CorrectionModal } from "./Correction";
 import { WordPicker, WordSheet } from "./WordSheet";
 
@@ -260,6 +265,13 @@ type Actions = {
   devIds: Set<string>;
   blocked: Set<string>;
   reactions: Map<number, ReactionCount[]>;
+  /** "Ayla, Bora": who gave this emoji. */
+  whoReacted: (id: number, emoji: string) => string;
+  votes: Map<number, PollVote[]>;
+  vote: (m: ChatMessage, choice: number) => void;
+  endPoll: (m: ChatMessage) => void;
+  nameOf: (id: string) => string;
+  canModerate: boolean;
   threadCount: Map<number, number>;
   byId: Map<number, ChatMessage>;
   react: (m: ChatMessage, emoji: string) => void;
@@ -324,6 +336,7 @@ function Line({ m, prev, a, inThread = false, firstNew = false }: { m: ChatMessa
   const bot = m.author_id === null;
   const fix = readCorrection(m.embed);
   const question = readQuestion(m.embed);
+  const poll = readPoll(m.embed);
   return (
     <li id={`chat-${m.id}`}>
       {newDay && (
@@ -439,6 +452,17 @@ function Line({ m, prev, a, inThread = false, firstNew = false }: { m: ChatMessa
                   <CorrectionCard c={fix} body={m.body} canThank={Boolean(a.byId.get(fix.of) && a.byId.get(fix.of)!.author_id === a.me)} onThank={() => a.thank(m)} />
                 ) : question ? (
                   <QuestionCard q={question} answers={replies} onWord={a.word} onAnswer={inThread ? undefined : () => a.openThread(m)} />
+                ) : poll ? (
+                  <PollCard
+                    question={m.body}
+                    poll={poll}
+                    votes={a.votes.get(m.id) ?? []}
+                    me={a.me}
+                    nameOf={a.nameOf}
+                    canEnd={by(m) === a.me || a.canModerate}
+                    onVote={(c) => a.vote(m, c)}
+                    onEnd={() => a.endPoll(m)}
+                  />
                 ) : (
                   <Text text={m.body} onWord={a.word} />
                 )}
@@ -453,7 +477,8 @@ function Line({ m, prev, a, inThread = false, firstNew = false }: { m: ChatMessa
                     type="button"
                     onClick={() => a.react(m, r.emoji)}
                     aria-pressed={r.mine}
-                    aria-label={`${r.emoji} ${r.count}`}
+                    aria-label={`${r.emoji} ${r.count}: ${a.whoReacted(m.id, r.emoji)}`}
+                    title={a.whoReacted(m.id, r.emoji)}
                     className={`tap inline-flex h-7 items-center gap-1 rounded-full px-2 text-[13px] tabular-nums ${r.mine ? "bg-co/10 text-co ring-1 ring-co/50" : "bg-soft text-ink hover:bg-line"}`}
                   >
                     <span className="text-[15px] leading-none">{r.emoji}</span>
@@ -534,6 +559,7 @@ function Composer({
   draftId,
   onTyping,
   onEditLast,
+  onPoll,
 }: {
   placeholder: string;
   accounts: Account[];
@@ -549,11 +575,23 @@ function Composer({
   onTyping?: (typing: boolean) => void;
   /** Up arrow in an empty box: edit your last message. */
   onEditLast?: () => void;
+  /** Shown in a channel, not in a thread. */
+  onPoll?: () => void;
 }) {
   const [text, setText] = useState(() => readDraft(draftId).text);
   const [marks, setMarks] = useState(false);
+  const [emoji, setEmoji] = useState(false);
+  /** The highlighted suggestion, and the text for which the list was closed with Esc. */
+  const [at, setAt] = useState(0);
+  const [closed, setClosed] = useState<string | null>(null);
+  useEffect(() => {
+    if (!emoji) return;
+    const away = (e: PointerEvent) => !(e.target as HTMLElement).closest?.("[data-emoji]") && setEmoji(false);
+    document.addEventListener("pointerdown", away);
+    return () => document.removeEventListener("pointerdown", away);
+  }, [emoji]);
   const [busy, setBusy] = useState(false);
-  const [caret, setCaret] = useState(0);
+  const [caret, setCaret] = useState(() => readDraft(draftId).text.length);
   const [picked, setPicked] = useState<{ id: string; name: string }[]>(() => readDraft(draftId).picked);
   const box = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
@@ -591,30 +629,69 @@ function Composer({
     : [];
   // @all tells everyone who reads the channel; only the developer and moderators may use it.
   const offerAll = Boolean(typing && canAll && "all".startsWith(typing.query.toLowerCase()));
-  function pickAll() {
-    if (!typing) return;
-    const next = `${text.slice(0, typing.start)}@all ${text.slice(caret)}`;
+  /** Puts something in place of what is between `from` and the caret. */
+  function put(from: number, what: string) {
+    const next = text.slice(0, from) + what + text.slice(caret);
+    if (next.length > MAX_LENGTH) return;
     setText(next);
-    const pos = typing.start + 5;
+    const pos = from + what.length;
+    setCaret(pos);
+    box.current?.focus();
     requestAnimationFrame(() => {
-      box.current?.focus();
       box.current?.setSelectionRange(pos, pos);
-      setCaret(pos);
     });
   }
   function pick(a: Account) {
     if (!typing) return;
     const name = a.name.replace(/\s+/g, "");
-    const next = `${text.slice(0, typing.start)}@${name} ${text.slice(caret)}`;
-    setText(next);
+    put(typing.start, `@${name} `);
     setPicked((p) => [...p.filter((x) => x.id !== a.id), { id: a.id, name }]);
-    const pos = typing.start + name.length + 2;
-    requestAnimationFrame(() => {
-      box.current?.focus();
-      box.current?.setSelectionRange(pos, pos);
-      setCaret(pos);
-    });
   }
+  const colon = typing ? null : typingEmoji(text, caret);
+  const tips: { key: string; row: React.ReactNode; run: () => void }[] = [
+    ...(offerAll
+      ? [
+          {
+            key: "all",
+            run: () => put(typing!.start, "@all "),
+            row: (
+              <>
+                <span className="grid h-[26px] w-[26px] place-items-center rounded-full bg-co text-white">
+                  <Icon name="users" size={15} />
+                </span>
+                <span className="font-semibold">all</span>
+                <span className="truncate text-[13px] text-mute">tell everyone in this channel</span>
+              </>
+            ),
+          },
+        ]
+      : []),
+    ...options.map((a) => ({
+      key: a.id,
+      run: () => pick(a),
+      row: (
+        <>
+          <Face name={a.name} pic={a.avatar} size={26} />
+          <span className="truncate font-medium">{a.name}</span>
+          {a.developer && <span className="text-[12px] font-semibold text-co">developer</span>}
+        </>
+      ),
+    })),
+    ...(colon
+      ? findEmoji(colon.query, 6).map((x) => ({
+          key: x.e,
+          run: () => put(colon.start, `${x.e} `),
+          row: (
+            <>
+              <span className="grid w-[26px] place-items-center text-[21px] leading-none">{x.e}</span>
+              <span className="truncate font-medium">{x.name}</span>
+            </>
+          ),
+        }))
+      : []),
+  ];
+  const open = tips.length > 0 && closed !== text;
+  const on = Math.min(at, tips.length - 1);
   async function send() {
     const body = text.trim();
     if (!body || busy || disabled) return;
@@ -623,32 +700,36 @@ function Composer({
     setBusy(false);
     if (ok) {
       setText("");
+      setCaret(0);
       setPicked([]);
       onTyping?.(false);
     }
   }
   return (
     <div className="relative">
-      {(options.length > 0 || offerAll) && (
-        <ul role="listbox" aria-label="Members" className="absolute bottom-full left-0 right-0 mb-2 overflow-hidden rounded-xl bg-paper p-1 shadow-[0_4px_20px_rgb(var(--ink)/0.14)]">
-          {offerAll && (
-            <li>
-              <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={pickAll} className="tap flex min-h-[40px] w-full items-center gap-2 rounded-lg px-2 text-left text-[15px] hover:bg-soft">
-                <span className="grid h-[26px] w-[26px] place-items-center rounded-full bg-co text-white">
-                  <Icon name="users" size={15} />
-                </span>
-                <span className="font-semibold">all</span>
-                <span className="truncate text-[13px] text-mute">tell everyone in this channel</span>
-              </button>
-            </li>
-          )}
-          {options.map((a) => (
-            <li key={a.id}>
-              <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => pick(a)} className="tap flex min-h-[40px] w-full items-center gap-2 rounded-lg px-2 text-left text-[15px] hover:bg-soft">
-                <Face name={a.name} pic={a.avatar} size={26} />
-                <span className="truncate font-medium">{a.name}</span>
-                {a.developer && <span className="text-[12px] font-semibold text-co">developer</span>}
-              </button>
+      {emoji && (
+        <div data-emoji role="dialog" aria-label="Emoji picker" className="absolute bottom-full right-0 z-10 mb-2 w-full max-w-[360px] rounded-xl bg-paper p-3 shadow-[0_4px_24px_rgb(var(--ink)/0.18)]">
+          <EmojiPicker
+            onPick={(e) => {
+              setEmoji(false);
+              put(caret, e);
+            }}
+          />
+        </div>
+      )}
+      {open && !emoji && (
+        <ul role="listbox" aria-label={colon ? "Emoji" : "Members"} className="absolute bottom-full left-0 right-0 z-10 mb-2 overflow-hidden rounded-xl bg-paper p-1 shadow-[0_4px_20px_rgb(var(--ink)/0.14)]">
+          {tips.map((t, i) => (
+            <li
+              key={t.key}
+              role="option"
+              aria-selected={i === on}
+              onMouseDown={(e) => e.preventDefault()}
+              onMouseMove={() => setAt(i)}
+              onClick={t.run}
+              className={`tap flex min-h-[40px] cursor-pointer items-center gap-2 rounded-lg px-2 text-[15px] ${i === on ? "bg-soft" : ""}`}
+            >
+              {t.row}
             </li>
           ))}
         </ul>
@@ -678,7 +759,13 @@ function Composer({
           className="rounded-xl bg-soft py-1.5 pl-1.5 pr-1.5 ring-co/40 focus-within:ring-2"
         >
           {marks && (
-            <div role="toolbar" aria-label="Text style" className="flex gap-0.5 pb-1">
+            <div role="toolbar" aria-label="More for your message" className="flex flex-wrap items-center gap-0.5 pb-1">
+              {onPoll && (
+                <button type="button" onClick={onPoll} className="tap mr-1 inline-flex h-10 items-center gap-1.5 rounded-lg px-2.5 text-[14.5px] font-semibold text-co hover:bg-ink/[0.06]">
+                  <Icon name="poll" size={17} />
+                  Poll
+                </button>
+              )}
               {MARKS.map((x) => (
                 <button
                   key={x.mark}
@@ -700,11 +787,11 @@ function Composer({
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => setMarks((v) => !v)}
             aria-expanded={marks}
-            aria-label="Text style"
-            title="Text style"
-            className={`tap grid h-10 w-10 shrink-0 place-items-center rounded-lg font-serif text-[16px] font-bold hover:bg-ink/[0.06] ${marks ? "text-co" : "text-mute"}`}
+            aria-label="Poll and text style"
+            title="Poll and text style"
+            className={`tap grid h-10 w-10 shrink-0 place-items-center rounded-lg hover:bg-ink/[0.06] ${marks ? "text-co" : "text-mute"}`}
           >
-            Aa
+            <Icon name="plus" size={20} className={`transition-transform motion-reduce:transition-none ${marks ? "rotate-45" : ""}`} />
           </button>
           <textarea
             ref={box}
@@ -712,16 +799,33 @@ function Composer({
             onChange={(e) => {
               setText(e.target.value);
               setCaret(e.target.selectionStart ?? e.target.value.length);
+              setAt(0);
+              setClosed(null);
               onTyping?.(Boolean(e.target.value.trim()));
             }}
             onSelect={(e) => setCaret((e.target as HTMLTextAreaElement).selectionStart ?? 0)}
             onKeyDown={(e) => {
+              if (open && !e.nativeEvent.isComposing) {
+                if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+                  e.preventDefault();
+                  setAt((on + (e.key === "ArrowDown" ? 1 : -1) + tips.length) % tips.length);
+                  return;
+                }
+                if ((e.key === "Enter" || e.key === "Tab") && !e.shiftKey) {
+                  e.preventDefault();
+                  tips[on].run();
+                  return;
+                }
+                if (e.key === "Escape") return setClosed(text);
+              }
               if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
                 e.preventDefault();
-                if (options.length) pick(options[0]);
-                else void send();
+                void send();
               }
-              if (e.key === "Escape" && replyTo) onCancelReply();
+              if (e.key === "Escape") {
+                if (emoji) setEmoji(false);
+                else if (replyTo) onCancelReply();
+              }
               if (e.key === "ArrowUp" && !text && onEditLast) {
                 e.preventDefault();
                 onEditLast();
@@ -738,6 +842,17 @@ function Composer({
             autoComplete="off"
             className="max-h-[200px] min-h-[40px] flex-1 resize-none bg-transparent py-2 text-[16px] outline-none placeholder:text-mute"
           />
+          <button
+            type="button"
+            data-emoji
+            onClick={() => setEmoji((v) => !v)}
+            aria-expanded={emoji}
+            aria-label="Emoji"
+            title="Emoji"
+            className={`tap grid h-10 w-10 shrink-0 place-items-center rounded-lg hover:bg-ink/[0.06] ${emoji ? "text-co" : "text-mute"}`}
+          >
+            <Icon name="smile" size={21} />
+          </button>
           <button type="submit" disabled={!text.trim() || busy || disabled} aria-label="Send" className="press tap grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-co text-white disabled:opacity-40">
             <Icon name="send" size={18} />
           </button>
@@ -816,6 +931,11 @@ export function ChatRoom({
   const [editing, setEditing] = useState<{ id: number; body: string } | null>(null);
   const [removing, setRemoving] = useState<ChatMessage | null>(null);
   const [corrected, setCorrected] = useState<Set<number>>(new Set());
+  const [votes, setVotes] = useState<PollVote[]>([]);
+  const [polling, setPolling] = useState(false);
+  /** Every emoji, for a reaction to this message. */
+  const [emojiFor, setEmojiFor] = useState<ChatMessage | null>(null);
+  const [reactorsOf, setReactorsOf] = useState<ChatMessage | null>(null);
   const [correcting, setCorrecting] = useState<ChatMessage | null>(null);
   const [picking, setPicking] = useState<ChatMessage | null>(null);
   const [word, setWord] = useState<string | null>(null);
@@ -833,6 +953,8 @@ export function ChatRoom({
   const threadEnd = useRef<HTMLDivElement>(null);
   // Everything after this time is new: it was written since the last visit, or while this tab was away.
   const [newFrom, setNewFrom] = useState<string | null>(() => chatSeenAt(me, channel));
+  /** Marked unread by hand: reading on doesn't mark it read until you come back. */
+  const keepUnread = useRef(false);
   const limit = useRef(PAGE);
   const [older, setOlder] = useState(false);
   const [loadingOlder, setLoadingOlder] = useState(false);
@@ -879,9 +1001,11 @@ export function ChatRoom({
     }
     const threadList = (tm as ChatMessage[] | null) ?? [];
     const allIds = [...ids, ...threadList.map((m) => m.id), ...(t ? [t.id] : [])];
-    const { data: rx } = allIds.length
-      ? await sb.from("chat_reactions").select("message_id,user_id,emoji").in("message_id", allIds)
-      : { data: [] as Reaction[] };
+    const pollIds = [...roots, ...(t ? [t] : [])].filter((m) => readPoll(m.embed)).map((m) => m.id);
+    const [{ data: rx }, { data: vx }] = await Promise.all([
+      allIds.length ? sb.from("chat_reactions").select("message_id,user_id,emoji").in("message_id", allIds) : Promise.resolve({ data: [] as Reaction[] }),
+      pollIds.length ? sb.from("chat_poll_votes").select("message_id,user_id,choice").in("message_id", pollIds) : Promise.resolve({ data: [] as PollVote[] }),
+    ]);
     setProblem(null);
     setMsgs(roots);
     setOlder(roots.length >= limit.current && limit.current < MOST);
@@ -890,6 +1014,7 @@ export function ChatRoom({
     setThreadMsgs(threadList);
     setPins((pinned as ChatMessage[] | null) ?? []);
     setReactions((rx as Reaction[] | null) ?? []);
+    setVotes((vx as PollVote[] | null) ?? []);
     setBlocked(new Set(((bl as { blocked_id: string }[] | null) ?? []).map((b) => b.blocked_id)));
     const until = (to as { until: string } | null)?.until ?? null;
     setMutedUntil(until && Date.parse(until) > Date.now() ? until : null);
@@ -916,6 +1041,7 @@ export function ChatRoom({
       .channel(`chat-${channel}-${Math.random().toString(36).slice(2)}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "chat_messages" }, soon)
       .on("postgres_changes", { event: "*", schema: "public", table: "chat_reactions" }, soon)
+      .on("postgres_changes", { event: "*", schema: "public", table: "chat_poll_votes" }, soon)
       .subscribe();
     const back = () => document.visibilityState === "visible" && soon();
     document.addEventListener("visibilitychange", back);
@@ -983,6 +1109,7 @@ export function ChatRoom({
   useEffect(() => {
     if (!lastAt) return;
     const seen = () => {
+      if (keepUnread.current) return;
       if (document.visibilityState === "visible") markChatSeen(me, channel, lastAt);
       else setNewFrom(lastAt);
     };
@@ -1050,6 +1177,7 @@ export function ChatRoom({
     setProblem(null);
     // Your own message brings you back to the bottom.
     if (!root) {
+      keepUnread.current = false;
       setNewFrom(null);
       toEnd();
     }
@@ -1059,6 +1187,7 @@ export function ChatRoom({
 
   async function react(m: ChatMessage, emoji: string) {
     setMenuFor(null);
+    setEmojiFor(null);
     const sb = client();
     if (!sb) return;
     // Show it at once; the reload confirms it.
@@ -1084,11 +1213,27 @@ export function ChatRoom({
     return null;
   }
 
-  async function copy(m: ChatMessage) {
+  async function vote(m: ChatMessage, choice: number) {
+    const sb = client();
+    const poll = readPoll(m.embed);
+    if (!sb || !poll) return;
+    // Show it at once; the reload confirms it.
+    setVotes((vs) => {
+      const mine = (v: PollVote) => v.message_id === m.id && v.user_id === me;
+      const had = vs.some((v) => mine(v) && v.choice === choice);
+      const rest = vs.filter((v) => !(mine(v) && (!poll.multi || v.choice === choice)));
+      return had ? rest : [...rest, { message_id: m.id, user_id: me, choice }];
+    });
+    const { error } = await sb.rpc("chat_vote", { p_id: m.id, p_choice: choice });
+    await load();
+    if (error) setProblem(chatError(error.message));
+  }
+
+  async function copy(m: ChatMessage, link = false) {
     setMenuFor(null);
     try {
-      await navigator.clipboard.writeText(m.body);
-      setToast("Copied.");
+      await navigator.clipboard.writeText(link ? `${window.location.origin}/announcements?c=${m.channel}&m=${m.id}${m.thread_root ? `&t=${m.thread_root}` : ""}` : m.body);
+      setToast(link ? "Link copied. It opens this message for members." : "Copied.");
     } catch {
       setToast("Your browser didn’t allow copying.");
     }
@@ -1154,7 +1299,24 @@ export function ChatRoom({
       .filter((t) => t.thread === root && !blocked.has(t.user))
       .map((t) => accounts.find((x) => x.id === t.user)?.name)
       .filter((n): n is string => Boolean(n));
+  const nameOf = (id: string) => accounts.find((x) => x.id === id)?.name ?? "Someone";
+  const votesBy = useMemo(() => {
+    const out = new Map<number, PollVote[]>();
+    for (const v of votes) out.set(v.message_id, [...(out.get(v.message_id) ?? []), v]);
+    return out;
+  }, [votes]);
+  const whoReacted = (id: number, emoji: string) =>
+    reactions
+      .filter((r) => r.message_id === id && r.emoji === emoji)
+      .map((r) => (r.user_id === me ? "You" : nameOf(r.user_id)))
+      .join(", ");
   const actions: Actions = {
+    nameOf,
+    votes: votesBy,
+    vote: (m, c) => void vote(m, c),
+    endPoll: (m) => void act("chat_poll_end", { p_id: m.id }, "The poll is over."),
+    canModerate: can.moderate,
+    whoReacted,
     picOf: (m) => picById.get(by(m)) ?? m.author_avatar,
     forMe,
     me,
@@ -1266,6 +1428,7 @@ export function ChatRoom({
             }}
             note={muteNote}
             canAll={can.moderate}
+            onPoll={() => setPolling(true)}
           />
           {channel === "general" && !muteNote && <p className="mt-1.5 text-center text-[12px] text-mute">Messages in #general are deleted after 24 hours.</p>}
         </div>
@@ -1324,12 +1487,15 @@ export function ChatRoom({
 
       {menuFor && (
         <Modal onClose={() => setMenuFor(null)} label="Message options" place="center" width={380}>
-          <div className="grid grid-cols-8 gap-1 pb-3">
+          <div className="grid grid-cols-9 gap-1 pb-3">
             {EMOJIS.map((e) => (
               <button key={e} type="button" onClick={() => void react(menuFor, e)} aria-label={`React ${e}`} className="tap grid h-11 w-full place-items-center rounded-xl bg-soft text-[19px] hover:bg-line">
                 {e}
               </button>
             ))}
+            <button type="button" onClick={() => (setMenuFor(null), setEmojiFor(menuFor))} aria-label="More emoji" title="More emoji" className="tap grid h-11 w-full place-items-center rounded-xl bg-soft text-mute hover:bg-line hover:text-ink">
+              <Icon name="plus" size={17} />
+            </button>
           </div>
           <ul className="flex flex-col gap-0.5 text-[15.5px]">
             {[
@@ -1337,8 +1503,21 @@ export function ChatRoom({
               { icon: "thread" as const, label: "Open thread", on: !menuFor.thread_root, run: () => (setMenuFor(null), actions.openThread(menuFor)) },
               { icon: "search" as const, label: "Look up a word", on: !readQuestion(menuFor.embed), run: () => (setMenuFor(null), setPicking(menuFor)) },
               { icon: "check" as const, label: "Suggest a correction", on: !readOnly && menuFor.author_id !== null && by(menuFor) !== me && !menuFor.embed, run: () => (setMenuFor(null), setCorrecting(menuFor)) },
+              { icon: "smile" as const, label: "See reactions", on: Boolean(counted.get(menuFor.id)?.length), run: () => (setMenuFor(null), setReactorsOf(menuFor)) },
               { icon: "copy" as const, label: "Copy text", on: true, run: () => void copy(menuFor) },
-              { icon: "edit" as const, label: "Edit", on: by(menuFor) === me, run: () => (setMenuFor(null), setEditing({ id: menuFor.id, body: menuFor.body })) },
+              { icon: "link" as const, label: "Copy link", on: true, run: () => void copy(menuFor, true) },
+              {
+                icon: "eyeOff" as const,
+                label: "Mark as unread",
+                on: !menuFor.thread_root && by(menuFor) !== me,
+                run: () => {
+                  setMenuFor(null);
+                  keepUnread.current = true;
+                  setNewFrom(markChatUnread(me, channel, menuFor.created_at));
+                  setToast("Marked as unread. You’ll see it when you open another channel.");
+                },
+              },
+              { icon: "edit" as const, label: "Edit", on: by(menuFor) === me && !menuFor.embed, run: () => (setMenuFor(null), setEditing({ id: menuFor.id, body: menuFor.body })) },
               { icon: "pin" as const, label: menuFor.pinned ? "Unpin" : "Pin to the channel", on: can.pin && !menuFor.thread_root, run: () => void act("chat_pin", { p_id: menuFor.id, p_on: !menuFor.pinned }, menuFor.pinned ? "Unpinned." : "Pinned.") },
               { icon: "flag" as const, label: "Report", on: menuFor.author_id !== null && by(menuFor) !== me, run: () => (setMenuFor(null), setReason(REASONS[0]), setReporting(menuFor)) },
               {
@@ -1378,6 +1557,42 @@ export function ChatRoom({
             setWord(w);
           }}
         />
+      )}
+      {polling && (
+        <PollModal
+          channel={name}
+          maxHours={channel === "general" ? 8 : 168}
+          onClose={() => setPolling(false)}
+          onSend={async (p) => {
+            const { error } = (await client()?.rpc("chat_poll", { p_channel: channel, p_question: p.question, p_options: p.options, p_multi: p.multi, p_hours: p.hours })) ?? { error: { message: "" } };
+            if (error) return chatError(error.message);
+            setPolling(false);
+            keepUnread.current = false;
+            setNewFrom(null);
+            toEnd();
+            void load();
+            return null;
+          }}
+        />
+      )}
+      {emojiFor && (
+        <Modal onClose={() => setEmojiFor(null)} labelledBy="react-title" width={400}>
+          <ModalHead id="react-title" title="Pick a reaction" onClose={() => setEmojiFor(null)} />
+          <EmojiPicker onPick={(e) => void react(emojiFor, e)} />
+        </Modal>
+      )}
+      {reactorsOf && (
+        <Modal onClose={() => setReactorsOf(null)} labelledBy="reactors-title" width={400}>
+          <ModalHead id="reactors-title" title="Reactions" onClose={() => setReactorsOf(null)} />
+          <ul className="flex flex-col gap-2.5">
+            {(counted.get(reactorsOf.id) ?? []).map((r) => (
+              <li key={r.emoji} className="flex items-start gap-3 text-[15.5px]">
+                <span className="text-[22px] leading-none">{r.emoji}</span>
+                <span className="min-w-0 flex-1 break-words">{whoReacted(reactorsOf.id, r.emoji)}</span>
+              </li>
+            ))}
+          </ul>
+        </Modal>
       )}
       {word && <WordSheet key={word} word={word} onClose={() => setWord(null)} />}
       {correcting && <CorrectionModal m={correcting} onClose={() => setCorrecting(null)} onSend={(body, note) => correct(correcting, body, note)} />}

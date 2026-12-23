@@ -212,6 +212,38 @@ export function readQuestion(v: unknown): Question | null {
   return { word, prompt, pos: text(o.pos, 30), cefr: text(o.cefr, 4), meaning: text(o.meaning, 300), meaning_tr: text(o.meaning_tr, 200) };
 }
 
+/** Two to this many answers, each up to POLL_ANSWER characters. */
+export const POLL_MAX = 6;
+export const POLL_ANSWER = 80;
+export type Poll = { options: string[]; multi: boolean; closes_at: string };
+export type PollVote = { message_id: number; user_id: string; choice: number };
+
+/** A poll card, or null. The message's own text is the question. */
+export function readPoll(v: unknown): Poll | null {
+  const o = obj(v, "poll");
+  if (!o || !Array.isArray(o.options) || typeof o.closes_at !== "string" || Number.isNaN(Date.parse(o.closes_at))) return null;
+  const options = o.options.filter((x): x is string => typeof x === "string").map((x) => x.slice(0, POLL_ANSWER));
+  if (options.length < 2 || options.length !== o.options.length) return null;
+  return { options, multi: o.multi === true, closes_at: o.closes_at };
+}
+
+export const pollOver = (p: Poll, now = Date.now()) => Date.parse(p.closes_at) <= now;
+
+/** Votes per answer, how many people voted (one person can pick several), and the highest count. */
+export function countVotes(votes: PollVote[], options: number): { counts: number[]; people: number; top: number } {
+  const counts = Array.from({ length: options }, () => 0);
+  for (const v of votes) if (v.choice >= 0 && v.choice < options) counts[v.choice]++;
+  return { counts, people: new Set(votes.map((v) => v.user_id)).size, top: Math.max(0, ...counts) };
+}
+
+/** "3 hours left", in easy words. */
+export function timeLeft(until: string, now = Date.now()): string {
+  const min = Math.ceil((Date.parse(until) - now) / 60_000);
+  if (min <= 0) return "over";
+  const [n, unit] = min < 60 ? [min, "minute"] : min < 48 * 60 ? [Math.round(min / 60), "hour"] : [Math.round(min / 1440), "day"];
+  return `${n} ${unit}${n === 1 ? "" : "s"} left`;
+}
+
 export type DiffPart = { text: string; kind: "same" | "gone" | "added" };
 
 /** What changed between two sentences, word by word. */
@@ -277,6 +309,9 @@ export function chatError(message: string | undefined): string {
   if (m.includes("not accepted")) return "They haven’t accepted your request yet.";
   if (m.includes("same text")) return "Change something in the sentence first.";
   if (m.includes("no correction")) return "You can’t correct this message.";
+  if (m.includes("poll over")) return "This poll is over.";
+  if (m.includes("poll options")) return "A poll needs 2 to 6 different answers.";
+  if (m.includes("too many emoji")) return "This message has enough different emoji already.";
   if (m.includes("no message")) return "That message was deleted.";
   if (m.includes("bad channel")) return "You can’t write in this channel.";
   if (m.includes("reserved")) return "That channel name is already used by MIMO.";

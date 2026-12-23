@@ -19,6 +19,8 @@ import { CommunitySettingsSheet, RolePicker, type SettingsTab } from "./Manage";
 import { useMutedChannels } from "@/lib/mutes";
 import { guestIdentity } from "@/lib/presence";
 import type { RealtimeChannel } from "@supabase/supabase-js";
+import { QuickSwitch } from "./QuickSwitch";
+import { anyModalOpen } from "../ui/Modal";
 import { ChatRoom, ChatSignIn, NotificationBell, useChatAccounts, type ChatFocus } from "./Chat";
 import { powers, topRole } from "@/lib/chat";
 import { useChatUnread } from "@/lib/chatUnread";
@@ -317,8 +319,14 @@ export default function AnnouncementsPage() {
     [community.roles, community.given],
   );
   useEffect(() => {
-    const c = new URLSearchParams(window.location.search).get("c");
-    if (c && !["dm", "direct-messages", "support", "lofi-lounge"].includes(c) && /^[a-z0-9-]{2,30}$/.test(c)) setChannel(c);
+    const q = new URLSearchParams(window.location.search);
+    const c = q.get("c");
+    if (!c || ["dm", "direct-messages", "support", "lofi-lounge"].includes(c) || !/^[a-z0-9-]{2,30}$/.test(c)) return;
+    setChannel(c);
+    // A copied link opens its message.
+    const num = (k: string) => (/^\d{1,15}$/.test(q.get(k) ?? "") ? Number(q.get(k)) : null);
+    const m = num("m");
+    if (m) setFocus({ id: m, thread: num("t") });
   }, []);
   // A staff channel is never left open on a device that isn't the developer's.
   useEffect(() => {
@@ -416,6 +424,25 @@ export default function AnnouncementsPage() {
     return out;
   }, [posts, channel, mutes.muted, chatUnread]);
 
+  // Ctrl+K jumps to a channel; Alt+Up and Alt+Down go through them.
+  const [jump, setJump] = useState(false);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (anyModalOpen()) return;
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setJump(true);
+      } else if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
+        const i = visible.findIndex((c) => c.id === channel);
+        if (i < 0) return;
+        e.preventDefault();
+        setChannel(visible[(i + (e.key === "ArrowUp" ? -1 : 1) + visible.length) % visible.length].id);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [visible, channel]);
+
   // Reading the page marks everything up to the newest post as seen, and keeps the newest in view.
   useEffect(() => {
     const newest = (posts ?? []).filter((p) => !p.hidden).at(-1);
@@ -508,7 +535,19 @@ export default function AnnouncementsPage() {
           </button>
         )}
       </div>
-      <nav aria-label="Channels" className="-mx-1 mt-5 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-1 pb-3">
+      <button
+        type="button"
+        onClick={() => {
+          setLeft(false);
+          setJump(true);
+        }}
+        className="tap mt-3 flex min-h-[42px] shrink-0 items-center gap-2 rounded-xl bg-ink/[0.05] px-3 text-left text-[14.5px] text-mute hover:bg-ink/[0.08] hover:text-ink"
+      >
+        <Icon name="search" size={16} className="shrink-0" />
+        <span className="flex-1">Jump to…</span>
+        <kbd className="hidden rounded-md bg-paper px-1.5 font-sans text-[12px] font-semibold md:inline">Ctrl K</kbd>
+      </button>
+      <nav aria-label="Channels" className="-mx-1 mt-4 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-1 pb-3">
         {visible.map((c, i) => {
           const group = (k: string) => (k === "news" ? "News" : k === "staff" ? "Staff" : "Community");
           const head = i === 0 || group(c.kind) !== group(visible[i - 1].kind) ? group(c.kind) : null;
@@ -887,6 +926,21 @@ export default function AnnouncementsPage() {
           <MemberList myKey={myKey} onPick={setPicked} tag={tagOf} head={!(chat && user)} />
         </SidePanel>
       </Drawer>
+      {jump && (
+        <QuickSwitch
+          channels={visible.map((c) => ({ ...c, unread: unread[c.id] ?? 0 }))}
+          people={accounts}
+          onClose={() => setJump(false)}
+          onChannel={(id) => {
+            setJump(false);
+            setChannel(id);
+          }}
+          onPerson={(id) => {
+            setJump(false);
+            showProfile(id);
+          }}
+        />
+      )}
       {sheet && developer && <CommunitySettingsSheet tab={sheet.tab} edit={sheet.edit} onClose={closeSheet} />}
       {picked && (
         <ProfileCard

@@ -32,6 +32,16 @@ export function markChatSeen(me: string, channel: string, at: string) {
   window.dispatchEvent(new Event(EVENT));
 }
 
+/** Go back: this time and everything after it counts as new again. */
+export function markChatUnread(me: string, channel: string, at: string) {
+  const before = new Date(Date.parse(at) - 1).toISOString();
+  try {
+    localStorage.setItem(keyOf(me), JSON.stringify({ ...read(me), [channel]: before }));
+  } catch {}
+  window.dispatchEvent(new CustomEvent(EVENT, { detail: "back" }));
+  return before;
+}
+
 type Row = { channel: string; author_id: string; created_at: string };
 
 /** New messages per channel for the channel list. The open channel marks itself read. */
@@ -58,7 +68,11 @@ export function useChatUnread(me: string | null, channels: string[]): Record<str
 
     let stop = false;
     let t = 0;
-    const readSeen = () => setSeen(read(me));
+    const readSeen = (e?: Event) => {
+      setSeen(read(me));
+      // Marked unread: the older messages have to be counted again.
+      if ((e as CustomEvent | undefined)?.detail === "back") soon();
+    };
     const load = async () => {
       const marks = read(me);
       const from = ids.map((c) => marks[c] ?? now).sort()[0];

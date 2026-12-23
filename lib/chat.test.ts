@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { lookupKeys, readCorrection, readQuestion, wordDiff, wordTokens, chatError, chatParts, countReactions, countUnread, mentionedIds, previewText, richParts, typingLine, typingMention, wrapSelection } from "./chat";
+import { countVotes, lookupKeys, pollOver, readPoll, timeLeft, readCorrection, readQuestion, wordDiff, wordTokens, chatError, chatParts, countReactions, countUnread, mentionedIds, previewText, richParts, typingLine, typingMention, wrapSelection } from "./chat";
 
 describe("chat", () => {
   it("counts reactions in the emoji order and marks mine", () => {
@@ -93,5 +93,18 @@ describe("chat", () => {
     expect(readQuestion({ kind: "question", word: "go", prompt: "Write" })?.word).toBe("go");
     expect(readQuestion({ kind: "question", word: "go" })).toBeNull();
     expect(readQuestion(null)).toBeNull();
+  });
+  it("reads a poll and counts people, not only votes", () => {
+    const e = { kind: "poll", options: ["Tea", "Coffee"], multi: true, closes_at: "2026-12-24T10:00:00Z" };
+    expect(readPoll(e)?.options).toEqual(["Tea", "Coffee"]);
+    expect(readPoll({ ...e, options: ["Tea"] })).toBeNull();
+    expect(readPoll({ ...e, closes_at: "soon" })).toBeNull();
+    const v = (user_id: string, choice: number) => ({ message_id: 1, user_id, choice });
+    expect(countVotes([v("a", 0), v("a", 1), v("b", 1), v("c", 9)], 2)).toEqual({ counts: [1, 2], people: 3, top: 2 });
+    const now = Date.parse("2026-12-24T09:59:30Z");
+    expect(pollOver(readPoll(e)!, now)).toBe(false);
+    expect(timeLeft(e.closes_at, now)).toBe("1 minute left");
+    expect(timeLeft(e.closes_at, now - 24 * 3600_000)).toBe("24 hours left");
+    expect(timeLeft(e.closes_at, now - 72 * 3600_000)).toBe("3 days left");
   });
 });

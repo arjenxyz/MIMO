@@ -109,6 +109,9 @@ Başka bir liste eklemek için `packs` tablosuna `kind = 'official'` bir satır,
 - **Kelimeye dokun:** mesajdaki İngilizce kelime sözlük kartını açar (`WordSheet.tsx`). Çekimli biçimler de bulunur (went → go). "Add to My words" kelimeyi hesaptaki `saved_words` listesine ve cihazdaki `my-words` paketine ekler; bu paket çalışma sırasında öne alınır.
 - **Düzeltme:** `chat_correct` düzeltmeyi mesajın altındaki konuya yazar, `chat_thank` ile yazan kişi teşekkür eder. Düzeltilen mesaj silinince düzeltmesi de silinir.
 - **Günün sorusu:** `/api/word-of-the-day`, günün kelimesinden sonra soruyu bot adına yazar: `#english-practice` herkese açıksa oraya, değilse `#general` kanalına. Topluluk ayarlarından kapatılabilir.
+- **Anket:** `chat_poll` anketi mesaj olarak yazar (soru metinde, şıklar `embed` içinde), oylar `chat_poll_votes` tablosundadır. Oylar gizli değildir. Anket düzenlenemez, yazan kişi veya moderatör erken bitirebilir.
+- **Emoji:** liste `lib/emoji.ts` dosyasındadır ve veritabanındaki `chat_reactions_emoji_check` ile aynı olmalıdır (test bunu denetler).
+- **Kısayollar:** Ctrl+K kanal ve kişi arar, Alt+↑/↓ kanallar arasında gezer. `?c=kanal&m=mesaj&t=konu` bağlantısı mesajı açar.
 
 ## Paketler
 
