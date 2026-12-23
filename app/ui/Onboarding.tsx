@@ -12,7 +12,6 @@ import { Signature } from "./Signature";
 import { PackAdd, type AddStage } from "./scan/PackAdd";
 import { PacksArt, WelcomeArt } from "./art/Art";
 import { Marker, Squiggle } from "./Scribble";
-import { IntroFilm, introSeen } from "./IntroFilm";
 import { LEVEL_NOTE, LEVEL_TINT, SetupSteps, StepHead } from "./setup/SetupBits";
 
 type Step = "welcome" | "level" | "packs" | "add";
@@ -40,9 +39,6 @@ export function Onboarding() {
   const [opening, setOpening] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [daily, setDaily] = useState(15);
-  // The short film plays once per device, before the welcome screen.
-  const [film, setFilm] = useState(false);
-  useEffect(() => setFilm(!introSeen()), []);
 
   useEffect(() => {
     let live = true;
@@ -112,7 +108,6 @@ export function Onboarding() {
 
   return (
     <div className="mx-auto max-w-[560px]">
-      {film && <IntroFilm onDone={() => setFilm(false)} />}
       {step === "welcome" && (
         <section className="relative z-10 flex min-h-[calc(100dvh-8.5rem)] flex-col items-center justify-center pb-6 pt-14 text-center sm:pt-16 md:min-h-[calc(100dvh-8rem)]">
           <WelcomeTop showSignIn={authKnown && !user} onSignIn={() => openLogin("/")} />

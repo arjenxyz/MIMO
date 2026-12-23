@@ -3,7 +3,6 @@ import { Icon } from "@/app/ui/Icon";
 import { PageHero } from "@/app/ui/PageHero";
 import { Squiggle } from "@/app/ui/Scribble";
 import { AboutArt } from "@/app/ui/art/Art";
-import { WatchIntro } from "./WatchIntro";
 
 export const metadata = { title: "About · MIMO" };
 
@@ -105,7 +104,6 @@ export default function AboutPage() {
             </li>
           ))}
         </ul>
-        <WatchIntro />
         <p className="mt-4 text-[14px] leading-relaxed text-mute">
           The word list is the Oxford 3000 by Oxford University Press. Only the list itself is used: the meanings and example sentences are written
           for MIMO. Pronunciations come from ipa-dict (MIT License).
