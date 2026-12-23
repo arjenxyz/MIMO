@@ -13,6 +13,17 @@ export type Release = {
 
 export const RELEASES: Release[] = [
   {
+    key: "2026-12-23-simple-rooms",
+    title: "Simpler watch rooms",
+    summary: "Watch rooms are tidy now: first the video, then the chat.",
+    points: [
+      "To make a room you only need a name. Then choose: open or locked.",
+      "The code and invitations are behind the person icon at the top.",
+      "The settings icon is new: change the name, lock or open the room, and see who is inside.",
+      "Your first video starts right after you add it.",
+    ],
+  },
+  {
     key: "2026-12-23-make-a-room",
     title: "A new home for watch rooms",
     summary: "The new channel make-a-room is the place to make a room and find one.",

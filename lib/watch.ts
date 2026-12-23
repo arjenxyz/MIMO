@@ -19,7 +19,7 @@ export type WatchItem = {
   created_at: string;
   played_at: string | null;
 };
-export type WatchRoom = { item_id: number | null; playing: boolean; position: number; rate: number; at: string; next_at: string | null; next_note: string; shared: boolean };
+export type WatchRoom = { item_id: number | null; playing: boolean; position: number; rate: number; at: string; next_at: string | null; next_note: string; shared: boolean; name: string; open: boolean };
 export type WatchVote = { item_id: number; user_id: string };
 
 const ID = /^[A-Za-z0-9_-]{11}$/;
@@ -102,8 +102,8 @@ export function watchError(message: string | undefined): string {
   if (m.includes("bad link")) return "That isn’t a YouTube video link. Copy the link from YouTube and try again.";
   if (m.includes("not embeddable")) return "The owner of this video doesn’t let other sites play it. Pick another one.";
   if (m.includes("no youtube")) return "YouTube can’t be reached right now. Try again in a moment.";
-  if (m.includes("in the list")) return "This video is already in the list. Vote for it!";
-  if (m.includes("three videos")) return "You have 3 videos waiting. Remove one, or wait until one is approved.";
+  if (m.includes("in the list")) return "This video is already in the list.";
+  if (m.includes("three videos")) return "You have 3 videos waiting. Remove one first.";
   if (m.includes("list full")) return "The list is full. Watch some videos first!";
   if (m.includes("not suitable")) return "This video doesn’t fit here. Pick another one.";
   if (m.includes("one room")) return "You already have an open room. Close it first.";

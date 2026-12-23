@@ -59,7 +59,7 @@ export function useWatch(me: string | null, open: boolean, watching: boolean, ro
     const read = async () => {
       const n = ++asked;
       const [r, open_, played] = await Promise.all([
-        sb.from("watch_room").select("item_id,playing,position,rate,at,next_at,next_note,shared").eq("id", roomId).maybeSingle(),
+        sb.from("watch_room").select("item_id,playing,position,rate,at,next_at,next_note,shared,name,open").eq("id", roomId).maybeSingle(),
         sb.from("watch_items").select("*").eq("room_id", roomId).in("status", ["suggested", "queued", "playing"]).order("created_at").limit(150),
         sb.from("watch_items").select("*").eq("room_id", roomId).eq("status", "played").order("played_at", { ascending: false }).limit(6),
       ]);

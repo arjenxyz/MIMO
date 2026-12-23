@@ -3,7 +3,7 @@ type Name =
   | "today" | "packs" | "practice" | "progress" | "search" | "sound" | "close" | "plus"
   | "check" | "arrow" | "back" | "download" | "upload" | "link" | "trash" | "flag" | "info" | "settings" | "user" | "bolt"
   | "lock" | "eye" | "eyeOff" | "grid" | "wrench" | "refresh" | "users" | "edit" | "cards" | "pause" | "play" | "chevron" | "menu" | "help" | "mic" | "soundOff" | "megaphone" | "hash" | "send" | "reply" | "thread" | "pin" | "smile" | "poll" | "bell" | "copy"
-  | "bellOff" | "more" | "block" | "headphones" | "micOff" | "sidebar";
+  | "bellOff" | "more" | "block" | "headphones" | "micOff" | "sidebar" | "userPlus";
 
 const paths: Record<Name, string> = {
   sidebar: "M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1ZM9.5 4v16M13 10l2 2-2 2",
@@ -30,6 +30,7 @@ const paths: Record<Name, string> = {
   flag: "M6 21V4M6 4h11l-2 4 2 4H6",
   info: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 11v5M12 7.5v.5",
   settings: "M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6ZM19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2Z",
+  userPlus: "M10 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM2.5 20.5a7.5 7.5 0 0 1 15 0M19 8v6M16 11h6",
   user: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 21a8 8 0 0 1 16 0",
   bolt: "M13 3 5 14h6l-1 7 8-11h-6l1-7Z",
   lock: "M6 11h12v9H6v-9ZM8.5 11V8a3.5 3.5 0 0 1 7 0v3",

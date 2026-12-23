@@ -1075,15 +1075,10 @@ export default function AnnouncementsPage() {
       )}
       {making && user && (
         <NewPartyModal
-          me={user.id}
-          accounts={accounts}
           onClose={() => setMaking(false)}
-          onMade={(id, note) => {
+          onMade={(id) => {
             setMaking(false);
-            void reloadParties().then(() => {
-              openParty(id);
-              setPartyNote(note);
-            });
+            void reloadParties().then(() => openParty(id));
           }}
         />
       )}
