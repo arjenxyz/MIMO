@@ -38,7 +38,7 @@ import { useMutedList } from "@/lib/mutes";
 import { useQuiet } from "@/lib/quiet";
 import { chatSeenAt, markChatSeen, markChatUnread } from "@/lib/chatUnread";
 import { useTyping } from "@/lib/chatTyping";
-import { ConfirmModal, Modal, ModalHead } from "../ui/Modal";
+import { anyModalOpen, ConfirmModal, Modal, ModalHead } from "../ui/Modal";
 import type { Account } from "./Members";
 import { Friends, PixelFriend } from "../ui/pond/PixelFriend";
 import { BotAvatar } from "./BotAvatar";
@@ -46,11 +46,13 @@ import { BotNote } from "./BotNote";
 import { botNote, readBlocked } from "@/lib/bot";
 import { readWatch } from "@/lib/watch";
 import { AnyEmoji, Emote, EmoteText, IN_LINE } from "./Emote";
+import { EmoteStage, playEmotes } from "./EmoteStage";
+import { usePlay } from "@/lib/emotePlayPref";
 import { EmoteBox } from "./EmoteBox";
 import { EmojiPicker } from "./EmojiPicker";
 import { PollCard, PollModal } from "./Poll";
 import { findEmoji, typingEmoji } from "@/lib/emoji";
-import { emoteIn, emoteLabel, emoteSize, findEmotes, fromBox, putEmoji, toBox, withoutEmotes } from "@/lib/emoteNames";
+import { emoteIn, emoteLabel, emoteParts, emoteSize, findEmotes, fromBox, putEmoji, toBox, withoutEmotes, type EmoteName } from "@/lib/emoteNames";
 import { CorrectionCard, CorrectionModal } from "./Correction";
 import { WordPicker, WordSheet } from "./WordSheet";
 
@@ -138,6 +140,23 @@ function Spoiler({ children }: { children: React.ReactNode }) {
   );
 }
 
+/** An emoji sent alone. A tap lets it out again, only on your own screen. */
+function BigEmote({ e }: { e: EmoteName }) {
+  const { on, possible } = usePlay();
+  if (!on || !possible) return <Emote e={e} size={96} className="mr-1 align-bottom" />;
+  return (
+    <button
+      type="button"
+      onClick={(x) => playEmotes([{ code: e.code, at: x.currentTarget.getBoundingClientRect() }], Math.floor(Math.random() * 1e9))}
+      aria-label={`${emoteLabel(e)}. Play it`}
+      title={`${emoteLabel(e)}. Tap to play`}
+      className="tap mr-1 inline-block rounded-xl align-bottom"
+    >
+      <Emote e={e} size={96} quiet className="!block" />
+    </button>
+  );
+}
+
 function Parts({ parts, size = 32 }: { parts: RichPart[]; size?: number }) {
   return (
     <>
@@ -156,7 +175,7 @@ function Parts({ parts, size = 32 }: { parts: RichPart[]; size?: number }) {
               </span>
             );
           case "emote":
-            return <Emote key={i} e={p.emote} size={size} className={size > 32 ? "mr-1 align-bottom" : IN_LINE} />;
+            return size === 96 ? <BigEmote key={i} e={p.emote} /> : <Emote key={i} e={p.emote} size={size} className={size > 32 ? "mr-1 align-bottom" : IN_LINE} />;
           case "code":
             return (
               <code key={i} className="rounded bg-ink/[0.07] px-1 py-px font-mono text-[14.5px]">
@@ -745,6 +764,7 @@ function Composer({
       {emoji && (
         <div data-emoji role="dialog" aria-label="Emoji picker" className="absolute bottom-full right-0 z-10 mb-2 w-full max-w-[360px] rounded-xl bg-paper p-3 shadow-[0_4px_24px_rgb(var(--ink)/0.18)]">
           <EmojiPicker
+            play
             onPick={(e) => {
               setEmoji(false);
               const next = putEmoji(text, caret, caret, e);
@@ -788,6 +808,7 @@ function Composer({
         </p>
       ) : (
         <form
+          data-emote-floor
           onSubmit={(e) => {
             e.preventDefault();
             void send();
@@ -1103,6 +1124,28 @@ export function ChatRoom({
     // Only when another thread is opened.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [thread?.id]);
+
+  // An emoji that somebody sends alone now jumps out of its message. Old messages stay quiet.
+  const played = useRef<number | null>(null);
+  const lastPlay = useRef(new Map<string, number>());
+  useEffect(() => {
+    if (!msgs) {
+      played.current = null;
+      return;
+    }
+    const before = played.current;
+    played.current = msgs.reduce((n, m) => Math.max(n, m.id), before ?? 0);
+    if (before === null || document.hidden || anyModalOpen()) return;
+    for (const m of msgs.slice(-3)) {
+      if (m.id <= before || !m.author_id || m.embed || blocked.has(m.author_id) || emoteSize(m.body) !== 96) continue;
+      // One person can't fill the screen of the others.
+      const now = Date.now();
+      if (m.author_id !== me && now - (lastPlay.current.get(m.author_id) ?? 0) < 6000) continue;
+      lastPlay.current.set(m.author_id, now);
+      const at = document.getElementById(`chat-${m.id}`)?.querySelectorAll("canvas") ?? [];
+      playEmotes(emoteParts(m.body).flatMap((p) => p.emote ?? []).flatMap((e, i) => (at[i] ? [{ code: e.code, at: at[i].getBoundingClientRect() }] : [])), m.id);
+    }
+  }, [msgs, me, blocked]);
 
   const lastAt = msgs?.at(-1)?.created_at;
   const firstNewId = useMemo(() => (newFrom ? msgs?.find((m) => m.created_at > newFrom && by(m) !== me && !blocked.has(by(m)))?.id : undefined), [msgs, newFrom, me, blocked]);
@@ -1655,6 +1698,7 @@ export function ChatRoom({
           }}
         />
       )}
+      <EmoteStage key={channel} />
       {emojiFor && (
         <Modal onClose={() => setEmojiFor(null)} labelledBy="react-title" width={400}>
           <ModalHead id="react-title" title="Pick a reaction" onClose={() => setEmojiFor(null)} />

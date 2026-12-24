@@ -4,11 +4,11 @@ import { useEffect, useRef } from "react";
 import { emoteIn, emoteLabel, emoteParts, emoteSize, type EmoteName } from "@/lib/emoteNames";
 
 type Art = typeof import("@/lib/emotes");
-type Tools = { art: Art; ink: Record<string, string> };
+export type Tools = { art: Art; ink: Record<string, string> };
 let tools: Tools | null = null;
 let loading: Promise<Tools> | null = null;
 /** The drawings come once, when the first moving emoji is on the screen. */
-const load = () =>
+export const loadEmotes = () =>
   (loading ??= Promise.all([import("@/lib/emotes"), import("@/lib/emoteArt")])
     .then(([art, { INK }]) => (tools = { art, ink: INK }))
     .catch((e) => {
@@ -18,7 +18,7 @@ const load = () =>
 
 /** Every picture is drawn once and kept. */
 const drawn = new Map<string, HTMLCanvasElement>();
-function picture({ art, ink }: Tools, code: string, frame: number) {
+export function picture({ art, ink }: Tools, code: string, frame: number) {
   const key = `${code}/${frame}`;
   let c = drawn.get(key);
   if (!c) {
@@ -90,7 +90,7 @@ export function Emote({ e, size = 32, quiet = false, className = "" }: { e: Emot
     if (!el) return;
     let off = () => {};
     let gone = false;
-    void load().then(
+    void loadEmotes().then(
       () => !gone && (off = watch(el, e.code)),
       () => {},
     );

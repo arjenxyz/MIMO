@@ -243,7 +243,8 @@ export const THING: Record<string, string[]> = {
   star: ["..f..", ".fff.", "fffff", ".fff.", ".f.f."],
   spark: ["..f..", "..f..", "ffWff", "..f..", "..f.."],
   steam: [".WWW.", "WWWWW", "WWWWw", ".www."],
-  drop: [".a.", "aAA", "AAA", ".A."],
+  drop: [".a.", ".A.", "aAA", "AAA", ".A."],
+  puff: [".ww..", "wwww.", "wwwww", "qwwwq", ".qqq."],
   sweat: [".a.", ".A.", "aAA", "AAA"],
   glasses: ["NNNNNNNNNNNNNNNNNN", "NNNNNNNN..NNNNNNNN", "NNaaNNNN..NNaaNNNN", ".NNaNNN....NNaNNN.", "..NNNN......NNNN.."],
   party: ["....f....", "...RRR...", "...RWR...", "..WRRRR..", "..RRRWR..", ".RRWRRRR.", ".WRRRRRW."],
@@ -251,7 +252,11 @@ export const THING: Record<string, string[]> = {
   fly: ["aa.aa", "aaNaa", ".NNN.", "..N.."],
   bread: [".iiiiii.", "iSSSSSSi", "iSSSSSSi", "iSSSSSSi", "iSSSSSSi", ".iiiiii."],
   crumb: ["i"],
-  leafHat: ["......hh......", "....GGGGGG....", "..GGgGGGGgGG..", ".GGGGgGGgGGGG.", "GGGGGGggGGGGGG", "G.GG.GGGG.GG.G"],
+ball: ["..LLLL..", ".LLWWLL.", "LLWLLLLL", "WWLLLLWW", "LLLLLLLL", "LLLLWLLL", ".LLWWLl.", "..llll.."],
+  leaf: [".LL.", "LLLl", "LLll", ".l.."],
+  A: [".AA.", "A..A", "AAAA", "A..A", "A..A"],
+  B: ["RRR.", "R..R", "RRR.", "R..R", "RRR."],
+  C: [".vvv", "v...", "v...", "v...", ".vvv"],
 };
 export function thing(to: Sheet, name: string, x: number, y: number, line: string | null = "K") {
   // Things may hang over the edge: they are drawn in the middle and moved.

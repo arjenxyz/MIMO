@@ -13,6 +13,12 @@ export type Release = {
 
 export const RELEASES: Release[] = [
   {
+    key: "2026-12-24-emoji-play",
+    title: "Emoji jump out of the chat",
+    summary: "Send one Mimo emoji without words. It jumps out of the message and plays on the screen.",
+    points: ["The duck runs, the rocket snail flies, and love fills the screen with hearts.", "If a friend sends one too, the two meet and play: ball, tag, a dance or a hug.", "Tap a big emoji to see it again. Don’t want this? Turn it off in the emoji box or in the menu of The Dock."],
+  },
+  {
     key: "2026-12-24-moving-emoji",
     title: "Mimo is an emoji now, and it moves",
     summary: "24 new emoji with Mimo, the frog, the duck and the snail. We drew every one of them for you.",
