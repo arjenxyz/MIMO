@@ -7,9 +7,9 @@ export type FeedbackKind = "bug" | "idea" | "word" | "other";
 export type FeedbackStatus = "new" | "reviewing" | "resolved";
 
 export const KINDS: { id: FeedbackKind; label: string; hint: string }[] = [
-  { id: "bug", label: "Something's broken", hint: "A button, a page or a sound that doesn't work." },
-  { id: "idea", label: "An idea", hint: "Something you'd like MIMO to do." },
-  { id: "word", label: "A word is wrong", hint: "A meaning, an example or a spelling." },
+  { id: "bug", label: "Something's broken", hint: "A button, a page or a sound does not work." },
+  { id: "idea", label: "An idea", hint: "Something new you want in MIMO." },
+  { id: "word", label: "A word is wrong", hint: "Its meaning, example or spelling." },
   { id: "other", label: "Something else", hint: "Anything you want to tell us." },
 ];
 

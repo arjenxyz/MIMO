@@ -13,6 +13,12 @@ export type Release = {
 
 export const RELEASES: Release[] = [
   {
+    key: "2026-12-24-write-a-letter",
+    title: "Write us a letter",
+    summary: "The Tell us page is a letter now. Press the flag at the top to open it.",
+    points: ["Choose a picture: something is broken, an idea, a wrong word or something else.", "Small questions help you write.", "You decide what we send with your letter."],
+  },
+  {
     key: "2026-12-24-new-about",
     title: "A new About page",
     summary: "The page About MIMO has new pictures and shorter texts.",
