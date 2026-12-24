@@ -13,6 +13,12 @@ export type Release = {
 
 export const RELEASES: Release[] = [
   {
+    key: "2026-12-24-categories",
+    title: "The Dock is tidier",
+    summary: "Channels stand in categories now, and every channel has its own menu.",
+    points: ["Press a category to close it or open it.", "Right-click a channel, or press its three dots: mute it, mark it as read or copy its link.", "Some channels have slow mode. You wait a little between two messages."],
+  },
+  {
     key: "2026-12-24-bot-moderation",
     title: "The MIMO bot keeps the chat clean",
     summary: "The bot stops rude words, spam and adverts before anyone sees them.",

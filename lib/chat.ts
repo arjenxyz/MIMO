@@ -4,6 +4,8 @@
  */
 
 /** A chat channel's id. Channels come from the database, so any short slug can be one. */
+import { waitText } from "./dock";
+
 export type ChatChannel = string;
 
 export type ChatChannelRow = {
@@ -14,6 +16,11 @@ export type ChatChannelRow = {
   archived: boolean;
   read_role: number | null;
   write_role: number | null;
+  category_id: number | null;
+  /** Slow mode: seconds between two messages of one member. */
+  slow: number;
+  /** Only the developer (and the bot) can write. */
+  read_only: boolean;
 };
 export type Role = { id: number; name: string; color: string; position: number; can_pin: boolean; can_moderate: boolean };
 export type MemberRole = { user_id: string; role_id: number };
@@ -299,6 +306,13 @@ export function chatError(message: string | undefined): string {
   if (m.includes("kind words")) return "Please use kind words. This message wasn’t sent.";
   if (m.includes("spam")) return "The MIMO bot stopped this: it looks like spam.";
   if (m.includes("all too soon")) return "You can use @all once every 10 minutes in a channel.";
+  const slow = m.match(/slow mode (\d+)/);
+  if (slow) return `Slow mode is on here. You can write again in ${waitText(Number(slow[1]))}.`;
+  if (m.includes("channel exists")) return "There is a channel with this name already.";
+  if (m.includes("too many channels")) return "That’s enough for now. Delete one first.";
+  if (m.includes("keep channel")) return "MIMO needs this channel. You can archive it.";
+  if (m.includes("no channel")) return "It isn’t there any more.";
+  if (m.includes("category name")) return "A name can be 1 to 30 letters.";
   if (m.includes("slow down")) return "You’re sending messages too fast. Wait a little and try again.";
   if (m.includes("muted")) return "You can’t write here for a while. You can still read.";
   if (m.includes("length")) return `A message can be 1 to ${MAX_LENGTH} characters.`;

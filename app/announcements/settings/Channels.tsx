@@ -3,78 +3,128 @@
 import { useState } from "react";
 import { CHANNELS } from "@/lib/announcements";
 import type { ChatChannelRow, Role } from "@/lib/chat";
+import { SLOW, channelSlug, copyName, groupChannels, layoutOf, placeChannel, stepCategory, stepChannel, type Category, type Group } from "@/lib/dock";
+import { WATCH_CHANNEL } from "@/lib/watch";
 import { Icon } from "../../ui/Icon";
-import { call, moved, type Dock } from "./data";
-import { Arrows, Block, Field, Page, Problem, SaveBar, Toggle, btn, input } from "./parts";
+import { call, type Dock } from "./data";
+import { CategoryModal, DeleteModal, NewChannelModal, type Going } from "./dialogs";
+import { Arrows, Block, Empty, Field, Page, Problem, SaveBar, Toggle, btn, input } from "./parts";
 
-const args = (c: ChatChannelRow) => ({ p_id: c.id, p_name: c.name, p_topic: c.topic, p_position: c.position, p_archived: c.archived, p_read_role: c.read_role, p_write_role: c.write_role });
+/** Two channels MIMO itself needs. They can be archived, not deleted. */
+export const FIXED = ["general", WATCH_CHANNEL];
 
-function RoleSelect({ value, roles, onChange }: { value: number | null; roles: Role[]; onChange: (v: number | null) => void }) {
+function RoleSelect({ value, roles, onChange, dev }: { value: number | null | "dev"; roles: Role[]; onChange: (v: number | null | "dev") => void; dev?: boolean }) {
   return (
-    <select value={value ?? ""} onChange={(e) => onChange(e.target.value ? Number(e.target.value) : null)} className={input}>
+    <select value={value ?? ""} onChange={(e) => onChange(e.target.value === "dev" ? "dev" : e.target.value ? Number(e.target.value) : null)} className={input}>
       <option value="">Every member</option>
       {roles.map((r) => (
         <option key={r.id} value={r.id}>
           Only {r.name}
         </option>
       ))}
+      {dev && <option value="dev">Only you (read-only)</option>}
     </select>
   );
 }
 
-function Editor({ d, first, onBack, onMade }: { d: Dock; first: ChatChannelRow; onBack: () => void; onMade: (id: string) => void }) {
-  const isNew = !first.id;
+const KEYS = ["name", "topic", "category_id", "read_role", "write_role", "slow", "read_only", "archived"] as const;
+
+function Editor({ d, first, onBack, onDelete, onCopied }: { d: Dock; first: ChatChannelRow; onBack: () => void; onDelete: () => void; onCopied: (id: string) => void }) {
   const [c, setC] = useState(first);
   const [err, setErr] = useState<string | null>(null);
-  const dirty = (["name", "topic", "read_role", "write_role", "archived"] as const).some((k) => c[k] !== first[k]);
-  const taken = isNew && d.channels.some((x) => x.id === c.name);
+  const changed = KEYS.filter((k) => c[k] !== first[k]);
+  const lobby = first.id === WATCH_CHANNEL;
   return (
-    <Page title={isNew ? "New channel" : `#${first.name}`} back={{ label: "Channels", onClick: onBack }}>
-      <Problem>{err ?? (taken ? "There is a channel with this name already." : null)}</Problem>
+    <Page title={`#${first.name}`} back={{ label: "Channels", onClick: onBack }}>
+      <Problem>{err}</Problem>
       <Block>
         <div className="flex flex-col gap-4">
-          <Field label="Channel name" note="Small letters, numbers and lines.">
+          <Field label="Channel name">
             <span className="relative block">
               <Icon name="hash" size={17} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-mute" />
-              <input
-                value={c.name}
-                onChange={(e) => setC({ ...c, name: e.target.value.toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+/, "").slice(0, 30) })}
-                placeholder="book-club"
-                className={`${input} pl-10`}
-              />
+              <input value={c.name} onChange={(e) => setC({ ...c, name: channelSlug(e.target.value) })} autoComplete="off" className={`${input} pl-10`} />
             </span>
           </Field>
           <Field label="Topic" note="One short line at the top of the channel.">
             <input value={c.topic} onChange={(e) => setC({ ...c, topic: e.target.value.slice(0, 200) })} className={input} />
           </Field>
+          {!lobby && (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Category">
+                <select value={c.category_id ?? ""} onChange={(e) => setC({ ...c, category_id: e.target.value ? Number(e.target.value) : null })} className={input}>
+                  <option value="">No category</option>
+                  {d.categories.map((x) => (
+                    <option key={x.id} value={x.id}>
+                      {x.name}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <Field label="Slow mode" note="How long a member waits before the next message.">
+                <select value={c.slow} onChange={(e) => setC({ ...c, slow: Number(e.target.value) })} className={input}>
+                  {SLOW.map(([s, label]) => (
+                    <option key={s} value={s}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            </div>
+          )}
         </div>
       </Block>
       <Block title="Permissions" note="You can always read and write.">
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Who can read">
-            <RoleSelect value={c.read_role} roles={d.roles} onChange={(v) => setC({ ...c, read_role: v })} />
+            <RoleSelect value={c.read_role} roles={d.roles} onChange={(v) => setC({ ...c, read_role: v === "dev" ? null : v })} />
           </Field>
-          <Field label="Who can write">
-            <RoleSelect value={c.write_role} roles={d.roles} onChange={(v) => setC({ ...c, write_role: v })} />
-          </Field>
+          {!lobby && (
+            <Field label="Who can write">
+              <RoleSelect dev value={c.read_only ? "dev" : c.write_role} roles={d.roles} onChange={(v) => setC({ ...c, read_only: v === "dev", write_role: v === "dev" ? null : v })} />
+            </Field>
+          )}
         </div>
       </Block>
-      {!isNew && (
+      <Block>
+        <Toggle title="Archive this channel" note={lobby ? "Turns all watch rooms off. You can bring them back." : "Nobody sees it in the list. Its messages are kept, and you can bring it back."} on={c.archived} onClick={() => setC({ ...c, archived: !c.archived })} />
+      </Block>
+      {!lobby && (
         <Block>
-          <Toggle title="Archive this channel" note="Nobody sees it in the list. Its messages are kept, and you can bring it back." on={c.archived} onClick={() => setC({ ...c, archived: !c.archived })} />
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              disabled={changed.length > 0}
+              onClick={() => {
+                const id = copyName(first.id, d.channels.map((x) => x.id));
+                const { topic, category_id, read_role, write_role, slow, read_only } = first;
+                void call("channel_edit", { p: { new: true, id, name: id, topic, category_id, read_role, write_role, slow, read_only } }).then(async (e) => {
+                  setErr(e);
+                  if (e) return;
+                  await d.load();
+                  onCopied(id);
+                });
+              }}
+              className={btn.soft}
+            >
+              <Icon name="copy" size={16} /> Make a copy
+            </button>
+            {!FIXED.includes(first.id) && (
+              <button type="button" onClick={onDelete} className={btn.bad}>
+                <Icon name="trash" size={16} /> Delete channel
+              </button>
+            )}
+          </div>
+          {FIXED.includes(first.id) && <p className="mt-2 text-[14px] text-mute">MIMO needs this channel, so you can’t delete it. You can archive it.</p>}
         </Block>
       )}
       <SaveBar
-        dirty={dirty}
-        can={c.name.length >= 2 && !taken}
+        dirty={changed.length > 0}
+        can={c.name.length >= 2}
         onReset={() => setC(first)}
         onSave={async () => {
-          const id = isNew ? c.name : c.id;
-          const e = await call("channel_save", args({ ...c, id }));
+          const e = await call("channel_edit", { p: { id: c.id, ...Object.fromEntries(changed.map((k) => [k, c[k]])) } });
           setErr(e);
-          if (e) return;
-          await d.load();
-          onMade(id);
+          if (!e) await d.load();
         }}
       />
     </Page>
@@ -84,64 +134,192 @@ function Editor({ d, first, onBack, onMade }: { d: Dock; first: ChatChannelRow; 
 export function Channels({ d, edit }: { d: Dock; edit?: string | null }) {
   const [open, setOpen] = useState<string | null>(edit ?? null);
   const [err, setErr] = useState<string | null>(null);
-  const shown = d.channels.filter((c) => !c.archived);
+  const [making, setMaking] = useState<{ category: number | null } | null>(null);
+  const [naming, setNaming] = useState<{ category: Category | null } | null>(null);
+  const [going, setGoing] = useState<Going | null>(null);
+  // The new order is on the screen at once; the database follows.
+  const [draft, setDraft] = useState<Group<ChatChannelRow>[] | null>(null);
+  const [drag, setDrag] = useState<string | null>(null);
+  const [over, setOver] = useState<{ g: number; i: number } | null>(null);
+  const live = d.channels.filter((c) => !c.archived && c.id !== WATCH_CHANNEL);
+  const groups = draft ?? groupChannels(live, d.categories);
+  const lobby = d.channels.find((c) => c.id === WATCH_CHANNEL && !c.archived);
   const archived = d.channels.filter((c) => c.archived);
-  const who = (id: number | null) => (id === null ? "every member" : `only ${d.roles.find((r) => r.id === id)?.name ?? "a removed role"}`);
+  const who = (id: number | null) => (id === null ? "Every member" : `Only ${d.roles.find((r) => r.id === id)?.name ?? "a removed role"}`);
+  const about = (c: ChatChannelRow) =>
+    [who(c.read_role), c.read_only ? "read-only" : c.write_role !== c.read_role ? `${who(c.write_role).toLowerCase()} can write` : "", c.slow ? `slow mode ${SLOW.find(([s]) => s === c.slow)?.[1] ?? `${c.slow} s`}` : ""].filter(Boolean).join(" · ");
+  const save = (next: Group<ChatChannelRow>[]) => {
+    if (next === groups) return;
+    setDraft(next);
+    void call("dock_layout_save", { p: layoutOf(next) }).then(async (e) => {
+      setErr(e);
+      await d.load();
+      setDraft(null);
+    });
+  };
+  const drop = () => {
+    if (drag && over) save(placeChannel(groups, drag, over.g, over.i));
+    setDrag(null);
+    setOver(null);
+  };
 
-  if (open && d.ready) {
-    const row = open === "new" ? { id: "", name: "", topic: "", position: shown.length + 1, archived: false, read_role: null, write_role: null } : d.channels.find((c) => c.id === open);
-    if (row) return <Editor key={JSON.stringify(row)} d={d} first={row} onBack={() => setOpen(null)} onMade={setOpen} />;
-  }
-  const row = (c: ChatChannelRow, i: number, list: ChatChannelRow[]) => (
-    <li key={c.id} className="flex items-center gap-1 border-t border-line first:border-0">
-      <button type="button" onClick={() => setOpen(c.id)} className="tap flex min-h-[62px] min-w-0 flex-1 items-center gap-3 rounded-xl px-2 py-2 text-left hover:bg-soft">
-        <Icon name={c.archived ? "eyeOff" : c.read_role !== null ? "lock" : "hash"} size={19} className="shrink-0 text-mute" />
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-[16px] font-semibold">{c.name}</span>
-          <span className="block truncate text-[14px] text-mute">
-            {c.read_role === c.write_role ? `Read and write: ${who(c.read_role)}` : `Read: ${who(c.read_role)} · Write: ${who(c.write_role)}`}
-          </span>
-        </span>
-        <Icon name="chevron" size={17} className="shrink-0 text-mute" />
-      </button>
-      {!c.archived && (
-        <Arrows
-          name={c.name}
-          first={i === 0}
-          last={i === list.length - 1}
-          onMove={(by) =>
-            void (async () => {
-              for (const x of moved(list, c.id, by)) {
-                const e = await call("channel_save", args(x));
-                if (e) {
-                  setErr(e);
-                  break;
-                }
-              }
-              await d.load();
-            })()
-          }
+  const windows = (
+    <>
+      {making && (
+        <NewChannelModal
+          categories={d.categories}
+          roles={d.roles}
+          taken={d.channels.map((c) => c.id)}
+          category={making.category}
+          onClose={() => setMaking(null)}
+          onMade={(id) => {
+            setMaking(null);
+            void d.load().then(() => setOpen(id));
+          }}
         />
       )}
+      {naming && (
+        <CategoryModal
+          category={naming.category}
+          onClose={() => setNaming(null)}
+          onDone={() => {
+            setNaming(null);
+            void d.load();
+          }}
+        />
+      )}
+      {going && (
+        <DeleteModal
+          what={going}
+          onClose={() => setGoing(null)}
+          onDone={() => {
+            setGoing(null);
+            setOpen(null);
+            void d.load();
+          }}
+        />
+      )}
+    </>
+  );
+
+  const shown = open ? d.channels.find((c) => c.id === open) : undefined;
+  if (shown)
+    return (
+      <>
+        <Editor key={JSON.stringify(shown)} d={d} first={shown} onBack={() => setOpen(null)} onCopied={setOpen} onDelete={() => setGoing({ kind: "channel", id: shown.id, name: shown.name })} />
+        {windows}
+      </>
+    );
+
+  const line = <li key="line" aria-hidden="true" className="mx-2 h-[3px] rounded-full bg-co" />;
+  const row = (c: ChatChannelRow, at?: { g: number; i: number }) => (
+    <li
+      key={c.id}
+      draggable={Boolean(at)}
+      onDragStart={(e) => {
+        e.dataTransfer.effectAllowed = "move";
+        e.dataTransfer.setData("text/plain", c.name);
+        setDrag(c.id);
+      }}
+      onDragEnd={() => {
+        setDrag(null);
+        setOver(null);
+      }}
+      onDragOver={(e) => {
+        if (!drag || !at) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const b = e.currentTarget.getBoundingClientRect();
+        const i = at.i + (e.clientY > b.top + b.height / 2 ? 1 : 0);
+        if (over?.g !== at.g || over.i !== i) setOver({ g: at.g, i });
+      }}
+      className={`flex items-center gap-1 rounded-xl hover:bg-soft ${at ? "md:cursor-grab" : ""} ${drag === c.id ? "opacity-40" : ""}`}
+    >
+      <button type="button" onClick={() => setOpen(c.id)} className="tap flex min-h-[56px] min-w-0 flex-1 items-center gap-3 rounded-xl px-2 py-1.5 text-left">
+        <Icon name={c.archived ? "eyeOff" : c.read_role !== null ? "lock" : c.read_only ? "megaphone" : "hash"} size={19} className="shrink-0 text-mute" />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-[16px] font-semibold leading-snug">{c.name}</span>
+          <span className="line-clamp-2 text-[14px] leading-snug text-mute">{about(c)}</span>
+        </span>
+        <Icon name="edit" size={16} className="shrink-0 text-mute" />
+      </button>
+      {at && <Arrows name={c.name} first={at.g === 0 && at.i === 0} last={at.g === groups.length - 1 && at.i === groups[at.g].channels.length - 1} onMove={(by) => save(stepChannel(groups, c.id, by as 1 | -1))} />}
     </li>
   );
+  const small = "tap grid h-11 w-9 shrink-0 place-items-center rounded-lg text-mute hover:bg-soft hover:text-ink";
   return (
     <Page
       title="Channels"
-      lead="Press a channel to change it. The arrows change the order."
+      lead={
+        <>
+          Press a channel to change it. <span className="hidden md:inline">Drag it, or use the arrows, to move it.</span>
+          <span className="md:hidden">The arrows move it.</span>
+        </>
+      }
       action={
-        <button type="button" onClick={() => setOpen("new")} className={btn.main}>
-          <Icon name="plus" size={16} /> New channel
-        </button>
+        <div className="flex gap-2">
+          <button type="button" onClick={() => setNaming({ category: null })} className={btn.soft}>
+            New category
+          </button>
+          <button type="button" onClick={() => setMaking({ category: d.categories[0]?.id ?? null })} className={btn.main}>
+            <Icon name="plus" size={16} /> New channel
+          </button>
+        </div>
       }
     >
       <Problem>{err}</Problem>
-      <Block title="Chat channels" aside={d.ready ? shown.length : undefined}>
-        <ul>{shown.map(row)}</ul>
-      </Block>
+      {d.ready && live.length === 0 && d.categories.length === 0 && <Empty icon="hash">No channels yet. Make the first one.</Empty>}
+      {groups.map(
+        (g, gi) =>
+          (g.cat || g.channels.length > 0 || drag) && (
+            <section
+              key={g.cat?.id ?? "loose"}
+              aria-label={g.cat?.name ?? "No category"}
+              onDragOver={(e) => {
+                if (!drag) return;
+                e.preventDefault();
+                // Over the heading or the empty part: the end of this category.
+                if (over?.g !== gi) setOver({ g: gi, i: g.channels.length });
+              }}
+              onDrop={(e) => {
+                e.preventDefault();
+                drop();
+              }}
+              className="border-t border-line py-4 first:border-0 first:pt-0"
+            >
+              <div className="flex flex-wrap items-center">
+                <h3 className="min-w-0 flex-1 truncate max-sm:basis-full px-2 font-show text-[17px] font-bold">{g.cat?.name ?? <span className="text-mute">No category</span>}</h3>
+                {g.cat && (
+                  <>
+                    <button type="button" onClick={() => setMaking({ category: g.cat!.id })} aria-label={`Make a channel in ${g.cat.name}`} title="Make a channel here" className={small}>
+                      <Icon name="plus" size={17} />
+                    </button>
+                    <button type="button" onClick={() => setNaming({ category: g.cat })} aria-label={`Change the name of ${g.cat.name}`} title="Change the name" className={small}>
+                      <Icon name="edit" size={16} />
+                    </button>
+                    <button type="button" onClick={() => setGoing({ kind: "category", id: g.cat!.id, name: g.cat!.name })} aria-label={`Delete the category ${g.cat.name}`} title="Delete the category" className={`${small} hover:!text-bad`}>
+                      <Icon name="trash" size={16} />
+                    </button>
+                    <Arrows name={`the category ${g.cat.name}`} first={gi === 1} last={gi === groups.length - 1} onMove={(by) => save(stepCategory(groups, g.cat!.id, by as 1 | -1))} />
+                  </>
+                )}
+              </div>
+              <ul className="mt-1">
+                {g.channels.flatMap((c, i) => [over?.g === gi && over.i === i ? line : null, row(c, { g: gi, i })])}
+                {over?.g === gi && over.i === g.channels.length && line}
+                {g.channels.length === 0 && over?.g !== gi && <li className="px-2 py-2 text-[14.5px] text-mute">{g.cat ? "Empty. Members don’t see it yet." : "Drop it here."}</li>}
+              </ul>
+            </section>
+          ),
+      )}
+      {lobby && (
+        <Block title="Watch rooms" note="The rooms members make stand under this channel.">
+          <ul>{row(lobby)}</ul>
+        </Block>
+      )}
       {archived.length > 0 && (
         <Block title="Archived" aside={archived.length}>
-          <ul>{archived.map(row)}</ul>
+          <ul>{archived.map((c) => row(c))}</ul>
         </Block>
       )}
       <Block title="News channels" note="These are part of MIMO. Only you and the bot write in them.">
@@ -153,6 +331,7 @@ export function Channels({ d, edit }: { d: Dock; edit?: string | null }) {
           ))}
         </ul>
       </Block>
+      {windows}
     </Page>
   );
 }

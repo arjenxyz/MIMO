@@ -15,7 +15,11 @@ import { useLoginModal } from "../ui/LoginModalProvider";
 import { ConfirmModal } from "../ui/Modal";
 import { Drawer, MemberList, ProfileCard, SectionLabel, type Member, type RoleTag } from "./Members";
 import { DockSettings, isSettingsTab, type SettingsTab } from "./settings/DockSettings";
+import { FIXED } from "./settings/Channels";
+import { CategoryModal, DeleteModal, NewChannelModal, type Going } from "./settings/dialogs";
 import { RolePicker } from "./settings/RolePicker";
+import { NavMenu, type NavItem, type NavMenuAt } from "./NavMenu";
+import { groupChannels, type Category } from "@/lib/dock";
 import { useMutedChannels } from "@/lib/mutes";
 import { guestIdentity } from "@/lib/presence";
 import type { RealtimeChannel } from "@supabase/supabase-js";
@@ -233,6 +237,7 @@ function WordCard({ e }: { e: WordEmbed }) {
 }
 
 type Draft = { id: number; body: string } | null;
+const NAV_BUTTON = "tap grid h-8 w-8 shrink-0 place-items-center rounded-lg text-mute hover:bg-ink/[0.06] hover:text-ink";
 
 export default function AnnouncementsPage() {
   const { developer, user, authKnown, settings } = useLearner();
@@ -281,15 +286,24 @@ export default function AnnouncementsPage() {
   const ticketOpened = useCallback(() => setOpenTicket(null), []);
   // News first, then the chat channels from the database, and Staff for the developer.
   // (Support tickets and direct messages were taken out; their tables and data are kept.)
-  type NavChannel = { id: string; name: string; kind: "news" | "chat" | "staff"; topic: string };
-  const visible = useMemo<NavChannel[]>(
-    () => [
-      ...CHANNELS.filter((c) => c.kind === "news"),
-      ...(community.channels ?? []).filter((c) => c.id !== WATCH_CHANNEL).map((c) => ({ id: c.id, name: c.name, kind: "chat" as const, topic: c.topic })),
-      ...(developer ? CHANNELS.filter((c) => c.kind === "staff") : []),
-    ],
-    [community.channels, developer],
-  );
+  type NavChannel = { id: string; name: string; kind: "news" | "chat" | "staff"; topic: string; icon?: "lock" | "megaphone" };
+  type NavSection = { key: string; label: string | null; cat: Category | null; channels: NavChannel[] };
+  const sections = useMemo<NavSection[]>(() => {
+    const [loose, ...cats] = groupChannels((community.channels ?? []).filter((c) => c.id !== WATCH_CHANNEL), community.categories).map((g) => ({
+      key: g.cat ? `c${g.cat.id}` : "loose",
+      label: g.cat?.name ?? null,
+      cat: g.cat,
+      channels: g.channels.map((c) => ({ id: c.id, name: c.name, kind: "chat" as const, topic: c.topic, icon: c.read_role !== null ? ("lock" as const) : c.read_only ? ("megaphone" as const) : undefined })),
+    }));
+    return [
+      loose,
+      { key: "news", label: "News", cat: null, channels: CHANNELS.filter((c) => c.kind === "news") },
+      ...cats,
+      ...(developer ? [{ key: "staff", label: "Staff", cat: null, channels: CHANNELS.filter((c) => c.kind === "staff") }] : []),
+      // An empty category is only for the developer, who fills it.
+    ].filter((x) => x.channels.length > 0 || (developer && x.cat));
+  }, [community.channels, community.categories, developer]);
+  const visible = useMemo(() => sections.flatMap((x) => x.channels), [sections]);
   // #make-a-room looks like a channel, but the bot's buttons and the rooms are in it. It stands above the rooms.
   const lobbyRow = community.channels?.find((c) => c.id === WATCH_CHANNEL) ?? null;
   const lobby = channel === WATCH_CHANNEL && lobbyRow !== null;
@@ -297,8 +311,12 @@ export default function AnnouncementsPage() {
   const chat = !lobby && Boolean(community.channels?.some((c) => c.id === channel));
   const can = powers(user?.id ?? null, developer, community.roles, community.given);
   // A channel only one role may write in: say so in one short line instead of the message box.
-  const writeRole = community.channels?.find((c) => c.id === channel)?.write_role ?? null;
+  const chatRow = community.channels?.find((c) => c.id === channel);
+  const writeRole = chatRow?.write_role ?? null;
   const writeNote =
+    chatRow?.read_only && !developer
+      ? "You can only read here."
+      :
     writeRole !== null && !developer && !community.given.some((g) => g.user_id === user?.id && g.role_id === writeRole)
       ? `Only ${community.roles.find((r) => r.id === writeRole)?.name ?? "some members"} can write here.`
       : null;
@@ -327,6 +345,20 @@ export default function AnnouncementsPage() {
   useEffect(() => {
     if (authKnown && !developer && isStaffChannel(channel)) setChannel("announcements");
   }, [authKnown, developer, channel]);
+  // A channel you just made opens as soon as it is in the list.
+  const [made, setMade] = useState<string | null>(null);
+  useEffect(() => {
+    if (!made || !stops.some((c) => c.id === made)) return;
+    setMade(null);
+    setRoom(null);
+    setChannel(made);
+    setLeft(false);
+  }, [made, stops]);
+  // A channel that was deleted or archived while it was open.
+  useEffect(() => {
+    if (!authKnown || !community.channels || isStaffChannel(channel)) return;
+    if (!stops.some((c) => c.id === channel)) setChannel("announcements");
+  }, [authKnown, community.channels, channel, stops]);
   const accounts = useChatAccounts(Boolean(user));
   const roomsOpen = Boolean(user && lobbyRow);
   const { parties, loaded: partiesLoaded, reload: reloadParties } = useParties(roomsOpen ? user!.id : null);
@@ -482,7 +514,27 @@ export default function AnnouncementsPage() {
       localStorage.setItem("mimo.dockOnlyNew", onlyNew ? "0" : "1");
     } catch {}
   };
-  const listed = onlyNew ? visible.filter((c) => c.id === channel || (unread[c.id] ?? 0) > 0) : visible;
+  const fresh = (c: NavChannel) => c.id === channel || (unread[c.id] ?? 0) > 0;
+  // Closed categories are kept on this device. The open channel and new messages still show.
+  const [closed, setClosed] = useState<string[]>([]);
+  useEffect(() => {
+    try {
+      const v = JSON.parse(localStorage.getItem("mimo.dockClosed") ?? "[]");
+      if (Array.isArray(v)) setClosed(v.filter((x): x is string => typeof x === "string"));
+    } catch {}
+  }, []);
+  const keepClosed = (next: string[]) => {
+    setClosed(next);
+    try {
+      localStorage.setItem("mimo.dockClosed", JSON.stringify(next));
+    } catch {}
+  };
+  const toggleClosed = (key: string) => keepClosed(closed.includes(key) ? closed.filter((k) => k !== key) : [...closed, key]);
+  const [menu, setMenu] = useState<NavMenuAt | null>(null);
+  const closeMenu = useCallback(() => setMenu(null), []);
+  const [newChannel, setNewChannel] = useState<{ category: number | null } | null>(null);
+  const [naming, setNaming] = useState<{ category: Category | null } | null>(null);
+  const [going, setGoing] = useState<Going | null>(null);
   const readAll = () => {
     const newest = (posts ?? []).filter((p) => !p.hidden).at(-1);
     if (newest) markSeen(newest.created_at);
@@ -490,6 +542,55 @@ export default function AnnouncementsPage() {
     setPosts((all) => (all ? [...all] : all));
     const now = new Date().toISOString();
     if (user) for (const c of chatIds) markChatSeen(user.id, c, now);
+  };
+
+  const readOne = (id: string) => {
+    if (user && chatIds.includes(id)) markChatSeen(user.id, id, new Date().toISOString());
+    else {
+      const newest = (posts ?? []).filter((p) => !p.hidden).at(-1);
+      if (newest) markSeen(newest.created_at);
+      setPosts((all) => (all ? [...all] : all));
+    }
+  };
+  /** Where a menu opens: at the pointer, or under its button. */
+  const spot = (e: React.MouseEvent) => {
+    e.preventDefault();
+    const b = e.currentTarget.getBoundingClientRect();
+    return e.type === "contextmenu" && (e.clientX || e.clientY) ? { x: e.clientX, y: e.clientY } : { x: b.left, y: b.bottom + 4 };
+  };
+  const openSettings = (edit?: string) => {
+    setSheet({ tab: "channels", edit });
+    setLeft(false);
+  };
+  const channelMenu = (e: React.MouseEvent, c: NavChannel) => {
+    const items: NavItem[] = [
+      { label: "Mark as read", icon: "check", run: () => readOne(c.id) },
+      { label: mutes.isMuted(c.id) ? "Unmute channel" : "Mute channel", icon: mutes.isMuted(c.id) ? "bell" : "bellOff", run: () => void mutes.toggle(c.id) },
+      { label: "Copy link", icon: "link", run: () => void navigator.clipboard?.writeText(`${window.location.origin}/announcements?c=${c.id}`).catch(() => {}) },
+    ];
+    if (developer && c.kind === "chat") {
+      items.push({ label: "Edit channel", icon: "settings", line: true, run: () => openSettings(c.id) });
+      items.push({ label: "Make a channel", icon: "plus", run: () => setNewChannel({ category: community.channels?.find((x) => x.id === c.id)?.category_id ?? null }) });
+      if (!FIXED.includes(c.id)) items.push({ label: "Delete channel", icon: "trash", danger: true, line: true, run: () => setGoing({ kind: "channel", id: c.id, name: c.name }) });
+    }
+    setMenu({ ...spot(e), title: `#${c.name}`, items: c.kind === "staff" ? items.slice(2, 3) : items });
+  };
+  const sectionMenu = (e: React.MouseEvent, x: NavSection) => {
+    const shut = closed.includes(x.key);
+    const items: NavItem[] = [
+      { label: shut ? "Open category" : "Close category", icon: "chevron", run: () => toggleClosed(x.key) },
+      { label: "Close all categories", icon: "menu", run: () => keepClosed(sections.filter((y) => y.label).map((y) => y.key)) },
+      { label: "Mark as read", icon: "check", run: () => x.channels.forEach((c) => readOne(c.id)) },
+    ];
+    const cat = x.cat;
+    if (developer && cat) {
+      items.push({ label: "Make a channel", icon: "plus", line: true, run: () => setNewChannel({ category: cat.id }) });
+      items.push({ label: "Make a category", icon: "copy", run: () => setNaming({ category: null }) });
+      items.push({ label: "Change the name", icon: "edit", run: () => setNaming({ category: cat }) });
+      items.push({ label: "Move channels", icon: "settings", run: () => openSettings() });
+      items.push({ label: "Delete category", icon: "trash", danger: true, line: true, run: () => setGoing({ kind: "category", id: cat.id, name: cat.name }) });
+    }
+    setMenu({ ...spot(e), title: x.label ?? "", items });
   };
 
   // Ctrl+K jumps to a channel; Alt+Up and Alt+Down go through them.
@@ -596,6 +697,17 @@ export default function AnnouncementsPage() {
               }
             : undefined
         }
+        onMake={(what) => (what === "channel" ? setNewChannel({ category: community.categories[0]?.id ?? null }) : setNaming({ category: null }))}
+        onUnlock={
+          user && !developer && accounts.some((a) => a.id === user.id && a.developer)
+            ? () => {
+                try {
+                  sessionStorage.setItem("mimo.dev.openAfter", "/announcements?settings=overview");
+                } catch {}
+                window.location.assign("/dev?arjenhub=1");
+              }
+            : undefined
+        }
         onSettings={
           developer
             ? () => {
@@ -620,72 +732,69 @@ export default function AnnouncementsPage() {
       <nav aria-label="Channels" className="-mx-1 mt-4 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-1 pb-3">
         {onlyNew && (
           <button type="button" onClick={toggleOnlyNew} className="tap flex min-h-[40px] shrink-0 items-center gap-2 rounded-xl bg-hl/50 px-3 text-left text-[14px] text-ink hover:bg-hl/70">
-            <span className="min-w-0 flex-1">{listed.some((c) => c.id !== channel) ? "Only what’s new" : "Nothing new now"}</span>
+            <span className="min-w-0 flex-1">{visible.some((c) => c.id !== channel && fresh(c)) ? "Only what’s new" : "Nothing new now"}</span>
             <span className="shrink-0 font-semibold text-co">Show all</span>
           </button>
         )}
-        {listed.map((c, i) => {
-          const group = (k: string) => (k === "news" ? "News" : k === "staff" ? "Staff" : "Community");
-          const head = i === 0 || group(c.kind) !== group(listed[i - 1].kind) ? group(c.kind) : null;
-          const on = c.id === channel && !room;
-          const n = marks[c.id] ?? 0;
+        {sections.map((x, i) => {
+          const shut = Boolean(x.label) && closed.includes(x.key);
+          const rows = onlyNew || shut ? x.channels.filter(fresh) : x.channels;
+          if (onlyNew && rows.length === 0) return null;
           return (
-            <div key={c.id} className="contents">
-            {head && (
-              <div className={`flex items-center ${i ? "mt-4" : ""}`}>
-                <div className="min-w-0 flex-1">
-                  <SectionLabel>{head}</SectionLabel>
-                </div>
-                {developer && head === "Community" && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSheet({ tab: "channels", edit: "new" });
-                      setLeft(false);
-                    }}
-                    aria-label="Make a channel"
-                    title="Make a channel"
-                    className="tap mr-1 grid h-8 w-8 place-items-center rounded-lg text-mute hover:bg-ink/[0.05] hover:text-ink"
-                  >
-                    <Icon name="plus" size={16} />
+            <section key={x.key} aria-label={x.label ?? "Channels"} className={`flex flex-col gap-1 ${i ? "mt-4" : ""}`}>
+              {x.label && (
+                <div className="flex items-center" onContextMenu={(e) => sectionMenu(e, x)}>
+                  <button type="button" aria-expanded={!shut} onClick={() => toggleClosed(x.key)} className="tap flex min-h-[32px] min-w-0 flex-1 items-center gap-1 rounded-lg px-1.5 text-left text-[13.5px] font-semibold text-mute hover:text-ink">
+                    <Icon name="chevron" size={13} className={`shrink-0 transition-transform ${shut ? "" : "rotate-90"}`} />
+                    <span className="truncate">{x.label}</span>
                   </button>
-                )}
-              </div>
-            )}
-            <div className="group relative">
-            <button
-              type="button"
-              onClick={() => {
-                setRoom(null);
-                setChannel(c.id);
-                setLeft(false);
-              }}
-              aria-current={on ? "page" : undefined}
-              className={`tap flex min-h-[44px] w-full items-center gap-1.5 rounded-xl px-3 text-left text-[15px] ${on ? "bg-ink/[0.07] font-semibold text-ink" : n > 0 ? "font-semibold text-ink hover:bg-ink/[0.04]" : "text-mute hover:bg-ink/[0.04] hover:text-ink"}`}
-            >
-              <Icon name="hash" size={17} />
-              <span className={`min-w-0 flex-1 truncate ${mutes.isMuted(c.id) && !on ? "opacity-60" : ""}`}>{c.name}</span>
-              {mutes.isMuted(c.id) && <Icon name="bellOff" size={14} className="shrink-0 text-mute" />}
-              {c.kind !== "news" && c.kind !== "staff" && authKnown && !user && <Icon name="lock" size={14} className="text-mute" />}
-              {n > 0 && <span className="rounded-full bg-co px-1.5 text-[12px] font-semibold tabular-nums text-white">{n > 99 ? "99+" : n}</span>}
-              {developer && c.kind === "chat" && <span className="w-7 shrink-0" aria-hidden="true" />}
-            </button>
-            {developer && c.kind === "chat" && (
-              <button
-                type="button"
-                onClick={() => {
-                  setSheet({ tab: "channels", edit: c.id });
-                  setLeft(false);
-                }}
-                aria-label={`Edit #${c.name}`}
-                title={`Edit #${c.name}`}
-                className={`tap absolute right-1.5 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-lg text-mute hover:bg-ink/[0.06] hover:text-ink focus:opacity-100 ${on ? "opacity-100" : "opacity-0 group-hover:opacity-100 max-lg:opacity-100"}`}
-              >
-                <Icon name="settings" size={15} />
-              </button>
-            )}
-            </div>
-            </div>
+                  {developer && x.cat && (
+                    <>
+                      <button type="button" onClick={(e) => sectionMenu(e, x)} aria-label={`Menu of ${x.label}`} aria-haspopup="menu" title="Category menu" className={NAV_BUTTON}>
+                        <Icon name="more" size={20} />
+                      </button>
+                      <button type="button" onClick={() => setNewChannel({ category: x.cat!.id })} aria-label={`Make a channel in ${x.label}`} title="Make a channel" className={`${NAV_BUTTON} mr-1.5`}>
+                        <Icon name="plus" size={16} />
+                      </button>
+                    </>
+                  )}
+                </div>
+              )}
+              {rows.map((c) => {
+                const on = c.id === channel && !room;
+                const n = marks[c.id] ?? 0;
+                return (
+                  <div key={c.id} className="group relative" onContextMenu={(e) => channelMenu(e, c)}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setRoom(null);
+                        setChannel(c.id);
+                        setLeft(false);
+                      }}
+                      aria-current={on ? "page" : undefined}
+                      className={`tap flex min-h-[44px] w-full select-none items-center gap-1.5 rounded-xl pl-3 pr-10 text-left text-[15px] [-webkit-touch-callout:none] ${on ? "bg-ink/[0.07] font-semibold text-ink" : n > 0 ? "font-semibold text-ink hover:bg-ink/[0.04]" : "text-mute hover:bg-ink/[0.04] hover:text-ink"}`}
+                    >
+                      <Icon name={c.icon ?? "hash"} size={17} className="shrink-0" />
+                      <span className={`min-w-0 flex-1 truncate ${mutes.isMuted(c.id) && !on ? "opacity-60" : ""}`}>{c.name}</span>
+                      {mutes.isMuted(c.id) && <Icon name="bellOff" size={14} className="shrink-0 text-mute" />}
+                      {c.kind === "chat" && !c.icon && authKnown && !user && <Icon name="lock" size={14} className="text-mute" />}
+                      {n > 0 && <span className="rounded-full bg-co px-1.5 text-[12px] font-semibold tabular-nums text-white">{n > 99 ? "99+" : n}</span>}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => channelMenu(e, c)}
+                      aria-label={`Menu of #${c.name}`}
+                      aria-haspopup="menu"
+                      title="Channel menu"
+                      className={`${NAV_BUTTON} absolute right-1.5 top-1/2 -translate-y-1/2 focus-visible:opacity-100 ${on ? "opacity-100" : "opacity-0 group-hover:opacity-100 max-lg:opacity-100"}`}
+                    >
+                      <Icon name="more" size={20} />
+                    </button>
+                  </div>
+                );
+              })}
+            </section>
           );
         })}
         {lobbyRow && (
@@ -768,7 +877,7 @@ export default function AnnouncementsPage() {
           </button>
           <Icon name="hash" size={20} className="shrink-0 text-co" />
           <h1 className="min-w-0 truncate text-[16px] font-bold">{info.name}</h1>
-          <span className="mx-1 hidden h-5 w-[2px] shrink-0 rounded-full bg-line md:block" aria-hidden="true" />
+          {info.topic && <span className="mx-1 hidden h-5 w-[2px] shrink-0 rounded-full bg-line md:block" aria-hidden="true" />}
           <span className="hidden min-w-0 flex-1 truncate text-[14px] text-mute md:inline">{info.topic}</span>
           <span className="ml-auto" />
           {(info.kind === "news" || info.kind === "chat") && !lobby && (
@@ -853,6 +962,7 @@ export default function AnnouncementsPage() {
               given={community.given}
               welcome={channel === "general" ? community.settings.welcome : ""}
               readOnly={writeNote}
+              slow={can.moderate ? 0 : chatRow?.slow ?? 0}
               onProfile={showProfile}
               focus={focus}
               onFocused={clearFocus}
@@ -1069,6 +1179,41 @@ export default function AnnouncementsPage() {
           <MemberList myKey={myKey} onPick={setPicked} tag={tagOf} head={!(chat && user)} />
         </SidePanel>
       </Drawer>
+      {menu && <NavMenu at={menu} onClose={closeMenu} />}
+      {developer && newChannel && (
+        <NewChannelModal
+          categories={community.categories}
+          roles={community.roles}
+          taken={(community.channels ?? []).map((c) => c.id)}
+          category={newChannel.category}
+          onClose={() => setNewChannel(null)}
+          onMade={(id) => {
+            setNewChannel(null);
+            setMade(id);
+            community.reload();
+          }}
+        />
+      )}
+      {developer && naming && (
+        <CategoryModal
+          category={naming.category}
+          onClose={() => setNaming(null)}
+          onDone={() => {
+            setNaming(null);
+            community.reload();
+          }}
+        />
+      )}
+      {developer && going && (
+        <DeleteModal
+          what={going}
+          onClose={() => setGoing(null)}
+          onDone={() => {
+            setGoing(null);
+            community.reload();
+          }}
+        />
+      )}
       {quietOpen && <QuietHours onClose={() => setQuietOpen(false)} />}
       {jump && (
         <QuickSwitch

@@ -1,5 +1,6 @@
 "use client";
 
+import { waitText } from "@/lib/dock";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
@@ -906,6 +907,7 @@ export function ChatRoom({
   given,
   welcome,
   readOnly = null,
+  slow = 0,
   onProfile,
   focus,
   onFocused,
@@ -938,6 +940,8 @@ export function ChatRoom({
   given: MemberRole[];
   welcome: string;
   readOnly?: string | null;
+  /** Slow mode in seconds; 0 is off, or this member doesn’t have to wait. */
+  slow?: number;
   onProfile: (id: string) => void;
   focus: ChatFocus;
   onFocused: () => void;
@@ -1488,6 +1492,7 @@ export function ChatRoom({
             onPoll={() => setPolling(true)}
           />
           {channel === "general" && !muteNote && <p className="mt-1.5 text-center text-[12px] text-mute">Messages in #general are deleted after 24 hours.</p>}
+          {slow > 0 && !muteNote && <p className="mt-1.5 text-center text-[13px] text-mute">Slow mode: one message every {waitText(slow).replace(/^1 /, "")}.</p>}
         </div>
       </div>
 

@@ -47,6 +47,8 @@ export function DockHead({
   onQuiet,
   onRoom,
   onSettings,
+  onMake,
+  onUnlock,
 }: {
   signedIn: boolean;
   /** How many channels have something new. */
@@ -60,6 +62,9 @@ export function DockHead({
   onRoom?: () => void;
   /** For the developer. */
   onSettings?: () => void;
+  /** The developer’s account, but signed in another way: the settings need the developer sign-in. */
+  onUnlock?: () => void;
+  onMake?: (what: "channel" | "category") => void;
 }) {
   const { quiet, until } = useQuiet();
   const [open, setOpen] = useState(false);
@@ -182,6 +187,26 @@ export function DockHead({
           <Item icon="userPlus" onClick={pick(() => void invite())}>
             Invite a friend
           </Item>
+          {onSettings && (
+            <>
+              <Item icon="settings" onClick={pick(onSettings)}>
+                The Dock settings
+              </Item>
+              <Item icon="plus" onClick={pick(() => onMake?.("channel"))}>
+                Make a channel
+              </Item>
+              <Item icon="hash" onClick={pick(() => onMake?.("category"))}>
+                Make a category
+              </Item>
+              <Line />
+            </>
+          )}
+          {onUnlock && (
+            <Item icon="settings" onClick={pick(onUnlock)}>
+              The Dock settings
+              <span className="block text-[13px] font-medium leading-snug text-mute">Sign in with ArjenHub to open them</span>
+            </Item>
+          )}
           {onRoom && (
             <Item icon="play" onClick={pick(onRoom)}>
               Make a watch room
@@ -222,14 +247,6 @@ export function DockHead({
           <Item icon="flag" href="/feedback">
             Tell us a problem
           </Item>
-          {onSettings && (
-            <>
-              <Line />
-              <Item icon="settings" onClick={pick(onSettings)}>
-                The Dock settings
-              </Item>
-            </>
-          )}
         </div>
       )}
       <p role="status" className={note ? "absolute inset-x-3 top-[calc(100%-46px)] rounded-xl bg-[#15171e] px-3 py-2 text-[14px] font-medium text-white shadow-lg" : "sr-only"}>

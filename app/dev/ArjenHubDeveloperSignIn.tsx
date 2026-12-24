@@ -11,6 +11,8 @@ const SSO_URL = (process.env.NEXT_PUBLIC_ARJENHUB_SSO_URL ?? "").replace(/\/+$/,
 const CLIENT_ID = process.env.NEXT_PUBLIC_ARJENHUB_CLIENT_ID?.trim() ?? "";
 const MAINTENANCE_ENTRY = "mimo.dev.fromMaintenance";
 const RETURN_TO = "mimo.dev.returnTo";
+/** The page that asked for the developer sign-in, opened once it is done. */
+const OPEN_AFTER = "mimo.dev.openAfter";
 
 type ArjenHubSdk = {
   signIn(options: { clientId: string; redirectUri: string; scopes: string[] }): Promise<unknown>;
@@ -82,6 +84,9 @@ export function ArjenHubDeveloperSignIn() {
 
       sessionStorage.removeItem(RETURN_TO);
       sessionStorage.removeItem(MAINTENANCE_ENTRY);
+      const after = sessionStorage.getItem(OPEN_AFTER);
+      sessionStorage.removeItem(OPEN_AFTER);
+      if (after?.startsWith("/announcements?")) return window.location.assign(after);
       router.replace("/dev");
       router.refresh();
     } catch {
@@ -97,6 +102,7 @@ export function ArjenHubDeveloperSignIn() {
       ? storedPath
       : fromMaintenance ? "/?bakim-onizleme" : "/";
     sessionStorage.removeItem(RETURN_TO);
+    sessionStorage.removeItem(OPEN_AFTER);
     sessionStorage.removeItem(MAINTENANCE_ENTRY);
     router.replace(returnTo);
   }, [router]);

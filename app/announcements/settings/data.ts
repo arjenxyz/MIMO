@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { DEFAULT_SETTINGS, chatError, readSettings, type ChatChannelRow, type CommunitySettings, type MemberRole, type Role } from "@/lib/chat";
+import type { Category } from "@/lib/dock";
 import { REASON_NAME, type Reason } from "@/lib/bot";
 
 export type Account = { id: string; name: string; avatar: string | null; joined: string; developer: boolean };
@@ -11,6 +12,7 @@ export type Timeout = { user_id: string; until: string; reason: string | null };
 /** Everything the settings of The Dock show, read once and shared by its pages. */
 export function useDock() {
   const [channels, setChannels] = useState<ChatChannelRow[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
   const [roles, setRoles] = useState<Role[]>([]);
   const [given, setGiven] = useState<MemberRole[]>([]);
   const [accounts, setAccounts] = useState<Account[]>([]);
@@ -19,15 +21,17 @@ export function useDock() {
   const [ready, setReady] = useState(false);
   const load = useCallback(async () => {
     const sb = createClient();
-    const [c, r, g, a, s, t] = await Promise.all([
-      sb.from("chat_channels").select("id,name,topic,position,archived,read_role,write_role").order("position").order("id"),
+    const [c, r, g, a, s, t, k] = await Promise.all([
+      sb.from("chat_channels").select("id,name,topic,position,archived,read_role,write_role,category_id,slow,read_only").order("position").order("id"),
       sb.from("chat_roles").select("id,name,color,position,can_pin,can_moderate").order("position").order("id"),
       sb.from("chat_member_roles").select("user_id,role_id"),
       sb.rpc("announcement_members"),
       sb.from("app_flags").select("value").eq("key", "community_settings").maybeSingle(),
       sb.from("chat_timeouts").select("user_id,until,reason").gt("until", new Date().toISOString()),
+      sb.from("chat_categories").select("id,name,position").order("position").order("id"),
     ]);
     setChannels((c.data as ChatChannelRow[]) ?? []);
+    setCategories((k.data as Category[] | null) ?? []);
     setRoles((r.data as Role[]) ?? []);
     setGiven((g.data as MemberRole[]) ?? []);
     if (Array.isArray(a.data)) setAccounts(a.data as Account[]);
@@ -38,7 +42,7 @@ export function useDock() {
   useEffect(() => {
     void load();
   }, [load]);
-  return { channels, roles, given, accounts, mutes, settings, ready, load };
+  return { channels, categories, roles, given, accounts, mutes, settings, ready, load };
 }
 export type Dock = ReturnType<typeof useDock>;
 
