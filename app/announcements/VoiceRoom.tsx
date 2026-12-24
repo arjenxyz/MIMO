@@ -113,7 +113,10 @@ export function useVoiceLine(): { text: string; good: boolean } | null {
   if (joining) return { text: "Connecting…", good: false };
   if (!call) return null;
   const lines = [...call.lines.values()];
+  // Others may be fine; this says that somebody can't be heard.
+  if (lines.includes("failed")) return { text: lines.includes("on") ? "Someone can’t connect" : "Can’t connect", good: false };
   if (lines.includes("connecting")) return { text: "Connecting…", good: false };
+  if (lines.length === 0) return { text: "Waiting for others", good: true };
   return { text: "Voice connected", good: true };
 }
 
@@ -301,7 +304,7 @@ export function VoiceRoomView({ me, mod, accounts, onMenu, onDevices }: { me: st
           <div className={`min-h-0 flex-1 overflow-y-auto bg-soft/60 p-3 md:p-5 ${chat ? "max-lg:max-h-[30dvh]" : ""}`}>
             {(note || err || lost.length > 0) && (
               <p role="status" className="mx-auto mb-3 max-w-[640px] rounded-xl bg-warnbg px-3.5 py-2.5 text-[14px] text-warn">
-                {err ?? note ?? `Your networks don’t let ${lost.join(", ")} and you meet. MIMO keeps trying. Another network, for example home Wi-Fi, can help.`}
+                {err ?? note ?? `Your networks don’t let ${lost.join(", ")} and you meet. MIMO keeps trying. If one of you uses a VPN, turn it off. Home Wi-Fi in place of mobile data can help too.`}
               </p>
             )}
             {call.needsTap && (
@@ -440,7 +443,7 @@ export function VoiceDoor({ ask, onClose, onIn }: { ask: VoiceAsk; onClose: () =
               <Icon name="mic" size={18} className="shrink-0 text-co" /> The browser asks for your microphone. You can say no and only listen.
             </li>
             <li className="flex gap-2.5">
-              <Icon name="link" size={18} className="shrink-0 text-co" /> Your voice goes straight to the people in the room. So their devices can see your internet address (IP), and yours can see theirs. Google and Cloudflare help the devices find each other and see it too.
+              <Icon name="link" size={18} className="shrink-0 text-co" /> Your voice goes straight to the people in the room. So their devices can see your internet address (IP), and yours can see theirs. Google and Cloudflare help the devices meet and see it too. If the devices can’t meet, the locked sound goes through Cloudflare.
             </li>
             <li className="flex gap-2.5">
               <Icon name="check" size={18} className="shrink-0 text-co" /> MIMO records no sound. Be kind, and don’t share private things.

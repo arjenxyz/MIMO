@@ -13,7 +13,7 @@ import { Icon } from "../ui/Icon";
 import { Avatar as UserPicture, userName } from "../ui/Avatar";
 import { useLoginModal } from "../ui/LoginModalProvider";
 import { ConfirmModal } from "../ui/Modal";
-import { CategoryLabel, Drawer, MemberList, ProfileCard, VisitorPanel, VisitorWelcome, type Member, type RoleTag } from "./Members";
+import { CategoryLabel, Drawer, MemberList, ProfileCard, type Member, type RoleTag } from "./Members";
 import { DockSettings, isSettingsTab, type SettingsTab } from "./settings/DockSettings";
 import { FIXED } from "./settings/Channels";
 import { CategoryModal, DeleteModal, NewChannelModal, type Going } from "./settings/dialogs";
@@ -43,6 +43,8 @@ import { ThemesModal } from "./Themes";
 import { QuietHours } from "./QuietHours";
 import { useQuiet } from "@/lib/quiet";
 import { VoiceBar, VoiceNav, useVoiceListeners } from "./Voice";
+import { DockGate, DockRulesText, RULES_CHANNEL } from "./Rules";
+import { useDockGate } from "@/lib/dockGate";
 import { VoiceDoor, VoiceRoomBar, VoiceRooms, VoiceRoomView, type VoiceAsk } from "./VoiceRoom";
 import { joinVoice, leaveVoice, useVoiceRooms } from "@/lib/voice/call";
 import { voicePrefs } from "@/lib/voice/prefs";
@@ -251,7 +253,15 @@ const VOICE_VIEW = "voice";
 type Draft = { id: number; body: string } | null;
 const NAV_BUTTON = "tap grid h-8 w-8 shrink-0 place-items-center rounded-lg text-mute hover:bg-ink/[0.06] hover:text-ink";
 
+/** The Dock opens for members who accepted the rules. */
 export default function AnnouncementsPage() {
+  const { user, authKnown, settings } = useLearner();
+  const gate = useDockGate();
+  if (authKnown && user && gate === "in") return <TheDock />;
+  return <DockGate name={user ? (settings.name ?? userName(user)?.split(/\s+/)[0] ?? null) : null} gate={!authKnown ? "loading" : user ? gate : "guest"} />;
+}
+
+function TheDock() {
   const { developer, user, authKnown, settings } = useLearner();
   const { openLogin } = useLoginModal();
   const me = settings.name ?? (userName(user)?.split(/\s+/)[0] || (user?.email ?? "").split("@")[0]);
@@ -309,7 +319,7 @@ export default function AnnouncementsPage() {
     }));
     return [
       loose,
-      { key: "news", label: "News", cat: null, channels: CHANNELS.filter((c) => c.kind === "news") },
+      { key: "news", label: "News", cat: null, channels: [RULES_CHANNEL, ...CHANNELS.filter((c) => c.kind === "news")] },
       ...cats,
       ...(developer ? [{ key: "staff", label: "Staff", cat: null, channels: CHANNELS.filter((c) => c.kind === "staff") }] : []),
       // An empty category is only for the developer, who fills it.
@@ -669,15 +679,12 @@ export default function AnnouncementsPage() {
     return () => window.removeEventListener("keydown", onKey);
   }, [stops, channel]);
 
-  // The welcome stands on the first page a visitor sees.
-  const visitor = authKnown && !user && channel === "announcements";
   // Reading the page marks everything up to the newest post as seen, and keeps the newest in view.
   useEffect(() => {
     const newest = (posts ?? []).filter((p) => !p.hidden).at(-1);
     if (newest) markSeen(newest.created_at);
-    // A visitor starts at the welcome, at the top.
-    if (!visitor) end.current?.scrollIntoView({ block: "end", inline: "nearest" });
-  }, [posts, channel, visitor]);
+    end.current?.scrollIntoView({ block: "end", inline: "nearest" });
+  }, [posts, channel]);
 
   async function send() {
     const body = text.trim();
@@ -735,9 +742,6 @@ export default function AnnouncementsPage() {
   }, [text]);
 
   // The channel column: beside the chat on a wide screen, in the left menu on a phone.
-  // Names and who is online are for members.
-  const memberSide = !authKnown ? null : user ? <MemberList myKey={myKey} onPick={setPicked} tag={tagOf} head={!chat} /> : <VisitorPanel onSignIn={() => openLogin("/announcements")} />;
-
   const column = (
     <>
       <DockHead
@@ -1048,13 +1052,16 @@ export default function AnnouncementsPage() {
           ) : (
             <p className="px-6 py-6 text-[15px] text-mute">Loading…</p>
           )
+        ) : channel === RULES_CHANNEL.id ? (
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 md:px-6">
+            <DockRulesText name={me} />
+          </div>
         ) : (
         <>
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-3 md:px-6 md:pb-4">
           {/* The start of the channel. */}
-          {visitor && <VisitorWelcome onSignIn={() => openLogin("/announcements")} />}
           <div className="flex flex-col items-start gap-1.5 pb-2 pt-5 md:pt-7">
-            {!visitor && <Friends scale={3} act="hop" className="-ml-1" />}
+            <Friends scale={3} act="hop" className="-ml-1" />
             <h2 className="headword mt-1 text-[23px] leading-tight md:mt-2 md:text-[28px]">
               Welcome to #{info.name}
             </h2>
@@ -1239,7 +1246,7 @@ export default function AnnouncementsPage() {
       {/* Who's here, like a chat app's member list. */}
       <aside className={`hidden w-[280px] shrink-0 flex-col bg-rail px-4 pb-4 ${party || voiceView ? "" : "lg:flex"}`}>
         <SidePanel tabs={chat && !!user} tab={panelTab} setTab={setPanelTab} pins={pinCount} target={setDeskPanel}>
-          {memberSide}
+          <MemberList myKey={myKey} onPick={setPicked} tag={tagOf} head={!(chat && user)} />
         </SidePanel>
       </aside>
       <Drawer side="left" label="Channels" open={left} onClose={closeLeft}>
@@ -1247,7 +1254,7 @@ export default function AnnouncementsPage() {
       </Drawer>
       <Drawer side="right" label="Members" open={right} onClose={closeRight}>
         <SidePanel tabs={chat && !!user} tab={panelTab} setTab={setPanelTab} pins={pinCount} target={setDrawerPanel}>
-          {memberSide}
+          <MemberList myKey={myKey} onPick={setPicked} tag={tagOf} head={!(chat && user)} />
         </SidePanel>
       </Drawer>
       {menu && <NavMenu at={menu} onClose={closeMenu} />}

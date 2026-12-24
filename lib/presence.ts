@@ -14,14 +14,14 @@ export type Me = Person;
 
 const online = new Here("mimo-online");
 
-/** Says "I'm here" for this page; call once near the top of the app. */
-export function useAnnouncePresence(me: Me | null) {
+/** Says "I'm here" for this page; call once near the top of the app. `inside`: may see the names, once the rules of The Dock are accepted. */
+export function useAnnouncePresence(me: Me | null, inside: boolean) {
   const sig = me ? JSON.stringify(me) : "";
   useEffect(() => {
-    setHereAccount(me?.v ? me.k : null);
+    setHereAccount(me?.v && inside ? me.k : null);
     online.announce(me);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sig]);
+  }, [sig, inside]);
 }
 
 /** Everyone who has MIMO open, this page included. */

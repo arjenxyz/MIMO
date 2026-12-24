@@ -5,7 +5,7 @@ import type { RealtimeChannel } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/client";
 import { watchError } from "@/lib/watch";
 import { leaveLofi } from "./lofi";
-import { Mesh, readNotes, type LineState, type Note } from "./mesh";
+import { ICE, Mesh, readNotes, type LineState, type Note } from "./mesh";
 import { onVoicePrefs, saveVoicePrefs, voicePrefs } from "./prefs";
 import { TALKING, audioContext, meter, tone } from "./sound";
 
@@ -43,6 +43,7 @@ const setCall = (p: Partial<Call>) => state.call && set({ call: { ...state.call,
 export function voiceError(message: string | undefined): string {
   const m = message ?? "";
   if (m.includes("muted")) return "You can’t talk or write for a while.";
+  if (m.includes("accept the rules")) return "Accept the rules of The Dock first.";
   if (m.includes("taken out")) return "You were taken out of this room. To come back, you need the new code.";
   if (m.includes("too many rooms")) return "There are too many voice rooms right now. Join one of them!";
   if (m.includes("not there")) return "This person isn’t in the room any more.";
@@ -261,6 +262,16 @@ function tell() {
   tellTimer = window.setTimeout(() => state.call && void client()?.rpc("voice_state", { p_member: state.call.member, p_muted: state.call.muted || state.call.deaf, p_deaf: state.call.deaf }).then(() => {}), 250);
 }
 
+/** The helpers that let two devices meet. With a relay, it also works in networks that keep devices apart. */
+async function relay(): Promise<RTCIceServer[]> {
+  try {
+    const r = await fetch("/api/voice-relay", { method: "POST", signal: AbortSignal.timeout(5000) });
+    const { iceServers } = (await r.json()) as { iceServers?: RTCIceServer[] | null };
+    if (r.ok && Array.isArray(iceServers)) return iceServers;
+  } catch {}
+  return ICE;
+}
+
 /** Go into a room. Call it from a tap, so the browser allows the sound. With a code, the room can be null. */
 export async function joinVoice(room: string | null, code: string | null = null): Promise<string | null> {
   if (state.joining) return null;
@@ -285,12 +296,15 @@ export async function joinVoice(room: string | null, code: string | null = null)
   }
   hangUp(true);
   const member = got.member;
+  const servers = await relay();
+  // Left, or into another room, while it asked.
+  if (!state.joining) return null;
   lastNote = 0;
   mesh = new Mesh(member, async (to: number, notes: Note[]) => {
     const r = await sb.rpc("voice_signal", { p_member: member, p_to: to, p_data: JSON.stringify(notes) });
     if (r.error) throw new Error(r.error.message);
     return r.data !== false;
-  }, { state: () => mesh && setCall({ lines: mesh.states() }), sound });
+  }, { state: () => mesh && setCall({ lines: mesh.states() }), sound }, servers);
   mesh.setTrack(mic?.getAudioTracks()[0] ?? null);
   set({ joining: false, call: { room: got.room, member, muted: muted || !hasMic, deaf, noMic: !hasMic, needsTap: false, talking: new Set(), lines: new Map() } });
   gate();

@@ -11,6 +11,7 @@ import { useLoginModal } from "./LoginModalProvider";
 import { MobileMenu } from "./MobileMenu";
 import { LofiMini } from "./LofiMini";
 import { VoiceMini } from "./VoiceMini";
+import { useDockAccount, useDockGate } from "@/lib/dockGate";
 import { useVoiceAccount } from "@/lib/voice/call";
 import { SideNav } from "./SideNav";
 import { BarColour } from "./pond/BarColour";
@@ -192,11 +193,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         : guest
           ? { k: guest.id, n: guestName(guest.id), a: null, v: false, d: false, j: guest.first }
           : null;
-  useAnnouncePresence(presenceMe);
+  // The Dock opens after its rules are accepted.
+  useDockAccount(authKnown && !suspended ? (user?.id ?? null) : null);
+  const inside = useDockGate() === "in";
+  useAnnouncePresence(presenceMe, inside);
   // In lofi-lounge while the music plays, on any page.
   const lofi = useLofi();
   // The voice room you are in goes on, on any page.
-  useVoiceAccount(authKnown && !suspended ? (user?.id ?? null) : null);
+  useVoiceAccount(authKnown && !suspended && inside ? (user?.id ?? null) : null);
   useVoiceIdentity(presenceMe, lofi.on);
   const isLocked = (k: SectionKey) => Boolean(locks[k]);
   const here = sectionOf(path);

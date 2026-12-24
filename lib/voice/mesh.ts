@@ -60,6 +60,7 @@ export class Mesh {
     /** False: these two don't connect, because one blocked the other. */
     private send: (to: number, notes: Note[]) => Promise<boolean>,
     private on: { state: () => void; sound: (id: number, stream: MediaStream | null) => void },
+    private servers: RTCIceServer[] = ICE,
   ) {}
 
   states(): Map<number, LineState> {
@@ -148,7 +149,7 @@ export class Mesh {
 
   private open(l: Line): RTCPeerConnection {
     this.hang(l);
-    const pc = new RTCPeerConnection({ iceServers: ICE, bundlePolicy: "max-bundle" });
+    const pc = new RTCPeerConnection({ iceServers: this.servers, bundlePolicy: "max-bundle" });
     l.pc = pc;
     pc.onicecandidate = (ev) => {
       if (!ev.candidate) return;
