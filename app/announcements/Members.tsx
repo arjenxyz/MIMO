@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { daysSince, useOnline, type Online } from "@/lib/presence";
 import { useAccounts, type Account } from "@/lib/accounts";
+import { useLooks } from "@/lib/dockBanners";
+import { Framed } from "./Wear";
 import { Icon } from "../ui/Icon";
 import { CAST, friendOf } from "@/lib/cast";
 import { PixelFace } from "../ui/pond/PixelFriend";
@@ -64,7 +66,7 @@ export function Face({ m, size, round = "rounded-full" }: { m: Member; size: num
     <span
       style={{ ...box, fontSize: size * 0.46 }}
       className={`grid shrink-0 place-items-center ${round} font-serif font-bold uppercase ${
-        m.role === "guest" ? "bg-line text-mute" : "bg-hl text-ink"
+        m.role === "guest" ? "bg-line text-mute" : "bg-hl text-[#15171e]"
       }`}
     >
       {Array.from(m.name)[0] ?? "?"}
@@ -119,6 +121,8 @@ const SHUT = "mimo.dockOfflineShut";
 export function MemberList({ myKey, onPick, tag }: { myKey: string | null; onPick: (m: Member) => void; tag?: (m: Member) => RoleTag }) {
   const online = useOnline();
   const accounts = useAccounts();
+  const looks = useLooks();
+  const dev = accounts.find((a) => a.developer)?.id ?? "";
   const all = useMemo(() => members(online, myKey, accounts), [online, myKey, accounts]);
   // Closed until the member opens it, so the list stays short.
   const [shut, setShut] = useState(() => {
@@ -167,7 +171,9 @@ export function MemberList({ myKey, onPick, tag }: { myKey: string | null; onPic
                     className={`tap flex min-h-[46px] w-full items-center gap-2.5 rounded-lg px-2 py-1 text-left hover:bg-ink/[0.05] ${m.online ? "" : "opacity-60"}`}
                   >
                     <span className="relative">
-                      <Face m={m} size={32} />
+                      <Framed item={looks[m.role === "developer" ? dev : m.key]?.frame} size={32}>
+                        <Face m={m} size={32} />
+                      </Framed>
                       {m.role !== "bot" && <Dot on={m.online} />}
                     </span>
                     <span className="min-w-0 flex-1">

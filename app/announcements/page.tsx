@@ -49,7 +49,10 @@ import { useQuiet } from "@/lib/quiet";
 import { VoiceBar, VoiceNav, useVoiceListeners } from "./Voice";
 import { DockGate, DockRulesText, DockWaiting, RULES_CHANNEL } from "./Rules";
 import { useDockGate } from "@/lib/dockGate";
-import { useBanners } from "@/lib/dockBanners";
+import { useBanners, useLooks } from "@/lib/dockBanners";
+import { MARKET } from "@/lib/market";
+import { Coin, Market } from "./Market";
+import { Framed } from "./Wear";
 import { joinLofi, useLofi } from "@/lib/voice/lofi";
 
 const pen = { fill: "none", stroke: "currentColor", strokeWidth: 2.5, strokeLinecap: "round", strokeLinejoin: "round" } as const;
@@ -314,6 +317,12 @@ function TheDock() {
       ? `Only ${community.roles.find((r) => r.id === writeRole)?.name ?? "some members"} can write here.`
       : null;
   const banners = useBanners();
+  const looks = useLooks();
+  const openMarket = () => {
+    setMine(null);
+    setLeft(false);
+    setRoom(MARKET);
+  };
   const rolesOf = (id: string) => community.roles.filter((r) => community.given.some((g) => g.user_id === id && g.role_id === r.id)).sort((a, b) => a.position - b.position || a.id - b.id);
   const tagOf = useCallback(
     (m: Member): RoleTag => {
@@ -371,6 +380,7 @@ function TheDock() {
     } catch {}
   }, [channel, room, stops, community.channels]);
   const accounts = useAccounts(user?.id ?? null);
+  const devId = accounts.find((a) => a.developer)?.id ?? "";
   const roomsOpen = Boolean(user && lobbyRow);
   const { parties, loaded: partiesLoaded, reload: reloadParties, recount: recountParties } = useParties(roomsOpen ? user!.id : null);
   const party = parties.find((p) => p.id === room) ?? null;
@@ -414,7 +424,7 @@ function TheDock() {
   // The room of the last visit may be closed by now.
   const back = useRef(room);
   useEffect(() => {
-    if (!back.current || back.current !== room || party) return void (back.current = null);
+    if (!back.current || back.current !== room || party || room === MARKET) return void (back.current = null);
     if (partiesLoaded || (community.channels && !roomsOpen)) setRoom(null);
   }, [party, room, partiesLoaded, community.channels, roomsOpen]);
   useEffect(() => {
@@ -735,6 +745,18 @@ function TheDock() {
         }
       />
       <nav aria-label="Channels" className="list-scroll -mx-1 mt-1 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-1 pb-3">
+        {user && (
+          <button
+            type="button"
+            onClick={openMarket}
+            aria-current={room === MARKET ? "page" : undefined}
+            className={`tap mb-3 flex min-h-[44px] w-full shrink-0 items-center gap-2 rounded-xl px-2.5 text-left text-[15px] font-semibold ${room === MARKET ? "bg-ink/[0.07] text-ink" : "text-ink hover:bg-ink/[0.04]"}`}
+          >
+            <Icon name="store" size={20} className="shrink-0 text-co" />
+            <span className="min-w-0 flex-1 truncate">Market</span>
+            <Coin size={18} />
+          </button>
+        )}
         {onlyNew && (
           <button type="button" onClick={toggleOnlyNew} className="tap flex min-h-[40px] shrink-0 items-center gap-2 rounded-xl bg-hl/50 px-3 text-left text-[14px] text-ink hover:bg-hl/70">
             <span className="min-w-0 flex-1">{visible.some((c) => c.id !== channel && fresh(c)) ? "Only what’s new" : "Nothing new now"}</span>
@@ -840,7 +862,9 @@ function TheDock() {
         ) : user ? (
           <button type="button" onClick={() => openMine("me")} aria-haspopup="dialog" title="You in The Dock" className="tap flex min-h-[48px] min-w-0 flex-1 items-center gap-2.5 rounded-xl px-2 text-left hover:bg-ink/[0.05]">
             <span className="relative shrink-0">
-              <UserPicture user={user} size={34} />
+              <Framed item={looks[user.id]?.frame} size={34}>
+                <UserPicture user={user} size={34} />
+              </Framed>
               <span className={`absolute -bottom-0.5 -right-0.5 grid h-[14px] w-[14px] place-items-center rounded-full border-2 border-rail ${quiet ? "bg-co" : "bg-ok"}`} aria-hidden="true" />
             </span>
             <span className="min-w-0">
@@ -882,7 +906,15 @@ function TheDock() {
       {/* The server and its channels, like a chat app, drawn like the rest of MIMO. */}
       <aside className="hidden w-[264px] shrink-0 flex-col bg-rail px-4 pb-4 md:flex">{column}</aside>
 
-      {party && user ? (
+      {room === MARKET && user ? (
+        <Market
+          me={{ key: user.id, name: me, pic: userPicture(user), role: developer ? "developer" : "verified", joined: accounts.find((a) => a.id === user.id)?.joined ?? null, online: true, you: true }}
+          roles={rolesOf(user.id)}
+          onMenu={() => setLeft(true)}
+          onManage={developer ? () => setSheet({ tab: "market" }) : undefined}
+          stale={sheet !== null}
+        />
+      ) : party && user ? (
         <PartyRoom
           key={party.id}
           party={party}
@@ -1193,7 +1225,7 @@ function TheDock() {
       </section>
       )}
       {/* Who's here, like a chat app's member list. */}
-      <aside className={`hidden w-[280px] shrink-0 flex-col bg-rail px-4 pb-4 ${party ? "" : "lg:flex"}`}>
+      <aside className={`hidden w-[280px] shrink-0 flex-col bg-rail px-4 pb-4 ${party || room === MARKET ? "" : "lg:flex"}`}>
         <SidePanel myKey={myKey} onPick={setPicked} onPerson={showProfile} tag={tagOf} onGo={goTo} />
       </aside>
       <Drawer side="left" label="Channels" open={left} onClose={closeLeft}>
@@ -1277,6 +1309,7 @@ function TheDock() {
           muted={stops.filter((c) => mutes.isMuted(c.id))}
           onUnmute={(id) => void mutes.toggle(id)}
           onQuiet={() => setQuietOpen(true)}
+          onMarket={openMarket}
           onClose={() => setMine(null)}
         />
       )}
@@ -1305,7 +1338,8 @@ function TheDock() {
         <ProfileCard
           m={picked}
           roles={rolesOf(picked.key)}
-          banner={picked.role === "developer" ? accounts.filter((a) => a.developer).map((a) => banners[a.id]).find(Boolean) : banners[picked.key]}
+          banner={banners[picked.role === "developer" ? devId : picked.key]}
+          look={looks[picked.role === "developer" ? devId : picked.key]}
           onSettings={
             picked.you
               ? () => {

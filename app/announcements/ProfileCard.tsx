@@ -7,6 +7,9 @@ import { Icon } from "../ui/Icon";
 import { PixelFriend } from "../ui/pond/PixelFriend";
 import type { DockPicture as DockPictureId } from "@/lib/dockPictures";
 import { DockPicture } from "./DockPicture";
+import { cardStyle } from "@/lib/marketArt";
+import { itemUrl, type Look } from "@/lib/market";
+import { BannerArt, Framed } from "./Wear";
 import { Face, ROLE, type Member } from "./Members";
 
 const fmt = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric" });
@@ -24,18 +27,20 @@ function Part({ title, children }: { title: string; children: ReactNode }) {
 export type CardRole = { id: number; name: string; color: string };
 
 /** What stands on the card: the picture, what they do now, and their roles. Also the preview in your own settings. */
-export function ProfileFace({ m, roles, banner = "hill", manage, corner, children }: { m: Member; roles: CardRole[]; banner?: DockPictureId; manage?: ReactNode; corner?: ReactNode; children?: ReactNode }) {
+export function ProfileFace({ m, roles, banner = "hill", look, manage, corner, children }: { m: Member; roles: CardRole[]; banner?: DockPictureId; /** What they wear from the Market. */ look?: Look; manage?: ReactNode; corner?: ReactNode; children?: ReactNode }) {
   const bot = m.role === "bot" ? friendOf(m.name) : null;
   const on = m.online || m.you || bot !== null;
   const days = daysSince(m.joined);
   const since = bot ? bot.since : m.joined && !Number.isNaN(Date.parse(m.joined)) ? fmt.format(new Date(m.joined)) : null;
   return (
-    <>
+    <div style={look?.card ? (cardStyle(look.card.id, itemUrl(look.card), look.card.dark) ?? undefined) : undefined}>
         <div className="relative h-[120px] overflow-hidden" style={bot ? { backgroundColor: bot.back } : undefined}>
           {bot ? (
             <span className="absolute -bottom-1 right-6">
               <PixelFriend who={bot.who} scale={5} act="hop" />
             </span>
+          ) : look?.banner ? (
+            <BannerArt item={look.banner} />
           ) : (
             <DockPicture id={banner} />
           )}
@@ -45,7 +50,9 @@ export function ProfileFace({ m, roles, banner = "hill", manage, corner, childre
         <div className="px-4 pb-4">
           <div className="flex items-start gap-2">
             <span className="relative -mt-11 shrink-0 rounded-full bg-paper p-[5px]">
-              <Face m={m} size={82} />
+              <Framed item={look?.frame} size={82}>
+                <Face m={m} size={82} />
+              </Framed>
               {!bot && <span className={`absolute bottom-1 right-1 h-6 w-6 rounded-full border-[5px] border-paper ${on ? "bg-ok" : "bg-mute"}`} aria-hidden="true" />}
             </span>
             {/* What they do now, said by them. */}
@@ -94,12 +101,12 @@ export function ProfileFace({ m, roles, banner = "hill", manage, corner, childre
           </div>
           {children}
         </div>
-    </>
+    </div>
   );
 }
 
 /** Who somebody is in The Dock: the hill behind them, what they do now, and their roles. It opens next to the name that was pressed. */
-export function ProfileCard({ m, roles, banner, onClose, onSettings, manage }: { m: Member; roles: CardRole[]; banner?: DockPictureId; onClose: () => void; /** Your own card. */ onSettings?: () => void; manage?: ReactNode }) {
+export function ProfileCard({ m, roles, banner, look, onClose, onSettings, manage }: { m: Member; roles: CardRole[]; banner?: DockPictureId; look?: Look; onClose: () => void; /** Your own card. */ onSettings?: () => void; manage?: ReactNode }) {
   const card = useRef<HTMLDivElement>(null);
   const close = useRef<HTMLButtonElement>(null);
   const [spot, setSpot] = useState<CSSProperties | null>(null);
@@ -149,6 +156,7 @@ export function ProfileCard({ m, roles, banner, onClose, onSettings, manage }: {
           m={m}
           roles={roles}
           banner={banner}
+          look={look}
           manage={manage}
           corner={
             <button ref={close} type="button" onClick={onClose} aria-label="Close" className="tap absolute right-2.5 top-2.5 grid h-9 w-9 place-items-center rounded-full bg-[#101a60]/75 text-white hover:bg-[#101a60]">

@@ -3,23 +3,26 @@
 import { useEffect, useRef, useState } from "react";
 import { DOCK_PICTURES, dockPicture, type DockPicture as Id } from "@/lib/dockPictures";
 import type { Scene } from "@/lib/dockScenes";
+import { BANNER_TOPS } from "@/lib/market";
 import { HILL_H } from "@/lib/pixelHill";
 import { Icon } from "../ui/Icon";
 import { DockHill } from "./DockHill";
 import { DockPier } from "./DockSign";
 
+type Drawings = Pick<typeof import("@/lib/dockScenes"), "SCENES" | "pen" | "paintBack">;
 /** One of the drawn scenes. What stands still is painted once, only the rest is painted again. */
-function DockScene({ id, still: frozen }: { id: Id; still: boolean }) {
+function DockScene({ id, still: frozen }: { id: string; still: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const [lib, setLib] = useState<typeof import("@/lib/dockScenes") | null>(null);
+  const [lib, setLib] = useState<Drawings | null>(null);
   useEffect(() => {
     let on = true;
     // Without a connection the colour of the sky stays.
-    import("@/lib/dockScenes").then((m) => on && setLib(m), () => {});
+    const from: Promise<Drawings> = id in BANNER_TOPS ? import("@/lib/marketScenes") : import("@/lib/dockScenes");
+    from.then((m) => on && setLib(m), () => {});
     return () => {
       on = false;
     };
-  }, []);
+  }, [id]);
 
   useEffect(() => {
     const el = ref.current;
@@ -58,21 +61,21 @@ function DockScene({ id, still: frozen }: { id: Id; still: boolean }) {
   }, [lib, id, frozen]);
 
   return (
-    <div className="absolute inset-0 overflow-hidden" style={{ background: dockPicture(id).top }} aria-hidden="true">
+    <div className="absolute inset-0 overflow-hidden" style={{ background: BANNER_TOPS[id] ?? dockPicture(id).top }} aria-hidden="true">
       <canvas ref={ref} width={132} height={HILL_H} className="absolute bottom-0 right-0 max-w-none [image-rendering:pixelated]" style={{ height: HILL_H * 2 }} />
     </div>
   );
 }
 
 /** The picture at the top of the channels. */
-export function DockPicture({ id, still = false }: { id: Id; still?: boolean }) {
+export function DockPicture({ id, still = false }: { id: string; still?: boolean }) {
   if (id === "hill") return <DockHill still={still} />;
   if (id === "dock") return <DockPier />;
   return <DockScene key={id} id={id} still={still} />;
 }
 
 /** All the pictures in small. */
-export function PicturePicker({ label, now, onPick }: { label: string; now: Id; onPick: (id: Id) => void }) {
+export function PicturePicker({ label, now, onPick }: { label: string; now: Id | null; onPick: (id: Id) => void }) {
   return (
     <div role="radiogroup" aria-label={label} className="grid grid-cols-[repeat(auto-fill,minmax(104px,1fr))] gap-x-3 gap-y-2.5 p-0.5">
       {DOCK_PICTURES.map(({ id, name }) => {

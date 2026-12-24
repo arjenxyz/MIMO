@@ -10,7 +10,7 @@ import { HILL_H, spot } from "./pixelHill";
 const H = HILL_H;
 type Rgb = string;
 const mod = (n: number, m: number) => ((n % m) + m) % m;
-type Pen = {
+export type Pen = {
   w: number;
   /** A box of one colour. */
   p: (x: number, y: number, colour: Rgb, wide?: number, tall?: number) => void;
@@ -20,7 +20,7 @@ type Pen = {
   who: (name: PixelName, x: number, foot: number, tick: number, act?: PixelLook["act"], flip?: boolean) => void;
 };
 export type Scene = {
-  id: DockPicture;
+  id: DockPicture | `banner-${string}`;
   /** Four bands of the sky, or of the wall inside. The first two are behind the name. */
   sky: [Rgb, Rgb, Rgb, Rgb];
   /** What stands still: painted once. */
@@ -57,7 +57,7 @@ export function pen(c: CanvasRenderingContext2D, w: number): Pen {
   };
 }
 
-function sky({ w, p }: Pen, bands: Scene["sky"]) {
+export function sky({ w, p }: Pen, bands: Scene["sky"]) {
   for (let y = 0; y < H; y++) {
     const band = y < 25 ? 0 : y < 34 ? 1 : y < 44 ? 2 : 3;
     p(0, y, bands[band], w);
@@ -65,7 +65,7 @@ function sky({ w, p }: Pen, bands: Scene["sky"]) {
   }
 }
 /** Ground with a light edge and patches. `t`: light, base, dark. */
-function land({ w, p }: Pen, top: (x: number) => number, [light, base, dark]: [Rgb, Rgb, Rgb], from = 0) {
+export function land({ w, p }: Pen, top: (x: number) => number, [light, base, dark]: [Rgb, Rgb, Rgb], from = 0) {
   for (let x = Math.max(0, Math.round(from)); x < w; x++) {
     const y0 = Math.round(top(x));
     p(x, y0, base, 1, H - y0);
@@ -74,13 +74,13 @@ function land({ w, p }: Pen, top: (x: number) => number, [light, base, dark]: [R
   }
 }
 /** Far hills or mountains in one colour. */
-const far = ({ w, p }: Pen, top: (x: number) => number, colour: Rgb, to = H) => {
+export const far = ({ w, p }: Pen, top: (x: number) => number, colour: Rgb, to = H) => {
   for (let x = 0; x < w; x++) {
     const y = Math.round(top(x));
     if (to > y) p(x, y, colour, 1, to - y);
   }
 };
-function cloud({ p }: Pen, x: number, y: number, big: number, light: Rgb, dark: Rgb) {
+export function cloud({ p }: Pen, x: number, y: number, big: number, light: Rgb, dark: Rgb) {
   const puffs = [[0, 0, 4], [6, -3, 6], [13, -1, 5], [18, 1, 3]].map((q) => q.map((n) => n * big));
   for (let j = -9 * big; j <= 2 * big; j++) {
     const run = (r0: number) => {
@@ -98,7 +98,7 @@ function pine({ p }: Pen, x: number, foot: number, tall: number, light: Rgb, dar
     p(x + 1 - half, foot - 3 - tall + j, snow && j % 6 < 2 ? snow : light, half);
   }
 }
-function tree({ p, disc }: Pen, x: number, foot: number, r: number, [light, base, dark]: [Rgb, Rgb, Rgb], tall = 9, trunk = "#7a4a35") {
+export function tree({ p, disc }: Pen, x: number, foot: number, r: number, [light, base, dark]: [Rgb, Rgb, Rgb], tall = 9, trunk = "#7a4a35") {
   p(x - 1, foot - tall, trunk, 3, tall);
   const y = foot - tall - r + 3;
   disc(x, y, r, dark);
@@ -111,30 +111,30 @@ function tree({ p, disc }: Pen, x: number, foot: number, r: number, [light, base
   }
 }
 /** Small light things in the sky, but none behind the name. */
-function stars({ w, p }: Pen, tick: number, n = 26, low = 36) {
+export function stars({ w, p }: Pen, tick: number, n = 26, low = 36) {
   for (let i = 0; i < n; i++) if ((tick + i * 7) % 50 > 5 && (spot(i, 2) * low > 27 || spot(i, 1) * w > 84)) p(spot(i, 1) * w, spot(i, 2) * low, i % 4 ? "#aebdf5" : "#f4ffa8");
 }
 /** Things that fall: snow, leaves, petals. They begin under the name. */
-function fall({ w, p }: Pen, tick: number, n: number, colours: Rgb[], speed = 0.3, sway = 4) {
+export function fall({ w, p }: Pen, tick: number, n: number, colours: Rgb[], speed = 0.3, sway = 4) {
   for (let i = 0; i < n; i++) {
     const y = 27 + ((tick * (speed + spot(i, 21) * speed) + spot(i, 22) * 44) % 44);
     p(mod(spot(i, 23) * w + Math.sin(tick / 11 + i) * sway - tick * speed * 0.4, w), y, colours[i % colours.length], i % 3 ? 2 : 1);
   }
 }
 /** Water with lines of light that move. */
-function water({ w, p }: Pen, tick: number, top: number, base: Rgb, light: Rgb, to = H) {
+export function water({ w, p }: Pen, tick: number, top: number, base: Rgb, light: Rgb, to = H) {
   p(0, top, base, w, to - top);
   for (let y = top + 1; y < to; y += 3) for (let i = 0; i < w / 18; i++) p(((spot(i, y) * w + Math.sin(tick / 9 + y) * 3 + w) % w) - 3, y, light, 3 + Math.floor(spot(y, i) * 6));
 }
-const flower = ({ p }: Pen, x: number, y: number, c: Rgb) => {
+export const flower = ({ p }: Pen, x: number, y: number, c: Rgb) => {
   p(x, y - 1, c, 1, 3);
   p(x - 1, y, c, 3);
   p(x, y, "#ffe08a");
 };
 
-const DAY: Scene["sky"] = ["#1d55dc", "#2f6cea", "#4f8df5", "#7db0fb"];
-const NIGHT: Scene["sky"] = ["#0b1650", "#13226b", "#1c2f86", "#2a429f"];
-const DUSK: Scene["sky"] = ["#2b2f9e", "#5a48b8", "#a868b6", "#ff9c84"];
+export const DAY: Scene["sky"] = ["#1d55dc", "#2f6cea", "#4f8df5", "#7db0fb"];
+export const NIGHT: Scene["sky"] = ["#0b1650", "#13226b", "#1c2f86", "#2a429f"];
+export const DUSK: Scene["sky"] = ["#2b2f9e", "#5a48b8", "#a868b6", "#ff9c84"];
 const GRASS: [Rgb, Rgb, Rgb] = ["#a9d65c", "#57a03f", "#418737"];
 
 export const SCENES: Scene[] = [

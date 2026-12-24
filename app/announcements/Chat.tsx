@@ -39,6 +39,9 @@ import { useTyping } from "@/lib/chatTyping";
 import { ConfirmModal, Modal, ModalHead } from "../ui/Modal";
 import { roleColor, type Account } from "./Members";
 import { useAccounts } from "@/lib/accounts";
+import { useLooks } from "@/lib/dockBanners";
+import type { MarketItem } from "@/lib/market";
+import { Framed } from "./Wear";
 import { dropMessage, listenToChat, putMessage, readUpTo } from "@/lib/chatFeed";
 import { onReturn } from "@/lib/onReturn";
 import { Friends, PixelFriend } from "../ui/pond/PixelFriend";
@@ -301,6 +304,8 @@ type Actions = {
   forMe: (m: ChatMessage) => "reply" | "mention" | "all" | null;
   /** The writer's picture now (their Google picture), so older messages show it too. */
   picOf: (m: ChatMessage) => string | null;
+  /** The frame around the writer’s picture. */
+  frameOf: (m: ChatMessage) => MarketItem | undefined;
 };
 
 /** "You are muted until 18:23.", with the day when it is not today. */
@@ -387,7 +392,9 @@ function Line({ m, prev, a, inThread = false, firstNew = false }: { m: ChatMessa
             <BotAvatar name={m.author_name} />
           ) : (
             <button type="button" onClick={() => a.profile(by(m))} className="tap h-[38px] shrink-0 rounded-full" aria-label={`${m.author_name}’s profile`}>
-              <Face name={m.author_name} pic={a.picOf(m)} size={38} />
+              <Framed item={a.frameOf(m)} size={38}>
+                <Face name={m.author_name} pic={a.picOf(m)} size={38} />
+              </Framed>
             </button>
           )}
           <div className="min-w-0 flex-1">
@@ -953,6 +960,7 @@ export function ChatRoom({
   onFocused: () => void;
 }) {
   const accounts = useAccounts();
+  const looks = useLooks();
   const devIds = useMemo(() => new Set(accounts.filter((a) => a.developer).map((a) => a.id)), [accounts]);
   const [msgs, setMsgs] = useState<ChatMessage[] | null>(null);
   const [thread, setThread] = useState<ChatMessage | null>(null);
@@ -1499,6 +1507,7 @@ export function ChatRoom({
     canModerate: can.moderate,
     whoReacted,
     picOf: (m) => picById.get(by(m)) ?? m.author_avatar,
+    frameOf: (m) => looks[by(m)]?.frame,
     forMe,
     me,
     roleOf: (id) => topRole(id, roles, given),

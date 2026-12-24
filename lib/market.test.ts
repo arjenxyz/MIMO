@@ -1,0 +1,64 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { BANNER_TOPS, readItem, readMarket } from "./market";
+import { CARD_IDS, FRAME, FRAME_IDS, cardStyle, drawFrame } from "./marketArt";
+import { SCENES, paintBack, pen } from "./marketScenes";
+
+describe("market", () => {
+  it("has a drawing for everything the database sells from the start", () => {
+    const sql = readFileSync("supabase/migrations/20261225180000_market.sql", "utf8");
+    const sold = [...sql.matchAll(/\('((?:frame|card|banner)-[a-z]+)', '(\w+)'/g)].map((m) => m[1]);
+    expect(sold.sort()).toEqual([...FRAME_IDS, ...CARD_IDS, ...Object.keys(BANNER_TOPS)].sort());
+    expect(SCENES.map((s) => [s.id, s.sky[0]])).toEqual(Object.entries(BANNER_TOPS));
+  });
+  it.each(FRAME_IDS)("%s leaves the face free", (id) => {
+    const m = drawFrame(id)!;
+    const mid = (FRAME - 1) / 2;
+    let covered = 0;
+    let bad = 0;
+    m.forEach((row, y) => row.forEach((c, x) => {
+      if (c && !/^#[0-9a-f]{6}$/.test(c)) bad++;
+      if (c && Math.hypot(x - mid, y - mid) < 14) covered++;
+    }));
+    expect([bad, covered]).toEqual([0, 0]);
+  });
+  it.each(SCENES.map((s) => [s.id, s] as const))("%s: whole pixels in known colours on every width", (_, s) => {
+    for (const w of [100, 132, 215]) {
+      let colour = "";
+      const wrong: unknown[] = [];
+      const c = {
+        set fillStyle(v: string) {
+          colour = String(v);
+        },
+        fillRect(...b: number[]) {
+          if (!b.every(Number.isInteger) || b[2] < 0 || b[3] < 0 || !/^(#[0-9a-f]{6}|rgba\([\d.,]+\))$/.test(colour)) wrong.push([...b, colour]);
+        },
+      } as unknown as CanvasRenderingContext2D;
+      paintBack(c, s, w);
+      for (const t of [1, 12, 63, 200_000]) s.live(pen(c, w), t);
+      expect(wrong.slice(0, 3)).toEqual([]);
+    }
+  });
+  it("reads only items it can show", () => {
+    expect(readItem({ id: "frame-frog", kind: "frame", name: "Little frog", price: 180 })?.price).toBe(180);
+    expect(readItem({ id: "frame-new", kind: "frame", name: "Later", price: 1 })).toBeNull();
+    expect(readItem({ id: "frame-new", kind: "frame", name: "Mine", price: 1, image: "../x.svg" })).toBeNull();
+    expect(readItem({ id: "frame-new", kind: "frame", name: "Mine", price: 1, image: "frame-new.png" })?.image).toBe("frame-new.png");
+    expect(readMarket({ error: 1 })).toBeNull();
+    expect(readMarket({ mimos: 5, items: [null, 3], owned: [1, "a"] })).toMatchObject({ mimos: 5, items: [], owned: ["a"] });
+  });
+  it("keeps the words on a card easy to read", () => {
+    const lum = (v: string) => {
+      const [r, g, b] = v.split(" ").map((n) => (Number(n) / 255 <= 0.03928 ? Number(n) / 255 / 12.92 : ((Number(n) / 255 + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    for (const id of CARD_IDS) {
+      const s = cardStyle(id, null, false)!;
+      for (const back of ["--paper", "--soft"]) for (const text of ["--ink", "--mute"]) {
+        const [a, b] = [lum(s[back]), lum(s[text])].sort((x, y) => y - x);
+        expect((a + 0.05) / (b + 0.05), `${id} ${text} on ${back}`).toBeGreaterThan(4.5);
+      }
+    }
+    expect(cardStyle("nothing", null, false)).toBeNull();
+  });
+});

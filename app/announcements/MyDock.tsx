@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { saveBanner, useBanners } from "@/lib/dockBanners";
+import { saveBanner, useBanners, useLooks } from "@/lib/dockBanners";
+import { Framed } from "./Wear";
 import { useDockTheme } from "@/lib/dockThemePref";
 import { clock, clockOf, useQuiet } from "@/lib/quiet";
 import { DockPrivacy } from "../account/DockPrivacy";
@@ -46,6 +47,7 @@ export function MyDock({
   muted,
   onUnmute,
   onQuiet,
+  onMarket,
   onClose,
 }: {
   tab: MyTab;
@@ -58,6 +60,7 @@ export function MyDock({
   muted: { id: string; name: string }[];
   onUnmute: (id: string) => void;
   onQuiet: () => void;
+  onMarket: () => void;
   onClose: () => void;
 }) {
   const [tab, setTab] = useState<MyTab>(me || (first !== "me" && first !== "privacy") ? first : "look");
@@ -65,6 +68,7 @@ export function MyDock({
   const { quiet, until } = useQuiet();
   const theme = useDockTheme();
   const banner = useBanners()[me?.member.key ?? ""] ?? "hill";
+  const look = useLooks()[me?.member.key ?? ""];
   const [bad, setBad] = useState<string | null>(null);
   const groups: SettingsGroup<MyTab>[] = [
     ...(me ? [{ head: "You", tabs: [{ id: "me", label: "My profile", icon: "user", words: ["Banner", "Preview"] }, { id: "privacy", label: "Privacy", icon: "lock", words: ["Who can write to me", "Message requests", "Blocked members"] }] } as const] : []),
@@ -94,7 +98,9 @@ export function MyDock({
         m ? (
           <div className="flex items-end gap-3">
             <span className="relative -mt-10 shrink-0 rounded-full bg-rail p-[5px]">
-              <Face m={m} size={84} />
+              <Framed item={look?.frame} size={84}>
+                <Face m={m} size={84} />
+              </Framed>
               <span className="absolute bottom-1 right-1 h-6 w-6 rounded-full border-[5px] border-rail bg-ok" aria-hidden="true" />
             </span>
             <div className="min-w-0 flex-1 pb-1 pt-2">
@@ -109,7 +115,9 @@ export function MyDock({
       card={
         m ? (
           <button type="button" onClick={() => setTab("me")} className="tap flex w-full items-center gap-3 rounded-2xl bg-paper p-2.5 text-left ring-1 ring-line hover:ring-mute/50">
-            <Face m={m} size={42} />
+            <Framed item={look?.frame} size={42}>
+              <Face m={m} size={42} />
+            </Framed>
             <span className="min-w-0">
               <span className="block truncate text-[15.5px] font-bold leading-tight">{m.name}</span>
               <span className="block text-[13px] text-mute">See my profile</span>
@@ -123,8 +131,18 @@ export function MyDock({
       {tab === "me" && me && m ? (
         <div className="flex flex-col gap-7 lg:flex-row lg:items-start">
           <div className="min-w-0 flex-1">
+            <button type="button" onClick={onMarket} className="tap mb-8 flex w-full items-center gap-3.5 rounded-2xl bg-co/[0.08] p-3.5 text-left hover:bg-co/[0.13]">
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-co text-white">
+                <Icon name="store" size={22} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[16px] font-semibold leading-tight">Frames, cards and more banners</span>
+                <span className="mt-0.5 block text-[14px] text-mute">Get them in the Market with your mimos.</span>
+              </span>
+              <Icon name="chevron" size={16} className="shrink-0 text-mute" />
+            </button>
             <Part title="My banner" note="It stands on your card. Every member sees it.">
-              <PicturePicker label="My banner" now={banner} onPick={(id) => void saveBanner(m.key, id).then(setBad)} />
+              <PicturePicker label="My banner" now={look?.banner ? null : banner} onPick={(id) => void saveBanner(m.key, id).then(setBad)} />
               <p role="status" className={bad ? "mt-2.5 rounded-xl bg-badbg px-3.5 py-2.5 text-[14.5px] text-bad" : "sr-only"}>
                 {bad}
               </p>
@@ -134,7 +152,7 @@ export function MyDock({
             <h3 className="text-[16px] font-bold">Preview</h3>
             <p className="text-[14px] text-mute">Members see you like this.</p>
             <div className="mt-2.5 overflow-hidden rounded-[24px] bg-paper ring-1 ring-line max-lg:max-w-[360px]">
-              <ProfileFace m={m} roles={me.roles} banner={banner} />
+              <ProfileFace m={m} roles={me.roles} banner={banner} look={look} />
             </div>
           </div>
         </div>

@@ -1,0 +1,59 @@
+import { CARD_IDS, FRAME_IDS } from "./marketArt";
+
+/** Things of the Market. Its money is called mimos: members earn it by writing in the chat. */
+export type ItemKind = "frame" | "card" | "banner";
+export type MarketItem = {
+  id: string;
+  kind: ItemKind;
+  name: string;
+  price: number;
+  /** The file the developer added; null for our own drawings. */
+  image: string | null;
+  dark: boolean;
+  on_sale: boolean;
+  /** Only the developer sees how many members own it. */
+  sold?: number;
+};
+/** What a member wears. */
+export type Look = Partial<Record<ItemKind, MarketItem>>;
+export type Market = { mimos: number; today: number; per: number; cap: number; owned: string[]; items: MarketItem[] };
+
+/** The Market stands in the place of a channel, like a watch room. */
+export const MARKET = "market";
+export const KINDS: { id: ItemKind; one: string; many: string; note: string }[] = [
+  { id: "frame", one: "Frame", many: "Frames", note: "It stands around your picture, in the chat too." },
+  { id: "card", one: "Card", many: "Cards", note: "New colours for your profile card." },
+  { id: "banner", one: "Banner", many: "Banners", note: "A moving picture at the top of your card." },
+];
+/** Our drawn banners and their first colour, seen until the drawing is there. */
+export const BANNER_TOPS: Record<string, string> = { "banner-candy": "#8a4fc7", "banner-bamboo": "#1f6a5a", "banner-ship": "#2b2f9e", "banner-volcano": "#2a1240" };
+
+const FILE = /^[a-z0-9-]{3,60}\.(png|webp|gif|jpg)$/;
+/** One item as the server sends it, or null when this version of the site cannot show it. */
+export function readItem(v: unknown): MarketItem | null {
+  const x = v as Partial<MarketItem> | null;
+  if (!x || typeof x.id !== "string" || typeof x.name !== "string" || !KINDS.some((k) => k.id === x.kind)) return null;
+  const image = typeof x.image === "string" && FILE.test(x.image) ? x.image : null;
+  if (!image && ![...FRAME_IDS, ...CARD_IDS, ...Object.keys(BANNER_TOPS)].includes(x.id)) return null;
+  return { id: x.id, kind: x.kind!, name: x.name, price: Number(x.price) || 0, image, dark: x.dark === true, on_sale: x.on_sale !== false, sold: typeof x.sold === "number" ? x.sold : undefined };
+}
+export const readItems = (v: unknown): MarketItem[] => (Array.isArray(v) ? v.map(readItem).filter((x): x is MarketItem => x !== null) : []);
+export function readMarket(v: unknown): Market | null {
+  const x = v as Record<string, unknown> | null;
+  if (!x || typeof x.mimos !== "number") return null;
+  const n = (k: string) => Math.max(0, Number(x[k]) || 0);
+  return { mimos: n("mimos"), today: n("today"), per: n("per"), cap: n("cap"), owned: Array.isArray(x.owned) ? x.owned.filter((i): i is string => typeof i === "string") : [], items: readItems(x.items) };
+}
+/** Where a file the developer added is served from. */
+export const itemUrl = (i: MarketItem): string | null => (i.image ? `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/market/${i.image}` : null);
+
+export function marketError(message: string | undefined): string {
+  const m = message ?? "";
+  if (m.includes("not enough")) return "You don’t have enough mimos yet.";
+  if (m.includes("new price")) return "The price changed a moment ago. Look at it again.";
+  if (m.includes("not for sale")) return "This left the Market.";
+  if (m.includes("not yours")) return "You don’t have this yet.";
+  if (m.includes("somebody owns it")) return "Somebody owns it, so it stays. You can take it off sale.";
+  if (m.includes("not allowed")) return "Only the developer can do this.";
+  return "That didn’t work. Check your connection and try again.";
+}

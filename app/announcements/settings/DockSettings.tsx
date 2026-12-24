@@ -10,13 +10,14 @@ import { Bot } from "./Bot";
 import { Channels } from "./Channels";
 import { useDock } from "./data";
 import { AutoGuard } from "./Guard";
+import { MarketSettings } from "./Market";
 import { Members, Mutes } from "./Members";
 import { Overview } from "./Overview";
 import { Guard } from "./parts";
 import { Roles } from "./Roles";
 
 const GROUPS = [
-  { head: "The Dock", tabs: [{ id: "overview", label: "Overview", icon: "dock", words: ["Welcome message", "Picture at the top"] }, { id: "channels", label: "Channels", icon: "hash", words: ["Who can read", "Who can write", "Slow mode", "Topic", "News channels"] }] },
+  { head: "The Dock", tabs: [{ id: "overview", label: "Overview", icon: "dock", words: ["Welcome message", "Picture at the top"] }, { id: "channels", label: "Channels", icon: "hash", words: ["Who can read", "Who can write", "Slow mode", "Topic", "News channels"] }, { id: "market", label: "Market", icon: "store", words: ["Mimos", "Prices", "Add a frame, card or banner", "Daily limit"] }] },
   { head: "People", tabs: [{ id: "members", label: "Members", icon: "user", words: ["Roles of a member"] }, { id: "roles", label: "Roles", icon: "users", words: ["Permissions", "Members with this role"] }] },
   { head: "Mimo and friends", tabs: [{ id: "bot", label: "Daily posts", icon: "bolt", words: ["Word of the day", "News from MIMO", "Post update notes"] }, { id: "guard", label: "JUSTO", icon: "eye", words: ["Rules", "Your words", "Never stop", "Try a message"] }] },
   { head: "Safety", tabs: [{ id: "mutes", label: "Muted members", icon: "soundOff", words: [] }, { id: "bans", label: "Bans", icon: "block", words: ["Banned accounts", "Blocked emails"] }, { id: "audit", label: "Audit log", icon: "copy", words: [] }] },
@@ -51,6 +52,7 @@ export function DockSettings({ tab: first, edit, onClose }: { tab?: SettingsTab;
   const page = {
     overview: () => <Overview d={d} go={go} />,
     channels: () => <Channels d={d} edit={turn === 0 ? edit : null} />,
+    market: () => <MarketSettings />,
     members: () => <Members d={d} />,
     roles: () => <Roles d={d} />,
     bot: () => <Bot d={d} />,
