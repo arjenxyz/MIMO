@@ -13,6 +13,12 @@ export type Release = {
 
 export const RELEASES: Release[] = [
   {
+    key: "2026-12-24-new-about",
+    title: "A new About page",
+    summary: "The page About MIMO has new pictures and shorter texts.",
+    points: ["See how one word grows in four steps.", "See when a word comes back, and how many words each level has."],
+  },
+  {
     key: "2026-12-24-play-with-mimo",
     title: "Play with Mimo",
     summary: "You can hold Mimo now, move it and throw it.",
