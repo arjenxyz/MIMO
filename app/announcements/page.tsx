@@ -15,6 +15,7 @@ import { useLoginModal } from "../ui/LoginModalProvider";
 import { ConfirmModal } from "../ui/Modal";
 import { CategoryLabel, Drawer, type Member, type RoleTag } from "./Members";
 import { ProfileCard } from "./ProfileCard";
+import { ReportMember } from "./ReportMember";
 import { DockSettings, isSettingsTab, type SettingsTab } from "./settings/DockSettings";
 import { FIXED } from "./settings/Channels";
 import { CategoryModal, DeleteModal, NewChannelModal, type Going } from "./settings/dialogs";
@@ -264,6 +265,7 @@ function TheDock() {
   const closePins = useCallback(() => setPinsOpen(false), []);
   const notes = useNotes(user?.id ?? null, developer);
   const [notesOpen, setNotesOpen] = useState(false);
+  const [reported, setReported] = useState<{ id: string; name: string } | null>(null);
   const closePicked = useCallback(() => setPicked(null), []);
   const [focus, setFocus] = useState<ChatFocus>(null);
   const clearFocus = useCallback(() => setFocus(null), []);
@@ -1347,9 +1349,18 @@ function TheDock() {
               : undefined
           }
           manage={developer && picked.role === "verified" && !picked.you && accounts.some((a) => a.id === picked.key) ? <RolePicker user={picked.key} /> : undefined}
+          onReport={
+            picked.role === "verified" && !picked.you && accounts.some((a) => a.id === picked.key)
+              ? () => {
+                  setPicked(null);
+                  setReported({ id: picked.key, name: picked.name });
+                }
+              : undefined
+          }
           onClose={closePicked}
         />
       )}
+      {reported && <ReportMember user={reported.id} name={reported.name} onClose={() => setReported(null)} />}
 
       {removing && (
         <ConfirmModal

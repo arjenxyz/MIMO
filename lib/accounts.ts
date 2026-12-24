@@ -7,12 +7,13 @@ import { onReturn } from "./onReturn";
 /** A registered account, as the server shares it: no email, nothing private. */
 export type Account = { id: string; name: string; avatar: string | null; joined: string | null; developer: boolean; number?: number | null };
 
-/** The ID of an account in The Dock. It never changes. */
-export const dockId = (a: { number?: number | null } | undefined) => (a?.number ? `dock-${a.number}` : null);
+/** The ID of an account in The Dock, like #0012. It never changes. */
+export const dockId = (a: { number?: number | null } | undefined) => (a?.number ? `#${String(a.number).padStart(4, "0")}` : null);
 /** Is this account searched for, by its name or its ID? */
 export const isFound = (a: { name: string; number?: number | null }, words: string) => {
   const q = words.trim().toLowerCase();
-  return a.name.toLowerCase().includes(q) || dockId(a) === q;
+  const id = /^(?:#|dock-)?0*([1-9]\d*)$/.exec(q);
+  return a.name.toLowerCase().includes(q) || (id !== null && a.number === Number(id[1]));
 };
 
 /**

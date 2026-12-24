@@ -409,7 +409,7 @@ export function StaffFeed({ channel }: { channel: Exclude<StaffChannel, "tickets
             node: (
               <Card
                 tone={open ? "bad" : "mute"}
-                label={`chat report · #${r.channel}${rs.length > 1 ? ` · ${rs.length} reports` : ""}`}
+                label={`${r.channel === "profile" ? "member report" : `chat report · #${r.channel}`}${rs.length > 1 ? ` · ${rs.length} reports` : ""}`}
                 title={
                   <span className="font-normal">
                     <span className="font-semibold">{r.reported_name}:</span> <span className="whitespace-pre-wrap">{r.message_body}</span>
@@ -437,7 +437,7 @@ export function StaffFeed({ channel }: { channel: Exclude<StaffChannel, "tickets
                   ) : undefined
                 }
               >
-                <Fields rows={[["reason", [...new Set(rs.map((x) => x.reason))].join(", ")], ["message", r.message_id ? "" : "already deleted"]]} />
+                <Fields rows={[["reason", [...new Set(rs.map((x) => x.reason))].join(", ")], ["message", r.message_id || r.channel === "profile" ? "" : "already deleted"]]} />
               </Card>
             ),
           });

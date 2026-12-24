@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { dockId, useAccounts } from "@/lib/accounts";
 import { friendOf } from "@/lib/cast";
 import { daysSince } from "@/lib/presence";
@@ -12,6 +12,7 @@ import { itemUrl, type Look } from "@/lib/market";
 import { BannerArt, Framed } from "./Wear";
 import { MovingCard } from "./MovingCard";
 import { Face, ROLE, type Member } from "./Members";
+import { NavMenu, type NavItem, type NavMenuAt } from "./NavMenu";
 
 const fmt = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric" });
 const GAP = 24;
@@ -28,7 +29,7 @@ function Part({ title, children }: { title: string; children: ReactNode }) {
 export type CardRole = { id: number; name: string; color: string };
 
 /** What stands on the card: the picture, what they do now, and their roles. Also the preview in your own settings. */
-export function ProfileFace({ m, roles, look, manage, corner, children }: { m: Member; roles: CardRole[]; /** What they wear from the Market. */ look?: Look; manage?: ReactNode; corner?: ReactNode; children?: ReactNode }) {
+export function ProfileFace({ m, roles, look, manage, corner, note, children }: { m: Member; roles: CardRole[]; /** What they wear from the Market. */ look?: Look; manage?: ReactNode; corner?: ReactNode; /** Stands in the place of the ID for a moment. */ note?: string | null; children?: ReactNode }) {
   const bot = m.role === "bot" ? friendOf(m.name) : null;
   const on = m.online || m.you || bot !== null;
   const accounts = useAccounts();
@@ -65,7 +66,13 @@ export function ProfileFace({ m, roles, look, manage, corner, children }: { m: M
             <p className="relative mt-2.5 min-w-0 rounded-2xl rounded-tl-[4px] bg-soft px-3 py-1.5 text-[14px] font-medium leading-snug">{bot ? bot.job : m.role === "developer" && on ? "Building MIMO" : on ? "Online now" : "Away"}</p>
           </div>
 
-          <h2 className="headword mt-1.5 break-words text-[25px] leading-[1.15]">{bot ? bot.name : m.name}</h2>
+          <h2 className="headword mt-1.5 break-words text-[25px] leading-[1.15]">{bot ? bot.name : m.name}
+            {id && (
+              <span role="status" className="ml-2 whitespace-nowrap font-sans text-[15px] font-medium tabular-nums tracking-normal text-mute">
+                {note ?? id}
+              </span>
+            )}
+          </h2>
           <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[14.5px] text-mute">
             {m.role !== "guest" && (
               <span className="grid h-[17px] w-[17px] shrink-0 place-items-center rounded-full bg-co text-white">
@@ -74,7 +81,6 @@ export function ProfileFace({ m, roles, look, manage, corner, children }: { m: M
             )}
             {ROLE[m.role].chip}
             {m.you && " · you"}
-            {id && <span className="ml-0.5 rounded-lg bg-soft px-2 py-0.5 text-[13.5px] font-semibold tabular-nums text-ink">{id}</span>}
           </p>
 
           <div className="mt-3.5 rounded-2xl bg-soft p-3.5">
@@ -116,9 +122,26 @@ export function ProfileFace({ m, roles, look, manage, corner, children }: { m: M
 }
 
 /** Who somebody is in The Dock: the hill behind them, what they do now, and their roles. It opens next to the name that was pressed. */
-export function ProfileCard({ m, roles, look, onClose, onSettings, manage }: { m: Member; roles: CardRole[]; look?: Look; onClose: () => void; /** Your own card. */ onSettings?: () => void; manage?: ReactNode }) {
+export function ProfileCard({ m, roles, look, onClose, onSettings, onReport, manage }: { m: Member; roles: CardRole[]; look?: Look; onClose: () => void; /** Your own card. */ onSettings?: () => void; /** Somebody else’s card. */ onReport?: () => void; manage?: ReactNode }) {
   const card = useRef<HTMLDivElement>(null);
-  const close = useRef<HTMLButtonElement>(null);
+  const [menu, setMenu] = useState<NavMenuAt | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  const shut = useCallback(() => setMenu(null), []);
+  const accounts = useAccounts();
+  const id = m.role === "bot" ? null : dockId(accounts.find((a) => (m.role === "developer" ? a.developer : a.id === m.key)));
+  const items: NavItem[] = [];
+  if (id)
+    items.push({
+      label: "Copy ID",
+      icon: "copy",
+      run: () => void Promise.resolve(navigator.clipboard?.writeText(id) ?? Promise.reject()).then(() => setNote("Copied!"), () => setNote("Can’t copy")),
+    });
+  if (onReport) items.push({ label: "Report", icon: "flag", run: onReport, danger: true, line: items.length > 0 });
+  useEffect(() => {
+    if (!note) return;
+    const t = setTimeout(() => setNote(null), 1600);
+    return () => clearTimeout(t);
+  }, [note]);
   const [spot, setSpot] = useState<CSSProperties | null>(null);
   useLayoutEffect(() => {
     const from = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
@@ -132,7 +155,7 @@ export function ProfileCard({ m, roles, look, onClose, onSettings, manage }: { m
         top: Math.max(12, Math.min(at.top - 24, window.innerHeight - el.offsetHeight - 12)),
       });
     }
-    close.current?.focus();
+    el.focus({ preventScroll: true });
     return () => from?.focus({ preventScroll: true });
   }, []);
   useEffect(() => {
@@ -144,6 +167,10 @@ export function ProfileCard({ m, roles, look, onClose, onSettings, manage }: { m
   const stay = (e: KeyboardEvent) => {
     if (e.key !== "Tab") return;
     const all = [...card.current!.querySelectorAll<HTMLElement>("button")];
+    if (e.shiftKey && document.activeElement === card.current) {
+      e.preventDefault();
+      return all[all.length - 1].focus();
+    }
     const end = e.shiftKey ? all[0] : all[all.length - 1];
     if (document.activeElement !== end) return;
     e.preventDefault();
@@ -155,22 +182,36 @@ export function ProfileCard({ m, roles, look, onClose, onSettings, manage }: { m
       <div
         ref={card}
         role="dialog"
+        tabIndex={-1}
         aria-modal="true"
         aria-label={m.name}
         onClick={(e) => e.stopPropagation()}
         onKeyDown={stay}
         style={spot ?? undefined}
-        className="pop max-h-[calc(100dvh-24px)] w-full max-w-[320px] overflow-y-auto rounded-[24px] bg-paper shadow-[0_20px_50px_-12px_rgb(8_16_60/0.45)] ring-1 ring-ink/[0.08]"
+        className="pop outline-none max-h-[calc(100dvh-24px)] w-full max-w-[320px] overflow-y-auto rounded-[24px] bg-paper shadow-[0_20px_50px_-12px_rgb(8_16_60/0.45)] ring-1 ring-ink/[0.08]"
       >
         <ProfileFace
           m={m}
           roles={roles}
           look={look}
           manage={manage}
+          note={note}
           corner={
-            <button ref={close} type="button" onClick={onClose} aria-label="Close" className="tap absolute right-2.5 top-2.5 grid h-9 w-9 place-items-center rounded-full bg-[#101a60]/75 text-white hover:bg-[#101a60]">
-            <Icon name="close" size={17} />
-          </button>
+            items.length > 0 && (
+              <button
+                type="button"
+                aria-label={`More about ${m.name}`}
+                aria-haspopup="menu"
+                aria-expanded={menu !== null}
+                onClick={(e) => {
+                  const b = e.currentTarget.getBoundingClientRect();
+                  setMenu({ x: b.right - 232, y: b.bottom + 6, title: m.name, items });
+                }}
+                className="tap absolute right-2.5 top-2.5 grid h-9 w-9 place-items-center rounded-full bg-[#0b1030]/55 text-white hover:bg-[#0b1030]/80"
+              >
+                <Icon name="more" size={20} className="[&_*]:[stroke-width:3.4]" />
+              </button>
+            )
           }
         >
           {onSettings && (
@@ -179,6 +220,11 @@ export function ProfileCard({ m, roles, look, onClose, onSettings, manage }: { m
             </button>
           )}
         </ProfileFace>
+        {/* A tap beside the card closes it; this is for people who use a screen reader or the keyboard. */}
+        <button type="button" onClick={onClose} className="sr-only">
+          Close
+        </button>
+        {menu && <NavMenu at={menu} onClose={shut} />}
       </div>
     </div>
   );
