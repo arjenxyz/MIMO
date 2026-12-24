@@ -8,13 +8,16 @@ import { Icon } from "../ui/Icon";
 import { DockPicture } from "./DockPicture";
 
 const ROUND = "tap grid h-10 w-10 shrink-0 place-items-center rounded-full text-white hover:bg-white/20";
-const ITEM = "tap flex min-h-[44px] w-full items-center gap-3 rounded-xl px-3 text-left text-[15px] font-medium text-ink hover:bg-co/[0.09] focus-visible:bg-co/[0.09]";
+// The same row as a channel in the list below.
+const ITEM = "tap flex min-h-[44px] w-full items-center gap-2.5 rounded-xl px-3 text-left text-[15px] font-medium text-ink hover:bg-ink/[0.05] focus-visible:bg-ink/[0.05]";
 
-function Item({ icon, children, onClick, href }: { icon: Parameters<typeof Icon>[0]["name"]; children: ReactNode; onClick?: () => void; href?: string }) {
+/** One row of the menu. `now` stands at the end: how it is set. */
+function Item({ icon, children, now, onClick, href }: { icon: Parameters<typeof Icon>[0]["name"]; children: ReactNode; now?: ReactNode; onClick?: () => void; href?: string }) {
   const inside = (
     <>
-      <Icon name={icon} size={18} className="shrink-0 text-co" />
-      <span className="min-w-0 flex-1">{children}</span>
+      <Icon name={icon} size={18} className="shrink-0 text-mute" />
+      <span className="min-w-0 flex-1 truncate">{children}</span>
+      {now && <span className="shrink-0 text-[13.5px] text-mute">{now}</span>}
     </>
   );
   return href ? (
@@ -27,7 +30,13 @@ function Item({ icon, children, onClick, href }: { icon: Parameters<typeof Icon>
     </button>
   );
 }
-const Line = () => <div role="separator" className="mx-3 my-1.5 h-px bg-line" />;
+
+const LockHint = () => (
+  <span title="Sign in with ArjenHub to open them">
+    <Icon name="lock" size={16} />
+    <span className="sr-only">Sign in with ArjenHub to open them</span>
+  </span>
+);
 
 /** The top of the channel list: a living picture, the way back to MIMO, and a menu under the name of the community. */
 export function DockHead({
@@ -154,19 +163,9 @@ export function DockHead({
           id={id}
           role="menu"
           aria-label="The Dock"
-          className="rise absolute inset-x-3 top-[calc(54px+env(safe-area-inset-top))] max-h-[calc(100dvh-80px)] overflow-y-auto rounded-[20px] bg-paper p-1.5 shadow-[0_18px_44px_-10px_rgb(22_50_156/0.45)] ring-1 ring-ink/[0.07] md:top-[54px]"
+          // It folds out of the picture and moves the channels down; nothing lies on top of them.
+          className="dock-unfold max-h-[calc(100dvh-240px)] overflow-y-auto border-b border-line px-4 py-2"
         >
-          {(onSettings || onUnlock) && (
-            <>
-              <Item icon="settings" onClick={pick((onSettings ?? onUnlock)!)}>
-                <span className="flex items-baseline justify-between gap-2">
-                  The Dock settings
-                  {!onSettings && <span className="text-[13px] font-semibold text-mute">ArjenHub</span>}
-                </span>
-              </Item>
-              <Line />
-            </>
-          )}
           <Item
             icon="check"
             onClick={pick(() => {
@@ -176,21 +175,20 @@ export function DockHead({
           >
             Mark all as read
           </Item>
-          <Item icon="moon" onClick={pick(onQuiet)}>
-            <span className="flex items-baseline justify-between gap-2">
-              Quiet hours
-              <span className="text-[13px] font-semibold text-mute">{until ? `to ${clockOf(until)}` : quiet.on ? `${clock(quiet.from)}–${clock(quiet.to)}` : "Off"}</span>
-            </span>
+          <Item icon="moon" onClick={pick(onQuiet)} now={until ? `to ${clockOf(until)}` : quiet.on ? `${clock(quiet.from)}–${clock(quiet.to)}` : "Off"}>
+            Quiet hours
           </Item>
-          <Item icon="palette" onClick={pick(onThemes)}>
-            <span className="flex items-baseline justify-between gap-2">
-              Themes
-              <span className="text-[13px] font-semibold text-mute">{theme.name}</span>
-            </span>
+          <Item icon="palette" onClick={pick(onThemes)} now={theme.name}>
+            Themes
           </Item>
           <Item icon="flag" href="/feedback">
             Tell us a problem
           </Item>
+          {(onSettings || onUnlock) && (
+            <Item icon="settings" onClick={pick((onSettings ?? onUnlock)!)} now={!onSettings && <LockHint />}>
+              The Dock settings
+            </Item>
+          )}
         </div>
       )}
       <p role="status" className={note ? "absolute inset-x-3 top-[calc(100%-46px)] rounded-xl bg-[#15171e] px-3 py-2 text-[14px] font-medium text-white shadow-lg" : "sr-only"}>

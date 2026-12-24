@@ -1,19 +1,23 @@
 "use client";
 
-import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { dockPicture } from "@/lib/dockPictures";
+import { useDockPicture, useDockTheme } from "@/lib/dockThemePref";
 import { clock, clockOf, useQuiet } from "@/lib/quiet";
 import { DockPrivacy } from "../account/DockPrivacy";
 import { Icon } from "../ui/Icon";
-import { Modal, ModalHead } from "../ui/Modal";
 import { Switch } from "../ui/SettingsParts";
-import type { RoleTag } from "./Members";
+import { PicturePicker } from "./DockPicture";
+import { Face, ROLE, type Member } from "./Members";
+import { ProfileFace, type CardRole } from "./ProfileCard";
+import { SettingsFrame, type SettingsGroup } from "./SettingsFrame";
 import { ThemePicker } from "./Themes";
 
-export type MyTab = "me" | "settings";
+export type MyTab = "me" | "look" | "news" | "muted";
 
 function Row({ title, hint, children }: { title: string; hint: string; children: ReactNode }) {
   return (
-    <div className="flex items-center gap-4 px-4 py-3.5">
+    <div className="flex items-center gap-4 px-4 py-4">
       <div className="min-w-0 flex-1">
         <p className="font-semibold">{title}</p>
         <p className="text-[14px] text-mute">{hint}</p>
@@ -22,11 +26,20 @@ function Row({ title, hint, children }: { title: string; hint: string; children:
     </div>
   );
 }
-const Heading = ({ children }: { children: ReactNode }) => <h3 className="mb-2 mt-5 text-[15px] font-bold first:mt-0">{children}</h3>;
+function Part({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
+  return (
+    <section className="mb-8 last:mb-0">
+      <h3 className="text-[16px] font-bold">{title}</h3>
+      {note && <p className="text-[14px] text-mute">{note}</p>}
+      <div className="mt-2.5">{children}</div>
+    </section>
+  );
+}
 
 /** Your own part of The Dock: how members see you, and settings that change only The Dock. The rest of MIMO has its own pages. */
 export function MyDock({
   tab: first,
+  list,
   me,
   onlyNew,
   onOnlyNew,
@@ -36,8 +49,10 @@ export function MyDock({
   onClose,
 }: {
   tab: MyTab;
+  /** On a phone: begin with the list, not with the page. */
+  list: boolean;
   /** Null: not signed in, so there are only settings. */
-  me: { id: string; name: string; picture: ReactNode; developer: boolean; tag: RoleTag } | null;
+  me: { member: Member; roles: CardRole[] } | null;
   onlyNew: boolean;
   onOnlyNew: () => void;
   muted: { id: string; name: string }[];
@@ -45,96 +60,117 @@ export function MyDock({
   onQuiet: () => void;
   onClose: () => void;
 }) {
-  const [tab, setTab] = useState<MyTab>(me ? first : "settings");
+  const [tab, setTab] = useState<MyTab>(me || first !== "me" ? first : "look");
+  const [paged, setPaged] = useState(!list);
   const { quiet, until } = useQuiet();
-  const tabs = useRef<HTMLDivElement>(null);
-  const arrows = (e: KeyboardEvent) => {
-    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
-    e.preventDefault();
-    const next = tab === "me" ? "settings" : "me";
-    setTab(next);
-    tabs.current?.querySelector<HTMLElement>(`#my-${next}`)?.focus();
-  };
+  const theme = useDockTheme();
+  const picture = dockPicture(useDockPicture());
+  const groups: SettingsGroup<MyTab>[] = [
+    ...(me ? [{ head: "You", tabs: [{ id: "me", label: "My profile", icon: "user", words: ["Preview", "Message requests", "Blocked members"] }] } as const] : []),
+    {
+      head: "The Dock for you",
+      tabs: [
+        { id: "look", label: "Appearance", icon: "palette", words: ["Theme", "Colours", "Dark: Midnight", "Picture at the top"], now: theme.name },
+        { id: "news", label: "Notifications", icon: "bell", words: ["Quiet hours", "Only what’s new"], now: until || quiet.on ? "Quiet hours" : undefined },
+        { id: "muted", label: "Muted channels", icon: "bellOff", words: ["Unmute"], now: muted.length || undefined },
+      ],
+    },
+  ];
+  const m = me?.member;
   return (
-    <Modal onClose={onClose} labelledBy="my-dock" width={480}>
-      <ModalHead id="my-dock" title="You in The Dock" onClose={onClose} note="These settings change only The Dock." />
-      {me && (
-        <div ref={tabs} role="tablist" aria-labelledby="my-dock" onKeyDown={arrows} className="mb-4 grid grid-cols-2 gap-1 rounded-2xl bg-soft p-1">
-          {(["me", "settings"] as const).map((t) => (
-            <button
-              key={t}
-              id={`my-${t}`}
-              type="button"
-              role="tab"
-              aria-selected={tab === t}
-              aria-controls="my-panel"
-              tabIndex={tab === t ? 0 : -1}
-              onClick={() => setTab(t)}
-              className={`tap inline-flex min-h-[42px] items-center justify-center gap-2 rounded-xl text-[15px] font-semibold ${tab === t ? "bg-paper text-ink shadow-[0_1px_3px_rgb(var(--ink)/0.12)]" : "text-mute hover:text-ink"}`}
-            >
-              <Icon name={t === "me" ? "user" : "settings"} size={17} />
-              {t === "me" ? "Me" : "Settings"}
-            </button>
-          ))}
-        </div>
-      )}
-      <div id="my-panel" role={me ? "tabpanel" : undefined} aria-labelledby={me ? `my-${tab}` : undefined}>
-        {me && tab === "me" ? (
-          <>
-            <div className="mb-4 flex items-center gap-4 rounded-[20px] bg-mist p-4">
-              {me.picture}
-              <div className="min-w-0">
-                <p className="headword break-words text-[23px] leading-tight">{me.name}</p>
-                <p className="mt-0.5 text-[14px] text-mute">Members see this name and picture.</p>
-                {(me.developer || me.tag) && (
-                  <p className="mt-2 flex flex-wrap gap-1.5 text-[12.5px] font-bold">
-                    {me.developer && <span className="rounded-full bg-co px-2.5 py-0.5 text-white">developer</span>}
-                    {me.tag && (
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-paper px-2.5 py-0.5">
-                        <span className="h-2 w-2 rounded-full" style={{ backgroundColor: me.tag.color }} aria-hidden="true" />
-                        {me.tag.name}
-                      </span>
-                    )}
-                  </p>
-                )}
-              </div>
+    <SettingsFrame
+      label="Your Dock settings"
+      groups={groups}
+      tab={tab}
+      onTab={(t) => {
+        setTab(t);
+        setPaged(true);
+      }}
+      paged={paged}
+      onPaged={setPaged}
+      onClose={onClose}
+      face={
+        m ? (
+          <div className="flex items-end gap-3">
+            <span className="relative -mt-10 shrink-0 rounded-full bg-rail p-[5px]">
+              <Face m={m} size={84} />
+              <span className="absolute bottom-1 right-1 h-6 w-6 rounded-full border-[5px] border-rail bg-ok" aria-hidden="true" />
+            </span>
+            <div className="min-w-0 flex-1 pb-1 pt-2">
+              <p className="headword break-words text-[24px] leading-tight">{m.name}</p>
+              <p className="text-[14px] text-mute">{ROLE[m.role].chip}</p>
             </div>
-            <DockPrivacy me={me.id} />
-          </>
+          </div>
         ) : (
-          <>
-            <Heading>Theme</Heading>
-            <ThemePicker />
-            <Heading>Messages</Heading>
-            <div className="card divide-y divide-line">
-              <Row title="Quiet hours" hint={until ? `Quiet to ${clockOf(until)}` : quiet.on ? `${clock(quiet.from)}–${clock(quiet.to)}` : "No marks for new messages, when you want."}>
-                <button type="button" onClick={onQuiet} className="btn btn-ghost min-h-[40px] shrink-0 px-4 text-[15px]">
-                  Change
-                </button>
-              </Row>
-              <Row title="Only what’s new" hint="The list shows channels with new messages.">
-                <Switch on={onlyNew} label="Only what’s new" onClick={onOnlyNew} />
-              </Row>
+          <p className="headword pt-4 text-[24px] leading-tight">Your Dock settings</p>
+        )
+      }
+      card={
+        m ? (
+          <button type="button" onClick={() => setTab("me")} className="tap flex w-full items-center gap-3 rounded-2xl bg-paper p-2.5 text-left ring-1 ring-line hover:ring-mute/50">
+            <Face m={m} size={42} />
+            <span className="min-w-0">
+              <span className="block truncate text-[15.5px] font-bold leading-tight">{m.name}</span>
+              <span className="block text-[13px] text-mute">See my profile</span>
+            </span>
+          </button>
+        ) : (
+          <p className="px-3 py-2 font-show text-[17px] font-bold">Your Dock settings</p>
+        )
+      }
+    >
+      {tab === "me" && me && m ? (
+        <div className="flex flex-col gap-7 lg:flex-row lg:items-start">
+          <div className="min-w-0 flex-1">
+            <Part title="Who can write to me">
+              <DockPrivacy me={m.key} />
+            </Part>
+          </div>
+          <div className="order-first w-full lg:order-none lg:w-[300px] lg:shrink-0">
+            <h3 className="text-[16px] font-bold">Preview</h3>
+            <p className="text-[14px] text-mute">Members see you like this.</p>
+            <div className="mt-2.5 overflow-hidden rounded-[24px] bg-paper ring-1 ring-line max-lg:max-w-[360px]">
+              <ProfileFace m={m} roles={me.roles} />
             </div>
-            <Heading>Muted channels</Heading>
-            {muted.length === 0 ? (
-              <p className="text-[14.5px] text-mute">None. To mute a channel, open its menu in the list: right-click it, or press the three dots.</p>
-            ) : (
-              <ul className="card divide-y divide-line">
-                {muted.map((c) => (
-                  <li key={c.id} className="flex min-h-[52px] items-center gap-2 py-1.5 pl-4 pr-2">
-                    <Icon name="bellOff" size={17} className="shrink-0 text-mute" />
-                    <span className="min-w-0 flex-1 truncate">#{c.name}</span>
-                    <button type="button" onClick={() => onUnmute(c.id)} aria-label={`Unmute #${c.name}`} className="btn btn-ghost min-h-[40px] shrink-0 px-3.5 text-[15px]">
-                      Unmute
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </>
-        )}
-      </div>
-    </Modal>
+          </div>
+        </div>
+      ) : tab === "look" ? (
+        <>
+          <Part title="Theme" note="Only you see it.">
+            <div className="max-w-[460px]">
+              <ThemePicker />
+            </div>
+          </Part>
+          <Part title="Picture at the top" note={`Now: ${picture.name}`}>
+            <PicturePicker />
+          </Part>
+        </>
+      ) : tab === "news" ? (
+        <div className="card divide-y divide-line">
+          <Row title="Quiet hours" hint={until ? `Quiet to ${clockOf(until)}` : quiet.on ? `${clock(quiet.from)}–${clock(quiet.to)}` : "No marks for new messages, when you want."}>
+            <button type="button" onClick={onQuiet} className="btn btn-ghost min-h-[40px] shrink-0 px-4 text-[15px]">
+              Change
+            </button>
+          </Row>
+          <Row title="Only what’s new" hint="The list shows channels with new messages.">
+            <Switch on={onlyNew} label="Only what’s new" onClick={onOnlyNew} />
+          </Row>
+        </div>
+      ) : muted.length === 0 ? (
+        <p className="text-[15px] leading-relaxed text-mute">You muted no channel. To mute one, open its menu in the list: right-click it, or press the three dots.</p>
+      ) : (
+        <ul className="card divide-y divide-line">
+          {muted.map((c) => (
+            <li key={c.id} className="flex min-h-[56px] items-center gap-2 py-1.5 pl-4 pr-2">
+              <Icon name="bellOff" size={17} className="shrink-0 text-mute" />
+              <span className="min-w-0 flex-1 truncate">#{c.name}</span>
+              <button type="button" onClick={() => onUnmute(c.id)} aria-label={`Unmute #${c.name}`} className="btn btn-ghost min-h-[40px] shrink-0 px-3.5 text-[15px]">
+                Unmute
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </SettingsFrame>
   );
 }

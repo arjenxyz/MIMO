@@ -40,7 +40,13 @@ export function Modal({
   initialFocus,
   className = "",
   top,
+  full = false,
+  onBack,
 }: {
+  /** The whole screen on a phone and a big window otherwise; the content makes its own layout. */
+  full?: boolean;
+  /** What the phone's back button does, when it isn't closing. The window may stay open. */
+  onBack?: () => void;
   /** A picture over the window's own words, from edge to edge. */
   top?: React.ReactNode;
   onClose: () => void;
@@ -62,6 +68,8 @@ export function Modal({
   const panel = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
   close.current = onClose;
+  const goBack = useRef(onBack ?? onClose);
+  goBack.current = onBack ?? onClose;
   const [mounted, setMounted] = useState(false);
   // With the phone keyboard open the window stays in the part of the screen that can still be seen.
   const [view, setView] = useState<{ top: number; height: number } | null>(null);
@@ -88,6 +96,7 @@ export function Modal({
     // The phone's back button closes the window instead of leaving the page.
     let pushed = false;
     let popped = false;
+    let again: ReturnType<typeof setTimeout> | undefined;
     if (dismissible && backCloses) {
       if (handOff && history.state?.mimoModal === handOff.id) {
         clearTimeout(handOff.timer);
@@ -99,7 +108,13 @@ export function Modal({
     const onPop = () => {
       if (!pushed || popped || history.state?.mimoModal === id) return;
       popped = true;
-      close.current();
+      goBack.current();
+      // Still open after that: the next press of the back button needs its own step again.
+      if (full)
+        again = setTimeout(() => {
+          history.pushState({ mimoModal: id }, "");
+          popped = false;
+        }, 80);
     };
     window.addEventListener("popstate", onPop);
 
@@ -128,6 +143,7 @@ export function Modal({
     return () => {
       window.removeEventListener("keydown", onKey, true);
       window.removeEventListener("popstate", onPop);
+      clearTimeout(again);
       const at = stack.indexOf(id);
       if (at >= 0) stack.splice(at, 1);
       if (!stack.length) document.body.style.overflow = body;
@@ -157,8 +173,8 @@ export function Modal({
   return createPortal(
     <div
       style={view ?? undefined}
-      className={`fixed inset-x-0 top-0 z-[70] flex h-[100dvh] items-center justify-center p-4 ${
-        place === "corner" ? "sm:items-start sm:justify-end sm:px-6 sm:pt-[70px]" : "sm:p-6"
+      className={`fixed inset-x-0 top-0 z-[70] flex h-[100dvh] items-center justify-center ${
+        full ? "md:p-8" : place === "corner" ? "p-4 sm:items-start sm:justify-end sm:px-6 sm:pt-[70px]" : "p-4 sm:p-6"
       }`}
     >
       <div className="modal-fade absolute inset-0 bg-[#0f2371]/55 backdrop-blur-[3px]" aria-hidden="true" onClick={dismissible ? onClose : undefined} />
@@ -171,12 +187,14 @@ export function Modal({
         aria-describedby={describedBy}
         tabIndex={-1}
         style={{ ["--modal-w" as string]: `${width}px` }}
-        className={`modal-panel relative flex max-h-full w-full max-w-[min(var(--modal-w),100%)] flex-col overflow-hidden rounded-[28px] bg-paper shadow-[0_30px_70px_-24px_rgb(6_14_64/0.7)] outline-none sm:max-h-[86dvh] ${
+        className={`modal-panel relative flex w-full flex-col overflow-hidden bg-paper shadow-[0_30px_70px_-24px_rgb(6_14_64/0.7)] outline-none ${
+          full ? "h-full md:h-[min(780px,100%)] md:max-w-[1080px] md:rounded-[24px]" : "max-h-full max-w-[min(var(--modal-w),100%)] rounded-[28px] sm:max-h-[86dvh]"
+        } ${
           place === "corner" ? "modal-corner" : ""
         }`}
       >
         {top && <div className="shrink-0">{top}</div>}
-        <div className={`overflow-y-auto px-5 pb-5 pt-5 sm:px-6 sm:pb-6 ${className}`}>{children}</div>
+        {full ? children : <div className={`overflow-y-auto px-5 pb-5 pt-5 sm:px-6 sm:pb-6 ${className}`}>{children}</div>}
       </div>
     </div>,
     document.body,

@@ -22,8 +22,8 @@ export function Page({ title, lead, back, action, children }: { title: string; l
       )}
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
         <div className="min-w-0 flex-1 basis-[260px]">
-          <h2 className="headword break-words text-[26px] leading-tight md:text-[30px]">{title}</h2>
-          {lead && <p className="mt-1 max-w-[56ch] text-[15px] leading-snug text-mute">{lead}</p>}
+          <h2 className={back ? "headword break-words text-[26px] leading-tight" : "sr-only"}>{title}</h2>
+          {lead && <p className="max-w-[56ch] text-[15px] leading-snug text-mute">{lead}</p>}
         </div>
         {action}
       </div>

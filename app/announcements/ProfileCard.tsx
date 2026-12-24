@@ -20,57 +20,16 @@ function Part({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-/** Who somebody is in The Dock: the hill behind them, what they do now, and their roles. It opens next to the name that was pressed. */
-export function ProfileCard({ m, roles, onClose, onSettings, manage }: { m: Member; roles: { id: number; name: string; color: string }[]; onClose: () => void; /** Your own card. */ onSettings?: () => void; manage?: ReactNode }) {
-  const card = useRef<HTMLDivElement>(null);
-  const close = useRef<HTMLButtonElement>(null);
-  const [spot, setSpot] = useState<CSSProperties | null>(null);
-  useLayoutEffect(() => {
-    const from = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
-    const el = card.current!;
-    const at = from?.getBoundingClientRect();
-    if (at && at.width > 0 && window.innerWidth >= 768) {
-      const left = at.left > window.innerWidth / 2 ? at.left - el.offsetWidth - GAP : at.right + GAP;
-      setSpot({
-        position: "absolute",
-        left: Math.max(12, Math.min(left, window.innerWidth - el.offsetWidth - 12)),
-        top: Math.max(12, Math.min(at.top - 24, window.innerHeight - el.offsetHeight - 12)),
-      });
-    }
-    close.current?.focus();
-    return () => from?.focus({ preventScroll: true });
-  }, []);
-  useEffect(() => {
-    const key = (e: globalThis.KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", key);
-    return () => window.removeEventListener("keydown", key);
-  }, [onClose]);
-  // The keyboard stays in the card while it is open.
-  const stay = (e: KeyboardEvent) => {
-    if (e.key !== "Tab") return;
-    const all = [...card.current!.querySelectorAll<HTMLElement>("button")];
-    const end = e.shiftKey ? all[0] : all[all.length - 1];
-    if (document.activeElement !== end) return;
-    e.preventDefault();
-    (e.shiftKey ? all[all.length - 1] : all[0]).focus();
-  };
+export type CardRole = { id: number; name: string; color: string };
 
+/** What stands on the card: the picture, what they do now, and their roles. Also the preview in your own settings. */
+export function ProfileFace({ m, roles, manage, corner, children }: { m: Member; roles: CardRole[]; manage?: ReactNode; corner?: ReactNode; children?: ReactNode }) {
   const bot = m.role === "bot" ? friendOf(m.name) : null;
   const on = m.online || m.you || bot !== null;
   const days = daysSince(m.joined);
   const since = bot ? bot.since : m.joined && !Number.isNaN(Date.parse(m.joined)) ? fmt.format(new Date(m.joined)) : null;
   return (
-    <div className={`fixed inset-0 z-[60] ${spot ? "" : "grid place-items-center overflow-y-auto bg-ink/30 p-4"}`} onClick={onClose}>
-      <div
-        ref={card}
-        role="dialog"
-        aria-modal="true"
-        aria-label={m.name}
-        onClick={(e) => e.stopPropagation()}
-        onKeyDown={stay}
-        style={spot ?? undefined}
-        className="pop max-h-[calc(100dvh-24px)] w-full max-w-[320px] overflow-y-auto rounded-[24px] bg-paper shadow-[0_20px_50px_-12px_rgb(8_16_60/0.45)] ring-1 ring-ink/[0.08]"
-      >
+    <>
         <div className="relative h-[120px] overflow-hidden" style={bot ? { backgroundColor: bot.back } : undefined}>
           {bot ? (
             <span className="absolute -bottom-1 right-6">
@@ -79,9 +38,7 @@ export function ProfileCard({ m, roles, onClose, onSettings, manage }: { m: Memb
           ) : (
             <DockHill />
           )}
-          <button ref={close} type="button" onClick={onClose} aria-label="Close" className="tap absolute right-2.5 top-2.5 grid h-9 w-9 place-items-center rounded-full bg-[#101a60]/75 text-white hover:bg-[#101a60]">
-            <Icon name="close" size={17} />
-          </button>
+          {corner}
         </div>
 
         <div className="px-4 pb-4">
@@ -134,12 +91,75 @@ export function ProfileCard({ m, roles, onClose, onSettings, manage }: { m: Memb
               )
             )}
           </div>
+          {children}
+        </div>
+    </>
+  );
+}
+
+/** Who somebody is in The Dock: the hill behind them, what they do now, and their roles. It opens next to the name that was pressed. */
+export function ProfileCard({ m, roles, onClose, onSettings, manage }: { m: Member; roles: CardRole[]; onClose: () => void; /** Your own card. */ onSettings?: () => void; manage?: ReactNode }) {
+  const card = useRef<HTMLDivElement>(null);
+  const close = useRef<HTMLButtonElement>(null);
+  const [spot, setSpot] = useState<CSSProperties | null>(null);
+  useLayoutEffect(() => {
+    const from = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
+    const el = card.current!;
+    const at = from?.getBoundingClientRect();
+    if (at && at.width > 0 && window.innerWidth >= 768) {
+      const left = at.left > window.innerWidth / 2 ? at.left - el.offsetWidth - GAP : at.right + GAP;
+      setSpot({
+        position: "absolute",
+        left: Math.max(12, Math.min(left, window.innerWidth - el.offsetWidth - 12)),
+        top: Math.max(12, Math.min(at.top - 24, window.innerHeight - el.offsetHeight - 12)),
+      });
+    }
+    close.current?.focus();
+    return () => from?.focus({ preventScroll: true });
+  }, []);
+  useEffect(() => {
+    const key = (e: globalThis.KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [onClose]);
+  // The keyboard stays in the card while it is open.
+  const stay = (e: KeyboardEvent) => {
+    if (e.key !== "Tab") return;
+    const all = [...card.current!.querySelectorAll<HTMLElement>("button")];
+    const end = e.shiftKey ? all[0] : all[all.length - 1];
+    if (document.activeElement !== end) return;
+    e.preventDefault();
+    (e.shiftKey ? all[all.length - 1] : all[0]).focus();
+  };
+
+  return (
+    <div className={`fixed inset-0 z-[60] ${spot ? "" : "grid place-items-center overflow-y-auto bg-ink/30 p-4"}`} onClick={onClose}>
+      <div
+        ref={card}
+        role="dialog"
+        aria-modal="true"
+        aria-label={m.name}
+        onClick={(e) => e.stopPropagation()}
+        onKeyDown={stay}
+        style={spot ?? undefined}
+        className="pop max-h-[calc(100dvh-24px)] w-full max-w-[320px] overflow-y-auto rounded-[24px] bg-paper shadow-[0_20px_50px_-12px_rgb(8_16_60/0.45)] ring-1 ring-ink/[0.08]"
+      >
+        <ProfileFace
+          m={m}
+          roles={roles}
+          manage={manage}
+          corner={
+            <button ref={close} type="button" onClick={onClose} aria-label="Close" className="tap absolute right-2.5 top-2.5 grid h-9 w-9 place-items-center rounded-full bg-[#101a60]/75 text-white hover:bg-[#101a60]">
+            <Icon name="close" size={17} />
+          </button>
+          }
+        >
           {onSettings && (
             <button type="button" onClick={onSettings} className="btn btn-primary press mt-3 min-h-[46px] w-full">
               <Icon name="settings" size={17} /> Your Dock settings
             </button>
           )}
-        </div>
+        </ProfileFace>
       </div>
     </div>
   );

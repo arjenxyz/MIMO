@@ -1,10 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { HILL_SKY } from "@/lib/pixelHill";
-import { useSky } from "../../ui/pond/useSky";
-import { Icon, type IconName } from "../../ui/Icon";
-import { DockHill } from "../DockHill";
+import { useCallback, useMemo, useRef, useState } from "react";
+import { useDockPicture } from "@/lib/dockThemePref";
+import { DockPicture } from "../DockPicture";
+import { SettingsFrame, type SettingsGroup } from "../SettingsFrame";
 import { StaffFeed } from "../Staff";
 import { Bans } from "./Bans";
 import { Bot } from "./Bot";
@@ -17,27 +16,25 @@ import { Guard } from "./parts";
 import { Roles } from "./Roles";
 
 const GROUPS = [
-  { head: "The Dock", tabs: [{ id: "overview", label: "Overview", icon: "dock" }, { id: "channels", label: "Channels", icon: "hash" }] },
-  { head: "People", tabs: [{ id: "members", label: "Members", icon: "user" }, { id: "roles", label: "Roles", icon: "users" }] },
-  { head: "Mimo and friends", tabs: [{ id: "bot", label: "Daily posts", icon: "bolt" }, { id: "guard", label: "JUSTO", icon: "eye" }] },
-  { head: "Safety", tabs: [{ id: "mutes", label: "Muted members", icon: "soundOff" }, { id: "bans", label: "Bans", icon: "block" }, { id: "audit", label: "Audit log", icon: "copy" }] },
-] as const satisfies readonly { head: string; tabs: readonly { id: string; label: string; icon: IconName }[] }[];
+  { head: "The Dock", tabs: [{ id: "overview", label: "Overview", icon: "dock", words: ["Welcome message"] }, { id: "channels", label: "Channels", icon: "hash", words: ["Who can read", "Who can write", "Slow mode", "Topic", "News channels"] }] },
+  { head: "People", tabs: [{ id: "members", label: "Members", icon: "user", words: ["Roles of a member"] }, { id: "roles", label: "Roles", icon: "users", words: ["Permissions", "Members with this role"] }] },
+  { head: "Mimo and friends", tabs: [{ id: "bot", label: "Daily posts", icon: "bolt", words: ["Word of the day", "News from MIMO", "Post update notes"] }, { id: "guard", label: "JUSTO", icon: "eye", words: ["Rules", "Your words", "Never stop", "Try a message"] }] },
+  { head: "Safety", tabs: [{ id: "mutes", label: "Muted members", icon: "soundOff", words: [] }, { id: "bans", label: "Bans", icon: "block", words: ["Banned accounts", "Blocked emails"] }, { id: "audit", label: "Audit log", icon: "copy", words: [] }] },
+] as const satisfies readonly SettingsGroup<string>[];
 export type SettingsTab = (typeof GROUPS)[number]["tabs"][number]["id"];
 const TABS: readonly { id: SettingsTab; label: string }[] = GROUPS.flatMap((g) => [...g.tabs]);
 export const isSettingsTab = (v: string | null): v is SettingsTab => TABS.some((t) => t.id === v);
 
-/** The settings of The Dock, over the whole screen. On a phone the list comes first, then the page. */
+/** The settings of The Dock, in the same window as your own settings. */
 export function DockSettings({ tab: first, edit, onClose }: { tab?: SettingsTab; edit?: string | null; onClose: () => void }) {
   const d = useDock();
-  const sky = useSky() ?? "day";
+  const picture = useDockPicture();
   const [tab, setTab] = useState<SettingsTab>(first ?? "overview");
   // A second press on the open tab starts its page again.
   const [turn, setTurn] = useState(0);
   const [paged, setPaged] = useState(Boolean(first));
   const [shake, setShake] = useState(0);
   const dirty = useRef(false);
-  const box = useRef<HTMLDivElement>(null);
-  const scroller = useRef<HTMLDivElement>(null);
   const setDirty = useCallback((on: boolean) => {
     dirty.current = on;
     if (!on) setShake(0);
@@ -49,29 +46,7 @@ export function DockSettings({ tab: first, edit, onClose }: { tab?: SettingsTab;
       setTab(t);
       setTurn((n) => n + 1);
       setPaged(true);
-      scroller.current?.scrollTo(0, 0);
     });
-
-  useEffect(() => {
-    const before = document.activeElement as HTMLElement | null;
-    box.current?.focus();
-    return () => before?.focus?.();
-  }, []);
-  useEffect(() => {
-    const key = (e: KeyboardEvent) => {
-      // A question on top of the settings closes first.
-      if (e.key === "Escape" && !e.defaultPrevented && !document.querySelector("[role=alertdialog]")) leave(onClose);
-      if (e.key !== "Tab") return;
-      const all = [...(box.current?.querySelectorAll<HTMLElement>("button,input,select,textarea,a[href]") ?? [])].filter((x) => x.offsetParent && !(x as HTMLButtonElement).disabled);
-      const end = e.shiftKey ? all[0] : all.at(-1);
-      if (document.activeElement === end || (e.shiftKey && document.activeElement === box.current)) {
-        e.preventDefault();
-        (e.shiftKey ? all.at(-1) : all[0])?.focus();
-      }
-    };
-    window.addEventListener("keydown", key);
-    return () => window.removeEventListener("keydown", key);
-  }, [leave, onClose]);
 
   const page = {
     overview: () => <Overview d={d} go={go} />,
@@ -88,76 +63,38 @@ export function DockSettings({ tab: first, edit, onClose }: { tab?: SettingsTab;
       </div>
     ),
   }[tab];
-  const round = "tap grid h-11 w-11 shrink-0 place-items-center rounded-full";
+  const groups: SettingsGroup<SettingsTab>[] = GROUPS.map((g) => ({ head: g.head, tabs: g.tabs.map((t) => ({ ...t, now: t.id === "mutes" ? d.mutes.length || undefined : undefined })) }));
 
   return (
-    <div ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label="The Dock settings" className="fixed inset-0 z-[70] flex bg-paper outline-none">
-      <aside className={`${paged ? "hidden md:flex" : "flex"} min-h-0 w-full flex-col bg-rail md:w-auto md:min-w-[264px] md:flex-[1_0_264px] md:items-end`}>
-        <div className="min-h-0 w-full flex-1 overflow-y-auto overscroll-contain pb-[calc(1.5rem+env(safe-area-inset-bottom))] md:w-[264px] md:px-3 md:pt-6">
-          <div className="relative h-[calc(142px+env(safe-area-inset-top))] overflow-hidden md:h-[142px] md:rounded-[18px]" style={{ backgroundColor: HILL_SKY[sky] }}>
-            <DockHill />
-            <div className="absolute inset-x-0 top-0 flex items-start justify-between pl-4 pr-1.5 pt-[calc(0.5rem+env(safe-area-inset-top))] text-white">
-              <h2 className="pt-2 font-show text-[20px] font-bold leading-tight tracking-[-0.02em]">The Dock settings</h2>
-              <button type="button" onClick={() => leave(onClose)} aria-label="Close settings" className={`${round} hover:bg-white/20 md:hidden`}>
-                <Icon name="close" size={21} />
-              </button>
-            </div>
-          </div>
-          <nav aria-label="Settings" className="px-3 md:px-0">
-            {GROUPS.map((g) => (
-              <div key={g.head} className="mt-5">
-                <h3 className="mb-1 px-3 text-[13.5px] font-semibold text-mute">{g.head}</h3>
-                <ul className="overflow-hidden rounded-2xl bg-paper md:rounded-none md:bg-transparent">
-                  {g.tabs.map((t) => (
-                    <li key={t.id} className="border-t border-line first:border-0 md:border-0">
-                      <button
-                        type="button"
-                        onClick={() => go(t.id)}
-                        aria-current={tab === t.id ? "page" : undefined}
-                        className={`tap flex min-h-[52px] w-full items-center gap-3 px-3.5 text-left text-[16px] font-medium md:min-h-[40px] md:rounded-xl md:px-3 md:text-[15.5px] ${tab === t.id ? "md:bg-ink/[0.08] md:font-semibold" : "md:text-mute md:hover:bg-ink/[0.04] md:hover:text-ink"}`}
-                      >
-                        <Icon name={t.icon} size={18} className="shrink-0 text-co md:text-current" />
-                        <span className="flex-1">{t.label}</span>
-                        {t.id === "mutes" && d.mutes.length > 0 && <span className="rounded-full bg-soft px-2 text-[13px] font-semibold tabular-nums text-mute">{d.mutes.length}</span>}
-                        <Icon name="chevron" size={17} className="text-mute md:hidden" />
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </nav>
+    <SettingsFrame
+      label="The Dock settings"
+      groups={groups}
+      tab={tab}
+      onTab={go}
+      paged={paged}
+      onPaged={setPaged}
+      onClose={onClose}
+      leave={leave}
+      face={<p className="headword pt-4 text-[24px] leading-tight">The Dock settings</p>}
+      card={
+        <div className="flex items-center gap-3 rounded-2xl bg-paper p-2.5 ring-1 ring-line">
+          <span className="relative h-[42px] w-[60px] shrink-0 overflow-hidden rounded-xl">
+            <span className="absolute bottom-0 right-0 block h-[142px] w-[200px] origin-bottom-right scale-[0.42]">
+              <DockPicture id={picture} still />
+            </span>
+          </span>
+          <span className="min-w-0">
+            <span className="block truncate text-[15.5px] font-bold leading-tight">The Dock</span>
+            <span className="block text-[13px] text-mute">Settings for everyone</span>
+          </span>
         </div>
-      </aside>
-
-      <div className={`${paged ? "flex" : "hidden md:flex"} min-h-0 min-w-0 flex-1 flex-col md:flex-[1_1_820px]`}>
-        <div className="flex shrink-0 items-center gap-1 px-1.5 pt-[env(safe-area-inset-top)] shadow-[0_1px_0_rgb(var(--ink)/0.07)] md:hidden">
-          <button type="button" onClick={() => leave(() => setPaged(false))} aria-label="All settings" className={`${round} hover:bg-soft`}>
-            <Icon name="back" size={20} />
-          </button>
-          <p className="flex-1 truncate text-center text-[16px] font-bold">{TABS.find((t) => t.id === tab)?.label}</p>
-          <button type="button" onClick={() => leave(onClose)} aria-label="Close settings" className={`${round} hover:bg-soft`}>
-            <Icon name="close" size={20} />
-          </button>
+      }
+    >
+      <Guard.Provider value={guard}>
+        <div key={`${tab}.${turn}`} className="mx-auto max-w-[740px]">
+          {page()}
         </div>
-        <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-          <div className="flex min-h-full items-stretch">
-            <div className="w-full min-w-0 max-w-[740px] px-4 pb-[calc(2rem+env(safe-area-inset-bottom))] pt-5 md:px-10 md:pb-14 md:pt-12">
-              <Guard.Provider value={guard}>
-                <div key={`${tab}.${turn}`}>{page()}</div>
-              </Guard.Provider>
-            </div>
-            <div className="hidden shrink-0 pr-6 pt-12 md:block">
-              <button type="button" onClick={() => leave(onClose)} aria-label="Close settings" className="tap sticky top-12 flex flex-col items-center gap-1 text-mute hover:text-ink">
-                <span className="grid h-10 w-10 place-items-center rounded-full border-2 border-current">
-                  <Icon name="close" size={18} />
-                </span>
-                <span className="text-[13px] font-semibold">Esc</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+      </Guard.Provider>
+    </SettingsFrame>
   );
 }

@@ -4,9 +4,7 @@ import { useLayoutEffect, type CSSProperties } from "react";
 import { setDockTheme, useDockTheme } from "@/lib/dockThemePref";
 import { DOCK_THEMES, themeVars, type DockTheme } from "@/lib/dockThemes";
 import { Icon } from "../ui/Icon";
-import { Modal, ModalHead } from "../ui/Modal";
 import { DockHill } from "./DockHill";
-import { PicturePicker } from "./DockPicture";
 
 /** Puts the chosen colours on the whole page, windows too, while The Dock is open. The rest of MIMO keeps its own. */
 export function ThemeOnPage() {
@@ -65,23 +63,10 @@ function Sample({ theme, on }: { theme: DockTheme; on: boolean }) {
 export function ThemePicker() {
   const now = useDockTheme();
   return (
-    <>
-      <div role="radiogroup" aria-label="Themes" className="grid grid-cols-2 gap-3 p-0.5">
-        {DOCK_THEMES.map((t) => (
-          <Sample key={t.id} theme={t} on={t.id === now.id} />
-        ))}
-      </div>
-      <h3 className="mb-2 mt-5 text-[15px] font-bold">Picture at the top</h3>
-      <PicturePicker />
-    </>
-  );
-}
-
-export function ThemesModal({ onClose }: { onClose: () => void }) {
-  return (
-    <Modal onClose={onClose} labelledBy="dock-themes" width={520}>
-      <ModalHead id="dock-themes" title="Themes" onClose={onClose} note="Choose the colours and the picture. Only you see them." />
-      <ThemePicker />
-    </Modal>
+    <div role="radiogroup" aria-label="Themes" className="grid grid-cols-2 gap-3 p-0.5">
+      {DOCK_THEMES.map((t) => (
+        <Sample key={t.id} theme={t} on={t.id === now.id} />
+      ))}
+    </div>
   );
 }

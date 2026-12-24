@@ -10,7 +10,7 @@ import { readWordEmbed, type WordEmbed } from "@/lib/wordOfDay";
 import { SpeakButton } from "../ui/SpeakButton";
 import { speak } from "@/lib/speak";
 import { Icon } from "../ui/Icon";
-import { Avatar as UserPicture, userName } from "../ui/Avatar";
+import { Avatar as UserPicture, userPicture, userName } from "../ui/Avatar";
 import { useLoginModal } from "../ui/LoginModalProvider";
 import { ConfirmModal } from "../ui/Modal";
 import { CategoryLabel, Drawer, MemberList, type Member, type RoleTag } from "./Members";
@@ -40,7 +40,6 @@ import { BotAvatar } from "./BotAvatar";
 import { DockHead } from "./DockHead";
 import { EmoteText } from "./Emote";
 import { MyDock, type MyTab } from "./MyDock";
-import { ThemesModal } from "./Themes";
 import { QuietHours } from "./QuietHours";
 import { useQuiet } from "@/lib/quiet";
 import { VoiceBar, VoiceNav, useVoiceListeners } from "./Voice";
@@ -276,7 +275,6 @@ function TheDock() {
   const reloadCommunity = useRef<() => void>(() => {});
   const closeSheet = useCallback(() => {
     setSheet(null);
-    if (new URLSearchParams(window.location.search).has("settings")) window.history.replaceState(window.history.state, "", "/announcements");
     reloadCommunity.current();
   }, []);
   const closeLeft = useCallback(() => setLeft(false), []);
@@ -338,6 +336,7 @@ function TheDock() {
     writeRole !== null && !developer && !community.given.some((g) => g.user_id === user?.id && g.role_id === writeRole)
       ? `Only ${community.roles.find((r) => r.id === writeRole)?.name ?? "some members"} can write here.`
       : null;
+  const rolesOf = (id: string) => community.roles.filter((r) => community.given.some((g) => g.user_id === id && g.role_id === r.id)).sort((a, b) => a.position - b.position || a.id - b.id);
   const tagOf = useCallback(
     (m: Member): RoleTag => {
       if (m.role !== "verified") return null;
@@ -350,7 +349,11 @@ function TheDock() {
     const q = new URLSearchParams(window.location.search);
     // The developer panel links to a page of the settings: ?settings=bans.
     const s = q.get("settings");
-    if (isSettingsTab(s)) setSheet({ tab: s });
+    if (isSettingsTab(s)) {
+      // The address is plain again at once: the window has its own step in the history.
+      window.history.replaceState(window.history.state, "", "/announcements");
+      setSheet({ tab: s });
+    }
     const c = q.get("c");
     if (!c || ["dm", "direct-messages", "support", "lofi-lounge"].includes(c) || !/^[a-z0-9-]{2,30}$/.test(c)) return;
     setChannel(c === "make-a-room" ? WATCH_CHANNEL : c);
@@ -517,11 +520,10 @@ function TheDock() {
   // In quiet hours the numbers and dots are hidden; the counting goes on.
   const quiet = useQuiet().until !== null;
   const [quietOpen, setQuietOpen] = useState(false);
-  const [themesOpen, setThemesOpen] = useState(false);
-  const [mine, setMine] = useState<MyTab | null>(null);
-  const openMine = (tab: MyTab) => {
+  const [mine, setMine] = useState<{ tab: MyTab; list: boolean } | null>(null);
+  const openMine = (tab: MyTab, list = true) => {
     setLeft(false);
-    setMine(tab);
+    setMine({ tab, list });
   };
   const marks: Partial<Record<ChannelId, number>> = quiet ? {} : unread;
 
@@ -716,10 +718,7 @@ function TheDock() {
           setLeft(false);
           setQuietOpen(true);
         }}
-        onThemes={() => {
-          setLeft(false);
-          setThemesOpen(true);
-        }}
+        onThemes={() => openMine("look", false)}
         onUnlock={
           user && !developer && accounts.some((a) => a.id === user.id && a.developer)
             ? () => {
@@ -859,7 +858,7 @@ function TheDock() {
             Sign in
           </button>
         )}
-        <button type="button" onClick={() => openMine("settings")} aria-haspopup="dialog" aria-label="Your Dock settings" title="Your Dock settings" className="tap grid h-11 w-11 shrink-0 place-items-center rounded-xl text-ink hover:bg-ink/[0.05] hover:text-co">
+        <button type="button" onClick={() => openMine("look")} aria-haspopup="dialog" aria-label="Your Dock settings" title="Your Dock settings" className="tap grid h-11 w-11 shrink-0 place-items-center rounded-xl text-ink hover:bg-ink/[0.05] hover:text-co">
           <Icon name="settings" size={20} />
         </button>
       </div>
@@ -1228,20 +1227,24 @@ function TheDock() {
       )}
       {mine && (
         <MyDock
-          tab={mine}
-          me={user ? { id: user.id, name: me, picture: <UserPicture user={user} size={68} />, developer, tag: topRole(user.id, community.roles, community.given) } : null}
+          tab={mine.tab}
+          list={mine.list}
+          me={
+            user
+              ? {
+                  member: { key: user.id, name: me, pic: userPicture(user), role: developer ? "developer" : "verified", joined: accounts.find((a) => a.id === user.id)?.joined ?? null, online: true, you: true },
+                  roles: rolesOf(user.id),
+                }
+              : null
+          }
           onlyNew={onlyNew}
           onOnlyNew={toggleOnlyNew}
           muted={stops.filter((c) => mutes.isMuted(c.id))}
           onUnmute={(id) => void mutes.toggle(id)}
-          onQuiet={() => {
-            setMine(null);
-            setQuietOpen(true);
-          }}
+          onQuiet={() => setQuietOpen(true)}
           onClose={() => setMine(null)}
         />
       )}
-      {themesOpen && <ThemesModal onClose={() => setThemesOpen(false)} />}
       {quietOpen && <QuietHours onClose={() => setQuietOpen(false)} />}
       {joinCode !== null && user && (
         <JoinPartyModal
@@ -1266,7 +1269,7 @@ function TheDock() {
       {picked && (
         <ProfileCard
           m={picked}
-          roles={community.roles.filter((r) => community.given.some((g) => g.user_id === picked.key && g.role_id === r.id)).sort((a, b) => a.position - b.position || a.id - b.id)}
+          roles={rolesOf(picked.key)}
           onSettings={
             picked.you
               ? () => {
