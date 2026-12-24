@@ -43,7 +43,7 @@ import { MyDock, type MyTab } from "./MyDock";
 import { QuietHours } from "./QuietHours";
 import { useQuiet } from "@/lib/quiet";
 import { VoiceBar, VoiceNav, useVoiceListeners } from "./Voice";
-import { DockGate, DockRulesText, RULES_CHANNEL } from "./Rules";
+import { DockGate, DockRulesText, DockWaiting, RULES_CHANNEL } from "./Rules";
 import { useDockGate } from "@/lib/dockGate";
 import { joinLofi, useLofi } from "@/lib/voice/lofi";
 
@@ -252,8 +252,10 @@ const NAV_BUTTON = "tap grid h-8 w-8 shrink-0 place-items-center rounded-lg text
 export default function AnnouncementsPage() {
   const { user, authKnown, settings } = useLearner();
   const gate = useDockGate();
-  if (authKnown && user && gate === "in") return <TheDock />;
-  return <DockGate name={user ? (settings.name ?? userName(user)?.split(/\s+/)[0] ?? null) : null} gate={!authKnown ? "loading" : user ? gate : "guest"} />;
+  if (authKnown && !user) return <DockGate name={null} gate="guest" />;
+  if (!authKnown || !user || gate === "loading") return <DockWaiting />;
+  if (gate === "in") return <TheDock />;
+  return <DockGate name={settings.name ?? userName(user)?.split(/\s+/)[0] ?? null} gate={gate} />;
 }
 
 function TheDock() {

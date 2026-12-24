@@ -10,6 +10,8 @@ import { useLoginModal } from "../ui/LoginModalProvider";
 import { PixelFriend } from "../ui/pond/PixelFriend";
 import { BotAvatar } from "./BotAvatar";
 import { DockHill } from "./DockHill";
+import { DockPicture } from "./DockPicture";
+import { useDockPicture } from "@/lib/dockThemePref";
 
 export const RULES_CHANNEL = { id: "rules", name: "rules", kind: "news", topic: "JUSTO’s rules. They are the same for everyone.", icon: "lock" } as const;
 
@@ -111,8 +113,50 @@ export function DockRulesText({ name, onIn }: { name: string; onIn?: boolean }) 
   );
 }
 
+const Bar = ({ w, h = 14 }: { w: number | string; h?: number }) => <span className="block rounded-full bg-ink/[0.08]" style={{ width: w, height: h }} />;
+
+/** The Dock while it is not known yet who is here: its own shape, without words. The rules only show when they are needed. */
+export function DockWaiting() {
+  const picture = useDockPicture();
+  return (
+    <div aria-busy="true" className="-mx-4 -mb-[calc(2.5rem+env(safe-area-inset-bottom))] -mt-5 flex h-[100dvh] md:m-0">
+      <p role="status" className="sr-only">
+        The Dock is opening…
+      </p>
+      <aside className="hidden w-[264px] shrink-0 flex-col bg-rail md:flex" aria-hidden="true">
+        <div className="relative h-[142px] shrink-0 overflow-hidden text-white">
+          <DockPicture id={picture} />
+          <p className="relative pl-[58px] pt-[17px] font-show text-[22px] font-extrabold leading-none tracking-[-0.03em]">The Dock</p>
+        </div>
+        <div className="grid gap-[30px] px-7 pt-8 motion-safe:animate-pulse">
+          {[74, 46, 58, 118, 70, 126, 96].map((w, i) => (
+            <Bar key={i} w={w} />
+          ))}
+        </div>
+      </aside>
+      <div className="flex min-w-0 flex-1 flex-col bg-paper" aria-hidden="true">
+        <div className="flex h-14 shrink-0 items-center px-6 shadow-[0_1px_0_rgb(var(--ink)/0.06)] md:h-[64px]">
+          <Bar w={130} h={16} />
+        </div>
+        <div className="flex flex-1 flex-col justify-end gap-7 overflow-hidden px-6 pb-28 motion-safe:animate-pulse">
+          {["62%", "38%", "74%", "50%"].map((w) => (
+            <div key={w} className="flex gap-3">
+              <span className="h-10 w-10 shrink-0 rounded-full bg-ink/[0.08]" />
+              <span className="grid flex-1 content-center gap-2.5">
+                <Bar w={96} />
+                <Bar w={w} />
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="hidden w-[280px] shrink-0 bg-rail lg:block" aria-hidden="true" />
+    </div>
+  );
+}
+
 /** What stands in the place of The Dock until somebody is signed in and has accepted the rules. */
-export function DockGate({ name, gate }: { name: string | null; gate: Gate | "guest" }) {
+export function DockGate({ name, gate }: { name: string | null; gate: Exclude<Gate, "loading" | "in"> | "guest" }) {
   const { openLogin } = useLoginModal();
   const signIn = () => openLogin(window.location.pathname + window.location.search);
   return (
@@ -156,7 +200,7 @@ export function DockGate({ name, gate }: { name: string | null; gate: Gate | "gu
                 </button>
               </div>
             </div>
-          ) : gate === "error" ? (
+          ) : (
             <div role="alert" className="grid min-h-full place-items-center text-center">
               <div>
                 <p className="text-[16px]">The Dock can’t be reached right now.</p>
@@ -165,8 +209,6 @@ export function DockGate({ name, gate }: { name: string | null; gate: Gate | "gu
                 </button>
               </div>
             </div>
-          ) : (
-            <p className="py-6 text-[15px] text-mute">Loading…</p>
           )}
         </div>
       </section>

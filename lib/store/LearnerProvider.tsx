@@ -271,9 +271,12 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
     syncing.current = true;
     try {
       const u = await remote.currentUser();
+      const same = u !== null && userId.current === u.id;
       userId.current = u?.id ?? null;
       // Know the developer flag before saying auth is known, so gated pages don't bounce.
-      setDeveloper(u ? await remote.isDeveloper() : false);
+      const dev = u ? await remote.isDeveloper() : false;
+      // Without an answer the same account keeps what it had.
+      setDeveloper((had) => dev ?? (same && had));
       setUser(u);
       setAuthKnown(true);
       if (!u) {

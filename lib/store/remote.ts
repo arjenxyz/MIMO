@@ -23,8 +23,11 @@ export function supabase(): SupabaseClient | null {
 export async function currentUser(): Promise<User | null> {
   const sb = supabase();
   if (!sb) return null;
-  const { data } = await sb.auth.getUser();
-  return data.user ?? null;
+  const { data, error } = await sb.auth.getUser();
+  if (data.user) return data.user;
+  // No connection is not the same as signed out: the sign-in kept on this device still counts.
+  if (error?.name === "AuthRetryableFetchError") return (await sb.auth.getSession()).data.session?.user ?? null;
+  return null;
 }
 
 // --- official packs ------------------------------------------------------------
@@ -446,12 +449,12 @@ export async function practiceProgress(): Promise<PracticeProgress> {
   return { open: Boolean(d.open), passages: d.passages ?? 0, sentences: d.sentences ?? 0, lastAdded: d.last_added ?? null };
 }
 
-/** The server decides who is a developer; this only asks it. */
-export async function isDeveloper(): Promise<boolean> {
+/** The server decides who is a developer; this only asks it. Null: no answer. */
+export async function isDeveloper(): Promise<boolean | null> {
   const sb = supabase();
   if (!sb) return false;
   const { data, error } = await sb.rpc("is_developer");
-  if (error) return false;
+  if (error) return null;
   return data === true;
 }
 
