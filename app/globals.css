@@ -1201,6 +1201,8 @@ svg {
   .confetti-bit { display: none; }
 }
 
+.role-name { color: var(--role); }
+
 /* Scrollbars: a thin rounded line in the colours of the page, without arrows or a grey track.
    Only where there is a mouse: phones draw their own. Chrome and Safari take the first part, Firefox the second. */
 @media (hover: hover) and (pointer: fine) {

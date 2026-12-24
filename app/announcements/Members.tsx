@@ -1,10 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { daysSince, useOnline, type Online } from "@/lib/presence";
 import { createClient } from "@/lib/supabase/client";
 import { Icon } from "../ui/Icon";
-import { Marker } from "../ui/Scribble";
 import { CAST, friendOf } from "@/lib/cast";
 import { PixelFace } from "../ui/pond/PixelFriend";
 
@@ -13,7 +12,7 @@ type Role = "developer" | "bot" | "verified" | "guest";
 export type Account = { id: string; name: string; avatar: string | null; joined: string | null; developer: boolean };
 export type Member = { key: string; name: string; pic: string | null; role: Role; joined: string | null; online: boolean; you: boolean };
 
-const ROLE: Record<Role, { group: string; chip: string; note: string }> = {
+export const ROLE: Record<Role, { group: string; chip: string; note: string }> = {
   developer: { group: "Developer", chip: "Developer", note: "Makes MIMO and writes the news." },
   bot: { group: "Mimo and friends", chip: "Bot", note: "" },
   verified: { group: "Verified members", chip: "Verified member", note: "Signed in to MIMO." },
@@ -69,7 +68,7 @@ function useAccounts(): Account[] {
   return list;
 }
 
-function Face({ m, size, round = "rounded-full" }: { m: Member; size: number; round?: string }) {
+export function Face({ m, size, round = "rounded-full" }: { m: Member; size: number; round?: string }) {
   const [broken, setBroken] = useState(false);
   const box = { width: size, height: size };
   if (m.role === "bot")
@@ -139,6 +138,8 @@ function Dot({ on, className = "" }: { on: boolean; className?: string }) {
 
 /** A custom role from the community settings, shown as a coloured name and a chip. */
 export type RoleTag = { name: string; color: string } | null;
+/** With the class `role-name`: the colour of the role, made lighter on a dark page so it can be read. */
+export const roleColor = (t: RoleTag | undefined) => (t ? ({ "--role": t.color } as React.CSSProperties) : undefined);
 
 export function MemberList({ myKey, onPick, tag, head = true }: { myKey: string | null; onPick: (m: Member) => void; tag?: (m: Member) => RoleTag; head?: boolean }) {
   const online = useOnline();
@@ -189,8 +190,8 @@ export function MemberList({ myKey, onPick, tag, head = true }: { myKey: string 
                     </span>
                     <span className="min-w-0 flex-1">
                       <span
-                        className={`block truncate text-[14.5px] font-medium ${m.role === "developer" || m.role === "bot" ? "text-co" : ""}`}
-                        style={m.role === "verified" && tag?.(m) ? { color: tag(m)?.color } : undefined}
+                        className={`block truncate text-[14.5px] font-medium ${m.role === "developer" || m.role === "bot" ? "text-co" : m.role === "verified" && tag?.(m) ? "role-name" : ""}`}
+                        style={m.role === "verified" ? roleColor(tag?.(m)) : undefined}
                       >
                         {m.name}
                         {m.you && <span className="font-normal text-mute"> (you)</span>}
@@ -210,109 +211,6 @@ export function MemberList({ myKey, onPick, tag, head = true }: { myKey: string 
             </ul>
           </section>
         ))}
-      </div>
-    </div>
-  );
-}
-
-const fmt = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric" });
-
-/** A member's card, like a chat app's profile: picture, role, and how long they've been here. */
-export function ProfileCard({ m, onClose, onMessage, tag, manage }: { m: Member; onClose: () => void; onMessage?: () => void; tag?: RoleTag; manage?: React.ReactNode }) {
-  const close = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    close.current?.focus();
-    const key = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", key);
-    return () => window.removeEventListener("keydown", key);
-  }, [onClose]);
-  const days = daysSince(m.joined);
-  const since = m.joined && !Number.isNaN(Date.parse(m.joined)) ? fmt.format(new Date(m.joined)) : null;
-  const staff = m.role === "developer" || m.role === "bot";
-  return (
-    <div className="fixed inset-0 z-[60] grid place-items-center overflow-y-auto bg-ink/30 p-4" onClick={onClose}>
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={m.name}
-        onClick={(e) => e.stopPropagation()}
-        className="pop relative w-full max-w-[350px] rounded-[26px] border-2 border-line bg-paper px-5 pb-5 pt-4 shadow-[0_16px_36px_-22px_rgb(13_36_130/0.5)]"
-      >
-        <div className="flex items-start justify-between gap-2">
-          <p className="text-[15px] first-letter:uppercase leading-none text-co">{m.you ? "that's you!" : staff ? "the MIMO team" : "a MIMO friend"}</p>
-          <button
-            ref={close}
-            type="button"
-            onClick={onClose}
-            aria-label="Close"
-            className="tap -mr-2 -mt-1 grid h-10 w-10 place-items-center rounded-full text-ink hover:bg-soft"
-          >
-            <Icon name="close" size={19} />
-          </button>
-        </div>
-
-        <div className="mt-2 flex items-center gap-4">
-          <span className="relative shrink-0">
-            <span aria-hidden="true" className="absolute -top-2 left-1/2 z-10 h-[14px] w-11 -translate-x-1/2 rounded-[3px] bg-hl/90 shadow-[0_1px_0_rgb(var(--ink)/0.15)]" />
-            <span className="block rounded-[20px] border-2 border-line bg-paper p-1 shadow-[0_16px_36px_-22px_rgb(13_36_130/0.5)]">
-              <Face m={m} size={84} round="rounded-2xl" />
-            </span>
-            {m.role !== "bot" && <Dot on={m.online} className="h-5 w-5" />}
-          </span>
-          <div className="min-w-0">
-            <h2 className="headword break-words text-[26px] leading-[1.1]">
-              <Marker className="!whitespace-normal">{m.name}</Marker>
-            </h2>
-            {m.you && <p className="mt-0.5 text-[14px] text-mute">(you)</p>}
-            <p className="mt-2 flex flex-wrap gap-1.5">
-              <span
-                className={`inline-flex items-center gap-1 rounded-full border-2 border-transparent px-2.5 py-0.5 text-[12.5px] font-bold ${
-                  staff ? "bg-co text-white" : m.role === "verified" ? "bg-hl text-ink" : "bg-paper text-ink"
-                }`}
-              >
-                {m.role === "verified" && <Icon name="check" size={12} />}
-                {ROLE[m.role].chip}
-              </span>
-              {tag && (
-                <span className="inline-flex items-center gap-1 rounded-full border-2 px-2.5 py-0.5 text-[12.5px] font-bold" style={{ color: tag.color, borderColor: tag.color }}>
-                  <span className="h-2 w-2 rounded-full" style={{ backgroundColor: tag.color }} aria-hidden="true" />
-                  {tag.name}
-                </span>
-              )}
-            </p>
-          </div>
-        </div>
-
-        <p className="mt-4 text-[16px] first-letter:uppercase leading-snug text-ink">{m.role === "bot" ? friendOf(m.name).about : ROLE[m.role].note}</p>
-
-        <div className="mt-3 grid grid-cols-2 gap-2.5">
-          <div className="rounded-2xl border-2 border-line bg-soft px-3 py-2.5">
-            <p className="text-[12px] font-semibold text-mute">{m.role === "bot" ? "Here" : "Days with MIMO"}</p>
-            <p className="headword mt-0.5 text-[26px] leading-none tabular-nums">{m.role === "bot" ? "24/7" : days === null ? "—" : days === 0 ? "1st" : days}</p>
-          </div>
-          <div className="rounded-2xl border-2 border-line bg-paper px-3 py-2.5">
-            <p className="text-[12px] font-semibold text-mute">Now</p>
-            <p className={`mt-1 flex items-center gap-1.5 text-[17px] font-bold ${m.online || m.role === "bot" ? "text-ok" : "text-mute"}`}>
-              <span className={`h-2.5 w-2.5 rounded-full ${m.online || m.role === "bot" ? "bg-ok" : "bg-line"}`} aria-hidden="true" />
-              {m.online || m.role === "bot" ? "online" : "away"}
-            </p>
-          </div>
-        </div>
-        <p className="mt-2.5 text-[13.5px] text-mute">
-          {m.role === "guest" ? "First visit" : "Member since"} <span className="font-semibold text-ink">{m.role === "bot" ? friendOf(m.name).since : since ?? "—"}</span>
-        </p>
-
-        {onMessage && (
-          <button type="button" onClick={onMessage} className="btn btn-primary press tap mt-4 w-full">
-            <Icon name="send" size={17} /> Send a message request
-          </button>
-        )}
-        {manage && (
-          <div className="mt-4 border-t-2 border-dashed border-line pt-3">
-            <p className="mb-2 text-[14px] first-letter:uppercase leading-none text-co">roles</p>
-            {manage}
-          </div>
-        )}
       </div>
     </div>
   );

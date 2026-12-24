@@ -53,6 +53,8 @@ export const dockThemeCss = [
   // Light letters on a light button cannot be read: they turn dark.
   `${DARKS} :is(.bg-co.text-white,.btn-primary,.bg-co .text-white\\/80){color:rgb(var(--onco))}`,
   `${DARKS} :is(.bg-hl.text-ink,.hover\\:bg-hl:hover){color:#15171e}`,
+  // The colour of a role may be as dark as the page.
+  `${DARKS} .role-name{color:color-mix(in oklab,var(--role) 45%,rgb(var(--ink)))}`,
   // Yellow that is half clear gets muddy on a dark page.
   `${DARKS} :is(${[30, 40, 50, 60, 70].map((n) => `.bg-hl\\/${n}`).join(",")}){background-color:rgb(var(--hl)/.17)}`,
 ].join("\n");

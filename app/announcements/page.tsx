@@ -13,7 +13,8 @@ import { Icon } from "../ui/Icon";
 import { Avatar as UserPicture, userName } from "../ui/Avatar";
 import { useLoginModal } from "../ui/LoginModalProvider";
 import { ConfirmModal } from "../ui/Modal";
-import { CategoryLabel, Drawer, MemberList, ProfileCard, type Member, type RoleTag } from "./Members";
+import { CategoryLabel, Drawer, MemberList, type Member, type RoleTag } from "./Members";
+import { ProfileCard } from "./ProfileCard";
 import { DockSettings, isSettingsTab, type SettingsTab } from "./settings/DockSettings";
 import { FIXED } from "./settings/Channels";
 import { CategoryModal, DeleteModal, NewChannelModal, type Going } from "./settings/dialogs";
@@ -1279,7 +1280,15 @@ function TheDock() {
       {picked && (
         <ProfileCard
           m={picked}
-          tag={tagOf(picked)}
+          roles={community.roles.filter((r) => community.given.some((g) => g.user_id === picked.key && g.role_id === r.id)).sort((a, b) => a.position - b.position || a.id - b.id)}
+          onSettings={
+            picked.you
+              ? () => {
+                  setPicked(null);
+                  openMine("me");
+                }
+              : undefined
+          }
           manage={developer && picked.role === "verified" && !picked.you && accounts.some((a) => a.id === picked.key) ? <RolePicker user={picked.key} /> : undefined}
           onClose={closePicked}
         />

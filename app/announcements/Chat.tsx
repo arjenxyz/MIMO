@@ -39,7 +39,7 @@ import { useQuiet } from "@/lib/quiet";
 import { chatSeenAt, markChatSeen, markChatUnread } from "@/lib/chatUnread";
 import { useTyping } from "@/lib/chatTyping";
 import { ConfirmModal, Modal, ModalHead } from "../ui/Modal";
-import type { Account } from "./Members";
+import { roleColor, type Account } from "./Members";
 import { Friends, PixelFriend } from "../ui/pond/PixelFriend";
 import { BotAvatar } from "./BotAvatar";
 import { BotNote } from "./BotNote";
@@ -408,8 +408,8 @@ function Line({ m, prev, a, inThread = false, firstNew = false }: { m: ChatMessa
                 <button
                   type="button"
                   onClick={() => a.profile(by(m))}
-                  className={`font-semibold hover:underline ${dev ? "text-co" : "text-ink"}`}
-                  style={role ? { color: role.color } : undefined}
+                  className={`font-semibold hover:underline ${dev ? "text-co" : role ? "role-name" : "text-ink"}`}
+                  style={roleColor(role)}
                 >
                   {m.author_name}
                 </button>
