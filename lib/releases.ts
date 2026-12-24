@@ -13,6 +13,12 @@ export type Release = {
 
 export const RELEASES: Release[] = [
   {
+    key: "2026-12-24-dock-easier",
+    title: "The Dock is easier to use",
+    summary: "Your settings, notifications and search have new places.",
+    points: ["Your notifications are next to your name now.", "Search people and messages in one place.", "Choose a banner for your card. There are 20 new pictures.", "Corrections are easier to read, and you can listen to them."],
+  },
+  {
     key: "2026-12-24-arjensan",
     title: "Mimo’s friends help in The Dock",
     summary: "Mimo started this place. Now its four friends have names, and each one has a job.",
