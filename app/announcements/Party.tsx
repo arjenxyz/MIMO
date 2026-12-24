@@ -6,9 +6,10 @@ import { createClient } from "@/lib/supabase/client";
 import { readCode, showCode, watchError } from "@/lib/watch";
 import { usePartyChat, type Party, type PartyMessage } from "@/lib/watchParty";
 import { useWatch } from "@/lib/watchRoom";
-import { emoteWords } from "@/lib/emoteNames";
+import { emoteWords, fromBox } from "@/lib/emoteNames";
 import { EmojiButton, useEmojiInto } from "./EmojiButton";
 import { EmoteText } from "./Emote";
+import { EmoteBox } from "./EmoteBox";
 import { Icon } from "../ui/Icon";
 import { ConfirmModal, Modal, ModalHead } from "../ui/Modal";
 import { REASONS } from "./Chat";
@@ -384,7 +385,7 @@ function SettingsModal({ party, me, accounts, onClose, reload }: { party: Party;
 function PartyChat({ party, me }: { party: Party; me: string }) {
   const { messages, reload } = usePartyChat(party.id);
   const [text, setText] = useState("");
-  const { box, put } = useEmojiInto<HTMLInputElement>(text, setText, 500);
+  const { box, put } = useEmojiInto(text, setText, 500);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<{ text: string; bad: boolean } | null>(null);
   const [reporting, setReporting] = useState<PartyMessage | null>(null);
@@ -397,7 +398,7 @@ function PartyChat({ party, me }: { party: Party; me: string }) {
   }, [last]);
   async function send(e: React.FormEvent) {
     e.preventDefault();
-    const body = text.trim();
+    const body = fromBox(text).trim();
     if (!body || busy) return;
     setBusy(true);
     const problem = await ask("watch_say", { p_room: party.id, p_body: body });
@@ -466,8 +467,27 @@ function PartyChat({ party, me }: { party: Party; me: string }) {
             {note.text}
           </p>
         )}
-        <form onSubmit={(e) => void send(e)} className="relative flex items-center gap-1 rounded-xl bg-soft p-1.5 ring-co/40 focus-within:ring-2">
-          <input ref={box} value={text} onChange={(e) => setText(e.target.value)} maxLength={500} autoComplete="off" placeholder="Write in English" aria-label="Message to the room" className="min-h-[42px] min-w-0 flex-1 bg-transparent px-2 text-[16px] outline-none placeholder:text-mute" />
+        <form onSubmit={(e) => void send(e)} className="relative flex items-end gap-1 rounded-xl bg-soft p-1.5 ring-co/40 focus-within:ring-2">
+          <EmoteBox
+            ref={box}
+            value={text}
+            // One message is one paragraph here, so a new line becomes a space.
+            onText={(t) => setText(t.replace(/\n/g, " "))}
+            onKeyDown={(e) => {
+              if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+              e.preventDefault();
+              e.currentTarget.form?.requestSubmit();
+            }}
+            rows={1}
+            max={500}
+            grow={112}
+            wrap="min-w-0 flex-1"
+            enterKeyHint="send"
+            autoComplete="off"
+            placeholder="Write in English"
+            aria-label="Message to the room"
+            className="min-h-[42px] bg-transparent px-2 py-[7px] text-[16px] outline-none placeholder:text-mute"
+          />
           <EmojiButton onPick={put} />
           <button type="submit" disabled={!text.trim() || busy} aria-label="Send" className="press tap grid h-[42px] w-[42px] shrink-0 place-items-center rounded-xl bg-co text-white disabled:opacity-40">
             <Icon name="send" size={18} />

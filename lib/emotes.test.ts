@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { previewText, richParts } from "./chat";
 import { INK, SIZE } from "./emoteArt";
-import { EMOTE_NAMES, emoteIn, emoteLabel, emoteParts, emoteSize, emoteWords, findEmotes, withoutEmotes } from "./emoteNames";
+import { EMOTE_NAMES, boxParts, emoteIn, emoteLabel, emoteParts, emoteSize, emoteWords, findEmotes, fromBox, putEmoji, toBox, withoutEmotes } from "./emoteNames";
 import { EMOTES } from "./emotes";
 
 describe("the pictures", () => {
@@ -48,6 +48,20 @@ describe("in a message", () => {
     expect(emoteSize(":mimo-hi:".repeat(9))).toBe(32);
     expect(emoteSize("hi :mimo-hi:")).toBe(32);
     expect(emoteSize("hi")).toBe(32);
+  });
+  it("is one letter in the box, and the code again when it is sent", () => {
+    const all = EMOTE_NAMES.map((e) => `:${e.code}:`).join("");
+    expect(toBox(all)).toHaveLength(EMOTE_NAMES.length);
+    expect(fromBox(toBox(all))).toBe(all);
+    expect(fromBox(toBox("a :mimo-hi: b :mimo-x: 😀"))).toBe("a :mimo-hi: b :mimo-x: 😀");
+    expect(boxParts(toBox("a:frog-yum:b")).map((p) => p.emote?.code ?? p.text)).toEqual(["a", "frog-yum", "b"]);
+  });
+  it("goes exactly where the caret is", () => {
+    const next = putEmoji("Good morning", 4, 4, ":mimo-hi:");
+    expect(fromBox(next.text)).toBe("Good:mimo-hi: morning");
+    expect(next.caret).toBe(5);
+    expect(fromBox(putEmoji("https://a.co", 12, 12, ":mimo-hi:").text)).toBe("https://a.co :mimo-hi:");
+    expect(putEmoji("ab", 1, 1, "😀")).toEqual({ text: "a😀b", caret: 3 });
   });
   it("has words for places without pictures", () => {
     expect(emoteWords("ok :mimo-love:")).toBe("ok (Mimo: in love)");

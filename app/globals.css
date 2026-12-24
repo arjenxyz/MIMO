@@ -1426,3 +1426,15 @@ html:not([data-awake]) .pond-fly-menu {
     inset-inline: -44px;
   }
 }
+
+/* In a message box a moving emoji is one letter (lib/emoteNames.ts, toBox): empty and two letters wide.
+   The picture lies on top of it (app/announcements/EmoteBox.tsx). */
+@font-face {
+  font-family: "MimoEmote";
+  src: url(data:font/woff2;base64,d09GMgABAAAAAAE8AAoAAAAAA3wAAAD0AAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAABmAAgjQKHDYBNgIkAwgLBgAEIAVmBywb3QLIngemG/Z01EOhgxibj/mhsXg+f287d968XVqL/0HIqprQZhVqJUFIejxo1G1Dc358eShimHLwHORmExKHtwdA9f+tO/2Fvh3oegD9KUggoIxP9hVopC2gAENKT7YTsBGoohCVIrrV6LcwNaUTwKeUH/x8lv+IaAvwBbowcOER2VnQQ+HnPz8Ai/65PA8KNILGBDQIvT8P+2pjAwThdTXH8f3fTh8/8G1uae0K8lxjKBC2K+uXAa6iwK3y6wo7EZQWUAAAaHcIiF0ElLVdQ3pXnOGkk3LkUj1SqhbvsiZQLiSxJxQytD3HdDXeFan5BIARAA==) format("woff2");
+  unicode-range: U+E800-E87F;
+}
+.emote-box {
+  font-family: "MimoEmote", var(--font-sans), system-ui, "Segoe UI", Arial, sans-serif;
+  line-height: 28px;
+}

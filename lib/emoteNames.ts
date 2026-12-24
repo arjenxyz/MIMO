@@ -57,3 +57,32 @@ export function findEmotes(q: string, max = EMOTE_NAMES.length): EmoteName[] {
   const starts = EMOTE_NAMES.filter((e) => e.name.startsWith(t) || e.code.startsWith(t) || e.code.split("-")[1].startsWith(t));
   return [...starts, ...EMOTE_NAMES.filter((e) => !starts.includes(e) && (e.name.includes(t) || e.code.includes(t)))].slice(0, max);
 }
+
+/**
+ * In a message box each moving emoji is one letter of its own, so the caret, Backspace and new lines treat it like any letter.
+ * These letters never leave the box: drafts and messages have the codes.
+ */
+const FIRST = 0xe800;
+const LETTERS = new RegExp(`[\\u{${FIRST.toString(16)}}-\\u{${(FIRST + EMOTE_NAMES.length - 1).toString(16)}}]`, "gu");
+export const toBox = (text: string) => emoteParts(text).map((p) => (p.emote ? String.fromCharCode(FIRST + EMOTE_NAMES.indexOf(p.emote)) : p.text)).join("");
+const ofLetter = (c: string) => EMOTE_NAMES[c.charCodeAt(0) - FIRST];
+export const fromBox = (text: string) => text.replace(LETTERS, (c) => `:${ofLetter(c).code}:`);
+/** The text of a box in parts: plain text, and the letters that are emoji. */
+export function boxParts(text: string): EmotePart[] {
+  const out: EmotePart[] = [];
+  let last = 0;
+  for (const m of text.matchAll(LETTERS)) {
+    if (m.index! > last) out.push({ text: text.slice(last, m.index) });
+    out.push({ text: m[0], emote: ofLetter(m[0]) });
+    last = m.index! + 1;
+  }
+  if (last < text.length) out.push({ text: text.slice(last) });
+  return out;
+}
+
+/** Puts an emoji exactly where the caret is, in the text of a box. Only after a link it needs a space, or it becomes part of the link. */
+export function putEmoji(text: string, from: number, to: number, e: string): { text: string; caret: number } {
+  const before = text.slice(0, from);
+  const what = (emoteIn(e) && /https?:\/\/\S*$/.test(before) ? " " : "") + toBox(e);
+  return { text: before + what + text.slice(to), caret: from + what.length };
+}

@@ -46,11 +46,11 @@ import { BotNote } from "./BotNote";
 import { botNote, readBlocked } from "@/lib/bot";
 import { readWatch } from "@/lib/watch";
 import { AnyEmoji, Emote, EmoteText, IN_LINE } from "./Emote";
-import { putEmoji } from "./EmojiButton";
+import { EmoteBox } from "./EmoteBox";
 import { EmojiPicker } from "./EmojiPicker";
 import { PollCard, PollModal } from "./Poll";
 import { findEmoji, typingEmoji } from "@/lib/emoji";
-import { emoteIn, emoteLabel, emoteParts, emoteSize, findEmotes, withoutEmotes } from "@/lib/emoteNames";
+import { emoteIn, emoteLabel, emoteSize, findEmotes, fromBox, putEmoji, toBox, withoutEmotes } from "@/lib/emoteNames";
 import { CorrectionCard, CorrectionModal } from "./Correction";
 import { WordPicker, WordSheet } from "./WordSheet";
 
@@ -439,9 +439,9 @@ function Line({ m, prev, a, inThread = false, firstNew = false }: { m: ChatMessa
               </p>
             ) : a.editing?.id === m.id ? (
               <div className="mt-1">
-                <textarea
-                  value={a.editing.body}
-                  onChange={(e) => a.setEditing({ id: m.id, body: e.target.value })}
+                <EmoteBox
+                  value={toBox(a.editing.body)}
+                  onText={(next) => a.setEditing({ id: m.id, body: fromBox(next) })}
                   autoFocus
                   onFocus={(e) => e.target.setSelectionRange(e.target.value.length, e.target.value.length)}
                   onKeyDown={(e) => {
@@ -452,9 +452,9 @@ function Line({ m, prev, a, inThread = false, firstNew = false }: { m: ChatMessa
                     }
                   }}
                   rows={3}
-                  maxLength={MAX_LENGTH}
+                  max={MAX_LENGTH}
                   aria-label="Edit message"
-                  className="w-full rounded-xl border-2 border-line bg-paper px-3 py-2 text-[16px] outline-none focus:border-co"
+                  className="rounded-xl border-2 border-line bg-paper px-3 py-2 text-[16px] outline-none focus:border-co"
                 />
                 <div className="mt-1 flex gap-3 text-[14px]">
                   <button type="button" onClick={a.saveEdit} className="tap font-semibold text-co">
@@ -571,7 +571,7 @@ const draftKeyOf = (id: string) => `mimo.chatDraft.${id}`;
 function readDraft(id: string): SavedDraft {
   try {
     const v = JSON.parse(sessionStorage.getItem(draftKeyOf(id)) ?? "null") as Partial<SavedDraft> | null;
-    if (v && typeof v.text === "string") return { text: v.text.slice(0, MAX_LENGTH), picked: Array.isArray(v.picked) ? v.picked : [] };
+    if (v && typeof v.text === "string") return { text: toBox(v.text.slice(0, MAX_LENGTH)), picked: Array.isArray(v.picked) ? v.picked : [] };
   } catch {}
   return { text: "", picked: [] };
 }
@@ -634,14 +634,8 @@ function Composer({
   const [picked, setPicked] = useState<{ id: string; name: string }[]>(() => readDraft(draftId).picked);
   const box = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
-    const el = box.current;
-    if (!el) return;
-    el.style.height = "auto";
-    el.style.height = `${Math.min(el.scrollHeight, 200)}px`;
-  }, [text]);
-  useEffect(() => {
     try {
-      if (text) sessionStorage.setItem(draftKeyOf(draftId), JSON.stringify({ text, picked }));
+      if (text) sessionStorage.setItem(draftKeyOf(draftId), JSON.stringify({ text: fromBox(text), picked }));
       else sessionStorage.removeItem(draftKeyOf(draftId));
     } catch {}
   }, [text, picked, draftId]);
@@ -649,7 +643,7 @@ function Composer({
     const el = box.current;
     if (!el) return;
     const next = wrapSelection(text, el.selectionStart, el.selectionEnd, m);
-    if (next.text.length > MAX_LENGTH) return;
+    if (fromBox(next.text).length > MAX_LENGTH) return;
     setText(next.text);
     requestAnimationFrame(() => {
       el.focus();
@@ -671,7 +665,7 @@ function Composer({
   /** Puts something in place of what is between `from` and the caret. */
   function put(from: number, what: string) {
     const next = text.slice(0, from) + what + text.slice(caret);
-    if (next.length > MAX_LENGTH) return;
+    if (fromBox(next).length > MAX_LENGTH) return;
     setText(next);
     const pos = from + what.length;
     setCaret(pos);
@@ -719,7 +713,7 @@ function Composer({
     ...(colon
       ? [...findEmotes(colon.query, 4).map((x) => ({ e: `:${x.code}:`, name: x.name })), ...findEmoji(colon.query, 6)].slice(0, 7).map((x) => ({
           key: x.e,
-          run: () => put(colon.start, `${x.e} `),
+          run: () => put(colon.start, `${toBox(x.e)} `),
           row: (
             <>
               <span className="grid w-[32px] place-items-center text-[21px] leading-none">
@@ -731,11 +725,10 @@ function Composer({
         }))
       : []),
   ];
-  const moving = emoteParts(text).filter((p) => p.emote);
   const open = tips.length > 0 && closed !== text;
   const on = Math.min(at, tips.length - 1);
   async function send() {
-    const body = text.trim();
+    const body = fromBox(text).trim();
     if (!body || busy || disabled) return;
     setBusy(true);
     const ok = await onSend(body, mentionedIds(body, picked));
@@ -824,15 +817,6 @@ function Composer({
               ))}
             </div>
           )}
-          {moving.length > 0 && (
-            // The box can only show the code; this is how it will look.
-            <p aria-hidden="true" className="flex flex-wrap items-center gap-1 px-1.5 pb-1">
-              {moving.slice(0, 8).map((p, i) => (
-                <Emote key={i} e={p.emote!} size={32} quiet />
-              ))}
-              {moving.length > 8 && <span className="text-[13px] text-mute">+{moving.length - 8}</span>}
-            </p>
-          )}
           <div className="flex items-end gap-1.5">
           <button
             type="button"
@@ -845,15 +829,15 @@ function Composer({
           >
             <Icon name="plus" size={20} className={`transition-transform motion-reduce:transition-none ${marks ? "rotate-45" : ""}`} />
           </button>
-          <textarea
+          <EmoteBox
             ref={box}
             value={text}
-            onChange={(e) => {
-              setText(e.target.value);
-              setCaret(e.target.selectionStart ?? e.target.value.length);
+            onText={(next, pos) => {
+              setText(next);
+              setCaret(pos);
               setAt(0);
               setClosed(null);
-              onTyping?.(Boolean(e.target.value.trim()));
+              onTyping?.(Boolean(next.trim()));
             }}
             onSelect={(e) => setCaret((e.target as HTMLTextAreaElement).selectionStart ?? 0)}
             onKeyDown={(e) => {
@@ -888,11 +872,13 @@ function Composer({
               }
             }}
             rows={1}
-            maxLength={MAX_LENGTH}
+            max={MAX_LENGTH}
+            grow={200}
+            wrap="min-w-0 flex-1"
             placeholder={placeholder}
             aria-label={placeholder}
             autoComplete="off"
-            className="max-h-[200px] min-h-[40px] flex-1 resize-none bg-transparent py-2 text-[16px] outline-none placeholder:text-mute"
+            className="min-h-[40px] bg-transparent py-1.5 text-[16px] outline-none placeholder:text-mute"
           />
           <button
             type="button"

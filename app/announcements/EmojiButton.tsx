@@ -1,25 +1,17 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { emoteIn } from "@/lib/emoteNames";
+import { fromBox, putEmoji } from "@/lib/emoteNames";
 import { Icon } from "../ui/Icon";
 import { EmojiPicker } from "./EmojiPicker";
 
-/** A moving emoji is a word of its own: it gets a space on each side. */
-export function putEmoji(text: string, from: number, to: number, e: string): { text: string; caret: number } {
-  const before = text.slice(0, from);
-  const after = text.slice(to);
-  const what = emoteIn(e) ? `${before && !/\s$/.test(before) ? " " : ""}${e}${/^\s/.test(after) ? "" : " "}` : e;
-  return { text: before + what + after, caret: from + what.length };
-}
-
-/** Puts an emoji where the caret is in a small message box. */
-export function useEmojiInto<T extends HTMLInputElement | HTMLTextAreaElement>(text: string, setText: (t: string) => void, max: number) {
-  const box = useRef<T>(null);
+/** Puts an emoji where the caret is in a small message box (EmoteBox). */
+export function useEmojiInto(text: string, setText: (t: string) => void, max: number) {
+  const box = useRef<HTMLTextAreaElement>(null);
   const put = (e: string) => {
     const el = box.current;
     const next = putEmoji(text, el?.selectionStart ?? text.length, el?.selectionEnd ?? text.length, e);
-    if (next.text.length > max) return;
+    if (fromBox(next.text).length > max) return;
     setText(next.text);
     requestAnimationFrame(() => {
       el?.focus();

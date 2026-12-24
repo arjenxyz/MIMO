@@ -48,6 +48,6 @@ export function findEmoji(q: string, max = ALL_EMOJI.length): Emoji[] {
 
 /** The ":hap" being typed just before the caret, or null. A time (10:30) or a link doesn't count. */
 export function typingEmoji(text: string, caret: number): { start: number; query: string } | null {
-  const m = /(?:^|\s):([a-z][a-z-]{1,19})$/i.exec(text.slice(0, caret));
+  const m = /(?:^|[\s\ue800-\ue87f]):([a-z][a-z-]{1,19})$/i.exec(text.slice(0, caret));
   return m ? { start: caret - m[1].length - 1, query: m[1] } : null;
 }
