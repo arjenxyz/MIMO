@@ -13,6 +13,12 @@ export type Release = {
 
 export const RELEASES: Release[] = [
   {
+    key: "2026-12-24-quiet-hours",
+    title: "Quiet hours",
+    summary: "Study or sleep in peace. In quiet hours, The Dock shows no marks for new messages.",
+    points: ["Press the name The Dock, then “Quiet hours”.", "Start it now, or choose your hours and days.", "Your messages wait for you. The marks come back after."],
+  },
+  {
     key: "2026-12-24-dock-menu",
     title: "A new picture and menu in The Dock",
     summary: "Mimo sits on a hill with a friend now. Press the name The Dock to open the menu.",

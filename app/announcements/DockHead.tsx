@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { clock, clockOf, useQuiet } from "@/lib/quiet";
 import { Icon } from "../ui/Icon";
 import { DockHill } from "./DockHill";
 import { DockPier } from "./DockSign";
@@ -43,6 +44,7 @@ export function DockHead({
   onlyNew,
   onOnlyNew,
   onReadAll,
+  onQuiet,
   onRoom,
   onSettings,
 }: {
@@ -52,11 +54,14 @@ export function DockHead({
   onlyNew: boolean;
   onOnlyNew: () => void;
   onReadAll: () => void;
+  /** Opens the quiet hours. */
+  onQuiet: () => void;
   /** Make a watch room; missing while there are none. */
   onRoom?: () => void;
   /** For the developer. */
   onSettings?: () => void;
 }) {
+  const { quiet, until } = useQuiet();
   const [open, setOpen] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const [picture, setPicture] = useState<Picture>("hill");
@@ -159,6 +164,11 @@ export function DockHead({
             <Icon name="userPlus" size={20} />
           </button>
         </div>
+        {until && (
+          <button type="button" onClick={onQuiet} className="tap absolute bottom-2.5 left-3 flex min-h-[34px] items-center gap-1.5 rounded-full bg-[#101a60]/85 pl-2.5 pr-3 text-[13px] font-semibold text-white hover:bg-[#101a60]">
+            <Icon name="moon" size={15} className="text-hl" /> Quiet to {clockOf(until)}
+          </button>
+        )}
       </div>
 
       {open && (
@@ -189,6 +199,12 @@ export function DockHead({
           </Item>
           <Item icon="bell" checked={onlyNew} onClick={onOnlyNew}>
             Only what’s new
+          </Item>
+          <Item icon="moon" onClick={pick(onQuiet)}>
+            <span className="flex items-baseline justify-between gap-2">
+              Quiet hours
+              <span className="text-[13px] font-semibold text-mute">{until ? `to ${clockOf(until)}` : quiet.on ? `${clock(quiet.from)}–${clock(quiet.to)}` : "Off"}</span>
+            </span>
           </Item>
           <Line />
           <Item icon="refresh" onClick={changePicture}>

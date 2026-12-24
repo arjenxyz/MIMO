@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useMutedList } from "@/lib/mutes";
+import { useQuiet } from "@/lib/quiet";
 
 export const CHANNELS = [
   { id: "announcements", name: "announcements", kind: "news", topic: "News from MIMO, straight from the developer." },
@@ -41,11 +42,12 @@ export function markSeen(at: string) {
   window.dispatchEvent(new Event(SEEN_EVENT));
 }
 
-/** True when there is a post this device hasn't seen, in a channel it hasn't muted. Quiet if the page can't be reached. */
+/** True when there is a post this device hasn't seen, in a channel it hasn't muted, outside quiet hours. Quiet if the page can't be reached. */
 export function useUnreadAnnouncements(): boolean {
   const [posts, setPosts] = useState<{ created_at: string; channel: string }[]>([]);
   const [seen, setSeen] = useState<string | null>(null);
   const muted = useMutedList();
+  const quiet = useQuiet().until !== null;
 
   useEffect(() => {
     let sb: ReturnType<typeof createClient>;
@@ -82,7 +84,7 @@ export function useUnreadAnnouncements(): boolean {
   }, []);
 
   const latest = posts.find((p) => !muted.includes(p.channel))?.created_at ?? null;
-  return Boolean(latest && (!seen || seen < latest));
+  return Boolean(!quiet && latest && (!seen || seen < latest));
 }
 
 /** Plain text with web links made clickable; nothing else is read as markup. */

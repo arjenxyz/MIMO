@@ -34,6 +34,7 @@ import {
 } from "@/lib/chat";
 import { Icon } from "../ui/Icon";
 import { useMutedList } from "@/lib/mutes";
+import { useQuiet } from "@/lib/quiet";
 import { chatSeenAt, markChatSeen, markChatUnread } from "@/lib/chatUnread";
 import { useTyping } from "@/lib/chatTyping";
 import { ConfirmModal, Modal, ModalHead } from "../ui/Modal";
@@ -1817,6 +1818,8 @@ export function NotificationBell({
   // A channel the member muted shows no new marks, even for notes from before the mute.
   const muted = useMutedList();
   const unread = list.filter((n) => !n.read_at && !(n.chat_messages && muted.includes(n.chat_messages.channel))).length;
+  // In quiet hours the bell shows no number; opening it still reads everything.
+  const quiet = useQuiet().until !== null;
   return (
     <>
       <button
@@ -1825,12 +1828,12 @@ export function NotificationBell({
           setOpen(true);
           if (unread) void client()?.rpc("chat_read_notifications").then(() => void load());
         }}
-        aria-label={unread ? `Notifications, ${unread} new` : "Notifications"}
+        aria-label={unread && !quiet ? `Notifications, ${unread} new` : "Notifications"}
         title="Notifications"
         className="tap relative grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-soft"
       >
         <Icon name="bell" />
-        {unread > 0 && <span className="absolute right-1.5 top-1.5 min-w-[18px] rounded-full bg-co px-1 text-center text-[11px] font-bold leading-[18px] text-white">{unread > 9 ? "9+" : unread}</span>}
+        {unread > 0 && !quiet && <span className="absolute right-1.5 top-1.5 min-w-[18px] rounded-full bg-co px-1 text-center text-[11px] font-bold leading-[18px] text-white">{unread > 9 ? "9+" : unread}</span>}
       </button>
       {open && (
         <Modal onClose={() => setOpen(false)} label="Notifications" place="corner" width={400}>

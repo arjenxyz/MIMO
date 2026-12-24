@@ -33,6 +33,8 @@ import { StaffFeed, Tickets, isStaffChannel } from "./Staff";
 import { Friends, PixelFriend } from "../ui/pond/PixelFriend";
 import { BotAvatar } from "./BotAvatar";
 import { DockHead } from "./DockHead";
+import { QuietHours } from "./QuietHours";
+import { useQuiet } from "@/lib/quiet";
 import { VoiceBar, VoiceNav, useVoiceListeners } from "./Voice";
 import { joinLofi, useLofi } from "@/lib/voice/lofi";
 
@@ -457,6 +459,11 @@ export default function AnnouncementsPage() {
     return out;
   }, [posts, channel, mutes.muted, chatUnread]);
 
+  // In quiet hours the numbers and dots are hidden; the counting goes on.
+  const quiet = useQuiet().until !== null;
+  const [quietOpen, setQuietOpen] = useState(false);
+  const marks: Partial<Record<ChannelId, number>> = quiet ? {} : unread;
+
   // "Only what’s new" in the menu: the channels with something new, and the open one.
   const [onlyNew, setOnlyNew] = useState(false);
   useEffect(() => {
@@ -571,6 +578,10 @@ export default function AnnouncementsPage() {
         onlyNew={onlyNew}
         onOnlyNew={toggleOnlyNew}
         onReadAll={readAll}
+        onQuiet={() => {
+          setLeft(false);
+          setQuietOpen(true);
+        }}
         onRoom={
           lobbyRow
             ? () => {
@@ -612,7 +623,7 @@ export default function AnnouncementsPage() {
           const group = (k: string) => (k === "news" ? "News" : k === "staff" ? "Staff" : "Community");
           const head = i === 0 || group(c.kind) !== group(listed[i - 1].kind) ? group(c.kind) : null;
           const on = c.id === channel && !room;
-          const n = unread[c.id] ?? 0;
+          const n = marks[c.id] ?? 0;
           return (
             <div key={c.id} className="contents">
             {head && (
@@ -748,7 +759,7 @@ export default function AnnouncementsPage() {
         <header className="relative z-[1] flex h-14 shrink-0 items-center gap-1 bg-paper/95 shadow-[0_1px_0_rgb(var(--ink)/0.06),0_2px_6px_rgb(var(--ink)/0.03)] px-2 pt-[env(safe-area-inset-top)] md:h-[64px] md:gap-2 md:px-6 md:pt-0">
           <button type="button" onClick={() => setLeft(true)} aria-label="Channels" className="tap relative grid h-11 w-11 place-items-center rounded-full hover:bg-soft md:hidden">
             <Icon name="menu" />
-            {(Object.values(unread).some(Boolean) || invited.length > 0) && <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-co" aria-hidden="true" />}
+            {!quiet && (Object.values(unread).some(Boolean) || invited.length > 0) && <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-co" aria-hidden="true" />}
           </button>
           <Icon name="hash" size={20} className="shrink-0 text-co" />
           <h1 className="min-w-0 truncate text-[16px] font-bold">{info.name}</h1>
@@ -795,7 +806,7 @@ export default function AnnouncementsPage() {
             {partyNote}
           </p>
         )}
-        {invited[0] && (
+        {!quiet && invited[0] && (
           <div role="status" className="mx-3 mt-2 flex shrink-0 flex-wrap items-center gap-2 rounded-xl bg-hl/60 px-3 py-1.5 text-[14.5px]">
             <span className="min-w-0 flex-1">
               <strong>{accounts.find((a) => a.id === invited[0].owner_id)?.name ?? "A member"}</strong> invites you to watch together: “{invited[0].name}”
@@ -1053,9 +1064,10 @@ export default function AnnouncementsPage() {
           <MemberList myKey={myKey} onPick={setPicked} tag={tagOf} head={!(chat && user)} />
         </SidePanel>
       </Drawer>
+      {quietOpen && <QuietHours onClose={() => setQuietOpen(false)} />}
       {jump && (
         <QuickSwitch
-          channels={stops.map((c) => ({ ...c, unread: unread[c.id] ?? 0 }))}
+          channels={stops.map((c) => ({ ...c, unread: marks[c.id] ?? 0 }))}
           people={accounts}
           onClose={() => setJump(false)}
           onChannel={(id) => {
