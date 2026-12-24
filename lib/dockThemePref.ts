@@ -1,5 +1,6 @@
 "use client";
 
+import { dockPicture, type DockPicture } from "./dockPictures";
 import { useSyncExternalStore } from "react";
 import { DOCK_THEME_KEY, dockTheme, type DockThemeId } from "./dockThemes";
 
@@ -31,12 +32,11 @@ function listen(run: () => void) {
 }
 export const useDockTheme = () => dockTheme(useSyncExternalStore(listen, read, () => "pond" as const));
 
-/** The picture over the channels: the hill, or the pier. */
-export type DockPicture = "hill" | "dock";
+/** The picture over the channels. */
 const PICTURE_KEY = "mimo.dockPicture";
 const readPicture = (): DockPicture => {
   try {
-    return localStorage.getItem(PICTURE_KEY) === "dock" ? "dock" : "hill";
+    return dockPicture(localStorage.getItem(PICTURE_KEY)).id;
   } catch {
     return "hill";
   }
@@ -47,4 +47,4 @@ export function setDockPicture(p: DockPicture) {
   } catch {}
   window.dispatchEvent(new Event(EVENT));
 }
-export const useDockPicture = () => useSyncExternalStore(listen, readPicture, () => "hill" as const);
+export const useDockPicture = () => useSyncExternalStore(listen, readPicture, () => "hill" as DockPicture);

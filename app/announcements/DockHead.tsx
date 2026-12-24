@@ -5,8 +5,7 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode 
 import { useDockPicture, useDockTheme } from "@/lib/dockThemePref";
 import { clock, clockOf, useQuiet } from "@/lib/quiet";
 import { Icon } from "../ui/Icon";
-import { DockHill } from "./DockHill";
-import { DockPier } from "./DockSign";
+import { DockPicture } from "./DockPicture";
 
 const ROUND = "tap grid h-10 w-10 shrink-0 place-items-center rounded-full text-white hover:bg-white/20";
 const ITEM = "tap flex min-h-[44px] w-full items-center gap-3 rounded-xl px-3 text-left text-[15px] font-medium text-ink hover:bg-co/[0.09] focus-visible:bg-co/[0.09]";
@@ -119,7 +118,7 @@ export function DockHead({
   return (
     <div ref={box} onKeyDown={keys} className="relative z-20 -mx-4 mb-3 mt-[calc(-1*env(safe-area-inset-top))] shrink-0 md:mt-0">
       <div className="relative h-[calc(142px+env(safe-area-inset-top))] overflow-hidden pt-[env(safe-area-inset-top)] text-white md:h-[142px] md:pt-0">
-        {picture === "hill" ? <DockHill /> : <DockPier />}
+        <DockPicture id={picture} />
         <div className="relative flex items-center gap-0.5 px-2 pt-2">
           <Link href="/" aria-label="Back to MIMO" title="Back to MIMO" className={ROUND}>
             <Icon name="back" size={20} />

@@ -62,7 +62,7 @@ const BODY = [
 ];
 
 /** A number from 0 to 1 that is always the same for the same place. */
-const spot = (x: number, y: number) => {
+export const spot = (x: number, y: number) => {
   const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
   return n - Math.floor(n);
 };

@@ -1,11 +1,12 @@
 "use client";
 
 import { useLayoutEffect, type CSSProperties } from "react";
-import { setDockPicture, setDockTheme, useDockPicture, useDockTheme } from "@/lib/dockThemePref";
+import { setDockTheme, useDockTheme } from "@/lib/dockThemePref";
 import { DOCK_THEMES, themeVars, type DockTheme } from "@/lib/dockThemes";
 import { Icon } from "../ui/Icon";
 import { Modal, ModalHead } from "../ui/Modal";
 import { DockHill } from "./DockHill";
+import { PicturePicker } from "./DockPicture";
 
 /** Puts the chosen colours on the whole page, windows too, while The Dock is open. The rest of MIMO keeps its own. */
 export function ThemeOnPage() {
@@ -63,7 +64,6 @@ function Sample({ theme, on }: { theme: DockTheme; on: boolean }) {
 
 export function ThemePicker() {
   const now = useDockTheme();
-  const picture = useDockPicture();
   return (
     <>
       <div role="radiogroup" aria-label="Themes" className="grid grid-cols-2 gap-3 p-0.5">
@@ -71,24 +71,16 @@ export function ThemePicker() {
           <Sample key={t.id} theme={t} on={t.id === now.id} />
         ))}
       </div>
-      <div className="mt-3 flex items-center justify-between gap-3">
-        <p className="text-[15px] font-semibold">Picture at the top</p>
-        <div role="radiogroup" aria-label="Picture at the top" className="grid grid-cols-2 gap-1 rounded-xl bg-soft p-1">
-          {([["hill", "Hill"], ["dock", "Pier"]] as const).map(([id, name]) => (
-            <button key={id} type="button" role="radio" aria-checked={picture === id} onClick={() => setDockPicture(id)} className={`tap min-h-[38px] rounded-lg px-4 text-[14.5px] font-semibold ${picture === id ? "bg-paper text-ink shadow-[0_1px_3px_rgb(var(--ink)/0.12)]" : "text-mute"}`}>
-              {name}
-            </button>
-          ))}
-        </div>
-      </div>
+      <h3 className="mb-2 mt-5 text-[15px] font-bold">Picture at the top</h3>
+      <PicturePicker />
     </>
   );
 }
 
 export function ThemesModal({ onClose }: { onClose: () => void }) {
   return (
-    <Modal onClose={onClose} labelledBy="dock-themes" width={440}>
-      <ModalHead id="dock-themes" title="Themes" onClose={onClose} note="Choose the colours of The Dock. Only you see them." />
+    <Modal onClose={onClose} labelledBy="dock-themes" width={520}>
+      <ModalHead id="dock-themes" title="Themes" onClose={onClose} note="Choose the colours and the picture. Only you see them." />
       <ThemePicker />
     </Modal>
   );
