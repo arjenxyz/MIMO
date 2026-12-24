@@ -406,7 +406,7 @@ function Line({ m, prev, a, inThread = false, firstNew = false }: { m: ChatMessa
           {grouped ? (
             <span className="w-9 shrink-0 pt-1 text-right text-[11px] tabular-nums text-mute opacity-0 group-hover:opacity-100 md:w-10">{timeLabel(at)}</span>
           ) : bot ? (
-            <BotAvatar />
+            <BotAvatar name={m.author_name} />
           ) : (
             <button type="button" onClick={() => a.profile(by(m))} className="tap h-[38px] shrink-0 rounded-full" aria-label={`${m.author_name}’s profile`}>
               <Face name={m.author_name} pic={a.picOf(m)} size={38} />
@@ -990,7 +990,7 @@ export function ChatRoom({
   const [showBlocked, setShowBlocked] = useState<Set<number>>(new Set());
   const [mutedUntil, setMutedUntil] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
-  // What ARJENSAN says when it stops a message; only the writer sees it. `root` is the open thread, or null.
+  // What JUSTO says when it stops a message; only the writer sees it. `root` is the open thread, or null.
   const [bot, setBot] = useState<{ text: string; root: number | null } | null>(null);
   const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
   const [threadReplyTo, setThreadReplyTo] = useState<ChatMessage | null>(null);

@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import type { CommunitySettings } from "@/lib/chat";
-import { BotAvatar } from "../BotAvatar";
 import { call, type Dock } from "./data";
 import { Block, Page, Problem, Toggle, input } from "./parts";
 
@@ -20,11 +19,11 @@ export function Bot({ d }: { d: Dock }) {
     });
   };
   return (
-    <Page title="Daily posts" lead="What the MIMO bot writes in The Dock by itself." action={<BotAvatar />}>
+    <Page title="Daily posts" lead="What Mimo and its friends write in The Dock by themselves.">
       <Problem>{err}</Problem>
       <Block title="Word of the day">
-        <Toggle title="Post a word every day" note="One Oxford 3000 word in #word-of-the-day." on={s.wotd_on} disabled={!d.ready} onClick={() => save({ wotd_on: !s.wotd_on })} />
-        <Toggle title="Ask a question with it" note="The bot asks for a sentence with the word in #english-practice." on={s.question_on && s.wotd_on} disabled={!d.ready || !s.wotd_on} onClick={() => save({ question_on: !s.question_on })} />
+        <Toggle title="Post a word every day" note="LENTO posts one Oxford 3000 word in #word-of-the-day." on={s.wotd_on} disabled={!d.ready} onClick={() => save({ wotd_on: !s.wotd_on })} />
+        <Toggle title="Ask a question with it" note="HOPO asks for a sentence with the word in #english-practice." on={s.question_on && s.wotd_on} disabled={!d.ready || !s.wotd_on} onClick={() => save({ question_on: !s.question_on })} />
         <label className="flex items-center justify-between gap-4 py-3 last:pb-0">
           <span className="min-w-0">
             <span className="block text-[16px] font-semibold leading-snug">Time in Turkey</span>
@@ -40,7 +39,7 @@ export function Bot({ d }: { d: Dock }) {
         </label>
       </Block>
       <Block title="News from MIMO">
-        <Toggle title="Post update notes" note="The bot writes in #updates when something new is live." on={s.updates_on} disabled={!d.ready} onClick={() => save({ updates_on: !s.updates_on })} />
+        <Toggle title="Post update notes" note="MIMO writes in #updates when something new is live." on={s.updates_on} disabled={!d.ready} onClick={() => save({ updates_on: !s.updates_on })} />
       </Block>
     </Page>
   );

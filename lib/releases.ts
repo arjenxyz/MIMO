@@ -14,9 +14,9 @@ export type Release = {
 export const RELEASES: Release[] = [
   {
     key: "2026-12-24-arjensan",
-    title: "Meet ARJENSAN, the guard of The Dock",
-    summary: "A new bot keeps the chat clean now. It is strict and it has no mercy. Mimo can play again.",
-    points: ["Rude words or invite links: you can’t write for 10 minutes, without a warning.", "Spam: you get one warning.", "If you do it again on the same day, the time gets longer: an hour, a day, then 3 days."],
+    title: "Mimo’s friends help in The Dock",
+    summary: "Mimo started this place. Now its four friends have names, and each one has a job.",
+    points: ["JUSTO the badger keeps the rules. They are the same for everyone, and the first time is always a warning.", "LENTO the snail brings one new word every day.", "HOPO the frog asks you a question with it.", "DUKO the duck opens the watch rooms."],
   },
   {
     key: "2026-12-24-emoji-play",

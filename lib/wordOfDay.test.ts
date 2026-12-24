@@ -20,7 +20,7 @@ describe("word of the day", () => {
   });
   it("builds a bot post the page can read back", () => {
     const p = wordPost({ word: "break", pos: "verb", ipa: "/breɪk/", cefr: "A1", meaning: "to separate into pieces", meaning_tr: "kırmak", example: "I broke the screen.", example_tr: "Ekranı kırdım.", collocations: ["break a glass"], forms: ["break", "broke", "broken"], synonyms: ["smash"], day: "2026-12-20" });
-    expect(p).toMatchObject({ channel: "word-of-the-day", author_kind: "bot", author_name: "MIMO" });
+    expect(p).toMatchObject({ channel: "word-of-the-day", author_kind: "bot", author_name: "LENTO" });
     const e = readWordEmbed(p.embed);
     expect(e?.word).toBe("break");
     expect(e?.forms).toEqual(["broke", "broken"]);
@@ -33,5 +33,6 @@ describe("word of the day", () => {
     expect(readQuestion(p.embed)?.prompt).toContain("develop");
     expect(questionPost({ ...e, day: "2026-12-24" }, "general").embed.prompt).not.toBe(p.embed.prompt);
     expect(p.author_id).toBeNull();
+    expect(p.author_name).toBe("HOPO");
   });
 });

@@ -127,7 +127,7 @@ export function watchError(message: string | undefined): string {
   if (m.includes("bad words")) return "Those words can’t be used. Each one can be up to 40 letters.";
   if (m.includes("bad time")) return "Pick a time in the next 60 days.";
   if (m.includes("kind words")) return "Please use kind words.";
-  if (m.includes("spam")) return "ARJENSAN stopped this: it looks like spam.";
+  if (m.includes("spam")) return "JUSTO stopped this: it looks like spam.";
   if (m.includes("muted")) return "You can’t do this for a while. You can still watch.";
   if (m.includes("bad channel")) return "The room is closed for you right now.";
   if (m.includes("not allowed") || m.includes("not yours")) return "You can’t do that here.";

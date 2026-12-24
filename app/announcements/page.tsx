@@ -1010,7 +1010,7 @@ export default function AnnouncementsPage() {
                       {grouped ? (
                         <span className="w-9 shrink-0 pt-1 text-right text-[11px] tabular-nums text-mute opacity-0 group-hover:opacity-100 md:w-10">{timeLabel(at)}</span>
                       ) : (
-                        p.author_kind === "bot" ? <BotAvatar /> : <Avatar name={p.author_name} />
+                        p.author_kind === "bot" ? <BotAvatar name={p.author_name} /> : <Avatar name={p.author_name} />
                       )}
                       <div className="min-w-0 flex-1">
                         {!grouped && (
@@ -1143,7 +1143,7 @@ export default function AnnouncementsPage() {
           ) : (
             <p className="flex min-h-[46px] w-full items-center gap-2.5 rounded-xl bg-soft px-4 text-[14px] text-mute">
               <Icon name="lock" size={16} className="shrink-0" />
-              {channel === "updates" || channel === "word-of-the-day" ? "Only the MIMO bot posts here." : "Only Arjen posts here."}
+              {channel === "updates" ? "Only MIMO posts here." : channel === "word-of-the-day" ? "Only LENTO posts here." : "Only Arjen posts here."}
             </p>
           )}
         </div>

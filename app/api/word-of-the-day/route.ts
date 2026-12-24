@@ -7,7 +7,7 @@ import { WOTD_CHANNEL, pickWord, questionPost, readWordEmbed, turkeyNow, wordPos
 import { readSettings } from "@/lib/chat";
 
 /**
- * Word of the day. Once a day, from 09:00 Turkey time, the MIMO bot posts one Oxford 3000
+ * Word of the day. Once a day, from 09:00 Turkey time, LENTO posts one Oxford 3000
  * word in #word-of-the-day, picked at random from the words it has never posted.
  * GET: Vercel Cron with the CRON_SECRET header. POST: open pages knock once a day, as a
  * backup if the schedule is late; it only posts when today's word is due and not out yet.

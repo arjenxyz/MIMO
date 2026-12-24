@@ -308,7 +308,7 @@ export function typingLine(names: string[]): string {
 export function chatError(message: string | undefined): string {
   const m = message ?? "";
   if (m.includes("kind words")) return "Please use kind words. This message wasn’t sent.";
-  if (m.includes("spam")) return "ARJENSAN stopped this: it looks like spam.";
+  if (m.includes("spam")) return "JUSTO stopped this: it looks like spam.";
   if (m.includes("all too soon")) return "You can use @all once every 10 minutes in a channel.";
   const slow = m.match(/slow mode (\d+)/);
   if (slow) return `Slow mode is on here. You can write again in ${waitText(Number(slow[1]))}.`;

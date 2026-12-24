@@ -1,7 +1,7 @@
 import { PAL_COLORS, PAL_H, PAL_W, palFrame, type Pose } from "./pixelPal";
 
 /** Mimo's friends from the pond, drawn like Mimo: one letter is one pixel. */
-export type FriendName = "frog" | "duck" | "snail";
+export type FriendName = "frog" | "duck" | "snail" | "badger";
 export type PixelName = "mimo" | FriendName;
 
 type Friend = {
@@ -71,6 +71,29 @@ const FRIENDS: Record<FriendName, Friend> = {
     blink: { 0: "........cccc...", 1: ".K..K..cccccc.." },
     soft: 4,
   },
+  // JUSTO: a badger with a guard's cap, a star and a scarf.
+  badger: {
+    colors: { n: "#2f56d8", N: "#1c3795", Y: "#ffd23d", w: "#fbfaf4", k: "#3a4056", g: "#8d95ad", G: "#6d7690", W: "#ffffff", K: "#15171e", P: "#ff9d8a", r: "#e8503f", R: "#b93a2e" },
+    rows: [
+      "....nnnnnn....",
+      ".gg.nnYYnn.gg.",
+      ".gNNNNNNNNNNg.",
+      ".wwkkkwwkkkww.",
+      ".wkWKkwwkWKkw.",
+      ".wkKKkwwkKKkw.",
+      ".wwkkwwwwkkww.",
+      ".PPwwwKKwwwPP.",
+      "..wwKwwwwKww..",
+      "...wwKKKKww...",
+      "..rrrrrrrrrr..",
+      ".gggRrYYrRggg.",
+      ".ggggwYYwgggg.",
+      "..gggwwwwggg..",
+      "..kkk....kkk..",
+    ],
+    blink: { 4: ".wkkkkwwkkkkw.", 5: ".wkKKkwwkKKkw." },
+    soft: 13,
+  },
 };
 
 export type PixelLook = { act: Pose["act"]; tick: number; hat?: Pose["hat"] };
@@ -80,7 +103,7 @@ export function pixelFrame(who: PixelName, { act, tick, hat }: PixelLook): { row
   if (who === "mimo") return { rows: palFrame({ act, tick, hat }), colors: PAL_COLORS };
   const f = FRIENDS[who];
   // Each friend keeps its own time, so they don't blink together.
-  const t = tick + { frog: 3, duck: 11, snail: 19 }[who];
+  const t = tick + { frog: 3, duck: 11, snail: 19, badger: 25 }[who];
   const shut = act === "sleep" || t % 30 === 9;
   let rows = f.rows.map((row, i) => (shut && f.blink[i]) || row);
   // Breathing: now and then the body sinks by one pixel. With a hop it goes up and down quickly.

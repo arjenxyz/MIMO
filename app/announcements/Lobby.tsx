@@ -153,10 +153,10 @@ export function Lobby({
         <p className="text-[14px] text-mute md:text-[15px]">{topic}</p>
       </div>
       <article className="mt-3 flex gap-2.5 px-1.5 md:gap-3 md:px-2">
-        <BotAvatar />
+        <BotAvatar name="DUKO" />
         <div className="min-w-0 max-w-[560px] flex-1">
           <p className="flex items-center gap-x-2 leading-tight">
-            <span className="font-semibold text-co">MIMO</span>
+            <span className="font-semibold text-co">DUKO</span>
             <span className="inline-flex items-center gap-0.5 rounded bg-co px-1 text-[10.5px] font-bold uppercase leading-[16px] tracking-wide text-white">
               <Icon name="check" size={11} />
               bot

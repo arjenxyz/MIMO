@@ -1,4 +1,4 @@
-/** What ARJENSAN, the guard of The Dock, does when it stops a message in the chat. The checks themselves run in the database. */
+/** What JUSTO, who keeps the rules of The Dock, does when it stops a message in the chat. The checks themselves run in the database. */
 export type Reason = "words" | "repeat" | "flood" | "links" | "names" | "advert";
 export type Blocked = {
   blocked: Reason;
@@ -20,12 +20,12 @@ export const REASON_NAME: Record<Reason, string> = {
 };
 
 const WHY: Record<Reason, string> = {
-  words: "Rude words are not allowed here.",
+  words: "Please use kind words.",
   repeat: "You sent this message already.",
-  flood: "The same letters or words again and again are spam.",
-  links: "Too many links. 3 is the limit.",
-  names: "Too many names. 5 is the limit.",
-  advert: "Invite links to other groups are not allowed.",
+  flood: "Please don’t repeat the same letters or words so many times.",
+  links: "That’s too many links. Use 3 or fewer.",
+  names: "You named too many people. Use 5 names or fewer.",
+  advert: "Invite links to other groups aren’t allowed here.",
 };
 
 /** The answer of `chat_say` when the bot stopped the message; null when it was sent. */
@@ -36,13 +36,13 @@ export function readBlocked(data: unknown): Blocked | null {
   return { blocked: d.blocked as Reason, count: typeof d.count === "number" ? d.count : 0, warns: d.warns === true, until: typeof d.until === "string" ? d.until : null };
 }
 
-/** What ARJENSAN says. It is short and strict, and never rude. */
+/** What JUSTO says: why, then what happens. The first time is always a warning. */
 export function botNote(b: Blocked, now = Date.now()): string {
-  const lead = `${WHY[b.blocked]} I stopped your message.`;
+  const lead = `${WHY[b.blocked]} I didn’t send it.`;
   if (b.until) {
     const min = Math.max(1, Math.round((Date.parse(b.until) - now) / 60_000));
     const time = min >= 2160 ? `${Math.round(min / 1440)} days` : min >= 1440 ? "a day" : min >= 60 ? "an hour" : min === 1 ? "1 minute" : `${min} minutes`;
-    return `${lead} You can’t write for ${time} now. You can still read.`;
+    return `${lead} You can’t write for ${time} now. The rule is the same for everyone.`;
   }
-  return b.warns ? `${lead} This is your only warning.` : lead;
+  return b.warns ? `${lead} This is a warning. Next time you can’t write for 10 minutes.` : lead;
 }

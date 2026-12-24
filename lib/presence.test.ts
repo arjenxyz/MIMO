@@ -3,7 +3,7 @@ import { daysSince, guestName } from "./presence";
 import { members } from "../app/announcements/Members";
 
 describe("member list", () => {
-  it("puts the developer first, then the bots, then signed-in people, then guests", () => {
+  it("puts the developer first, then Mimo and its friends, then signed-in people, then guests", () => {
     const list = members(
       [
         { k: "g-zz", n: "Guest ZZ", a: null, v: false, d: false, j: null },
@@ -13,7 +13,7 @@ describe("member list", () => {
       ],
       "u1",
     );
-    expect(list.map((m) => `${m.role}:${m.name}`)).toEqual(["developer:Arjen", "bot:MIMO", "bot:ARJENSAN", "verified:Ali", "verified:Zeynep", "guest:Guest ZZ"]);
+    expect(list.map((m) => `${m.role}:${m.name}`)).toEqual(["developer:Arjen", "bot:MIMO", "bot:JUSTO", "bot:LENTO", "bot:HOPO", "bot:DUKO", "verified:Ali", "verified:Zeynep", "guest:Guest ZZ"]);
     expect(list[0].online).toBe(true);
     expect(list.find((m) => m.name === "Ali")?.you).toBe(true);
   });
@@ -27,7 +27,7 @@ describe("member list", () => {
         { id: "dev", name: "Arjen", avatar: "https://x/a.png", joined: "2026-11-01T00:00:00Z", developer: true },
       ],
     );
-    expect(list.map((m) => `${m.name}:${m.online}`)).toEqual(["Arjen:false", "MIMO:true", "ARJENSAN:true", "Ali:true", "Can:false"]);
+    expect(list.map((m) => `${m.name}:${m.online}`)).toEqual(["Arjen:false", "MIMO:true", "JUSTO:true", "LENTO:true", "HOPO:true", "DUKO:true", "Ali:true", "Can:false"]);
     expect(list[0].pic).toBe("https://x/a.png");
   });
   it("shows the developer as away when not here", () => {

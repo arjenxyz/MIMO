@@ -1,5 +1,5 @@
 /**
- * Word of the day: one Oxford 3000 word a day in #word-of-the-day, posted by the MIMO bot.
+ * Word of the day: one Oxford 3000 word a day in #word-of-the-day, posted by LENTO, the snail. HOPO, the frog, asks the question that goes with it.
  * Shared by the server route (which picks and posts) and the page (which draws the card).
  */
 
@@ -68,7 +68,7 @@ export function wordPost(e: Omit<WordEmbed, "kind">) {
   return {
     channel: WOTD_CHANNEL,
     body: `Word of the day: ${embed.word}${embed.meaning ? `. ${embed.meaning}` : ""}`.slice(0, 4000),
-    author_name: "MIMO",
+    author_name: "LENTO",
     author_kind: "bot" as const,
     embed,
   };
@@ -109,14 +109,14 @@ const PROMPTS = [
   (w: string) => `Write a sentence that starts with “I” and has “${w}” in it.`,
 ];
 
-/** Today's question about the word of the day, as a chat message from the bot. The same day always gets the same question. */
+/** Today's question about the word of the day, as a chat message from HOPO. The same day always gets the same question. */
 export function questionPost(e: WordEmbed, channel: string) {
   const n = Math.floor(Date.parse(`${e.day}T00:00:00Z`) / 86_400_000);
   const prompt = PROMPTS[(Number.isFinite(n) ? n : 0) % PROMPTS.length](e.word);
   return {
     channel,
     author_id: null,
-    author_name: "MIMO",
+    author_name: "HOPO",
     body: `Question of the day: ${prompt}`,
     embed: { kind: "question" as const, day: e.day, word: e.word, pos: e.pos, cefr: e.cefr, meaning: e.meaning, meaning_tr: e.meaning_tr, prompt },
   };
