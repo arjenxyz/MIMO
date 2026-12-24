@@ -944,7 +944,7 @@ html[data-bare] .app-head {
       opacity: 0;
     }
     to {
-      max-height: 260px;
+      max-height: 340px;
     }
   }
   .modal-fade {

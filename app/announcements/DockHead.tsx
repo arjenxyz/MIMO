@@ -8,7 +8,6 @@ import { Icon } from "../ui/Icon";
 import { DockPicture } from "./DockPicture";
 
 const ROUND = "tap grid h-10 w-10 shrink-0 place-items-center rounded-full text-white hover:bg-white/20";
-// The same row as a channel in the list below.
 const ITEM = "tap flex min-h-[44px] w-full items-center gap-2.5 rounded-xl px-3 text-left text-[15px] font-medium text-ink hover:bg-ink/[0.05] focus-visible:bg-ink/[0.05]";
 
 /** One row of the menu. `now` stands at the end: how it is set. */
@@ -27,6 +26,21 @@ function Item({ icon, children, now, onClick, href }: { icon: Parameters<typeof 
   ) : (
     <button type="button" role="menuitem" tabIndex={-1} className={ITEM} onClick={onClick}>
       {inside}
+    </button>
+  );
+}
+
+/** Something that is on, off or chosen: two of them stand side by side at the top of the menu. */
+function Tile({ icon, children, now, on = false, onClick }: { icon: Parameters<typeof Icon>[0]["name"]; children: ReactNode; now: ReactNode; on?: boolean; onClick: () => void }) {
+  return (
+    <button type="button" role="menuitem" tabIndex={-1} onClick={onClick} className="tap flex min-w-0 flex-col gap-2 rounded-2xl bg-ink/[0.05] p-3 text-left hover:bg-ink/[0.08] focus-visible:bg-ink/[0.08]">
+      <span className={`grid h-8 w-8 place-items-center rounded-full ${on ? "bg-co text-white" : "bg-co/[0.12] text-co"}`}>
+        <Icon name={icon} size={17} />
+      </span>
+      <span className="min-w-0">
+        <span className="block truncate text-[14.5px] font-semibold leading-tight">{children}</span>
+        <span className="mt-0.5 block truncate text-[13px] leading-tight text-mute">{now}</span>
+      </span>
     </button>
   );
 }
@@ -158,38 +172,47 @@ export function DockHead({
       </div>
 
       {open && (
-        <div
-          ref={menu}
-          id={id}
-          role="menu"
-          aria-label="The Dock"
-          // It folds out of the picture and moves the channels down; nothing lies on top of them.
-          className="dock-unfold max-h-[calc(100dvh-240px)] overflow-y-auto border-b border-line px-4 py-2"
-        >
-          <Item
-            icon="check"
-            onClick={pick(() => {
-              onReadAll();
-              setNote(unread ? "All read. Nice and clean!" : "Nothing new. You read it all.");
-            })}
+        <>
+          {/* The channels stay where they are, out of focus, until the menu closes. */}
+          <div className="modal-fade absolute inset-x-0 top-full h-[calc(100dvh-142px-env(safe-area-inset-top))] bg-rail/60 backdrop-blur-[7px] md:h-[calc(100dvh-142px)]" aria-hidden="true" onClick={close} />
+          <div
+            ref={menu}
+            id={id}
+            role="menu"
+            aria-label="The Dock"
+            // It comes down out of the picture, as wide as the picture, with soft lower corners.
+            className="dock-unfold absolute inset-x-0 top-full max-h-[calc(100dvh-170px)] overflow-y-auto rounded-b-[26px] bg-paper p-3 shadow-[0_22px_40px_-18px_rgb(6_14_64/0.45)]"
           >
-            Mark all as read
-          </Item>
-          <Item icon="moon" onClick={pick(onQuiet)} now={until ? `to ${clockOf(until)}` : quiet.on ? `${clock(quiet.from)}–${clock(quiet.to)}` : "Off"}>
-            Quiet hours
-          </Item>
-          <Item icon="palette" onClick={pick(onThemes)} now={theme.name}>
-            Themes
-          </Item>
-          <Item icon="flag" href="/feedback">
-            Tell us a problem
-          </Item>
-          {(onSettings || onUnlock) && (
-            <Item icon="settings" onClick={pick((onSettings ?? onUnlock)!)} now={!onSettings && <LockHint />}>
-              The Dock settings
-            </Item>
-          )}
-        </div>
+            <div className="grid grid-cols-2 gap-2">
+              <Tile icon="moon" on={Boolean(until)} onClick={pick(onQuiet)} now={until ? `On to ${clockOf(until)}` : quiet.on ? `${clock(quiet.from)}–${clock(quiet.to)}` : "Off"}>
+                Quiet hours
+              </Tile>
+              <Tile icon="palette" onClick={pick(onThemes)} now={theme.name}>
+                Themes
+              </Tile>
+            </div>
+            <div className="mt-2 flex flex-col">
+              <Item
+                icon="check"
+                now={unread > 0 && <span className="rounded-full bg-co px-1.5 text-[12px] font-semibold tabular-nums text-white">{unread}</span>}
+                onClick={pick(() => {
+                  onReadAll();
+                  setNote(unread ? "All read. Nice and clean!" : "Nothing new. You read it all.");
+                })}
+              >
+                Mark all as read
+              </Item>
+              <Item icon="flag" href="/feedback">
+                Tell us a problem
+              </Item>
+              {(onSettings || onUnlock) && (
+                <Item icon="settings" onClick={pick((onSettings ?? onUnlock)!)} now={!onSettings && <LockHint />}>
+                  The Dock settings
+                </Item>
+              )}
+            </div>
+          </div>
+        </>
       )}
       <p role="status" className={note ? "absolute inset-x-3 top-[calc(100%-46px)] rounded-xl bg-[#15171e] px-3 py-2 text-[14px] font-medium text-white shadow-lg" : "sr-only"}>
         {note}
