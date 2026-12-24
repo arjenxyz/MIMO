@@ -49,7 +49,7 @@ import { useQuiet } from "@/lib/quiet";
 import { VoiceBar, VoiceNav, useVoiceListeners } from "./Voice";
 import { DockGate, DockRulesText, DockWaiting, RULES_CHANNEL } from "./Rules";
 import { useDockGate } from "@/lib/dockGate";
-import { useBanners, useLooks } from "@/lib/dockBanners";
+import { useLooks } from "@/lib/dockLooks";
 import { MARKET } from "@/lib/market";
 import { Coin, Market } from "./Market";
 import { Framed } from "./Wear";
@@ -316,8 +316,7 @@ function TheDock() {
     writeRole !== null && !developer && !community.given.some((g) => g.user_id === user?.id && g.role_id === writeRole)
       ? `Only ${community.roles.find((r) => r.id === writeRole)?.name ?? "some members"} can write here.`
       : null;
-  const banners = useBanners();
-  const looks = useLooks();
+  const looks = useLooks(true);
   const openMarket = () => {
     setMine(null);
     setLeft(false);
@@ -1338,7 +1337,6 @@ function TheDock() {
         <ProfileCard
           m={picked}
           roles={rolesOf(picked.key)}
-          banner={banners[picked.role === "developer" ? devId : picked.key]}
           look={looks[picked.role === "developer" ? devId : picked.key]}
           onSettings={
             picked.you

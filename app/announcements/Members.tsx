@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { daysSince, useOnline, type Online } from "@/lib/presence";
 import { useAccounts, type Account } from "@/lib/accounts";
-import { useLooks } from "@/lib/dockBanners";
+import { useLooks } from "@/lib/dockLooks";
 import { Framed } from "./Wear";
 import { Icon } from "../ui/Icon";
 import { CAST, friendOf } from "@/lib/cast";

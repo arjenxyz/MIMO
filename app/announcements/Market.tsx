@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { setLook, useBanners, useLooks } from "@/lib/dockBanners";
+import { setLook, useLooks } from "@/lib/dockLooks";
 import { KINDS, itemUrl, marketError, readMarket, type ItemKind, type Market as State, type MarketItem } from "@/lib/market";
 import { cardStyle } from "@/lib/marketArt";
 import { createClient } from "@/lib/supabase/client";
@@ -65,7 +65,6 @@ export function Market({ me, roles, onMenu, onManage, stale }: { me: Member; rol
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const look = useLooks()[me.key];
-  const banner = useBanners()[me.key];
   const load = useCallback(async () => {
     const next = await createClient()
       .rpc("dock_market")
@@ -259,7 +258,7 @@ export function Market({ me, roles, onMenu, onManage, stale }: { me: Member; rol
         <Modal onClose={() => setOpen(null)} labelledBy="item-title" width={400}>
           <ModalHead id="item-title" title={open.name} onClose={() => setOpen(null)} note={KINDS.find((k) => k.id === open.kind)!.note} />
           <div className="mx-auto max-w-[320px] overflow-hidden rounded-[22px] bg-paper ring-1 ring-line" aria-label="How your card looks with it">
-            <ProfileFace m={me} roles={roles.slice(0, 3)} banner={banner} look={{ ...look, [open.kind]: open }} />
+            <ProfileFace m={me} roles={roles.slice(0, 3)} look={{ ...look, [open.kind]: open }} />
           </div>
           <div className="sticky -bottom-5 -mx-5 -mb-5 mt-3 bg-paper px-5 pb-5 pt-2 sm:-bottom-6 sm:-mx-6 sm:-mb-6 sm:px-6 sm:pb-6">
             <p role="status" className={problem ? "mb-2.5 rounded-xl bg-badbg px-3.5 py-2.5 text-[14.5px] text-bad" : "sr-only"}>

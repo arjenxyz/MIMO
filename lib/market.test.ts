@@ -1,15 +1,17 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { BANNER_TOPS, readItem, readMarket } from "./market";
+import { DOCK_PICTURES } from "./dockPictures";
+import { BANNER_TOPS, bannerArt, readItem, readMarket } from "./market";
 import { CARD_IDS, FRAME, FRAME_IDS, cardStyle, drawFrame } from "./marketArt";
 import { SCENES, paintBack, pen } from "./marketScenes";
 
 describe("market", () => {
   it("has a drawing for everything the database sells from the start", () => {
-    const sql = readFileSync("supabase/migrations/20261225180000_market.sql", "utf8");
+    const sql = ["20261225180000_market", "20261225210000_banners_to_market"].map((f) => readFileSync(`supabase/migrations/${f}.sql`, "utf8")).join("\n");
     const sold = [...sql.matchAll(/\('((?:frame|card|banner)-[a-z]+)', '(\w+)'/g)].map((m) => m[1]);
     expect(sold.sort()).toEqual([...FRAME_IDS, ...CARD_IDS, ...Object.keys(BANNER_TOPS)].sort());
-    expect(SCENES.map((s) => [s.id, s.sky[0]])).toEqual(Object.entries(BANNER_TOPS));
+    expect(Object.entries(BANNER_TOPS).filter(([id]) => bannerArt(id) === id)).toEqual(SCENES.map((s) => [s.id, s.sky[0]]));
+    expect(Object.keys(BANNER_TOPS).filter((id) => bannerArt(id) !== id).map(bannerArt)).toEqual(DOCK_PICTURES.slice(1).map((p) => p.id));
   });
   it.each(FRAME_IDS)("%s leaves the face free", (id) => {
     const m = drawFrame(id)!;

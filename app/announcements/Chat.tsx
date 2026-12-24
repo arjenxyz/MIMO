@@ -39,7 +39,7 @@ import { useTyping } from "@/lib/chatTyping";
 import { ConfirmModal, Modal, ModalHead } from "../ui/Modal";
 import { roleColor, type Account } from "./Members";
 import { useAccounts } from "@/lib/accounts";
-import { useLooks } from "@/lib/dockBanners";
+import { useLooks } from "@/lib/dockLooks";
 import type { MarketItem } from "@/lib/market";
 import { Framed } from "./Wear";
 import { dropMessage, listenToChat, putMessage, readUpTo } from "@/lib/chatFeed";

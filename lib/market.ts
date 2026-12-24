@@ -1,3 +1,4 @@
+import { DOCK_PICTURES } from "./dockPictures";
 import { CARD_IDS, FRAME_IDS } from "./marketArt";
 
 /** Things of the Market. Its money is called mimos: members earn it by writing in the chat. */
@@ -26,7 +27,10 @@ export const KINDS: { id: ItemKind; one: string; many: string; note: string }[] 
   { id: "banner", one: "Banner", many: "Banners", note: "A moving picture at the top of your card." },
 ];
 /** Our drawn banners and their first colour, seen until the drawing is there. */
-export const BANNER_TOPS: Record<string, string> = { "banner-candy": "#8a4fc7", "banner-bamboo": "#1f6a5a", "banner-ship": "#2b2f9e", "banner-volcano": "#2a1240" };
+export const BANNER_TOPS: Record<string, string> = { ...Object.fromEntries(DOCK_PICTURES.slice(1).map((p) => [`banner-${p.id}`, p.top])), "banner-candy": "#8a4fc7", "banner-bamboo": "#1f6a5a", "banner-ship": "#2b2f9e", "banner-volcano": "#2a1240" };
+
+/** The drawing of a banner: some are also pictures for the top of the channels (dockPictures.ts), under their own name. */
+export const bannerArt = (id: string) => DOCK_PICTURES.find((p) => `banner-${p.id}` === id)?.id ?? id;
 
 const FILE = /^[a-z0-9-]{3,60}\.(png|webp|gif|jpg)$/;
 /** One item as the server sends it, or null when this version of the site cannot show it. */

@@ -1,14 +1,13 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { saveBanner, useBanners, useLooks } from "@/lib/dockBanners";
+import { useLooks } from "@/lib/dockLooks";
 import { Framed } from "./Wear";
 import { useDockTheme } from "@/lib/dockThemePref";
 import { clock, clockOf, useQuiet } from "@/lib/quiet";
 import { DockPrivacy } from "../account/DockPrivacy";
 import { Icon } from "../ui/Icon";
 import { Switch } from "../ui/SettingsParts";
-import { PicturePicker } from "./DockPicture";
 import { Face, ROLE, type Member } from "./Members";
 import { ProfileFace, type CardRole } from "./ProfileCard";
 import { SettingsFrame, type SettingsGroup } from "./SettingsFrame";
@@ -67,11 +66,9 @@ export function MyDock({
   const [paged, setPaged] = useState(!list);
   const { quiet, until } = useQuiet();
   const theme = useDockTheme();
-  const banner = useBanners()[me?.member.key ?? ""] ?? "hill";
   const look = useLooks()[me?.member.key ?? ""];
-  const [bad, setBad] = useState<string | null>(null);
   const groups: SettingsGroup<MyTab>[] = [
-    ...(me ? [{ head: "You", tabs: [{ id: "me", label: "My profile", icon: "user", words: ["Banner", "Preview"] }, { id: "privacy", label: "Privacy", icon: "lock", words: ["Who can write to me", "Message requests", "Blocked members"] }] } as const] : []),
+    ...(me ? [{ head: "You", tabs: [{ id: "me", label: "My profile", icon: "user", words: ["Banner", "Frame", "Card", "Preview"] }, { id: "privacy", label: "Privacy", icon: "lock", words: ["Who can write to me", "Message requests", "Blocked members"] }] } as const] : []),
     {
       head: "The Dock for you",
       tabs: [
@@ -131,28 +128,22 @@ export function MyDock({
       {tab === "me" && me && m ? (
         <div className="flex flex-col gap-7 lg:flex-row lg:items-start">
           <div className="min-w-0 flex-1">
-            <button type="button" onClick={onMarket} className="tap mb-8 flex w-full items-center gap-3.5 rounded-2xl bg-co/[0.08] p-3.5 text-left hover:bg-co/[0.13]">
+            <button type="button" onClick={onMarket} className="tap flex w-full items-center gap-3.5 rounded-2xl bg-co/[0.08] p-3.5 text-left hover:bg-co/[0.13]">
               <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-co text-white">
                 <Icon name="store" size={22} />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block text-[16px] font-semibold leading-tight">Frames, cards and more banners</span>
-                <span className="mt-0.5 block text-[14px] text-mute">Get them in the Market with your mimos.</span>
+                <span className="block text-[16px] font-semibold leading-tight">My banner, frame and card</span>
+                <span className="mt-0.5 block text-[14px] text-mute">Get new ones in the Market, and put on what you have.</span>
               </span>
               <Icon name="chevron" size={16} className="shrink-0 text-mute" />
             </button>
-            <Part title="My banner" note="It stands on your card. Every member sees it.">
-              <PicturePicker label="My banner" now={look?.banner ? null : banner} onPick={(id) => void saveBanner(m.key, id).then(setBad)} />
-              <p role="status" className={bad ? "mt-2.5 rounded-xl bg-badbg px-3.5 py-2.5 text-[14.5px] text-bad" : "sr-only"}>
-                {bad}
-              </p>
-            </Part>
           </div>
           <div className="order-first w-full lg:order-none lg:w-[300px] lg:shrink-0">
             <h3 className="text-[16px] font-bold">Preview</h3>
             <p className="text-[14px] text-mute">Members see you like this.</p>
             <div className="mt-2.5 overflow-hidden rounded-[24px] bg-paper ring-1 ring-line max-lg:max-w-[360px]">
-              <ProfileFace m={m} roles={me.roles} banner={banner} look={look} />
+              <ProfileFace m={m} roles={me.roles} look={look} />
             </div>
           </div>
         </div>

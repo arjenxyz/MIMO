@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { itemUrl, type MarketItem } from "@/lib/market";
+import { bannerArt, itemUrl, type MarketItem } from "@/lib/market";
 import { FRAME_SCALE, frameUrl } from "@/lib/marketArt";
 import { DockPicture } from "./DockPicture";
 
@@ -27,5 +27,5 @@ export function Framed({ item, size, children }: { item: MarketItem | undefined;
 export function BannerArt({ item, still = false }: { item: MarketItem; still?: boolean }) {
   const url = itemUrl(item);
   // eslint-disable-next-line @next/next/no-img-element
-  return url ? <img src={url} alt="" className="absolute inset-0 h-full w-full object-cover" /> : <DockPicture id={item.id} still={still} />;
+  return url ? <img src={url} alt="" className="absolute inset-0 h-full w-full object-cover" /> : <DockPicture id={bannerArt(item.id)} still={still} />;
 }

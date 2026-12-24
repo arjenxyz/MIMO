@@ -5,7 +5,6 @@ import { friendOf } from "@/lib/cast";
 import { daysSince } from "@/lib/presence";
 import { Icon } from "../ui/Icon";
 import { PixelFriend } from "../ui/pond/PixelFriend";
-import type { DockPicture as DockPictureId } from "@/lib/dockPictures";
 import { DockPicture } from "./DockPicture";
 import { cardStyle } from "@/lib/marketArt";
 import { itemUrl, type Look } from "@/lib/market";
@@ -27,7 +26,7 @@ function Part({ title, children }: { title: string; children: ReactNode }) {
 export type CardRole = { id: number; name: string; color: string };
 
 /** What stands on the card: the picture, what they do now, and their roles. Also the preview in your own settings. */
-export function ProfileFace({ m, roles, banner = "hill", look, manage, corner, children }: { m: Member; roles: CardRole[]; banner?: DockPictureId; /** What they wear from the Market. */ look?: Look; manage?: ReactNode; corner?: ReactNode; children?: ReactNode }) {
+export function ProfileFace({ m, roles, look, manage, corner, children }: { m: Member; roles: CardRole[]; /** What they wear from the Market. */ look?: Look; manage?: ReactNode; corner?: ReactNode; children?: ReactNode }) {
   const bot = m.role === "bot" ? friendOf(m.name) : null;
   const on = m.online || m.you || bot !== null;
   const days = daysSince(m.joined);
@@ -42,7 +41,7 @@ export function ProfileFace({ m, roles, banner = "hill", look, manage, corner, c
           ) : look?.banner ? (
             <BannerArt item={look.banner} />
           ) : (
-            <DockPicture id={banner} />
+            <DockPicture id="hill" />
           )}
           {corner}
         </div>
@@ -106,7 +105,7 @@ export function ProfileFace({ m, roles, banner = "hill", look, manage, corner, c
 }
 
 /** Who somebody is in The Dock: the hill behind them, what they do now, and their roles. It opens next to the name that was pressed. */
-export function ProfileCard({ m, roles, banner, look, onClose, onSettings, manage }: { m: Member; roles: CardRole[]; banner?: DockPictureId; look?: Look; onClose: () => void; /** Your own card. */ onSettings?: () => void; manage?: ReactNode }) {
+export function ProfileCard({ m, roles, look, onClose, onSettings, manage }: { m: Member; roles: CardRole[]; look?: Look; onClose: () => void; /** Your own card. */ onSettings?: () => void; manage?: ReactNode }) {
   const card = useRef<HTMLDivElement>(null);
   const close = useRef<HTMLButtonElement>(null);
   const [spot, setSpot] = useState<CSSProperties | null>(null);
@@ -155,7 +154,6 @@ export function ProfileCard({ m, roles, banner, look, onClose, onSettings, manag
         <ProfileFace
           m={m}
           roles={roles}
-          banner={banner}
           look={look}
           manage={manage}
           corner={
