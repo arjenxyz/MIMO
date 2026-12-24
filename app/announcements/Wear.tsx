@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { bannerArt, itemUrl, type MarketItem } from "@/lib/market";
 import { FRAME, FRAME_SCALE, onStep, paintFrame } from "@/lib/marketFrames";
+import { whileHovered } from "@/lib/whileHovered";
 import { DockPicture } from "./DockPicture";
 
 /** One of our own frames. It moves all the time with `live`; in a list it moves while the mouse is on its row. */
@@ -30,19 +31,10 @@ function MovingFrame({ id, live, ...rest }: { id: string; live: boolean; classNa
         run(false);
       };
     }
-    const row = el.closest<HTMLElement>(".group") ?? el.closest<HTMLElement>("li, button") ?? el.parentElement!;
-    const on = (e: PointerEvent) => e.pointerType === "mouse" && run(true);
-    const off = () => {
-      run(false);
-      paintFrame(el, id, (t = 0));
-    };
-    row.addEventListener("pointerenter", on);
-    row.addEventListener("pointerleave", off);
-    return () => {
-      run(false);
-      row.removeEventListener("pointerenter", on);
-      row.removeEventListener("pointerleave", off);
-    };
+    return whileHovered(el, (on) => {
+      run(on);
+      if (!on) paintFrame(el, id, (t = 0));
+    });
   }, [id, live]);
   return <canvas ref={ref} width={FRAME * 2} height={FRAME * 2} aria-hidden="true" {...rest} />;
 }
@@ -68,7 +60,7 @@ export function Framed({ item, size, live = false, children }: { item: MarketIte
 }
 
 /** A banner from the Market: a drawing that moves, or the picture the developer added. */
-export function BannerArt({ item, still = false }: { item: MarketItem; still?: boolean }) {
+export function BannerArt({ item, still = false }: { item: MarketItem; still?: boolean | "hover" }) {
   const url = itemUrl(item);
   // eslint-disable-next-line @next/next/no-img-element
   return url ? <img src={url} alt="" className="absolute inset-0 h-full w-full object-cover" /> : <DockPicture id={bannerArt(item.id)} still={still} />;

@@ -24,26 +24,26 @@ export function paintCardBack(g: CardPen, s: CardScene) {
   s.back(g);
 }
 
-const TAU = Math.PI * 2;
-const mod = (n: number, m: number) => ((n % m) + m) % m;
-const flip = (rows: string[]) => rows.map((r) => [...r].reverse().join(""));
+export const TAU = Math.PI * 2;
+export const mod = (n: number, m: number) => ((n % m) + m) % m;
+export const flip = (rows: string[]) => rows.map((r) => [...r].reverse().join(""));
 /** Goes from one side to the other and comes in again; `room` is how wide the thing is. */
-const pass = (g: CardPen, t: number, speed: number, room: number, late = 0) => mod(t * speed + late * (g.w + room), g.w + room) - room;
+export const pass = (g: { w: number }, t: number, speed: number, room: number, late = 0) => mod(t * speed + late * (g.w + room), g.w + room) - room;
 /** Goes there and back again: the place, and if it is on the way back. */
-const roam = (t: number, from: number, to: number, speed: number, late = 0): [number, boolean] => {
+export const roam = (t: number, from: number, to: number, speed: number, late = 0): [number, boolean] => {
   const long = Math.max(1, to - from);
   const at = mod(t * speed + late * long, long * 2);
   return at < long ? [from + at, false] : [to - (at - long), true];
 };
 /** A jump of `high` pixels every `every` steps that takes `long` steps. */
-const jump = (t: number, every: number, long: number, high: number) => {
+export const jump = (t: number, every: number, long: number, high: number) => {
   const at = mod(t, every);
   return at < long ? Math.sin((at / long) * Math.PI) * high : 0;
 };
 /** Where the name stands on a real card. Nothing small flies there, so it stays easy to read. */
-const named = ({ w, top }: CardPen, x: number, y: number) => top > 70 && y < 62 - top && x < w * 0.8;
+export const named = ({ w, top }: CardPen, x: number, y: number) => top > 70 && y < 62 - top && x < w * 0.8;
 /** Small things over the whole card, behind the words. They fall, or rise with a speed below zero. */
-function drift(g: CardPen, t: number, n: number, colours: string[], speed: number, sway = 4, to = 68) {
+export function drift(g: CardPen, t: number, n: number, colours: string[], speed: number, sway = 4, to = 68) {
   const { w, p, top } = g;
   const tall = top + to;
   for (let i = 0; i < n; i++) {
@@ -52,14 +52,14 @@ function drift(g: CardPen, t: number, n: number, colours: string[], speed: numbe
     if (!named(g, x, y)) p(x, y, colours[i % colours.length], i % 3 ? 2 : 1, i % 3 === 1 ? 2 : 1);
   }
 }
-function twinkle(g: CardPen, t: number, n: number, low = 44) {
+export function twinkle(g: CardPen, t: number, n: number, low = 44) {
   const { w, p, top } = g;
   for (let i = 0; i < n; i++) {
     const [x, y] = [spot(i, 1) * w, spot(i, 2) * (top + low) - top];
     if (mod(t + i * 11, 60) > 8 && !named(g, x, y)) p(x, y, i % 4 ? "#aebdf5" : "#f4ffa8");
   }
 }
-const bubble = (g: CardPen, x: number, y: number, c: string) => {
+export const bubble = (g: CardPen, x: number, y: number, c: string) => {
   if (named(g, x, y)) return;
   const { p } = g;
   p(x + 1, y, c, 2);
@@ -68,29 +68,29 @@ const bubble = (g: CardPen, x: number, y: number, c: string) => {
   p(x + 1, y + 3, c, 2);
 };
 
-const FISH = ["a...aaa..", "aa.aabaa.", "aaaaabaKa", "aa.aabaa.", "a...aaa.."];
-const TURTLE = ["....dddd......", "...dgdgdd.....", "..dgdddgdd.ss.", ".dddgdgdddsKss", "ssddddddddssss", ".sssssssssss..", "..ss.....ss..."];
+export const FISH = ["a...aaa..", "aa.aabaa.", "aaaaabaKa", "aa.aabaa.", "a...aaa.."];
+export const TURTLE = ["....dddd......", "...dgdgdd.....", "..dgdddgdd.ss.", ".dddgdgdddsKss", "ssddddddddssss", ".sssssssssss..", "..ss.....ss..."];
 const OCTO = [["..aaaaaa..", ".aaaaaaaa.", "aaaaaaaaaa", "aWKaaaaWKa", "aKKaaaaKKa", "aPaaKKaaPa", "aaaaaaaaaa", "a.aa.aa.aa", "a.a..a...a", "..a...a..."], ["..aaaaaa..", ".aaaaaaaa.", "aaaaaaaaaa", "aWKaaaaWKa", "aKKaaaaKKa", "aPaaKKaaPa", "aaaaaaaaaa", "aa.aa.aa.a", ".a...a..a.", "a...a....a"]];
-const PENGUIN = ["...kkkk...", "..kkkkkk..", ".kWWkkWWk.", ".kWKooKWk.", ".kPwoowPk.", ".kwwwwwwk.", "kkwwwwwwkk", "k.wwwwww.k", "..wwwwww..", "..kwwwwk..", "..oo..oo.."];
-const PENGUIN_C = { k: "#2b3560", W: "#ffffff", w: "#ffffff", K: "#15171e", o: "#ffb03c", P: "#ffab9a" };
+export const PENGUIN = ["...kkkk...", "..kkkkkk..", ".kWWkkWWk.", ".kWKooKWk.", ".kPwoowPk.", ".kwwwwwwk.", "kkwwwwwwkk", "k.wwwwww.k", "..wwwwww..", "..kwwwwk..", "..oo..oo.."];
+export const PENGUIN_C = { k: "#2b3560", W: "#ffffff", w: "#ffffff", K: "#15171e", o: "#ffb03c", P: "#ffab9a" };
 const CAT = ["c........c....", "cc......cc....", "cpcccccpcc....", "ccccccccc.....", "cWKccccWKc....", "cKKcnncKKc....", "cPcccccccP....", ".cccwwccc.....", ".ccwwwwcccc...", ".cccwwcccccc..", ".ccccccccccc..", ".cc.cc.ccccc.."];
 const GHOST = ["...wwww...", "..wwwwww..", ".wwwwwwww.", ".wKKwwKKw.", ".wKWwwKWw.", ".wwwwwwww.", "wPwwKKwwPw", "wwwwKKwwww", ".wwwwwwww.", ".wwwwwwww."];
 const BAT = [["k.......k", "kk.kkk.kk", "kkkYkYkkk", "..kkkkk..", "...k.k..."], [".........", "...kkk...", ".kkYkYkk.", "kkkkkkkkk", "k..k.k..k"]];
 const DINO = ["........gggggg..", ".......gWWggggg.", ".......gWKggggng", ".......ggggggggg", ".......ggggKKKK.", "o......gggPgg...", ".g...ogggggg....", "gg..ogggglllg...", "ggggggggglllgg..", ".gggggggglll.g..", "..gggggggll.....", "...ggggggg......"];
 const DINO_LEGS = [["...ggg.gg.......", "...g....g.......", "...gg..........."], ["...gg.ggg.......", "....g...g.......", "........gg......"]];
 const CRAB = [["rr..........rr", "r.r.K....K.r.r", ".rr.r....r.rr.", "..rrrrrrrrrr..", "..rWrrrrrrrr..", "..rrrrKKrrrr..", ".r.rrrrrrrr.r.", "r..r.r..r.r..r"], ["r.r.K....K.r.r", "rr..r....r..rr", ".r..r....r..r.", "..rrrrrrrrrr..", "..rWrrrrrrrr..", "..rrrrKKrrrr..", "..rrrrrrrrrr..", ".r.r..rr..r.r."]];
-const ROBOT = ["....yy....", "....mm....", ".mmmmmmmm.", ".mddddddm.", ".mdLddLdm.", ".mddddddm.", ".mmmmmmmm.", "...nnnn...", "mmmmmmmmmm", "m.mrmbmm.m", "m.mmmmmm.m", "..nn..nn.."];
-const BIRD = [["..b......", "..bb.....", "b..bb.bb.", "bbbbbbbKo", ".bbbwwb..", "...ww...."], [".........", "......bb.", "b..bbbbKo", "bbbbbbwb.", ".bbbww...", "...bb....", "..bb....."]];
+export const ROBOT = ["....yy....", "....mm....", ".mmmmmmmm.", ".mddddddm.", ".mdLddLdm.", ".mddddddm.", ".mmmmmmmm.", "...nnnn...", "mmmmmmmmmm", "m.mrmbmm.m", "m.mmmmmm.m", "..nn..nn.."];
+export const BIRD = [["..b......", "..bb.....", "b..bb.bb.", "bbbbbbbKo", ".bbbwwb..", "...ww...."], [".........", "......bb.", "b..bbbbKo", "bbbbbbwb.", ".bbbww...", "...bb....", "..bb....."]];
 const BEE = [["..ww.....", "..www....", ".kykyyy..", "kykykyyK.", ".kykyyy.."], [".........", ".www.....", ".kykyyy..", "kykykyyK.", ".kykyyy.."]];
 const PUMPKIN = ["....gg....", ".ooooaoo..", "oaoooaooao", "oYYooaYYao", "oaYooaYoao", "oaoooaooao", "oYoYYYYoYo", ".oYYYYYYo."];
 const DRAGON = ["..y..y................", "..yy.yy...............", ".gggggggg.............", "ggWWggggg.....r.......", "ggWKgggggg...rr..r....", "gnggggggggg.rrr.rr....", "ggggggggggggggggrr....", ".wbwbgggggggggggggg...", "..bbbggggggggggggggg..", "....bbbbgggggggggggggg", "...gbbbbbbggggggggg.gg", "..ggg.gbbbbbggggg...gr", "........ggg...ggg...rr"];
 const CAKE = [["...r....", "..WWWW..", ".pppppp.", ".pWpWpp.", "..bbbb..", "..bbbb.."], ["...L....", "..LWWL..", ".aaaaaa.", ".aLaLaa.", "..bbbb..", "..bbbb.."]];
-const note = ({ p }: CardPen, x: number, y: number, c: string) => {
+export const note = ({ p }: CardPen, x: number, y: number, c: string) => {
   p(x, y + 4, c, 2, 2);
   p(x + 2, y, c, 1, 6);
   p(x + 3, y, c, 2);
 };
-const heart = ({ art }: CardPen, x: number, y: number, a = "#ff5e7c") => art(["a.a", "aaa", ".a."], x, y, { a });
+export const heart = ({ art }: Pen, x: number, y: number, a = "#ff5e7c") => art(["a.a", "aaa", ".a."], x, y, { a });
 const butterfly = ({ p }: CardPen, x: number, y: number, t: number, c: string) => {
   const wide = t % 4 < 2 ? 2 : 1;
   p(x - wide, y, c, wide, 2);

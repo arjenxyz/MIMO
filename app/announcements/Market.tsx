@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { setLook, useLooks } from "@/lib/dockLooks";
-import { KINDS, itemUrl, marketError, readMarket, type ItemKind, type Market as State, type MarketItem } from "@/lib/market";
+import { KINDS, SET, itemUrl, marketError, partsOf, readMarket, type ItemKind, type Look, type Market as State, type MarketItem, type MarketSet, type Thing } from "@/lib/market";
 import { MOVING_CARDS, cardStyle } from "@/lib/marketArt";
 import { createClient } from "@/lib/supabase/client";
 import { Icon } from "../ui/Icon";
@@ -32,13 +32,13 @@ export function ItemArt({ item, me }: { item: MarketItem; me: Member }) {
   if (item.kind === "banner")
     return (
       <span className="relative block h-full w-full overflow-hidden">
-        <BannerArt item={item} still />
+        <BannerArt item={item} still="hover" />
       </span>
     );
   if (item.kind === "frame")
     return (
       <span className="grid h-full w-full place-items-center bg-co/[0.09]">
-        <Framed item={item} size={78} live>
+        <Framed item={item} size={78}>
           <Face m={me} size={78} />
         </Framed>
       </span>
@@ -63,12 +63,28 @@ export function ItemArt({ item, me }: { item: MarketItem; me: Member }) {
   );
 }
 
+/** A whole set at once: the banner over the card, and the frame where they meet. */
+export function SetArt({ set, me }: { set: MarketSet; me: Member }) {
+  const look: Look = Object.fromEntries(set.parts.map((p) => [p.kind, p]));
+  return (
+    <span className="relative block h-full w-full overflow-hidden" style={look.card ? (cardStyle(look.card.id, itemUrl(look.card), look.card.dark) ?? undefined) : undefined}>
+      <span className="relative block h-[120px] overflow-hidden">{look.banner && <BannerArt item={look.banner} still="hover" />}</span>
+      <span className="absolute inset-x-0 bottom-0 top-[120px]">{look.card && !look.card.image && look.card.id in MOVING_CARDS && <MovingCard id={look.card.id} small />}</span>
+      <span className="absolute left-5 top-[76px] rounded-full bg-paper p-1">
+        <Framed item={look.frame} size={68}>
+          <Face m={me} size={68} />
+        </Framed>
+      </span>
+    </span>
+  );
+}
+
 /** The Market of The Dock: things for your profile, paid with the mimos you earn by writing. */
 export function Market({ me, roles, onMenu, onManage, stale }: { me: Member; roles: CardRole[]; onMenu: () => void; /** For the developer. */ onManage?: () => void; /** The settings are open: when they close, the list is read again. */ stale: boolean }) {
   const [state, setState] = useState<State | null>(null);
   const [bad, setBad] = useState(false);
-  const [tab, setTab] = useState<ItemKind | "all" | "mine">("all");
-  const [open, setOpen] = useState<MarketItem | null>(null);
+  const [tab, setTab] = useState<ItemKind | "set" | "all" | "mine">("all");
+  const [open, setOpen] = useState<Thing | null>(null);
   const [rules, setRules] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -84,13 +100,13 @@ export function Market({ me, roles, onMenu, onManage, stale }: { me: Member; rol
     if (!stale) void load();
   }, [load, stale]);
 
-  const has = (i: MarketItem) => state?.owned.includes(i.id) ?? false;
-  const wears = (i: MarketItem) => look?.[i.kind]?.id === i.id;
-  const shown = (state?.items ?? []).filter((i) => (tab === "mine" ? has(i) : (i.on_sale || has(i)) && (tab === "all" || i.kind === tab)));
-  const groups = KINDS.map((k) => ({ ...k, items: shown.filter((i) => i.kind === k.id) })).filter((g) => g.items.length);
+  const has = (i: Thing) => state?.owned.includes(i.id) ?? false;
+  const wears = (i: Thing) => partsOf(i).every((p) => look?.[p.kind]?.id === p.id);
+  const shown = [...(state?.sets ?? []), ...(state?.items ?? [])].filter((i) => (tab === "mine" ? has(i) : (i.on_sale || has(i)) && (tab === "all" || i.kind === tab)));
+  const groups = [SET, ...KINDS].map((k) => ({ ...k, items: shown.filter((i) => i.kind === k.id) })).filter((g) => g.items.length);
   const full = state ? state.today >= state.cap : false;
 
-  async function buy(i: MarketItem) {
+  async function buy(i: Thing) {
     if (busy) return;
     setBusy(true);
     setProblem(null);
@@ -103,20 +119,21 @@ export function Market({ me, roles, onMenu, onManage, stale }: { me: Member; rol
       if (/price|sale/.test(error.message)) void load().then(() => setOpen(null));
       return;
     }
-    setState((s) => s && { ...s, mimos: Number(data), owned: [...s.owned, i.id] });
+    setState((s) => s && { ...s, mimos: Number(data), owned: [...s.owned, i.id, ...partsOf(i).map((p) => p.id)] });
   }
-  async function wear(i: MarketItem, on: boolean) {
+  async function wear(i: Thing, on: boolean) {
     if (busy) return;
-    const before = look?.[i.kind] ?? null;
+    const parts = partsOf(i);
+    const before = Object.fromEntries(parts.map((p) => [p.kind, look?.[p.kind]]));
     setBusy(true);
     setProblem(null);
-    setLook(me.key, i.kind, on ? i : null);
+    setLook(me.key, Object.fromEntries(parts.map((p) => [p.kind, on ? p : undefined])));
     const { error } = await createClient()
       .rpc("dock_wear", { p_kind: i.kind, p_item: on ? i.id : null })
       .then((r) => r, () => ({ error: { message: "" } }));
     setBusy(false);
     if (error) {
-      setLook(me.key, i.kind, before);
+      setLook(me.key, before);
       setProblem(marketError(error.message));
     }
   }
@@ -148,7 +165,7 @@ export function Market({ me, roles, onMenu, onManage, stale }: { me: Member; rol
         <div className="mx-auto max-w-[1080px] px-3 pb-[calc(2rem+env(safe-area-inset-bottom))] pt-3 md:px-6 md:pt-6">
           <div className="relative overflow-hidden rounded-[22px]">
             <div className="relative h-[142px] md:h-[184px]">
-              <DockPicture id="market" />
+              <DockPicture id="market" still />
               <div className="absolute inset-0 bg-gradient-to-r from-[#0b1650] via-[#0b1650]/75 to-transparent" aria-hidden="true" />
             </div>
             <div className="absolute inset-0 flex max-w-[212px] flex-col justify-center pl-5 pr-2 md:max-w-[500px] text-white md:px-7">
@@ -190,7 +207,7 @@ export function Market({ me, roles, onMenu, onManage, stale }: { me: Member; rol
           )}
 
           <div role="tablist" aria-label="Market" className="-mx-3 mt-5 flex gap-2 overflow-x-auto px-3 pb-1 [scrollbar-width:none] md:mx-0 md:px-0">
-            {([{ id: "all", many: "All" }, ...KINDS, { id: "mine", many: "My things" }] as const).map((k) => (
+            {([{ id: "all", many: "All" }, SET, ...KINDS, { id: "mine", many: "My things" }] as const).map((k) => (
               <button
                 key={k.id}
                 type="button"
@@ -227,7 +244,7 @@ export function Market({ me, roles, onMenu, onManage, stale }: { me: Member; rol
               <section key={g.id} aria-label={g.many} className="mt-6">
                 <h3 className="font-show text-[19px] font-bold leading-tight">{g.many}</h3>
                 <p className="text-[14px] text-mute">{g.note}</p>
-                <ul className={`mt-3 grid gap-3 ${g.id === "banner" ? "grid-cols-1 min-[480px]:grid-cols-2 xl:grid-cols-3" : "grid-cols-2 sm:grid-cols-3 lg:grid-cols-4"}`}>
+                <ul className={`mt-3 grid gap-3 ${g.id === "banner" || g.id === "set" ? "grid-cols-1 min-[480px]:grid-cols-2 xl:grid-cols-3" : "grid-cols-2 sm:grid-cols-3 lg:grid-cols-4"}`}>
                   {g.items.map((i) => (
                     <li key={i.id} className="min-w-0">
                       <button
@@ -238,9 +255,7 @@ export function Market({ me, roles, onMenu, onManage, stale }: { me: Member; rol
                         }}
                         className="press tap group block w-full overflow-hidden rounded-[18px] bg-rail text-left ring-1 ring-line hover:ring-2 hover:ring-co"
                       >
-                        <span className="block h-[136px]">
-                          <ItemArt item={i} me={me} />
-                        </span>
+                        <span className={`block ${i.kind === "set" ? "h-[248px]" : "h-[136px]"}`}>{i.kind === "set" ? <SetArt set={i} me={me} /> : <ItemArt item={i} me={me} />}</span>
                         <span className="block px-3.5 pb-3 pt-2.5">
                           <span className="block truncate text-[15px] font-semibold leading-tight">{i.name}</span>
                           <span className="mt-1 flex min-h-[20px] items-center gap-1.5 text-[14px] font-semibold">
@@ -298,9 +313,9 @@ export function Market({ me, roles, onMenu, onManage, stale }: { me: Member; rol
 
       {open && state && (
         <Modal onClose={() => setOpen(null)} labelledBy="item-title" width={400}>
-          <ModalHead id="item-title" title={open.name} onClose={() => setOpen(null)} note={KINDS.find((k) => k.id === open.kind)!.note} />
+          <ModalHead id="item-title" title={open.name} onClose={() => setOpen(null)} note={[SET, ...KINDS].find((k) => k.id === open.kind)!.note} />
           <div className="mx-auto max-w-[320px] overflow-hidden rounded-[22px] bg-paper ring-1 ring-line" aria-label="How your card looks with it">
-            <ProfileFace m={me} roles={roles.slice(0, 3)} look={{ ...look, [open.kind]: open }} />
+            <ProfileFace m={me} roles={roles.slice(0, 3)} look={{ ...look, ...Object.fromEntries(partsOf(open).map((p) => [p.kind, p])) }} />
           </div>
           <div className="sticky -bottom-5 -mx-5 -mb-5 mt-3 bg-paper px-5 pb-5 pt-2 sm:-bottom-6 sm:-mx-6 sm:-mb-6 sm:px-6 sm:pb-6">
             <p role="status" className={problem ? "mb-2.5 rounded-xl bg-badbg px-3.5 py-2.5 text-[14.5px] text-bad" : "sr-only"}>
@@ -309,11 +324,11 @@ export function Market({ me, roles, onMenu, onManage, stale }: { me: Member; rol
             {has(open) ? (
               wears(open) ? (
                 <button type="button" disabled={busy} onClick={() => void wear(open, false)} className="btn btn-ghost press min-h-[48px] w-full">
-                  Take it off
+                  {open.kind === "set" ? "Take it all off" : "Take it off"}
                 </button>
               ) : (
                 <button type="button" disabled={busy} onClick={() => void wear(open, true)} className="btn btn-primary press min-h-[48px] w-full">
-                  Put it on
+                  {open.kind === "set" ? "Put it all on" : "Put it on"}
                 </button>
               )
             ) : missing > 0 ? (

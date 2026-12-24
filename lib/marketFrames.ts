@@ -821,6 +821,185 @@ const FRAMES: Record<string, (t: number, p: number) => Pixels> = {
     car(0.62 - wave(p, 1, 0.3) * 0.04, 23.6, "#5fcf7a", "#2f9450");
     return m;
   },
+
+  // The frames of the full sets (their cards and banners are in marketSets.ts).
+  "frame-set-ocean"(_, p) {
+    const m = blank();
+    ring(m, 19.2, 26, (a, r) => {
+      const top = 23.4 + Math.sin(a * TAU * 8 - p * TAU) * 0.9;
+      return r > top ? null : r > top - 1 ? "#ffffff" : r > top - 2 ? "#8fd4ff" : r < 20.2 ? "#ffcf6e" : Math.sin(a * TAU * 6 + r * 2 + p * TAU) > 0.7 ? "#4f9dd0" : "#0f4d80";
+    });
+    const whale = ["w..........", ".w..aaaaa..", "aa.aaaaaaa.", ".aaaaaaaKaa", "..aaabbbbbb", "...abbbbbb."];
+    sprite(m, p, 22.4 + wave(p, 3) * 0.5, whale, 5, 4, { a: "#5b9be0", b: "#e4f3ff", K: "#15171e", w: "#5b9be0" });
+    for (let i = 0; i < 3; i++) {
+      const [x, y] = at(p + 0.03 + i * 0.012, 25.6 + i * 0.6 + wave(p, 6, i / 3) * 0.6);
+      dot(m, x, y, "#ffffff");
+    }
+    for (const [late, c] of [[0.36, "#ff8a3c"], [0.44, "#ffd84f"], [0.52, "#ff8a3c"]] as const) sprite(m, mod(p + late), 22, ["a..aa.", "aaabaK", "a..aa."], 3, 1, { a: c, b: "#ffffff", K: "#15171e" });
+    // Shells and a star at the bottom.
+    art(m, ["..a..", "aabaa", ".aaa.", "a...a"], 5, 43, { a: "#ffb03c", b: "#ffe0a0" });
+    art(m, [".ppp.", "pwpwp", "pwpwp", ".ppp."], 41, 44, { p: "#ff9ec0", w: "#ffe3ee" });
+    return m;
+  },
+  "frame-set-sakura"(t, p) {
+    const m = blank();
+    ring(m, 19.2, 22.6, (a, r) => (r > 21.9 ? "#8f2a2c" : r < 20 ? "#ffcf6e" : a > 0.55 && a < 0.95 ? "#ee6a58" : "#d9483c"));
+    for (let i = 0; i < 12; i++) dot(m, ...at(i / 12, 21), "#ffcf6e");
+    // Flowers grow over the upper left and the lower right.
+    [[0.66, 22], [0.72, 24], [0.78, 22], [0.83, 24.4], [0.88, 22.4], [0.93, 24], [0.98, 22.4], [0.16, 23.6], [0.21, 22.2], [0.36, 23.4], [0.41, 22.4]].forEach(([a, r], i) => {
+      const [x, y] = at(a, r + wave(p, 1, i * 0.23) * 0.5);
+      const [c, d] = i % 3 ? ["#ffb3cd", "#ff7fa8"] : ["#ffe9f1", "#ffb3cd"];
+      dot(m, x - 1, y - 2, c, 3, 5);
+      dot(m, x - 2, y - 1, c, 5, 3);
+      dot(m, x - 1, y - 1, d);
+      dot(m, x + 1, y + 1, d);
+      dot(m, x, y, "#ffd84f");
+    });
+    // A lantern swings on each side.
+    for (const [x, late] of [[5, 0], [44, 0.3]] as const) {
+      const s = Math.round(wave(p, 1, late) * 1.4);
+      dot(m, x + 1, 38, "#5a3626", 1, 4);
+      art(m, ["kkk", "lrl", "lrl", "lrl", "kkk", ".y."], x + s, 42, { k: "#5a3626", l: "#ff5a4c", r: "#ffd08a", y: "#ffcf3c" });
+    }
+    const legs = t % 4 < 2 ? "..k.k..k.k." : "...kk..kk..";
+    sprite(m, p, 22.4, [".........o.o", "wo.......ooo", "ooo.....oKok", ".ooooooooow.", "..oooooooo..", legs], 5, 5, { o: "#ff8a3c", w: "#ffffff", K: "#15171e", k: "#5a3626" });
+    for (let i = 0; i < 6; i++) {
+      const q = mod(any(i, 5) + p);
+      out(m, 4 + any(i, 6) * 44 + wave(q, 2) * 2, 4 + q * 46, i % 2 ? "#ff86ad" : "#ffc2d6", 2, 1);
+    }
+    return m;
+  },
+  "frame-set-forest"(t, p) {
+    const m = blank();
+    // Two vines go around each other.
+    for (let i = 0; i < 220; i++) {
+      const a = i / 220;
+      dot(m, ...at(a, 21 + Math.sin(a * TAU * 9) * 1.4), "#7a5a46", 2, 2);
+    }
+    ring(m, 19.2, 20.6, (a) => (a > 0.55 && a < 0.95 ? "#5fc08a" : "#3f9a6c"));
+    for (let i = 0; i < 220; i++) {
+      const a = i / 220;
+      dot(m, ...at(a, 21 - Math.sin(a * TAU * 9) * 1.4), i % 5 ? "#4fae7a" : "#8fe0a8", 1, 2);
+    }
+    for (let i = 0; i < 18; i++) dot(m, ...at(i / 18 + wave(p, 1, i / 6) * 0.004, 23.6), i % 2 ? "#7fd36a" : "#3f9a6c", 2, 2);
+    const cap = ["..rrr..", ".rwrrr.", "rrrrwrr", "rwrrrrr", "..ccc..", "..cCc..", "..ccc.."];
+    art(m, cap, 3, 41, { r: "#ff5e6c", w: "#ffffff", c: "#fff0dc", C: "#ffe14d" });
+    art(m, cap, 42, 41, { r: "#b98cff", w: "#ffffff", c: "#fff0dc", C: "#ffe14d" });
+    art(m, [".ooo.", "owoow", "..c..", "..c.."], 10, 46, { o: "#58c8f0", w: "#ffffff", c: "#fff0dc" });
+    // A fairy flies around and leaves light behind.
+    for (let i = 1; i < 12; i++) if ((t + i) % 3) dot(m, ...at(p - i * 0.014, 23.4 + wave(p, 3) + (i % 3) - 1), i % 2 ? "#fff0a0" : "#ff9ec0");
+    const open = t % 2 ? "ww" : ".w";
+    sprite(m, p, 23.4 + wave(p, 3), [`${open}..L.L.`, `${open}...G..`, "wwbbbbbb", ".wbKbbKb", "..bPKKPb", "..b.bb.b"], 4, 3, { w: "#d9f4ff", L: "#e9ff5e", G: "#a5bc2a", b: "#9aabff", K: "#15171e", P: "#ff8a70" });
+    for (let i = 0; i < 8; i++) if (wave(p, 1, any(i, 3)) > -0.1) dot(m, ...at(any(i, 4), 24 + any(i, 5) * 3), "#e9ff5e", 2, 2);
+    return m;
+  },
+  "frame-set-ice"(_, p) {
+    const m = blank();
+    // Crystals of ice stand around the ring.
+    for (let i = 0; i < 26; i++) {
+      const a = i / 26;
+      const long = 2.4 + any(i, 3) * 3.4;
+      const lit = mod(a - p) < 0.1;
+      for (let k = 0; k < long; k += 0.5) {
+        const [x, y] = at(a, 21.8 + k);
+        const wide = k > long - 1.2 ? 1 : 2;
+        dot(m, x, y, lit ? "#ffffff" : i % 4 === 0 ? "#c9b2ff" : k < long / 2 ? "#7fc4f7" : "#bfe6ff", wide, wide);
+      }
+    }
+    ring(m, 19.2, 22.2, (a, r) => (r > 21.5 ? "#4f8fd6" : mod(a - p) < 0.06 ? "#ffffff" : a > 0.55 && a < 0.95 ? "#f1faff" : "#c4e6ff"));
+    const g = ["..kkkk..", ".kWkkWk.", ".kKooKk.", "kkwwwwkk", "k.wwww.k", "..wwww..", "..o..o.."];
+    [0, 0.5].forEach((late) => {
+      sprite(m, mod(p + late), 21.4 + Math.max(0, wave(p, 4, late)) * 0.8, g, 4, 6, { k: "#2b3560", W: "#ffffff", w: "#ffffff", K: "#15171e", o: "#ffb03c" });
+      for (let i = 1; i < 6; i++) dot(m, ...at(p + late - 0.03 - i * 0.012, 21.8), "#ffffff");
+    });
+    [[6, 8], [45, 9], [5, 42], [46, 43], [25, 0]].forEach(([x, y], i) => star(m, x, y, wave(p, 1, i * 0.31), "#ffffff", "#a9dcff"));
+    return m;
+  },
+  "frame-set-city"(t, p) {
+    const m = blank();
+    ring(m, 19.2, 24.6, (a, r) => {
+      if (r < 20.2 || r > 23.8) return "#170b34";
+      const part = mod(a * 12);
+      if (part < 0.12) return "#170b34";
+      const on = mod(Math.floor(a * 12) / 12 - p) < 0.5;
+      const pink = Math.floor(a * 12) % 2 === 0;
+      if (r > 21.3 && r < 22.8) return pink ? (on ? "#ff8af0" : "#6a2470") : on ? "#a9f8ff" : "#1c5f7a";
+      return pink ? (on ? "#c93ab8" : "#3a1650") : on ? "#1fa6c9" : "#143a55";
+    });
+    const c = { w: "#d9f7ff", r: "#ff2f4c", Y: "#fff0a0" };
+    const car = ["...cccc..", "..cwcwwc.", "rcccccccY", ".cc...cc."];
+    [["#ff5e9c", 0], ["#ffd84f", 0.33], ["#4ff0c8", 0.66]].forEach(([colour, late]) => {
+      for (let i = 0; i < 7; i++) dot(m, ...at(p + Number(late) - 0.035 - i * 0.008, 25), i < 3 ? "#ff8a5c" : "#a02f60");
+      sprite(m, mod(p + Number(late)), 25 + wave(p, 2, Number(late)) * 0.6, car, 4, 2, { ...c, c: String(colour) });
+    });
+    // Signs of light in the corners.
+    const lit = t % 12 > 1;
+    art(m, ["a.a", "aaa", "aaa", ".a."], 3, 45, { a: lit ? "#ff5ee0" : "#7a2470" });
+    art(m, ["..a", ".aa", "aaa", ".a.", "a.."], 46, 44, { a: t % 16 > 2 ? "#ffe14d" : "#7a6420" });
+    return m;
+  },
+  "frame-set-castle"(t, p) {
+    const m = blank();
+    // Stones with teeth, like the top of a tower.
+    ring(m, 19.2, 24.4, (a, r) => {
+      const i = Math.floor(a * 32);
+      if (r > 22.8) return i % 2 ? null : a > 0.55 && a < 0.95 ? "#b9b2d4" : "#8d86a8";
+      const row = r > 21 ? 1 : 0;
+      return mod(a * 24 + row * 0.5) < 0.14 || (r > 20.8 && r < 21.2) ? "#5d5680" : a > 0.55 && a < 0.95 ? "#b9b2d4" : any(Math.floor(a * 24 + row * 0.5), row) > 0.7 ? "#7f789c" : "#9a93b6";
+    });
+    // A torch on each side, and a shield below.
+    for (const x of [2, 47]) {
+      dot(m, x, 29, "#5a3d2e", 3, 7);
+      const tall = 5 + Math.round(wave(p, 5, x / 9));
+      dot(m, x, 29 - tall, "#ff8a2c", 3, tall);
+      dot(m, x + 1, 27 - tall, "#ff8a2c", 1, 2);
+      dot(m, x + 1, 30 - tall, "#ffe14d", 1, tall - 1);
+    }
+    art(m, ["yyyyyyyyy", "ybbbyrrry", "ybbbyrrry", "yyyyyyyyy", "yrrrybbby", ".yrrybby.", "..yryby..", "...yyy..."], 21, 43, { y: "#ffcf3c", b: "#4f8df5", r: "#e8435a" });
+    const drake = ["......r....", ".....rrr...", "g...rrrr.yy", ".gg.ggggggK", "..gggggggggo", "...ggbbbg..."];
+    const down = ["...........", "g........yy", ".gg.ggggggK", "..gggggggggo", "...grrrbg...", "....rr......"];
+    sprite(m, p, 24, t % 6 < 3 ? drake : down, 5, 4, { g: "#3fae7a", b: "#d9f0a8", r: "#ff8a4c", y: "#ffcf6e", K: "#15171e", o: "#2a7a55" });
+    if (t > 7 && t < 14) for (let k = 0; k < 6; k++) body(m, p + 0.05 + k * 0.0075, 24, 1)(0, 0, k < 2 ? "#fff0a0" : k < 4 ? "#ffb03c" : "#ff6a3c");
+    return m;
+  },
+  "frame-set-galaxy"(t, p) {
+    const m = blank();
+    // Clouds of stars turn in the ring.
+    ring(m, 19.2, 25.4, (a, r) => {
+      const v = Math.sin(a * TAU * 3 + r * 0.9 - p * TAU) + Math.sin(a * TAU * 5 - r * 0.6 + p * TAU) * 0.6;
+      const end = 24.4 + Math.sin(a * TAU * 6 + p * TAU) * 0.8;
+      return r > end ? null : v > 1.1 ? "#ffb8e6" : v > 0.55 ? "#c25ad0" : v > -0.1 ? "#6f4bd8" : v > -0.8 ? "#372a94" : "#1b1650";
+    });
+    for (let i = 0; i < 26; i++) if (wave(p, 1, any(i, 13)) > -0.4) dot(m, ...at(any(i, 11), 20 + any(i, 12) * 4), i % 4 ? "#ffffff" : "#fff0a0");
+    // A planet with a ring, a man in a space suit, and a small ship with a visitor.
+    const [x, y] = [44, 43];
+    ball(m, x, y, 4.6, "#d9703c");
+    ball(m, x - 0.8, y - 0.8, 3.6, "#ffa86a");
+    dot(m, x - 3, y + 1, "#e87a48", 6);
+    for (let i = -7; i <= 7; i++) dot(m, x + i, y + 1 - i * 0.3, mod(i + t, 12) < 3 ? "#ffffff" : "#d9c4ff");
+    sprite(m, p, 23.2 + wave(p, 2) * 0.8, [".wwwww..", "wBBBBBw.", "wBKBKBwo", "wBBBBBw.", ".wwwww..", ".wrwww..", "ww...ww."], 3, 4, { w: "#ffffff", B: "#9aabff", K: "#15171e", r: "#ff5e6c", o: "#ffb03c" });
+    sprite(m, mod(p + 0.5), 23.6 + wave(p, 3) * 0.8, ["...lll...", "..lgggl..", "..lKgKl..", ".ssssssss", "sYsYsYsYs", "..sssss.."], 4, 4, { l: "#bfe4ff", g: "#8ff06a", K: "#15171e", s: "#8f9ad0", Y: t % 6 < 3 ? "#ffe14d" : "#ff8a70" });
+    const q = mod(p * 2);
+    if (q < 0.4) for (let i = 0; i < 6; i++) out(m, 1 + q * 26 - i, 12 - q * 22 + i * 0.8, i < 2 ? "#ffffff" : "#9fe4ff");
+    return m;
+  },
+  "frame-set-candy"(t, p) {
+    const m = blank();
+    // A stick of candy whose stripes turn.
+    ring(m, 19.2, 24, (a, r) => (r > 23.3 ? "#d94a78" : mod(a * 16 - p * 2 + (r - 19) * 0.09) < 0.5 ? (r > 21.6 ? "#ff5e8c" : "#ff8fb0") : r > 21.6 ? "#ffe3ec" : "#ffffff"));
+    for (const [x, y, c, late] of [[5, 7, "#58c8f0", 0], [46, 8, "#ffc83c", 0.5]] as const) {
+      for (let k = 0; k < 6; k++) dot(m, x + (x < 26 ? k * 0.8 : -k * 0.8), y + 4 + k, "#ffffff", 2, 1);
+      ball(m, x, y, 4.6, c);
+      for (let i = 0; i < 16; i++) dot(m, x + Math.cos(i / 2.6 + (p + late) * TAU) * i * 0.27, y + Math.sin(i / 2.6 + (p + late) * TAU) * i * 0.27, "#ffffff");
+    }
+    // Gingerbread people run around on it.
+    const arms = t % 4 < 2;
+    const man = [".bbbb.", "bKbbKb", "bbrrbb", ".bbbb.", arms ? "wbgb.." : "..bgbw", ".bbbb.", arms ? "bb..b." : ".b..bb"];
+    for (const late of [0, 0.12, 0.5]) sprite(m, mod(p + late), 23 + Math.abs(wave(p, 6, late)) * 1.2, man, 3, 6, { b: "#c98246", K: "#3a2418", r: "#e8304f", g: "#7fd36a", w: "#ffffff" });
+    art(m, ["..r...", ".www..", "wwwwww", "pppppp", ".bbbb.", ".bbbb."], 3, 44, { r: "#e8304f", w: "#ffffff", p: "#ff9ec0", b: "#c98a58" });
+    art(m, ["w..pp..w", "wwpppPww", "wwppPPww", "w..PP..w"], 42, 45, { w: "#ffe3ec", p: "#b98cff", P: "#8f61da" });
+    return m;
+  },
 };
 export const FRAME_IDS = Object.keys(FRAMES);
 export const drawFrame = (id: string, t = 0): Pixels | null => FRAMES[id]?.(t, t / STEPS) ?? null;

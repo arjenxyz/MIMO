@@ -5,19 +5,20 @@ import { DOCK_PICTURES, dockPicture, type DockPicture as Id } from "@/lib/dockPi
 import type { Scene } from "@/lib/dockScenes";
 import { BANNER_TOPS } from "@/lib/market";
 import { HILL_H } from "@/lib/pixelHill";
+import { whileHovered } from "@/lib/whileHovered";
 import { Icon } from "../ui/Icon";
 import { DockHill } from "./DockHill";
 import { DockPier } from "./DockSign";
 
 type Drawings = Pick<typeof import("@/lib/dockScenes"), "SCENES" | "pen" | "paintBack">;
 /** One of the drawn scenes. What stands still is painted once, only the rest is painted again. */
-function DockScene({ id, still: frozen }: { id: string; still: boolean }) {
+function DockScene({ id, still: frozen }: { id: string; still: boolean | "hover" }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const [lib, setLib] = useState<Drawings | null>(null);
   useEffect(() => {
     let on = true;
     // Without a connection the colour of the sky stays.
-    const from: Promise<Drawings> = id in BANNER_TOPS ? import("@/lib/marketScenes") : import("@/lib/dockScenes");
+    const from: Promise<Drawings> = id.startsWith("banner-set-") ? import("@/lib/marketSets") : id in BANNER_TOPS ? import("@/lib/marketScenes") : import("@/lib/dockScenes");
     from.then((m) => on && setLib(m), () => {});
     return () => {
       on = false;
@@ -46,14 +47,24 @@ function DockScene({ id, still: frozen }: { id: string; still: boolean }) {
     });
     fit.observe(el.parentElement!);
     let timer: ReturnType<typeof setInterval> | undefined;
-    const still = frozen || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const still = Boolean(frozen) || calm;
+    const free =
+      frozen === "hover" && !calm
+        ? whileHovered(el, (on) => {
+            clearInterval(timer);
+            timer = on ? setInterval(() => (tick++, paint()), 140) : undefined;
+          })
+        : undefined;
     // It only moves while it is on the screen.
     const watch = new IntersectionObserver(([e]) => {
+      if (still) return;
       clearInterval(timer);
-      timer = e.isIntersecting && !still ? setInterval(() => (tick++, paint()), 140) : undefined;
+      timer = e.isIntersecting ? setInterval(() => (tick++, paint()), 140) : undefined;
     });
     watch.observe(el);
     return () => {
+      free?.();
       clearInterval(timer);
       fit.disconnect();
       watch.disconnect();
@@ -67,10 +78,10 @@ function DockScene({ id, still: frozen }: { id: string; still: boolean }) {
   );
 }
 
-/** The picture at the top of the channels. */
-export function DockPicture({ id, still = false }: { id: string; still?: boolean }) {
-  if (id === "hill") return <DockHill still={still} />;
-  if (id === "dock") return <DockPier />;
+/** The picture at the top of the channels. `still="hover"`: it moves while the mouse is on its row. */
+export function DockPicture({ id, still = false }: { id: string; still?: boolean | "hover" }) {
+  if (id === "hill") return <DockHill still={Boolean(still)} />;
+  if (id === "dock") return <DockPier still={still} />;
   return <DockScene key={id} id={id} still={still} />;
 }
 

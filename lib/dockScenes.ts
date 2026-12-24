@@ -33,7 +33,7 @@ export function pen(c: CanvasRenderingContext2D, w: number): Pen {
   const p: Pen["p"] = (x, y, colour, wide = 1, tall = 1) => {
     if (wide < 1 || tall < 1) return;
     c.fillStyle = colour;
-    c.fillRect(Math.round(x), Math.round(y), wide, tall);
+    c.fillRect(Math.round(x), Math.round(y), Math.round(wide), Math.round(tall));
   };
   return {
     w,

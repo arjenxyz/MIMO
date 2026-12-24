@@ -10,12 +10,12 @@ const H = 142;
 const DECK = 108;
 
 /** The other picture for the top of the channels: Mimo and its friends on the dock, with the sky of this hour. */
-export function DockPier() {
+export function DockPier({ still = false }: { still?: boolean | "hover" }) {
   const sky = useSky() ?? "day";
   const look = POND[sky];
   const act = sky === "night" ? "sleep" : "stand";
   return (
-    <div className="absolute inset-0 overflow-hidden" style={{ background: look.sky[0] }} aria-hidden="true">
+    <div className={`absolute inset-0 overflow-hidden ${still ? "[&_*]:![animation-play-state:paused]" : ""} ${still === "hover" ? "group-hover:[&_*]:![animation-play-state:running]" : ""}`} style={{ background: look.sky[0] }} aria-hidden="true">
       <div className="absolute inset-x-0 bottom-0" style={{ height: H, background: look.water[1] }}>
         <div className="absolute inset-x-0 top-0" style={{ height: DECK, background: `linear-gradient(${look.sky[0]}, ${look.sky[1]} 70%, ${look.sky[2]} 130%)` }}>
           {isDark(sky) && (
@@ -42,9 +42,9 @@ export function DockPier() {
           <path d="M36 1V8M72 1V8M108 1V8M144 1V8M180 1V8" stroke="#b94a35" strokeWidth={1.5} />
         </svg>
         <div className="absolute flex items-end gap-1" style={{ right: 10, bottom: H - DECK }}>
-          <PixelFriend who="frog" scale={2} act={act} />
-          <PixelFriend who="mimo" scale={2} act={act} />
-          <PixelFriend who="duck" scale={2} act={act} />
+          <PixelFriend who="frog" scale={2} act={act} still={still} />
+          <PixelFriend who="mimo" scale={2} act={act} still={still} />
+          <PixelFriend who="duck" scale={2} act={act} still={still} />
         </div>
       </div>
     </div>

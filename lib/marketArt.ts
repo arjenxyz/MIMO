@@ -36,6 +36,15 @@ export const MOVING_CARDS: Record<string, { dark: boolean; sky: [string, string,
   "card-dragon": { dark: true, sky: ["#241635", "#2c1b40", "#36214c", "#42295a"] },
   "card-robots": { dark: true, sky: ["#14233f", "#1a2c4e", "#22385f", "#2b4672"] },
   "card-roofs": { dark: true, sky: ["#33174a", "#4a1f5c", "#6e2c68", "#9a4070"] },
+  // The cards of the full sets (marketSets.ts): their banner ends in the first colour.
+  "card-set-ocean": { dark: true, sky: ["#0f4d80", "#0e4674", "#0c3d68", "#0a345a"] },
+  "card-set-sakura": { dark: false, sky: ["#ffe6ee", "#ffdfe8", "#ffd6e2", "#ffcddb"] },
+  "card-set-forest": { dark: true, sky: ["#12384a", "#143f50", "#174858", "#1b5260"] },
+  "card-set-ice": { dark: true, sky: ["#1c4a8c", "#1f5398", "#2560a8", "#2f70b8"] },
+  "card-set-city": { dark: true, sky: ["#1c0f40", "#25124e", "#32165e", "#451c72"] },
+  "card-set-castle": { dark: true, sky: ["#3b3258", "#403660", "#453b68", "#4a4070"] },
+  "card-set-galaxy": { dark: true, sky: ["#171246", "#1d1656", "#261c68", "#33247c"] },
+  "card-set-candy": { dark: false, sky: ["#ffe4ee", "#ffdce9", "#ffd4e4", "#ffccdf"] },
 };
 const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 const mix = (a: number[], b: number[], part: number) => a.map((v, i) => Math.round(v + (b[i] - v) * part)).join(" ");

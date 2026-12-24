@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { KINDS, marketError, readMarket, type ItemKind, type Market, type MarketItem } from "@/lib/market";
+import { KINDS, SET, marketError, readMarket, type ItemKind, type Market, type MarketItem, type Thing } from "@/lib/market";
 import { readDesign } from "@/lib/designFile";
 import { SPEC, TYPES, checkDesign, type Design } from "@/lib/designSpec";
 import { cardStyle } from "@/lib/marketArt";
@@ -10,7 +10,7 @@ import { createClient } from "@/lib/supabase/client";
 import { ConfirmModal } from "../../ui/Modal";
 import { Switch } from "../../ui/SettingsParts";
 import type { Member } from "../Members";
-import { Coin, ItemArt } from "../Market";
+import { Coin, ItemArt, SetArt } from "../Market";
 import { Block, Field, Page, Problem, SaveBar, btn, input } from "./parts";
 
 const YOU: Member = { key: "", name: "Mimo", pic: null, role: "verified", joined: null, online: true, you: false };
@@ -128,7 +128,7 @@ function AddItem({ onDone, onClose }: { onDone: () => Promise<void>; onClose: ()
   );
 }
 
-function ItemRow({ item, reload, onDrop }: { item: MarketItem; reload: () => Promise<void>; onDrop: () => void }) {
+function ItemRow({ item, reload, onDrop }: { item: Thing; reload: () => Promise<void>; onDrop?: () => void }) {
   const [name, setName] = useState(item.name);
   const [price, setPrice] = useState(String(item.price));
   const [err, setErr] = useState<string | null>(null);
@@ -138,7 +138,7 @@ function ItemRow({ item, reload, onDrop }: { item: MarketItem; reload: () => Pro
   async function save(onSale: boolean) {
     if (!ok || busy) return;
     setBusy(true);
-    const no = await rpc("dock_item_save", { p_id: item.id, p_kind: item.kind, p_name: name.trim(), p_price: num(price), p_image: item.image, p_dark: item.dark, p_on_sale: onSale });
+    const no = await rpc("dock_item_save", { p_id: item.id, p_kind: item.kind, p_name: name.trim(), p_price: num(price), p_image: item.kind === "set" ? null : item.image, p_dark: item.kind !== "set" && item.dark, p_on_sale: onSale });
     if (!no) await reload();
     setErr(no);
     setBusy(false);
@@ -147,8 +147,8 @@ function ItemRow({ item, reload, onDrop }: { item: MarketItem; reload: () => Pro
     <li className="py-3">
       <div className="flex flex-wrap items-center gap-3">
         <span className="block h-[72px] w-[92px] shrink-0 overflow-hidden rounded-xl">
-          <span className={`block origin-top-left ${item.kind === "banner" ? "h-[144px] w-[184px] scale-50" : "h-[136px] w-[174px] scale-[0.53]"}`}>
-            <ItemArt item={item} me={YOU} />
+          <span className={`block origin-top-left ${item.kind === "set" ? "h-[248px] w-[317px] scale-[0.291]" : item.kind === "banner" ? "h-[144px] w-[184px] scale-50" : "h-[136px] w-[174px] scale-[0.53]"}`}>
+            {item.kind === "set" ? <SetArt set={item} me={YOU} /> : <ItemArt item={item} me={YOU} />}
           </span>
         </span>
         <div className="grid min-w-[180px] flex-1 grid-cols-[1fr_92px] gap-2">
@@ -163,7 +163,7 @@ function ItemRow({ item, reload, onDrop }: { item: MarketItem; reload: () => Pro
               Save
             </button>
           )}
-          {!dirty && item.image && !item.sold && (
+          {!dirty && onDrop && item.kind !== "set" && item.image && !item.sold && (
             <button type="button" onClick={onDrop} className={`${btn.bad} ml-auto`}>
               Delete
             </button>
@@ -227,6 +227,15 @@ export function MarketSettings() {
               </Field>
             </div>
           </Block>
+          {m.sets.length > 0 && (
+            <Block title={SET.many} note="Members get all three pieces together. The pieces are in the lists below too, off sale." aside={m.sets.length}>
+              <ul className="divide-y divide-line">
+                {m.sets.map((s) => (
+                  <ItemRow key={`${s.id}.${s.name}.${s.price}`} item={s} reload={load} />
+                ))}
+              </ul>
+            </Block>
+          )}
           {KINDS.map((k) => {
             const items = m.items.filter((i) => i.kind === k.id);
             return (

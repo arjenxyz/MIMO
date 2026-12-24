@@ -3,21 +3,26 @@ import { describe, expect, it } from "vitest";
 import { DOCK_PICTURES } from "./dockPictures";
 import { BANNER_TOPS, bannerArt, readItem, readMarket } from "./market";
 import { CARD_IDS, MOVING_CARDS, cardStyle } from "./marketArt";
-import { CARD_SCENES, cardPen, paintCardBack } from "./marketCards";
+import { CARD_SCENES as CARDS, cardPen, paintCardBack } from "./marketCards";
 import { FRAME, FRAME_IDS, STEPS, drawFrame } from "./marketFrames";
-import { SCENES, paintBack, pen } from "./marketScenes";
+import { SCENES as BANNERS, paintBack, pen } from "./marketScenes";
+import * as sets from "./marketSets";
+
+const SCENES = [...BANNERS, ...sets.SCENES];
+const CARD_SCENES = [...CARDS, ...sets.CARD_SCENES];
 
 describe("market", () => {
   it("has a drawing for everything the database sells from the start", () => {
-    const sql = ["20261225180000_market", "20261225210000_banners_to_market", "20261226000000_moving_frames", "20261226030000_moving_cards", "20261226060000_more_frames"].map((f) => readFileSync(`supabase/migrations/${f}.sql`, "utf8")).join("\n");
-    const sold = [...sql.matchAll(/\('((?:frame|card|banner)-[a-z]+)', '(\w+)'/g)].map((m) => m[1]);
+    const sql = ["20261225180000_market", "20261225210000_banners_to_market", "20261226000000_moving_frames", "20261226030000_moving_cards", "20261226060000_more_frames", "20261226090000_full_sets"].map((f) => readFileSync(`supabase/migrations/${f}.sql`, "utf8")).join("\n");
+    const sold = [...sql.matchAll(/\('((?:frame|card|banner)-[a-z-]+)', '(\w+)'/g)].map((m) => m[1]);
     expect(sold.sort()).toEqual([...FRAME_IDS, ...CARD_IDS, ...Object.keys(BANNER_TOPS)].sort());
     expect(Object.entries(BANNER_TOPS).filter(([id]) => bannerArt(id) === id)).toEqual(SCENES.map((s) => [s.id, s.sky[0]]));
     expect(Object.keys(BANNER_TOPS).filter((id) => bannerArt(id) !== id).map(bannerArt)).toEqual(DOCK_PICTURES.slice(1).map((p) => p.id));
   });
   it.each(FRAME_IDS)("%s moves, begins again without a jump and leaves the face free", (id) => {
     const all = Array.from({ length: STEPS + 1 }, (_, t) => drawFrame(id, t % STEPS)!);
-    const changes = all.slice(1).map((m, t) => m.flat().filter((c, i) => c !== all[t].flat()[i]).length);
+    const flat = all.map((m) => m.flat());
+    const changes = flat.slice(1).map((m, t) => m.filter((c, i) => c !== flat[t][i]).length);
     expect(Math.max(...changes)).toBeGreaterThan(0);
     // The last step goes over to the first one like any other step.
     expect(changes[STEPS - 1]).toBeLessThanOrEqual(Math.max(...changes.slice(0, -1)) * 1.3 + 12);
@@ -72,6 +77,14 @@ describe("market", () => {
   });
   it("has a scene for every card that moves, and a calm sky behind the words", () => {
     expect(CARD_SCENES.map((s) => s.id).sort()).toEqual(Object.keys(MOVING_CARDS).sort());
+  });
+  it("reads a set only with all its pieces", () => {
+    const piece = (kind: string) => ({ id: `${kind}-set-ocean`, kind, name: "Ocean", price: 1, on_sale: false });
+    const set = { id: "set-ocean", kind: "set", name: "Ocean", price: 9, parts: ["frame-set-ocean", "card-set-ocean", "banner-set-ocean"] };
+    const all = [set, piece("banner"), piece("card"), piece("frame")];
+    expect(readMarket({ mimos: 5, items: all })!.sets[0].parts.map((p) => p.kind)).toEqual(["frame", "card", "banner"]);
+    expect(readMarket({ mimos: 5, items: all })!.items).toHaveLength(3);
+    expect(readMarket({ mimos: 5, items: all.slice(0, 3) })!.sets).toEqual([]);
   });
   it("reads only items it can show", () => {
     expect(readItem({ id: "frame-frog", kind: "frame", name: "Little frog", price: 180 })?.price).toBe(180);

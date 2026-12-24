@@ -2,7 +2,7 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { readItems, type ItemKind, type Look, type MarketItem } from "./market";
+import { readItems, type ItemKind, type Look } from "./market";
 
 /** What the members wear from the Market. Read once for the whole page; who wears no banner has the hill. */
 let looks: Record<string, Look> = {};
@@ -25,7 +25,7 @@ async function load() {
 }
 
 /** Shows a change of your own look at once. */
-export const setLook = (me: string, kind: ItemKind, item: MarketItem | null) => put({ ...looks, [me]: { ...looks[me], [kind]: item ?? undefined } });
+export const setLook = (me: string, change: Look) => put({ ...looks, [me]: { ...looks[me], ...change } });
 
 const listen = (f: () => void) => {
   subs.add(f);

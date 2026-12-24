@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { whileHovered } from "@/lib/whileHovered";
 import { pixelFrame, pixelSize, pixelStrips, type PixelLook, type PixelName } from "@/lib/pixelFriends";
 import { useTheme } from "./useTheme";
 
-/** Mimo or one of its friends, alive: it breathes and blinks. Decoration only. `scale`: how big one pixel is. */
-export function PixelFriend({ who, scale = 3, act = "stand", flip = false, className = "" }: { who: PixelName; scale?: number; act?: PixelLook["act"]; flip?: boolean; className?: string }) {
+/** Mimo or one of its friends, alive: it breathes and blinks. Decoration only. `scale`: how big one pixel is. `still="hover"`: it moves while the mouse is on its row. */
+export function PixelFriend({ who, scale = 3, act = "stand", flip = false, still = false, className = "" }: { who: PixelName; scale?: number; act?: PixelLook["act"]; flip?: boolean; still?: boolean | "hover"; className?: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const { w, h } = pixelSize(who);
   const hat = useTheme()?.hat;
@@ -25,23 +26,25 @@ export function PixelFriend({ who, scale = 3, act = "stand", flip = false, class
     };
     paint();
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    // It only moves while it is on the screen.
     let timer: ReturnType<typeof setInterval> | undefined;
-    const watch = new IntersectionObserver(([e]) => {
+    const run = (on: boolean) => {
       clearInterval(timer);
-      timer = e.isIntersecting
+      timer = on
         ? setInterval(() => {
             tick++;
             paint();
           }, 140)
         : undefined;
-    });
+    };
+    if (still) return still === "hover" ? whileHovered(el, run) : undefined;
+    // It only moves while it is on the screen.
+    const watch = new IntersectionObserver(([e]) => run(e.isIntersecting));
     watch.observe(el);
     return () => {
       clearInterval(timer);
       watch.disconnect();
     };
-  }, [who, act, flip, w, h, hat]);
+  }, [who, act, flip, still, w, h, hat]);
 
   return <canvas ref={ref} width={w} height={h} aria-hidden="true" className={`block max-w-none [image-rendering:pixelated] ${className}`} style={{ width: w * scale, height: h * scale }} />;
 }

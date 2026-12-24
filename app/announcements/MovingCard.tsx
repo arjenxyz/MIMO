@@ -3,21 +3,23 @@
 import { useEffect, useRef, useState } from "react";
 import { onStep } from "@/lib/marketFrames";
 import { HILL_H } from "@/lib/pixelHill";
+import { whileHovered } from "@/lib/whileHovered";
 
-type Drawings = typeof import("@/lib/marketCards");
+type Drawings = Pick<typeof import("@/lib/marketCards"), "CARD_SCENES" | "cardPen" | "paintCardBack">;
 
-/** The moving picture of a card. It fills its box; the ground is at the bottom. `small`: the whole width in a small box. */
+/** The moving picture of a card. It fills its box; the ground is at the bottom. `small`: the whole width in a small box of a list, where it moves only under the mouse. */
 export function MovingCard({ id, small = false }: { id: string; small?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const [lib, setLib] = useState<Drawings | null>(null);
   useEffect(() => {
     let on = true;
     // Without a connection the colours of the card stay.
-    import("@/lib/marketCards").then((m) => on && setLib(m), () => {});
+    const from: Promise<Drawings> = id.startsWith("card-set-") ? import("@/lib/marketSets") : import("@/lib/marketCards");
+    from.then((m) => on && setLib(m), () => {});
     return () => {
       on = false;
     };
-  }, []);
+  }, [id]);
   useEffect(() => {
     const el = ref.current;
     const box = el?.parentElement;
@@ -65,9 +67,12 @@ export function MovingCard({ id, small = false }: { id: string; small?: boolean 
         stop = undefined;
       }
     };
-    const seen = matchMedia("(prefers-reduced-motion: reduce)").matches ? null : new IntersectionObserver((e) => run(e[e.length - 1].isIntersecting));
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const free = small && !calm ? whileHovered(el, run) : undefined;
+    const seen = calm || small ? null : new IntersectionObserver((e) => run(e[e.length - 1].isIntersecting));
     seen?.observe(el);
     return () => {
+      free?.();
       run(false);
       fit.disconnect();
       seen?.disconnect();
