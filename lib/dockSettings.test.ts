@@ -15,6 +15,7 @@ describe("the order in the settings of The Dock", () => {
     for (const [id, by] of [["a", -1], ["c", 1], ["x", 1]] as const) expect(moved(l, id, by)).toEqual([]);
   });
   it("says who muted someone", () => {
+    expect(muteReason("ARJENSAN: words")).toBe("ARJENSAN, rude words");
     expect(muteReason("MIMO bot: words")).toBe("MIMO bot, rude words");
     expect(muteReason("Spam")).toBe("Spam");
     expect(muteReason(null)).toBe("");

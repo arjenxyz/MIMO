@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 import { chatError } from "@/lib/chat";
 import { REASON_NAME, type Reason } from "@/lib/bot";
 import { Icon } from "../../ui/Icon";
+import { ArjensanAvatar } from "../ArjensanFace";
 import type { Dock } from "./data";
 import { Block, Empty, Page, Problem, Toggle, btn, input } from "./parts";
 
@@ -46,7 +47,7 @@ function Words({ title, note, list, placeholder, onChange }: { title: string; no
   );
 }
 
-/** What the MIMO bot stops in the chat, the developer's own words, a place to try a text, and the last 24 hours. */
+/** What ARJENSAN stops in the chat, the developer's own words, a place to try a text, and the last 24 hours. */
 export function AutoGuard({ d }: { d: Dock }) {
   const [rules, setRules] = useState<Rules | null>(null);
   const [strikes, setStrikes] = useState<Strike[]>([]);
@@ -59,7 +60,7 @@ export function AutoGuard({ d }: { d: Dock }) {
       sb.from("bot_rules").select("spam_on,links_on,mute_on,blocked,allowed").maybeSingle(),
       sb.from("bot_strikes").select("id,user_id,reason,at").gt("at", new Date(Date.now() - 86_400_000).toISOString()).order("at", { ascending: false }).limit(50),
     ]);
-    if (r.error || !r.data) return setErr("The bot’s rules can’t be loaded right now.");
+    if (r.error || !r.data) return setErr("ARJENSAN’s rules can’t be loaded right now.");
     setRules(r.data as Rules);
     setStrikes((s.data as Strike[] | null) ?? []);
   }, []);
@@ -79,17 +80,17 @@ export function AutoGuard({ d }: { d: Dock }) {
   async function check(e: React.FormEvent) {
     e.preventDefault();
     const { data, error } = await createClient().rpc("bot_try", { p: text });
-    setResult(error ? chatError(error.message) : data ? `Stopped: ${REASON_NAME[data as Reason]}.` : "Fine. The bot lets this through.");
+    setResult(error ? chatError(error.message) : data ? `Stopped: ${REASON_NAME[data as Reason]}.` : "Fine. ARJENSAN lets this through.");
   }
 
   const options = [
     { key: "spam_on", title: "Stop spam", note: "The same message again, floods of letters or words, and more than 5 names." },
     { key: "links_on", title: "Stop link spam", note: "More than 3 links, and invites to Discord, Telegram or WhatsApp groups. Moderators can send them." },
-    { key: "mute_on", title: "Mute by itself", note: "In 24 hours: the 3rd stopped message gives 10 minutes, the 5th an hour, the 7th a day. Moderators are never muted." },
+    { key: "mute_on", title: "Mute by itself", note: "Rude words and invites: no warning. Spam: one warning. Then 10 minutes, an hour, a day and 3 days, all in 24 hours. Moderators are never muted." },
   ] as const;
 
   return (
-    <Page title="Auto moderation" lead="The MIMO bot reads every message before it is sent, and stops the bad ones. Nobody sees them.">
+    <Page title="ARJENSAN" lead="The guard of The Dock. It reads every message before it is sent, and stops the bad ones without mercy. Nobody sees them." action={<ArjensanAvatar awake />}>
       <Problem>{err}</Problem>
       <Block title="Rules">
         <div className="mb-3 flex items-start gap-3 rounded-2xl bg-[#dfe9ff] px-4 py-3">
@@ -106,7 +107,7 @@ export function AutoGuard({ d }: { d: Dock }) {
         <Block title="Your words">
           <div className="flex flex-col gap-6">
             <Words title="Also stop" note="A star at the end also stops longer forms: spoiler* stops “spoilers”." list={rules.blocked} placeholder="A word or a phrase" onChange={(blocked) => void save({ blocked })} />
-            <Words title="Never stop" note="If the bot stops a normal word, add it here." list={rules.allowed} placeholder="A word" onChange={(allowed) => void save({ allowed })} />
+            <Words title="Never stop" note="If ARJENSAN stops a normal word, add it here." list={rules.allowed} placeholder="A word" onChange={(allowed) => void save({ allowed })} />
           </div>
         </Block>
       )}

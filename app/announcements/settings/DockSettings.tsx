@@ -19,8 +19,8 @@ import { Roles } from "./Roles";
 const GROUPS = [
   { head: "The Dock", tabs: [{ id: "overview", label: "Overview", icon: "dock" }, { id: "channels", label: "Channels", icon: "hash" }] },
   { head: "People", tabs: [{ id: "members", label: "Members", icon: "user" }, { id: "roles", label: "Roles", icon: "users" }] },
-  { head: "MIMO bot", tabs: [{ id: "bot", label: "Daily posts", icon: "bolt" }, { id: "guard", label: "Auto moderation", icon: "eye" }] },
-  { head: "Safety", tabs: [{ id: "mutes", label: "Muted members", icon: "soundOff" }, { id: "bans", label: "Bans", icon: "block" }, { id: "audit", label: "Audit log", icon: "copy" }] },
+  { head: "MIMO bot", tabs: [{ id: "bot", label: "Daily posts", icon: "bolt" }] },
+  { head: "Safety", tabs: [{ id: "guard", label: "ARJENSAN", icon: "eye" }, { id: "mutes", label: "Muted members", icon: "soundOff" }, { id: "bans", label: "Bans", icon: "block" }, { id: "audit", label: "Audit log", icon: "copy" }] },
 ] as const satisfies readonly { head: string; tabs: readonly { id: string; label: string; icon: IconName }[] }[];
 export type SettingsTab = (typeof GROUPS)[number]["tabs"][number]["id"];
 const TABS: readonly { id: SettingsTab; label: string }[] = GROUPS.flatMap((g) => [...g.tabs]);

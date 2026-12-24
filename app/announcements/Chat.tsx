@@ -990,7 +990,7 @@ export function ChatRoom({
   const [showBlocked, setShowBlocked] = useState<Set<number>>(new Set());
   const [mutedUntil, setMutedUntil] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
-  // What the MIMO bot says when it stops a message; only the writer sees it. `root` is the open thread, or null.
+  // What ARJENSAN says when it stops a message; only the writer sees it. `root` is the open thread, or null.
   const [bot, setBot] = useState<{ text: string; root: number | null } | null>(null);
   const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
   const [threadReplyTo, setThreadReplyTo] = useState<ChatMessage | null>(null);

@@ -13,6 +13,12 @@ export type Release = {
 
 export const RELEASES: Release[] = [
   {
+    key: "2026-12-24-arjensan",
+    title: "Meet ARJENSAN, the guard of The Dock",
+    summary: "A new bot keeps the chat clean now. It is strict and it has no mercy. Mimo can play again.",
+    points: ["Rude words or invite links: you can’t write for 10 minutes, without a warning.", "Spam: you get one warning.", "If you do it again on the same day, the time gets longer: an hour, a day, then 3 days."],
+  },
+  {
     key: "2026-12-24-emoji-play",
     title: "Emoji jump out of the chat",
     summary: "Send one Mimo emoji without words. It jumps out of the message and plays on the screen.",

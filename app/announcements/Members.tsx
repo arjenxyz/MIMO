@@ -5,6 +5,7 @@ import { daysSince, useOnline, type Online } from "@/lib/presence";
 import { createClient } from "@/lib/supabase/client";
 import { Icon } from "../ui/Icon";
 import { Marker } from "../ui/Scribble";
+import { ArjensanFace } from "./ArjensanFace";
 import { PixelFace } from "../ui/pond/PixelFriend";
 
 type Role = "developer" | "bot" | "verified" | "guest";
@@ -19,7 +20,11 @@ const ROLE: Record<Role, { group: string; chip: string; note: string }> = {
   guest: { group: "Unverified members", chip: "Unverified member", note: "Not signed in yet." },
 };
 
-/** Developer first, then the bot, then signed-in members, then guests, then accounts that are away. */
+/** The key of ARJENSAN, the bot that guards the chat. */
+const GUARD = "arjensan";
+const GUARD_NOTE = "Guards The Dock. It stops rude words, spam and adverts, and it has no mercy.";
+
+/** Developer first, then the bots, then signed-in members, then guests, then accounts that are away. */
 export function members(online: Online[], myKey: string | null, accounts: Account[] = []): Member[] {
   const dev = online.find((o) => o.d);
   const devAccount = accounts.find((a) => a.developer);
@@ -34,6 +39,7 @@ export function members(online: Online[], myKey: string | null, accounts: Accoun
       you: Boolean(dev && dev.k === myKey),
     },
     { key: "bot", name: "MIMO", pic: null, role: "bot", joined: null, online: true, you: false },
+    { key: GUARD, name: "ARJENSAN", pic: null, role: "bot", joined: null, online: true, you: false },
   ];
   const rest = online
     .filter((o) => !o.d)
@@ -73,8 +79,8 @@ function Face({ m, size, round = "rounded-full" }: { m: Member; size: number; ro
   const box = { width: size, height: size };
   if (m.role === "bot")
     return (
-      <span style={box} className={`grid shrink-0 place-items-center ${round} bg-co text-white`}>
-        <PixelFace who="mimo" className="h-[74%] w-auto" />
+      <span style={box} className={`grid shrink-0 place-items-center ${round} ${m.key === GUARD ? "bg-[#8f1730]" : "bg-co"} text-white`}>
+        {m.key === GUARD ? <ArjensanFace className="h-[72%] w-auto" /> : <PixelFace who="mimo" className="h-[74%] w-auto" />}
       </span>
     );
   if (m.pic && !broken)
@@ -95,7 +101,7 @@ function Face({ m, size, round = "rounded-full" }: { m: Member; size: number; ro
 }
 
 function statusLine(m: Member): string {
-  if (m.role === "bot") return "Posts what is new";
+  if (m.role === "bot") return m.key === GUARD ? "Guards The Dock" : "Posts what is new";
   if (m.role === "developer") return m.online ? "Building MIMO" : "Away";
   if (m.role === "guest") return "Looking around";
   const d = daysSince(m.joined);
@@ -178,7 +184,7 @@ export function MemberList({ myKey, onPick, tag, head = true }: { myKey: string 
                     </span>
                     <span className="min-w-0 flex-1">
                       <span
-                        className={`block truncate text-[14.5px] font-medium ${m.role === "developer" ? "text-co" : m.role === "bot" ? "text-co" : ""}`}
+                        className={`block truncate text-[14.5px] font-medium ${m.key === GUARD ? "text-[#8f1730]" : m.role === "developer" || m.role === "bot" ? "text-co" : ""}`}
                         style={m.role === "verified" && tag?.(m) ? { color: tag(m)?.color } : undefined}
                       >
                         {m.name}
@@ -272,7 +278,7 @@ export function ProfileCard({ m, onClose, onMessage, tag, manage }: { m: Member;
           </div>
         </div>
 
-        <p className="mt-4 text-[16px] first-letter:uppercase leading-snug text-ink">{ROLE[m.role].note}</p>
+        <p className="mt-4 text-[16px] first-letter:uppercase leading-snug text-ink">{m.key === GUARD ? GUARD_NOTE : ROLE[m.role].note}</p>
 
         <div className="mt-3 grid grid-cols-2 gap-2.5">
           <div className="rounded-2xl border-2 border-line bg-soft px-3 py-2.5">
@@ -288,7 +294,7 @@ export function ProfileCard({ m, onClose, onMessage, tag, manage }: { m: Member;
           </div>
         </div>
         <p className="mt-2.5 text-[13.5px] text-mute">
-          {m.role === "guest" ? "First visit" : "Member since"} <span className="font-semibold text-ink">{m.role === "bot" ? "20 December 2026" : since ?? "—"}</span>
+          {m.role === "guest" ? "First visit" : "Member since"} <span className="font-semibold text-ink">{m.role === "bot" ? (m.key === GUARD ? "24 December 2026" : "20 December 2026") : since ?? "—"}</span>
         </p>
 
         {onMessage && (

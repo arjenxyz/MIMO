@@ -62,6 +62,10 @@ export function moved<T extends { id: string | number; position: number }>(list:
   return next.map((x, n) => ({ ...x, position: n + 1 })).filter((x) => list.find((y) => y.id === x.id)!.position !== x.position);
 }
 
-export const muteReason = (r: string | null) => (!r ? "" : r.startsWith("MIMO bot: ") ? `MIMO bot, ${REASON_NAME[r.slice(10) as Reason] ?? "stopped messages"}` : r);
+/** ARJENSAN's mutes say why. Before it came, the MIMO bot gave them. */
+export const muteReason = (r: string | null) => {
+  const m = /^(ARJENSAN|MIMO bot): (.*)$/.exec(r ?? "");
+  return m ? `${m[1]}, ${REASON_NAME[m[2] as Reason] ?? "stopped messages"}` : (r ?? "");
+};
 export const when = (iso: string) => new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 export const dayOf = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
