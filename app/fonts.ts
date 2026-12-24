@@ -41,12 +41,3 @@ export const showFontExt = localFont({
   adjustFontFallback: false,
   declarations: [{ prop: "unicode-range", value: "U+0100-0130, U+0132-02BA, U+1E00-1E9F" }],
 });
-
-/** Bangers (SIL Open Font License, see Bangers-OFL.txt), the big sound words and titles of the series. */
-export const comicFont = localFont({
-  src: [{ path: "./fonts/Bangers-latin.woff2", weight: "400", style: "normal" }],
-  variable: "--font-comic",
-  display: "swap",
-  preload: false,
-  fallback: ["Impact", "sans-serif"],
-});
