@@ -44,8 +44,8 @@ export function readMarket(v: unknown): Market | null {
   const n = (k: string) => Math.max(0, Number(x[k]) || 0);
   return { mimos: n("mimos"), today: n("today"), per: n("per"), cap: n("cap"), owned: Array.isArray(x.owned) ? x.owned.filter((i): i is string => typeof i === "string") : [], items: readItems(x.items) };
 }
-/** Where a file the developer added is served from. */
-export const itemUrl = (i: MarketItem): string | null => (i.image ? `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/market/${i.image}` : null);
+/** Where a file the developer added is served from. A design that is only looked at is on this device ("blob:"). */
+export const itemUrl = (i: MarketItem): string | null => (i.image?.startsWith("blob:") ? i.image : i.image ? `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/market/${i.image}` : null);
 
 export function marketError(message: string | undefined): string {
   const m = message ?? "";

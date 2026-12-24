@@ -3,6 +3,7 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import * as admin from "@/lib/admin";
+import { linkParts } from "@/lib/announcements";
 import { KIND_LABEL, STATUS_LABEL, type FeedbackItem, type FeedbackStatus } from "@/lib/feedback";
 import { Icon } from "../ui/Icon";
 import { EmoteText } from "./Emote";
@@ -352,7 +353,19 @@ export function StaffFeed({ channel }: { channel: Exclude<StaffChannel, "tickets
             <Card
               tone={f.status === "resolved" ? "mute" : f.kind === "bug" ? "bad" : f.kind === "word" ? "warn" : "co"}
               label={`${KIND_LABEL[f.kind].toLowerCase()} · ${STATUS_LABEL[f.status].toLowerCase()}`}
-              title={<span className="whitespace-pre-wrap font-normal">{f.message}</span>}
+              title={
+                <span className="whitespace-pre-wrap break-words font-normal">
+                  {linkParts(f.message).map((p, i) =>
+                    p.href ? (
+                      <a key={i} href={p.href} target="_blank" rel="noopener noreferrer" className="font-semibold text-co underline underline-offset-2">
+                        {p.text}
+                      </a>
+                    ) : (
+                      p.text
+                    ),
+                  )}
+                </span>
+              }
               at={f.created_at}
               actions={
                 <>

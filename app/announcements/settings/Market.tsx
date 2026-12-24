@@ -1,7 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { KINDS, marketError, readMarket, type ItemKind, type Market, type MarketItem } from "@/lib/market";
+import { readDesign } from "@/lib/designFile";
+import { SPEC, TYPES, checkDesign, type Design } from "@/lib/designSpec";
 import { cardStyle } from "@/lib/marketArt";
 import { createClient } from "@/lib/supabase/client";
 import { ConfirmModal } from "../../ui/Modal";
@@ -11,23 +14,9 @@ import { Coin, ItemArt } from "../Market";
 import { Block, Field, Page, Problem, SaveBar, btn, input } from "./parts";
 
 const YOU: Member = { key: "", name: "Mimo", pic: null, role: "verified", joined: null, online: true, you: false };
-const TYPES: Record<string, string> = { "image/png": "png", "image/webp": "webp", "image/gif": "gif", "image/jpeg": "jpg" };
-const HELP: Record<ItemKind, string> = {
-  frame: "A square PNG, WebP or GIF with a clear middle. The face fills the round middle: 77% of the width. 416 × 416 is a good size.",
-  card: "The background of the whole card. It is higher than it is wide: 640 × 960 is a good size. A thin veil keeps the words easy to read.",
-  banner: "A wide picture: 960 × 360 is a good size. A GIF moves.",
-};
 const num = (v: string) => (/^\d{1,6}$/.test(v) ? Number(v) : NaN);
 const rpc = (fn: string, args: Record<string, unknown>): Promise<string | null> =>
   Promise.resolve(createClient().rpc(fn, args)).then(({ error }) => (error ? marketError(error.message) : null), () => marketError(undefined));
-
-const shape = (url: string) =>
-  new Promise<{ w: number; h: number } | null>((ok) => {
-    const i = new Image();
-    i.onload = () => ok({ w: i.naturalWidth, h: i.naturalHeight });
-    i.onerror = () => ok(null);
-    i.src = url;
-  });
 
 /** A new frame, card or banner with a picture from this device. */
 function AddItem({ onDone, onClose }: { onDone: () => Promise<void>; onClose: () => void }) {
@@ -35,7 +24,7 @@ function AddItem({ onDone, onClose }: { onDone: () => Promise<void>; onClose: ()
   const [name, setName] = useState("");
   const [price, setPrice] = useState("200");
   const [dark, setDark] = useState(false);
-  const [file, setFile] = useState<{ blob: File; url: string; w: number; h: number } | null>(null);
+  const [file, setFile] = useState<(Design & { blob: File }) | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   useEffect(() => () => void (file && URL.revokeObjectURL(file.url)), [file]);
@@ -43,14 +32,12 @@ function AddItem({ onDone, onClose }: { onDone: () => Promise<void>; onClose: ()
   async function pick(blob: File | undefined) {
     if (!blob) return;
     setErr(null);
-    if (!TYPES[blob.type]) return setErr("Use a PNG, WebP, GIF or JPG picture.");
-    if (blob.size > 2 * 1024 * 1024) return setErr("The picture can have 2 MB at most.");
-    const url = URL.createObjectURL(blob);
-    const s = await shape(url);
-    if (!s) return setErr("This picture can’t be opened.");
-    setFile({ blob, url, ...s });
+    const d = await readDesign(blob);
+    if (!d) return setErr("This picture can’t be opened.");
+    setFile({ blob, ...d });
   }
-  const wrong = kind === "frame" && file && (Math.abs(file.w - file.h) > 2 || file.blob.type === "image/jpeg") ? "A frame must be square and have a clear middle, so it can’t be a JPG." : null;
+  const notes = file ? checkDesign(kind, file) : [];
+  const wrong = notes.find((n) => n.bad)?.en ?? null;
   const can = Boolean(file && !wrong && name.trim() && num(price) <= 100_000);
 
   async function save() {
@@ -81,9 +68,13 @@ function AddItem({ onDone, onClose }: { onDone: () => Promise<void>; onClose: ()
               </button>
             ))}
           </div>
-          <Field label="Picture" note={HELP[kind]}>
+          <Field label="Picture" note={`${SPEC[kind].w} × ${SPEC[kind].h} is the right size, 2 MB at most.`}>
             <input type="file" accept={Object.keys(TYPES).join(",")} onChange={(e) => void pick(e.target.files?.[0])} className="block w-full text-[14.5px] file:mr-3 file:min-h-[42px] file:cursor-pointer file:rounded-xl file:border-0 file:bg-soft file:px-4 file:font-semibold file:text-ink" />
           </Field>
+          {!wrong && notes.length > 0 && <p className="text-[14px] text-mute">{notes[0].en}</p>}
+          <Link href="/design" target="_blank" className="-mt-1 self-start text-[14.5px] font-semibold text-co underline underline-offset-2">
+            Sizes, templates and rules for designers
+          </Link>
           <div className="grid grid-cols-[1fr_120px] gap-3">
             <Field label="Name">
               <input value={name} maxLength={30} onChange={(e) => setName(e.target.value)} placeholder="Moon ring" className={input} />

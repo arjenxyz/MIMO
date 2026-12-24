@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { setLook, useBanners, useLooks } from "@/lib/dockBanners";
 import { KINDS, itemUrl, marketError, readMarket, type ItemKind, type Market as State, type MarketItem } from "@/lib/market";
@@ -240,7 +241,17 @@ export function Market({ me, roles, onMenu, onManage, stale }: { me: Member; rol
               </section>
             ))
           )}
-          <p className="mt-9 px-1 text-[13.5px] leading-relaxed text-mute">Mimos are only for The Dock. You can’t buy them with money, and you can’t sell or send them.</p>
+          <Link href="/design" className="tap mt-9 flex items-center gap-3.5 rounded-[18px] bg-co/[0.08] p-3.5 hover:bg-co/[0.13]">
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-co text-white">
+              <Icon name="palette" size={22} />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[16px] font-semibold leading-tight">Make your own</span>
+              <span className="mt-0.5 block text-[14px] text-mute">Sizes, templates and how to send your design.</span>
+            </span>
+            <Icon name="chevron" size={16} className="shrink-0 text-mute" />
+          </Link>
+          <p className="mt-6 px-1 text-[13.5px] leading-relaxed text-mute">Mimos are only for The Dock. You can’t buy them with money, and you can’t sell or send them.</p>
         </div>
       </div>
 
