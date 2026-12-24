@@ -52,7 +52,7 @@ function Sample({ theme, on }: { theme: DockTheme; on: boolean }) {
           <span className="block text-[12.5px] leading-snug text-mute">{theme.note}</span>
         </span>
         {on && (
-          <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-co text-white">
+          <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-co" style={{ color: "rgb(var(--onco))" }}>
             <Icon name="check" size={15} />
           </span>
         )}

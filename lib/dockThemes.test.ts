@@ -18,9 +18,12 @@ describe("dock themes", () => {
     for (const { id, colours: c, hill } of DOCK_THEMES) {
       const pairs: [string, string | undefined, string | undefined, number][] = [
         ...(["paper", "rail", "soft", "mist"] as const).flatMap((b): [string, string, string, number][] => [[`ink on ${b}`, c.ink, c[b], 7], [`mute on ${b}`, c.mute, c[b], 4.5], [`co on ${b}`, c.co, c[b], 4.5]]),
-        ["button", "#ffffff", c.co, 4.5],
-        ["button, pointer on it", "#ffffff", c.coink, 4.5],
+        ["button", c.onco, c.co, 4.5],
+        ["button, pointer on it", c.onco, c.coink, 4.5],
         ["dark on hl", "#15171e", c.hl, 4.5],
+        ["ok", c.ok, c.okbg, 4.5],
+        ["bad", c.bad, c.badbg, 4.5],
+        ["warn", c.warn, c.warnbg, 4.5],
         ["name on the picture", "#ffffff", hill?.sky[0], 4.5],
         ["name on the picture, lower", "#ffffff", hill?.sky[1], 3],
       ];
@@ -31,7 +34,7 @@ describe("dock themes", () => {
   it("knows every theme, and falls back to the first", () => {
     expect(new Set(DOCK_THEMES.map((t) => t.id)).size).toBe(DOCK_THEMES.length);
     // A theme that is gone, but still saved on a device.
-    expect(dockTheme("midnight").id).toBe("pond");
+    expect(dockTheme("sunset").id).toBe("pond");
     for (const t of DOCK_THEMES.slice(1)) expect(dockThemeCss).toContain(`:root[data-dock="${t.id}"]`);
   });
   it("paints every picture on whole pixels", () => {

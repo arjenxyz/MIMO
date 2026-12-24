@@ -73,8 +73,10 @@ export type HillLook = {
   far: string;
   grass: [string, string, string, string];
   veil?: string;
-  /** Small lights that go up in the air. */
-  lights?: string[];
+  /** Stars and fireflies. */
+  stars?: boolean;
+  /** The colours of the snow. */
+  snow?: string[];
 };
 type Look = HillLook;
 const DAY_GRASS: Look["grass"] = ["#a9d65c", "#6fb548", "#57a03f", "#418737"];
@@ -96,7 +98,7 @@ const PUFFS: [number, number, number][] = [
 /** Paints one picture. `w` is the width in pixels of the drawing, `tick` counts up. */
 export function paintHill(c: CanvasRenderingContext2D, { w, sky, tick, hat, look: own }: { w: number; sky: Sky; tick: number; hat?: Pose["hat"]; look?: HillLook }) {
   const look = own ?? LOOKS[sky];
-  const dark = !own && (sky === "evening" || sky === "night");
+  const dark = own ? Boolean(own.stars) : sky === "evening" || sky === "night";
   const night = sky === "night";
   const px = (x: number, y: number, colour: string, wide = 1, tall = 1) => {
     c.fillStyle = colour;
@@ -181,12 +183,12 @@ export function paintHill(c: CanvasRenderingContext2D, { w, sky, tick, hat, look
   if (!night && turn < 6) px(rx + 7 - turn, 53 - Math.round(Math.sin((turn / 5) * 3.14) * 2), "#ffffff", 2, 4);
 
   if (look.veil) px(0, 0, look.veil, w, HILL_H);
-  if (look.lights)
+  if (look.snow)
     for (let i = 0; i < 16; i++) {
-      const y = HILL_H - 1 - ((tick * (0.25 + spot(i, 21) * 0.3) + spot(i, 22) * HILL_H) % HILL_H);
+      const y = (tick * (0.25 + spot(i, 21) * 0.3) + spot(i, 22) * HILL_H) % HILL_H;
       const x = (spot(i, 23) * w + Math.sin(tick / 11 + i) * 4 + w) % w;
       // Not behind the name.
-      if (y > 26) px(x, y, look.lights[i % look.lights.length]);
+      if (y > 26) px(x, y, look.snow[i % look.snow.length], i % 3 ? 2 : 1);
     }
   if (dark)
     // Fireflies.
