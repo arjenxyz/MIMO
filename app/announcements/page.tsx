@@ -710,30 +710,16 @@ function TheDock() {
   const column = (
     <>
       <DockHead
-        signedIn={Boolean(user)}
         unread={Object.values(unread).filter(Boolean).length}
-        onlyNew={onlyNew}
-        onOnlyNew={toggleOnlyNew}
         onReadAll={readAll}
         onQuiet={() => {
           setLeft(false);
           setQuietOpen(true);
         }}
-        onMine={() => openMine("me")}
         onThemes={() => {
           setLeft(false);
           setThemesOpen(true);
         }}
-        onRoom={
-          lobbyRow
-            ? () => {
-                setLeft(false);
-                if (user) setMaking(true);
-                else openLogin(`/announcements?c=${WATCH_CHANNEL}`);
-              }
-            : undefined
-        }
-        onMake={(what) => (what === "channel" ? setNewChannel({ category: community.categories[0]?.id ?? null }) : setNaming({ category: null }))}
         onUnlock={
           user && !developer && accounts.some((a) => a.id === user.id && a.developer)
             ? () => {

@@ -1,7 +1,7 @@
 "use client";
 
 import { useLayoutEffect, type CSSProperties } from "react";
-import { setDockTheme, useDockTheme } from "@/lib/dockThemePref";
+import { setDockPicture, setDockTheme, useDockPicture, useDockTheme } from "@/lib/dockThemePref";
 import { DOCK_THEMES, themeVars, type DockTheme } from "@/lib/dockThemes";
 import { Icon } from "../ui/Icon";
 import { Modal, ModalHead } from "../ui/Modal";
@@ -63,12 +63,25 @@ function Sample({ theme, on }: { theme: DockTheme; on: boolean }) {
 
 export function ThemePicker() {
   const now = useDockTheme();
+  const picture = useDockPicture();
   return (
-    <div role="radiogroup" aria-label="Themes" className="grid grid-cols-2 gap-3 p-0.5">
-      {DOCK_THEMES.map((t) => (
-        <Sample key={t.id} theme={t} on={t.id === now.id} />
-      ))}
-    </div>
+    <>
+      <div role="radiogroup" aria-label="Themes" className="grid grid-cols-2 gap-3 p-0.5">
+        {DOCK_THEMES.map((t) => (
+          <Sample key={t.id} theme={t} on={t.id === now.id} />
+        ))}
+      </div>
+      <div className="mt-3 flex items-center justify-between gap-3">
+        <p className="text-[15px] font-semibold">Picture at the top</p>
+        <div role="radiogroup" aria-label="Picture at the top" className="grid grid-cols-2 gap-1 rounded-xl bg-soft p-1">
+          {([["hill", "Hill"], ["dock", "Pier"]] as const).map(([id, name]) => (
+            <button key={id} type="button" role="radio" aria-checked={picture === id} onClick={() => setDockPicture(id)} className={`tap min-h-[38px] rounded-lg px-4 text-[14.5px] font-semibold ${picture === id ? "bg-paper text-ink shadow-[0_1px_3px_rgb(var(--ink)/0.12)]" : "text-mute"}`}>
+              {name}
+            </button>
+          ))}
+        </div>
+      </div>
+    </>
   );
 }
 

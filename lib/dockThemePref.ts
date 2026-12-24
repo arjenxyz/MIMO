@@ -30,3 +30,21 @@ function listen(run: () => void) {
   };
 }
 export const useDockTheme = () => dockTheme(useSyncExternalStore(listen, read, () => "pond" as const));
+
+/** The picture over the channels: the hill, or the pier. */
+export type DockPicture = "hill" | "dock";
+const PICTURE_KEY = "mimo.dockPicture";
+const readPicture = (): DockPicture => {
+  try {
+    return localStorage.getItem(PICTURE_KEY) === "dock" ? "dock" : "hill";
+  } catch {
+    return "hill";
+  }
+};
+export function setDockPicture(p: DockPicture) {
+  try {
+    localStorage.setItem(PICTURE_KEY, p);
+  } catch {}
+  window.dispatchEvent(new Event(EVENT));
+}
+export const useDockPicture = () => useSyncExternalStore(listen, readPicture, () => "hill" as const);
