@@ -935,16 +935,14 @@ html[data-bare] .app-head {
 
 /* Shared windows (app/ui/Modal): the page dims and a drawn card pops up in the middle. */
 @media (prefers-reduced-motion: no-preference) {
-  .dock-unfold {
-    animation: dock-unfold 180ms ease-out;
+  .dock-drop {
+    transform-origin: top left;
+    animation: dock-drop 130ms ease-out;
   }
-  @keyframes dock-unfold {
+  @keyframes dock-drop {
     from {
-      max-height: 0;
+      transform: scale(0.96);
       opacity: 0;
-    }
-    to {
-      max-height: 340px;
     }
   }
   .modal-fade {
@@ -952,6 +950,14 @@ html[data-bare] .app-head {
   }
   .modal-panel {
     animation: modal-in 220ms cubic-bezier(0.2, 0.9, 0.25, 1.15);
+  }
+  .modal-panel.modal-sheet {
+    animation: modal-sheet 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  @keyframes modal-sheet {
+    from {
+      transform: translateY(100%);
+    }
   }
   .modal-panel.modal-foot {
     transform-origin: bottom left;

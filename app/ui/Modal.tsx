@@ -55,8 +55,8 @@ export function Modal({
   labelledBy?: string;
   describedBy?: string;
   role?: "dialog" | "alertdialog";
-  /** On a big screen "corner" sits under the top-right button, "foot" over the lower-left one (for menus). */
-  place?: "center" | "corner" | "foot";
+  /** On a big screen "corner" sits under the top-right button, "foot" over the lower-left one (for menus). "sheet" comes up from the bottom edge, for phones. */
+  place?: "center" | "corner" | "foot" | "sheet";
   width?: number;
   dismissible?: boolean;
   /** Off when an answer in the window moves to another page, so the history isn't changed twice. */
@@ -174,7 +174,7 @@ export function Modal({
     <div
       style={view ?? undefined}
       className={`fixed inset-x-0 top-0 z-[70] flex h-[100dvh] items-center justify-center ${
-        full ? "md:p-8" : place === "corner" ? "p-4 sm:items-start sm:justify-end sm:px-6 sm:pt-[70px]" : place === "foot" ? "p-4 sm:items-end sm:justify-start sm:pb-[76px]" : "p-4 sm:p-6"
+        full ? "md:p-8" : place === "sheet" ? "!items-end" : place === "corner" ? "p-4 sm:items-start sm:justify-end sm:px-6 sm:pt-[70px]" : place === "foot" ? "p-4 sm:items-end sm:justify-start sm:pb-[76px]" : "p-4 sm:p-6"
       }`}
     >
       <div className="modal-fade absolute inset-0 bg-[#0f2371]/55 backdrop-blur-[3px]" aria-hidden="true" onClick={dismissible ? onClose : undefined} />
@@ -188,9 +188,9 @@ export function Modal({
         tabIndex={-1}
         style={{ ["--modal-w" as string]: `${width}px` }}
         className={`modal-panel relative flex w-full flex-col overflow-hidden bg-paper shadow-[0_30px_70px_-24px_rgb(6_14_64/0.7)] outline-none ${
-          full ? "h-full md:h-[min(780px,100%)] md:max-w-[1080px] md:rounded-[24px]" : "max-h-full max-w-[min(var(--modal-w),100%)] rounded-[28px] sm:max-h-[86dvh]"
+          full ? "h-full md:h-[min(780px,100%)] md:max-w-[1080px] md:rounded-[24px]" : place === "sheet" ? "max-h-[88dvh] rounded-t-[26px]" : "max-h-full max-w-[min(var(--modal-w),100%)] rounded-[28px] sm:max-h-[86dvh]"
         } ${
-          place === "corner" ? "modal-corner" : place === "foot" ? "modal-foot" : ""
+          place === "corner" ? "modal-corner" : place === "foot" ? "modal-foot" : place === "sheet" ? "modal-sheet" : ""
         }`}
       >
         {top && <div className="shrink-0">{top}</div>}
