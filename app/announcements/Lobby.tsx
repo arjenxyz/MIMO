@@ -6,7 +6,6 @@ import { Icon } from "../ui/Icon";
 import { Spark } from "../ui/art/Art";
 import { Friends } from "../ui/pond/PixelFriend";
 import { BotAvatar } from "./BotAvatar";
-import type { Account } from "./Members";
 
 const pen = { stroke: "currentColor", strokeWidth: 2.5, strokeLinecap: "round", strokeLinejoin: "round" } as const;
 
@@ -85,38 +84,12 @@ function CinemaArt({ className = "" }: { className?: string }) {
   );
 }
 
-const inside = (n: number) => `${n} ${n === 1 ? "person" : "people"} inside`;
-
-/** One room in the bot's list. The whole card is the button. */
-function RoomCard({ p, mine, owner, onOpen }: { p: Party; mine: boolean; owner: string; onOpen: () => void }) {
-  const go = mine ? "Go to your room" : p.mine === "joined" ? "Go back in" : p.mine === "invited" ? "See the invitation" : p.open ? "Join" : "Enter the code";
-  return (
-    <li>
-      <button type="button" onClick={onOpen} className="press tap flex w-full items-center gap-3 rounded-2xl border-2 border-line bg-paper py-2 pl-2 pr-3 text-left hover:border-co">
-        <DoorArt open={p.open} className="h-[68px] w-[78px] shrink-0" />
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-[16px] font-bold leading-tight">{p.name}</span>
-          <span className="mt-0.5 block truncate text-[13.5px] text-mute">
-            {mine ? "You are the room admin" : owner} · {inside(p.people)}
-          </span>
-          <span className="mt-1 inline-flex items-center gap-1 text-[14px] font-semibold text-co">
-            <Icon name={p.open || p.mine ? "arrow" : "lock"} size={15} />
-            {go}
-          </span>
-        </span>
-      </button>
-    </li>
-  );
-}
-
-/** #make-a-room: the bot's message with its two buttons, and every room that is open right now. */
+/** #make-a-room: the bot's message with its two buttons. The rooms themselves are in the channel list. */
 export function Lobby({
   name,
   topic,
   me,
   parties,
-  loaded,
-  accounts,
   onNew,
   onCode,
   onOpen,
@@ -127,22 +100,18 @@ export function Lobby({
   /** Null: not signed in. The buttons then ask for that. */
   me: string | null;
   parties: Party[];
-  loaded: boolean;
-  accounts: Account[];
   onNew: () => void;
   onCode: () => void;
   onOpen: (id: string) => void;
   reload: () => Promise<void>;
 }) {
-  // Rooms appear at once; how many people are in them is asked for again now and then.
+  // Rooms appear in the channel list at once; how many people are in them is asked for again now and then.
   useEffect(() => {
     if (!me) return;
     const t = window.setInterval(() => document.visibilityState === "visible" && void reload(), 20_000);
     return () => window.clearInterval(t);
   }, [me, reload]);
   const own = parties.find((p) => p.owner_id === me);
-  const rank = (p: Party) => (p.owner_id === me ? 0 : p.mine ? 1 : 2);
-  const list = [...parties].sort((a, b) => rank(a) - rank(b));
   return (
     <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-[calc(1.5rem+env(safe-area-inset-bottom))] md:px-6">
       <div className="flex flex-col items-start gap-1.5 pb-2 pt-5 md:pt-7">
@@ -169,7 +138,7 @@ export function Lobby({
               <div className="px-3.5 py-3 md:px-4">
                 <p className="text-[14px] first-letter:uppercase leading-none text-co">Watch rooms</p>
                 <h3 className="headword mt-1 text-[20px] leading-tight md:text-[22px]">Watch a video with friends</h3>
-                <p className="mt-1.5 text-[15px] leading-relaxed">Make a room, add a YouTube video and watch it at the same moment. Everyone sees your room in the list.</p>
+                <p className="mt-1.5 text-[15px] leading-relaxed">Make a room, add a YouTube video and watch it at the same moment. Everyone sees your room in the channel list.</p>
                 <ul className="mt-2 flex flex-col gap-1.5 text-[14.5px] leading-snug">
                   <li className="flex gap-2">
                     <Icon name="play" size={17} className="mt-px shrink-0 text-co" />
@@ -197,24 +166,7 @@ export function Lobby({
               Join with a code
             </button>
           </div>
-          {me ? (
-            <section aria-labelledby="rooms-now" className="mt-6">
-              <h3 id="rooms-now" className="text-[15px] font-bold">
-                Rooms right now{list.length > 0 && <span className="font-normal text-mute"> · {list.length}</span>}
-              </h3>
-              {list.length > 0 ? (
-                <ul className="mt-2 flex flex-col gap-2">
-                  {list.map((p) => (
-                    <RoomCard key={p.id} p={p} mine={p.owner_id === me} owner={accounts.find((a) => a.id === p.owner_id)?.name ?? "A member"} onOpen={() => onOpen(p.id)} />
-                  ))}
-                </ul>
-              ) : (
-                <p className="mt-1 text-[16px] first-letter:uppercase text-mute">{loaded ? "No rooms yet. Make the first one!" : "looking for rooms…"}</p>
-              )}
-            </section>
-          ) : (
-            <p className="mt-3 text-[14.5px] text-mute">Sign in to make a room or to see the rooms.</p>
-          )}
+          {!me && <p className="mt-3 text-[14.5px] text-mute">Sign in to make a room or to see the rooms.</p>}
         </div>
       </article>
     </div>

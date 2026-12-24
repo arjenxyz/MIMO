@@ -53,7 +53,7 @@ export function NavMenu({ at, onClose }: { at: NavMenuAt; onClose: () => void })
         aria-label={at.title}
         onClick={(e) => e.stopPropagation()}
         style={place ?? { visibility: "hidden", left: 0, top: 0 }}
-        className="absolute max-h-[calc(100dvh-16px)] w-[232px] overflow-y-auto rounded-2xl bg-white p-1.5 shadow-[0_18px_44px_-10px_rgb(22_50_156/0.45)] ring-1 ring-ink/[0.08]"
+        className="absolute max-h-[calc(100dvh-16px)] w-[232px] overflow-y-auto rounded-2xl bg-paper p-1.5 shadow-[0_18px_44px_-10px_rgb(22_50_156/0.45)] ring-1 ring-ink/[0.08]"
       >
         <p className="truncate px-3 pb-1 pt-1.5 text-[13.5px] font-semibold text-mute">{at.title}</p>
         {at.items.map((x) => (

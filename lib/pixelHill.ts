@@ -67,7 +67,18 @@ const spot = (x: number, y: number) => {
   return n - Math.floor(n);
 };
 
-type Look = { sky: string[]; cloud: [string, string, string]; far: string; grass: [string, string, string, string]; veil?: string };
+export type HillLook = {
+  sky: string[];
+  cloud: [string, string, string];
+  far: string;
+  grass: [string, string, string, string];
+  veil?: string;
+  /** Stars and fireflies. */
+  stars?: boolean;
+  /** Small things in the air: petals and leaves fall, lights go up. */
+  fall?: { colours: string[]; way: "down" | "up" };
+};
+type Look = HillLook;
 const DAY_GRASS: Look["grass"] = ["#a9d65c", "#6fb548", "#57a03f", "#418737"];
 const LOOKS: Record<Sky, Look> = {
   morning: { sky: ["#2f66e6", "#5b8ff5", "#92b8fb", "#ffd9c9"], cloud: ["#ffffff", "#ffe6dc", "#f9c9bd"], far: "#8fcf9a", grass: DAY_GRASS },
@@ -85,9 +96,9 @@ const PUFFS: [number, number, number][] = [
 ];
 
 /** Paints one picture. `w` is the width in pixels of the drawing, `tick` counts up. */
-export function paintHill(c: CanvasRenderingContext2D, { w, sky, tick, hat }: { w: number; sky: Sky; tick: number; hat?: Pose["hat"] }) {
-  const look = LOOKS[sky];
-  const dark = sky === "evening" || sky === "night";
+export function paintHill(c: CanvasRenderingContext2D, { w, sky, tick, hat, look: own }: { w: number; sky: Sky; tick: number; hat?: Pose["hat"]; look?: HillLook }) {
+  const look = own ?? LOOKS[sky];
+  const dark = own ? Boolean(own.stars) : sky === "evening" || sky === "night";
   const night = sky === "night";
   const px = (x: number, y: number, colour: string, wide = 1, tall = 1) => {
     c.fillStyle = colour;
@@ -172,6 +183,14 @@ export function paintHill(c: CanvasRenderingContext2D, { w, sky, tick, hat }: { 
   if (!night && turn < 6) px(rx + 7 - turn, 53 - Math.round(Math.sin((turn / 5) * 3.14) * 2), "#ffffff", 2, 4);
 
   if (look.veil) px(0, 0, look.veil, w, HILL_H);
+  if (look.fall)
+    for (let i = 0; i < 16; i++) {
+      const gone = (tick * (0.25 + spot(i, 21) * 0.3) + spot(i, 22) * HILL_H) % HILL_H;
+      const y = look.fall.way === "down" ? gone : HILL_H - 1 - gone;
+      const x = (spot(i, 23) * w + Math.sin(tick / 11 + i) * 4 + w) % w;
+      // Not behind the name.
+      if (y > 26) px(x, y, look.fall.colours[i % look.fall.colours.length], i % 3 && look.fall.way === "down" ? 2 : 1);
+    }
   if (dark)
     // Fireflies.
     for (let i = 0; i < 7; i++) if ((tick + i * 9) % 30 > 9) px(spot(i, 12) * w + Math.sin(tick / 9 + i) * 3, 44 + spot(i, 13) * 20 + Math.cos(tick / 7 + i) * 2, "#e9ff5e");

@@ -92,7 +92,7 @@ export function DockSettings({ tab: first, edit, onClose }: { tab?: SettingsTab;
 
   return (
     <div ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label="The Dock settings" className="fixed inset-0 z-[70] flex bg-paper outline-none">
-      <aside className={`${paged ? "hidden md:flex" : "flex"} min-h-0 w-full flex-col bg-[rgb(247_248_252)] md:w-auto md:min-w-[264px] md:flex-[1_0_264px] md:items-end`}>
+      <aside className={`${paged ? "hidden md:flex" : "flex"} min-h-0 w-full flex-col bg-rail md:w-auto md:min-w-[264px] md:flex-[1_0_264px] md:items-end`}>
         <div className="min-h-0 w-full flex-1 overflow-y-auto overscroll-contain pb-[calc(1.5rem+env(safe-area-inset-bottom))] md:w-[264px] md:px-3 md:pt-6">
           <div className="relative h-[calc(142px+env(safe-area-inset-top))] overflow-hidden md:h-[142px] md:rounded-[18px]" style={{ backgroundColor: HILL_SKY[sky] }}>
             <DockHill />

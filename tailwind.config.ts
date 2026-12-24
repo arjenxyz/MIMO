@@ -14,6 +14,8 @@ const config: Config = {
         mute: v("mute"),
         line: v("line"),
         soft: v("soft"),
+        rail: v("rail"),
+        mist: v("mist"),
         co: v("co"),
         coink: v("coink"),
         hl: v("hl"),

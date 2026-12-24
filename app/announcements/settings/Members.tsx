@@ -69,7 +69,7 @@ export function Members({ d }: { d: Dock }) {
                 </button>
               )}
               {on && !a.developer && (
-                <div className="mb-3 flex flex-col gap-4 rounded-2xl bg-[rgb(247_248_252)] p-4">
+                <div className="mb-3 flex flex-col gap-4 rounded-2xl bg-rail p-4">
                   <div>
                     <p className="mb-2 text-[14px] font-semibold">Roles</p>
                     {d.roles.length === 0 && <p className="text-[14.5px] text-mute">No roles yet.</p>}

@@ -93,7 +93,7 @@ export function AutoGuard({ d }: { d: Dock }) {
     <Page title="JUSTO" lead="Mimo’s friend who keeps the rules. It reads every message before it is sent, and stops the bad ones. Nobody sees them." action={<BotAvatar name="JUSTO" />}>
       <Problem>{err}</Problem>
       <Block title="Rules">
-        <div className="mb-3 flex items-start gap-3 rounded-2xl bg-[#dfe9ff] px-4 py-3">
+        <div className="mb-3 flex items-start gap-3 rounded-2xl bg-mist px-4 py-3">
           <Icon name="lock" size={18} className="mt-0.5 shrink-0 text-co" />
           <p className="text-[15px] leading-snug">
             <span className="font-semibold">Rude words are always stopped.</span> In Turkish and English, also with hidden letters like “f*ck”, in every channel, poll and watch room.

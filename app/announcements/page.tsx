@@ -13,7 +13,7 @@ import { Icon } from "../ui/Icon";
 import { Avatar as UserPicture, userName } from "../ui/Avatar";
 import { useLoginModal } from "../ui/LoginModalProvider";
 import { ConfirmModal } from "../ui/Modal";
-import { Drawer, MemberList, ProfileCard, SectionLabel, type Member, type RoleTag } from "./Members";
+import { CategoryLabel, Drawer, MemberList, ProfileCard, type Member, type RoleTag } from "./Members";
 import { DockSettings, isSettingsTab, type SettingsTab } from "./settings/DockSettings";
 import { FIXED } from "./settings/Channels";
 import { CategoryModal, DeleteModal, NewChannelModal, type Going } from "./settings/dialogs";
@@ -38,6 +38,7 @@ import { Friends, PixelFriend } from "../ui/pond/PixelFriend";
 import { BotAvatar } from "./BotAvatar";
 import { DockHead } from "./DockHead";
 import { EmoteText } from "./Emote";
+import { ThemesModal } from "./Themes";
 import { QuietHours } from "./QuietHours";
 import { useQuiet } from "@/lib/quiet";
 import { VoiceBar, VoiceNav, useVoiceListeners } from "./Voice";
@@ -238,6 +239,9 @@ function WordCard({ e }: { e: WordEmbed }) {
   );
 }
 
+/** The watch rooms and voice in the list of closed categories. */
+const WATCH_KEY = "watch";
+const VOICE_KEY = "voice";
 type Draft = { id: number; body: string } | null;
 const NAV_BUTTON = "tap grid h-8 w-8 shrink-0 place-items-center rounded-lg text-mute hover:bg-ink/[0.06] hover:text-ink";
 
@@ -501,6 +505,7 @@ export default function AnnouncementsPage() {
   // In quiet hours the numbers and dots are hidden; the counting goes on.
   const quiet = useQuiet().until !== null;
   const [quietOpen, setQuietOpen] = useState(false);
+  const [themesOpen, setThemesOpen] = useState(false);
   const marks: Partial<Record<ChannelId, number>> = quiet ? {} : unread;
 
   // "Only what’s new" in the menu: the channels with something new, and the open one.
@@ -577,11 +582,22 @@ export default function AnnouncementsPage() {
     }
     setMenu({ ...spot(e), title: `#${c.name}`, items: c.kind === "staff" ? items.slice(2, 3) : items });
   };
+  const closeAll = () => keepClosed([...sections.filter((y) => y.label).map((y) => y.key), WATCH_KEY, VOICE_KEY]);
+  /** The menu of a category that is always there. */
+  const fixedMenu = (key: string, title: string) => (e: React.MouseEvent) =>
+    setMenu({
+      ...spot(e),
+      title,
+      items: [
+        { label: closed.includes(key) ? "Open category" : "Close category", icon: "chevron", run: () => toggleClosed(key) },
+        { label: "Close all categories", icon: "menu", run: closeAll },
+      ],
+    });
   const sectionMenu = (e: React.MouseEvent, x: NavSection) => {
     const shut = closed.includes(x.key);
     const items: NavItem[] = [
       { label: shut ? "Open category" : "Close category", icon: "chevron", run: () => toggleClosed(x.key) },
-      { label: "Close all categories", icon: "menu", run: () => keepClosed(sections.filter((y) => y.label).map((y) => y.key)) },
+      { label: "Close all categories", icon: "menu", run: closeAll },
       { label: "Mark as read", icon: "check", run: () => x.channels.forEach((c) => readOne(c.id)) },
     ];
     const cat = x.cat;
@@ -686,6 +702,10 @@ export default function AnnouncementsPage() {
           setLeft(false);
           setQuietOpen(true);
         }}
+        onThemes={() => {
+          setLeft(false);
+          setThemesOpen(true);
+        }}
         onRoom={
           lobbyRow
             ? () => {
@@ -785,6 +805,9 @@ export default function AnnouncementsPage() {
         })}
         {lobbyRow && (
           <PartyNav
+            shut={closed.includes(WATCH_KEY)}
+            onShut={() => toggleClosed(WATCH_KEY)}
+            onMenu={fixedMenu(WATCH_KEY, "WATCH ROOMS")}
             name={lobbyRow.name}
             lobby={lobby && !room}
             parties={parties}
@@ -799,10 +822,12 @@ export default function AnnouncementsPage() {
             onOpen={openParty}
           />
         )}
-        <div className="mt-4">
-          <SectionLabel>Voice</SectionLabel>
-        </div>
-        <VoiceNav on={lofi.on} listeners={listeners} onOpen={openVoice} />
+        <section aria-label="Voice" className="mt-4 flex flex-col gap-1">
+          <CategoryLabel shut={closed.includes(VOICE_KEY)} onShut={() => toggleClosed(VOICE_KEY)} onMenu={fixedMenu(VOICE_KEY, "VOICE")}>
+            Voice
+          </CategoryLabel>
+          {(!closed.includes(VOICE_KEY) || lofi.on) && <VoiceNav on={lofi.on} listeners={listeners} onOpen={openVoice} />}
+        </section>
       </nav>
       <VoiceBar />
       {/* Who you are, like the bottom of a chat app's channel list. */}
@@ -835,7 +860,7 @@ export default function AnnouncementsPage() {
       className="-mx-4 -mb-[calc(2.5rem+env(safe-area-inset-bottom))] -mt-5 flex h-[100dvh] flex-col md:m-0 md:h-[100dvh] md:flex-row"
     >
       {/* The server and its channels, like a chat app, drawn like the rest of MIMO. */}
-      <aside className="hidden w-[264px] shrink-0 flex-col bg-[rgb(247_248_252)] px-4 pb-4 md:flex">{column}</aside>
+      <aside className="hidden w-[264px] shrink-0 flex-col bg-rail px-4 pb-4 md:flex">{column}</aside>
 
       {party && user ? (
         <PartyRoom
@@ -928,8 +953,6 @@ export default function AnnouncementsPage() {
             topic={info.topic}
             me={user?.id ?? null}
             parties={parties}
-            loaded={partiesLoaded}
-            accounts={accounts}
             onNew={() => (user ? setMaking(true) : openLogin(`/announcements?c=${WATCH_CHANNEL}`))}
             onCode={() => (user ? setJoinCode("") : openLogin(`/announcements?c=${WATCH_CHANNEL}`))}
             onOpen={openParty}
@@ -1152,7 +1175,7 @@ export default function AnnouncementsPage() {
       </section>
       )}
       {/* Who's here, like a chat app's member list. */}
-      <aside className={`hidden w-[280px] shrink-0 flex-col bg-[rgb(247_248_252)] px-4 pb-4 ${party ? "" : "lg:flex"}`}>
+      <aside className={`hidden w-[280px] shrink-0 flex-col bg-rail px-4 pb-4 ${party ? "" : "lg:flex"}`}>
         <SidePanel tabs={chat && !!user} tab={panelTab} setTab={setPanelTab} pins={pinCount} target={setDeskPanel}>
           <MemberList myKey={myKey} onPick={setPicked} tag={tagOf} head={!(chat && user)} />
         </SidePanel>
@@ -1200,6 +1223,7 @@ export default function AnnouncementsPage() {
           }}
         />
       )}
+      {themesOpen && <ThemesModal onClose={() => setThemesOpen(false)} />}
       {quietOpen && <QuietHours onClose={() => setQuietOpen(false)} />}
       {joinCode !== null && user && (
         <JoinPartyModal

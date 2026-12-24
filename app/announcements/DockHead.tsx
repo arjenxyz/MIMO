@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { setPlay, usePlay } from "@/lib/emotePlayPref";
+import { useDockTheme } from "@/lib/dockThemePref";
 import { clock, clockOf, useQuiet } from "@/lib/quiet";
 import { Icon } from "../ui/Icon";
 import { DockHill } from "./DockHill";
@@ -46,6 +47,7 @@ export function DockHead({
   onOnlyNew,
   onReadAll,
   onQuiet,
+  onThemes,
   onRoom,
   onSettings,
   onMake,
@@ -59,6 +61,8 @@ export function DockHead({
   onReadAll: () => void;
   /** Opens the quiet hours. */
   onQuiet: () => void;
+  /** Opens the themes. */
+  onThemes: () => void;
   /** Make a watch room; missing while there are none. */
   onRoom?: () => void;
   /** For the developer. */
@@ -68,6 +72,7 @@ export function DockHead({
   onMake?: (what: "channel" | "category") => void;
 }) {
   const { quiet, until } = useQuiet();
+  const theme = useDockTheme();
   const play = usePlay();
   const [open, setOpen] = useState(false);
   const [note, setNote] = useState<string | null>(null);
@@ -184,7 +189,7 @@ export function DockHead({
           id={id}
           role="menu"
           aria-label="The Dock"
-          className="rise absolute inset-x-3 top-[calc(54px+env(safe-area-inset-top))] max-h-[calc(100dvh-80px)] overflow-y-auto rounded-[20px] bg-white p-1.5 shadow-[0_18px_44px_-10px_rgb(22_50_156/0.45)] ring-1 ring-ink/[0.07] md:top-[54px]"
+          className="rise absolute inset-x-3 top-[calc(54px+env(safe-area-inset-top))] max-h-[calc(100dvh-80px)] overflow-y-auto rounded-[20px] bg-paper p-1.5 shadow-[0_18px_44px_-10px_rgb(22_50_156/0.45)] ring-1 ring-ink/[0.07] md:top-[54px]"
         >
           <Item icon="userPlus" onClick={pick(() => void invite())}>
             Invite a friend
@@ -239,6 +244,12 @@ export function DockHead({
             </span>
           </Item>
           <Line />
+          <Item icon="palette" onClick={pick(onThemes)}>
+            <span className="flex items-baseline justify-between gap-2">
+              Themes
+              <span className="text-[13px] font-semibold text-mute">{theme.name}</span>
+            </span>
+          </Item>
           <Item icon="refresh" onClick={changePicture}>
             Change the picture
           </Item>

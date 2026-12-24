@@ -54,14 +54,14 @@ export function QuietHours({ onClose }: { onClose: () => void }) {
         <PixelFriend who="mimo" scale={3} act={until ? "sleep" : "stand"} className="-mt-3 shrink-0" />
       </div>
 
-      <section aria-label="Quiet now" className="mt-4 rounded-[20px] bg-[#dfe9ff] p-4">
+      <section aria-label="Quiet now" className="mt-4 rounded-[20px] bg-mist p-4">
         {until ? (
           <div className="flex items-center gap-3">
             <Icon name="moon" size={22} className="shrink-0 text-co" />
             <p className="min-w-0 flex-1 font-show text-[18px] font-bold leading-tight" role="status">
               Quiet until {clockOf(until)}
             </p>
-            <button type="button" onClick={() => saveQuiet(endQuiet(quiet, new Date()))} className="press tap min-h-[42px] shrink-0 rounded-xl bg-white px-4 font-semibold text-co">
+            <button type="button" onClick={() => saveQuiet(endQuiet(quiet, new Date()))} className="press tap min-h-[42px] shrink-0 rounded-xl bg-paper px-4 font-semibold text-co">
               End now
             </button>
           </div>
@@ -70,7 +70,7 @@ export function QuietHours({ onClose }: { onClose: () => void }) {
             <h3 className="font-show text-[18px] font-bold leading-tight">Start now</h3>
             <div className="mt-2.5 flex flex-wrap gap-2">
               {now.map(([label, go]) => (
-                <button key={label} type="button" onClick={go} className="press tap min-h-[42px] rounded-xl bg-white px-3.5 text-[15px] font-semibold text-co">
+                <button key={label} type="button" onClick={go} className="press tap min-h-[42px] rounded-xl bg-paper px-3.5 text-[15px] font-semibold text-co">
                   {label}
                 </button>
               ))}

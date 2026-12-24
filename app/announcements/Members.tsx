@@ -104,6 +104,16 @@ function statusLine(m: Member): string {
 }
 
 /** One label style for every group in the side columns: small caps, a count, and a line to the edge. */
+/** The name of a category that opens and closes. */
+export function CategoryLabel({ children, shut, onShut, onMenu }: { children: React.ReactNode; shut: boolean; onShut: () => void; onMenu: (e: React.MouseEvent) => void }) {
+  return (
+    <button type="button" aria-expanded={!shut} onClick={onShut} onContextMenu={onMenu} className="tap flex min-h-[32px] w-full items-center gap-1 rounded-lg px-1.5 text-left text-[12px] font-bold uppercase tracking-[0.05em] text-mute hover:text-ink">
+      <Icon name="chevron" size={13} className={`shrink-0 transition-transform ${shut ? "" : "rotate-90"}`} />
+      <span className="truncate">{children}</span>
+    </button>
+  );
+}
+
 export function SectionLabel({ children, count }: { children: React.ReactNode; count?: number }) {
   return (
     <h3 className="px-2 pb-1 pt-2 text-[12px] font-bold uppercase tracking-[0.05em] text-mute">
@@ -322,7 +332,7 @@ export function Drawer({ side, label, open, onClose, children }: { side: "left" 
       <button type="button" aria-label="Close" onClick={onClose} className="absolute inset-0 h-full w-full bg-ink/30" />
       <div
         className={`absolute inset-y-0 flex w-[84%] max-w-[320px] flex-col bg-paper px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-[env(safe-area-inset-top)] shadow-xl ${
-          side === "left" ? "drawer-l left-0 bg-[rgb(247_248_252)]" : "drawer-r right-0 bg-[rgb(247_248_252)]"
+          side === "left" ? "drawer-l left-0 bg-rail" : "drawer-r right-0 bg-rail"
         }`}
       >
         {children}

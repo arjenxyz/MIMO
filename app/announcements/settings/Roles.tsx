@@ -44,7 +44,7 @@ function Editor({ d, first, onBack, onMade }: { d: Dock; first: Draft; onBack: (
                 <input type="color" value={r.color} onChange={(e) => setR({ ...r, color: e.target.value })} aria-label="Another colour" className="absolute inset-0 cursor-pointer opacity-0" />
               </label>
             </div>
-            <p className="mt-3 flex items-center gap-2.5 rounded-xl bg-[rgb(247_248_252)] px-3 py-2.5 text-[15px]">
+            <p className="mt-3 flex items-center gap-2.5 rounded-xl bg-rail px-3 py-2.5 text-[15px]">
               <Face name="Ayla" size={34} />
               <span className="font-bold" style={{ color: r.color }}>
                 Ayla

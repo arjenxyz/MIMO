@@ -14,7 +14,7 @@ import { Icon } from "../ui/Icon";
 import { ConfirmModal, Modal, ModalHead } from "../ui/Modal";
 import { REASONS } from "./Chat";
 import { DoorArt } from "./Lobby";
-import { SectionLabel, type Account } from "./Members";
+import { CategoryLabel, type Account } from "./Members";
 import { Face, WatchRoomView } from "./Watch";
 import { PondScene } from "../ui/pond/PondScene";
 
@@ -29,17 +29,22 @@ async function ask(fn: string, args: Record<string, unknown>): Promise<string | 
 const nameIn = (accounts: Account[], id: string | null) => accounts.find((a) => a.id === id)?.name ?? "A member";
 
 /** Watch rooms in the channel list: the channel where they are made, then every room. A lock means it needs a code. */
-export function PartyNav({ name, lobby, parties, accounts, open, guest, onLobby, onOpen }: { name: string; lobby: boolean; parties: Party[]; accounts: Account[]; open: string | null; guest: boolean; onLobby: () => void; onOpen: (id: string) => void }) {
-  const list = [...parties].sort((a, b) => Number(!a.mine) - Number(!b.mine));
+/** The category of the watch rooms. When it is closed, only the open place and invitations show, like in the other categories. */
+export function PartyNav({ shut, onShut, onMenu, name, lobby, parties, accounts, open, guest, onLobby, onOpen }: { shut: boolean; onShut: () => void; onMenu: (e: React.MouseEvent) => void; name: string; lobby: boolean; parties: Party[]; accounts: Account[]; open: string | null; guest: boolean; onLobby: () => void; onOpen: (id: string) => void }) {
+  const list = parties.filter((p) => !shut || p.id === open || p.mine === "invited").sort((a, b) => Number(!a.mine) - Number(!b.mine));
   const look = (on: boolean) => `tap flex min-h-[44px] w-full items-center gap-1.5 rounded-xl px-3 text-left text-[15px] ${on ? "bg-ink/[0.07] font-semibold text-ink" : "text-mute hover:bg-ink/[0.04] hover:text-ink"}`;
   return (
-    <div className="mt-4 flex flex-col gap-1">
-      <SectionLabel>Watch rooms</SectionLabel>
-      <button type="button" onClick={onLobby} aria-current={lobby ? "page" : undefined} className={look(lobby)}>
-        <Icon name="hash" size={17} className="shrink-0" />
-        <span className="min-w-0 flex-1 truncate">{name}</span>
-        {guest && <Icon name="lock" size={14} />}
-      </button>
+    <section aria-label="Watch rooms" className="mt-4 flex flex-col gap-1">
+      <CategoryLabel shut={shut} onShut={onShut} onMenu={onMenu}>
+        Watch rooms
+      </CategoryLabel>
+      {(!shut || lobby) && (
+        <button type="button" onClick={onLobby} aria-current={lobby ? "page" : undefined} className={look(lobby)}>
+          <Icon name="hash" size={17} className="shrink-0" />
+          <span className="min-w-0 flex-1 truncate">{name}</span>
+          {guest && <Icon name="lock" size={14} />}
+        </button>
+      )}
       {list.map((p) => (
         <button key={p.id} type="button" onClick={() => onOpen(p.id)} aria-current={open === p.id ? "page" : undefined} className={look(open === p.id)}>
           <Icon name={p.open ? "play" : "lock"} size={16} className="shrink-0" />
@@ -57,7 +62,7 @@ export function PartyNav({ name, lobby, parties, accounts, open, guest, onLobby,
           )}
         </button>
       ))}
-    </div>
+    </section>
   );
 }
 

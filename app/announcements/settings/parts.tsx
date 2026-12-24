@@ -4,7 +4,7 @@ import { createContext, useContext, useEffect, useState } from "react";
 import { Icon } from "../../ui/Icon";
 import { Switch } from "../../ui/SettingsParts";
 
-export const input = "min-h-[46px] w-full rounded-xl border border-line bg-[rgb(247_248_252)] px-3 text-[15.5px] outline-none transition-colors focus:border-co focus:bg-paper";
+export const input = "min-h-[46px] w-full rounded-xl border border-line bg-rail px-3 text-[15.5px] outline-none transition-colors focus:border-co focus:bg-paper";
 const base = "tap inline-flex min-h-[42px] shrink-0 items-center justify-center gap-1.5 rounded-xl px-4 text-[14.5px] font-semibold disabled:opacity-45";
 export const btn = { main: `${base} bg-co text-white`, soft: `${base} bg-soft hover:bg-line`, bad: `${base} bg-badbg text-bad` };
 
@@ -82,7 +82,7 @@ export function Problem({ children }: { children: React.ReactNode }) {
 
 export function Empty({ icon, children }: { icon: Parameters<typeof Icon>[0]["name"]; children: React.ReactNode }) {
   return (
-    <div className="flex flex-col items-center gap-2.5 rounded-2xl bg-[rgb(247_248_252)] px-5 py-9 text-center">
+    <div className="flex flex-col items-center gap-2.5 rounded-2xl bg-rail px-5 py-9 text-center">
       <Icon name={icon} size={26} className="text-co" />
       <p className="max-w-[40ch] text-[15px] leading-snug text-mute">{children}</p>
     </div>
