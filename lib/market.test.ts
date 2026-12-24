@@ -2,23 +2,28 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { DOCK_PICTURES } from "./dockPictures";
 import { BANNER_TOPS, bannerArt, readItem, readMarket } from "./market";
-import { CARD_IDS, FRAME, FRAME_IDS, cardStyle, drawFrame } from "./marketArt";
+import { CARD_IDS, cardStyle } from "./marketArt";
+import { FRAME, FRAME_IDS, STEPS, drawFrame } from "./marketFrames";
 import { SCENES, paintBack, pen } from "./marketScenes";
 
 describe("market", () => {
   it("has a drawing for everything the database sells from the start", () => {
-    const sql = ["20261225180000_market", "20261225210000_banners_to_market"].map((f) => readFileSync(`supabase/migrations/${f}.sql`, "utf8")).join("\n");
+    const sql = ["20261225180000_market", "20261225210000_banners_to_market", "20261226000000_moving_frames"].map((f) => readFileSync(`supabase/migrations/${f}.sql`, "utf8")).join("\n");
     const sold = [...sql.matchAll(/\('((?:frame|card|banner)-[a-z]+)', '(\w+)'/g)].map((m) => m[1]);
     expect(sold.sort()).toEqual([...FRAME_IDS, ...CARD_IDS, ...Object.keys(BANNER_TOPS)].sort());
     expect(Object.entries(BANNER_TOPS).filter(([id]) => bannerArt(id) === id)).toEqual(SCENES.map((s) => [s.id, s.sky[0]]));
     expect(Object.keys(BANNER_TOPS).filter((id) => bannerArt(id) !== id).map(bannerArt)).toEqual(DOCK_PICTURES.slice(1).map((p) => p.id));
   });
-  it.each(FRAME_IDS)("%s leaves the face free", (id) => {
-    const m = drawFrame(id)!;
+  it.each(FRAME_IDS)("%s moves, begins again without a jump and leaves the face free", (id) => {
+    const all = Array.from({ length: STEPS + 1 }, (_, t) => drawFrame(id, t % STEPS)!);
+    const changes = all.slice(1).map((m, t) => m.flat().filter((c, i) => c !== all[t].flat()[i]).length);
+    expect(Math.max(...changes)).toBeGreaterThan(0);
+    // The last step goes over to the first one like any other step.
+    expect(changes[STEPS - 1]).toBeLessThanOrEqual(Math.max(...changes.slice(0, -1)) * 1.3 + 12);
     const mid = (FRAME - 1) / 2;
     let covered = 0;
     let bad = 0;
-    m.forEach((row, y) => row.forEach((c, x) => {
+    for (const m of all) m.forEach((row, y) => row.forEach((c, x) => {
       if (c && !/^#[0-9a-f]{6}$/.test(c)) bad++;
       if (c && Math.hypot(x - mid, y - mid) < 14) covered++;
     }));

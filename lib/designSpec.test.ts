@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { SPEC, checkDesign, type Design } from "./designSpec";
-import { FRAME_SCALE } from "./marketArt";
+import { FRAME_SCALE } from "./marketFrames";
 
 const d = (x: Partial<Design>) => ({ type: "image/png", bytes: 1000, w: 416, h: 416, middle: 0, gap: 0, ...x });
 const bad = (n: ReturnType<typeof checkDesign>) => n.filter((x) => x.bad).length;

@@ -52,7 +52,7 @@ export function ProfileFace({ m, roles, look, manage, corner, children }: { m: M
         <div className="px-4 pb-4">
           <div className="flex items-start gap-2">
             <span className="relative -mt-11 shrink-0 rounded-full bg-paper p-[5px]">
-              <Framed item={look?.frame} size={82}>
+              <Framed item={look?.frame} size={82} live>
                 <Face m={m} size={82} />
               </Framed>
               {!bot && <span className={`absolute bottom-1 right-1 h-6 w-6 rounded-full border-[5px] border-paper ${on ? "bg-ok" : "bg-mute"}`} aria-hidden="true" />}

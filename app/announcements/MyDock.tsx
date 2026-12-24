@@ -95,7 +95,7 @@ export function MyDock({
         m ? (
           <div className="flex items-end gap-3">
             <span className="relative -mt-10 shrink-0 rounded-full bg-rail p-[5px]">
-              <Framed item={look?.frame} size={84}>
+              <Framed item={look?.frame} size={84} live>
                 <Face m={m} size={84} />
               </Framed>
               <span className="absolute bottom-1 right-1 h-6 w-6 rounded-full border-[5px] border-rail bg-ok" aria-hidden="true" />

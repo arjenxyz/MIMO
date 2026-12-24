@@ -37,7 +37,7 @@ export function ItemArt({ item, me }: { item: MarketItem; me: Member }) {
   if (item.kind === "frame")
     return (
       <span className="grid h-full w-full place-items-center bg-co/[0.09]">
-        <Framed item={item} size={78}>
+        <Framed item={item} size={78} live>
           <Face m={me} size={78} />
         </Framed>
       </span>

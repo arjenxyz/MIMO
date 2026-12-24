@@ -1,5 +1,6 @@
 import { DOCK_PICTURES } from "./dockPictures";
-import { CARD_IDS, FRAME_IDS } from "./marketArt";
+import { CARD_IDS } from "./marketArt";
+import { FRAME_IDS } from "./marketFrames";
 
 /** Things of the Market. Its money is called mimos: members earn it by writing in the chat. */
 export type ItemKind = "frame" | "card" | "banner";

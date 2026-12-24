@@ -25,7 +25,7 @@ const about = (kind: ItemKind, tr: boolean): { what: string; file: string; point
     return tr
       ? {
           what: "Profil resminin etrafında durur; sohbette ve üye listesinde de görünür.",
-          file: "PNG, WebP veya GIF. Ortası şeffaf.",
+          file: "PNG, WebP veya GIF. Ortası şeffaf. Hareket etsin istiyorsan GIF.",
           points: [
             `Tam ortada ${frame.face} piksellik bir daire boş kalır: kişinin yüzü oraya gelir.`,
             "Çizim bu daireye değsin, arada boşluk kalmasın. Kulak, şapka gibi şeyler dairenin kenarına biraz girebilir.",
@@ -35,7 +35,7 @@ const about = (kind: ItemKind, tr: boolean): { what: string; file: string; point
         }
       : {
           what: "It stands around the profile picture, also in the chat and in the member list.",
-          file: "PNG, WebP or GIF, with a clear middle.",
+          file: "PNG, WebP or GIF, with a clear middle. Use a GIF if it moves.",
           points: [
             `A circle of ${frame.face} pixels in the middle stays empty: the face is there.`,
             "Let your drawing touch the circle, with no gap. Ears or a hat may come a little over its edge.",
