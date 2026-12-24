@@ -2,7 +2,6 @@
 
 import { waitText } from "@/lib/dock";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import {
@@ -25,7 +24,6 @@ import {
   wrapSelection,
   type ChatChannel,
   type ChatMessage,
-  type ChatNotification,
   type MemberRole,
   type PollVote,
   type Question,
@@ -36,8 +34,6 @@ import {
   topRole,
 } from "@/lib/chat";
 import { Icon } from "../ui/Icon";
-import { useMutedList } from "@/lib/mutes";
-import { useQuiet } from "@/lib/quiet";
 import { chatSeenAt, markChatSeen, markChatUnread } from "@/lib/chatUnread";
 import { useTyping } from "@/lib/chatTyping";
 import { ConfirmModal, Modal, ModalHead } from "../ui/Modal";
@@ -72,7 +68,7 @@ const client = (): Sb | null => {
 };
 
 const sameDay = (a: Date, b: Date) => a.toDateString() === b.toDateString();
-function dayLabel(d: Date) {
+export function dayLabel(d: Date) {
   const now = new Date();
   const y = new Date(now);
   y.setDate(now.getDate() - 1);
@@ -80,7 +76,7 @@ function dayLabel(d: Date) {
   if (sameDay(d, y)) return "yesterday";
   return d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: d.getFullYear() === now.getFullYear() ? undefined : "numeric" });
 }
-const timeLabel = (d: Date) => d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+export const timeLabel = (d: Date) => d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
 
 type Reply = { id: number; thread_root: number; embed: unknown };
 const withReaction = (list: Reaction[], r: Reaction, on: boolean): Reaction[] => {
@@ -924,9 +920,8 @@ export function ChatRoom({
   onProfile,
   focus,
   onFocused,
-  panelTab = "members",
-  panelEl = null,
-  onPanelPick,
+  pinsOpen = false,
+  onPinsClose,
   onPinCount,
   onGo,
   showTyping = true,
@@ -938,11 +933,9 @@ export function ChatRoom({
   showTyping?: boolean;
   /** Beside the video: a thread opens over the chat, not next to it. */
   narrow?: boolean;
-  /** Which part of the side panel is open; Search and Pinned are drawn there by this room. */
-  panelTab?: "members" | "search" | "pinned";
-  panelEl?: HTMLElement | null;
-  /** A result or a pin was picked in the side panel (the phone's panel closes). */
-  onPanelPick?: () => void;
+  /** The window with the pinned messages; its button stands in the page's top bar. */
+  pinsOpen?: boolean;
+  onPinsClose?: () => void;
   onPinCount?: (n: number) => void;
   channel: ChatChannel;
   name: string;
@@ -989,10 +982,7 @@ export function ChatRoom({
   const [reporting, setReporting] = useState<ChatMessage | null>(null);
   const [reason, setReason] = useState(REASONS[0]);
   const [pins, setPins] = useState<ChatMessage[]>([]);
-  const searchOpen = panelTab === "search";
   useEffect(() => onPinCount?.(pins.length), [pins.length, onPinCount]);
-  const [q, setQ] = useState("");
-  const [found, setFound] = useState<ChatMessage[] | null>(null);
   const [highlight, setHighlight] = useState<number | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const end = useRef<HTMLDivElement>(null);
@@ -1469,22 +1459,6 @@ export function ChatRoom({
     else void load();
   }
 
-  async function search(e: React.FormEvent) {
-    e.preventDefault();
-    const term = q.trim();
-    if (term.length < 2) return setFound([]);
-    const safe = term.replace(/[%_\\,()]/g, " ");
-    const { data } = (await client()
-      ?.from("chat_messages")
-      .select(MESSAGE_COLUMNS)
-      .ilike("body", `%${safe}%`)
-      .order("created_at", { ascending: false })
-      .limit(30)) ?? { data: [] };
-    setFound(((data as ChatMessage[] | null) ?? []).filter((m) => !blocked.has(by(m))));
-  }
-
-  const people = q.trim().length >= 1 && searchOpen ? accounts.filter((a) => a.name.toLowerCase().includes(q.trim().toLowerCase())).slice(0, 6) : [];
-
   const myTag = useMemo(() => {
     const n = accounts.find((x) => x.id === me)?.name;
     return n ? new RegExp(`(^|[^\\p{L}\\p{N}_])@${n.replace(/\s+/g, "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}_])`, "iu") : null;
@@ -1855,81 +1829,38 @@ export function ChatRoom({
         </Modal>
       )}
 
-      {panelEl &&
-        panelTab === "search" &&
-        createPortal(
-          <div className="flex flex-col gap-2 pb-4">
-            <form onSubmit={(e) => void search(e)} className="flex items-center gap-2 rounded-xl border-2 border-line bg-paper px-3 focus-within:border-co">
-              <Icon name="search" size={17} className="text-mute" />
-              <input
-                autoFocus
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-                placeholder="Search messages and people"
-                aria-label="Search messages and people"
-                className="min-h-[44px] min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-mute"
-              />
-            </form>
-            {!q.trim() && !found && <p className="px-1 text-[13.5px] text-mute">Type a word and press Enter to search the messages. Names show as you type.</p>}
-            {people.map((p) => (
-              <button key={p.id} type="button" onClick={() => onProfile(p.id)} className="tap flex min-h-[44px] w-full items-center gap-2 rounded-xl px-2 text-left text-[15px] hover:bg-ink/[0.05]">
-                <Face name={p.name} pic={p.avatar} size={28} />
-                <span className="min-w-0 flex-1 truncate font-medium">{p.name}</span>
-                <span className="text-[12.5px] text-mute">member</span>
-              </button>
-            ))}
-            {found?.length === 0 && <p className="px-1 py-1 text-[14px] text-mute">No messages found.</p>}
-            {found?.map((m) => (
-              <button
-                key={m.id}
-                type="button"
-                onClick={() => {
-                  onPanelPick?.();
-                  onGo(m.channel, m.id, m.thread_root);
-                }}
-                className="tap flex w-full flex-col rounded-xl bg-paper px-3 py-2 text-left shadow-[0_1px_0_rgb(var(--ink)/0.06)] hover:bg-soft"
-              >
-                <span className="text-[12.5px] text-mute">
-                  <span className="font-semibold text-ink">{m.author_name}</span> in #{m.channel} · {dayLabel(new Date(m.created_at))}
-                </span>
-                <span className="line-clamp-3 text-[14.5px]"><EmoteText text={previewText(m.body)} line /></span>
-              </button>
-            ))}
-          </div>,
-          panelEl,
-        )}
-      {panelEl &&
-        panelTab === "pinned" &&
-        createPortal(
-          pins.length === 0 ? (
-            <div className="flex flex-col items-center gap-3 py-8 text-center">
+      {pinsOpen && onPinsClose && (
+        <Modal onClose={onPinsClose} labelledBy="pins-title" place="corner" width={400}>
+          <ModalHead id="pins-title" title="Pinned messages" onClose={onPinsClose} />
+          {pins.length === 0 ? (
+            <div className="flex flex-col items-center gap-3 py-4 text-center">
               <PixelFriend who="snail" scale={4} />
               <p className="text-[15px] text-mute">Nothing is pinned in #{name} yet.</p>
             </div>
           ) : (
-            <ul className="flex flex-col gap-2 pb-4">
+            <ul className="flex flex-col gap-2">
               {pins.map((m) => (
                 <li key={m.id}>
                   <button
                     type="button"
                     onClick={() => {
-                      onPanelPick?.();
+                      onPinsClose();
                       onGo(m.channel, m.id, null);
                     }}
-                    className="tap w-full rounded-xl bg-paper px-3 py-2 text-left shadow-[0_1px_0_rgb(var(--ink)/0.06)] hover:bg-soft"
+                    className="tap w-full rounded-xl px-3.5 py-3 text-left ring-1 ring-line hover:bg-soft"
                   >
-                    <span className="flex items-center gap-1 text-[12.5px] text-mute">
-                      <Icon name="pin" size={12} />
-                      <span className="font-semibold text-ink">{m.author_name}</span> · {dayLabel(new Date(m.created_at))}
+                    <span className="flex items-baseline gap-2 text-[12.5px] text-mute">
+                      <span className="min-w-0 truncate text-[14px] font-semibold text-ink">{m.author_name}</span>
+                      <span className="ml-auto shrink-0">{dayLabel(new Date(m.created_at))}</span>
                     </span>
-                    <span className="mt-0.5 line-clamp-4 block text-[14.5px]"><EmoteText text={previewText(m.body)} line /></span>
+                    <span className="mt-0.5 line-clamp-4 text-[15px] leading-snug [overflow-wrap:anywhere]"><EmoteText text={previewText(m.body)} line /></span>
                   </button>
                 </li>
               ))}
             </ul>
-          ),
-          panelEl,
-        )}
+          )}
+        </Modal>
+      )}
 
       {removing && (
         <ConfirmModal
@@ -1968,113 +1899,5 @@ export function ChatSignIn({ name, onSignIn }: { name: string; onSignIn: () => v
         </button>
       </div>
     </div>
-  );
-}
-
-/** Mentions and replies, newest first. Opening the list marks them read. */
-export function NotificationBell({
-  me,
-  onGo,
-  onTicket,
-  staff,
-}: {
-  me: string;
-  onGo: (channel: ChatChannel, id: number, thread: number | null) => void;
-  onTicket: (id: number) => void;
-  /** Only the developer still sees ticket notes (in #tickets). */
-  staff: boolean;
-}) {
-  const [list, setList] = useState<ChatNotification[]>([]);
-  const [open, setOpen] = useState(false);
-  const load = useCallback(async () => {
-    const { data } = (await client()
-      ?.from("chat_notifications")
-      .select("id,kind,actor_name,created_at,read_at,message_id,ticket_id,conversation_id,chat_messages(body,channel,thread_root),support_tickets(subject)")
-      .order("created_at", { ascending: false })
-      .limit(30)) ?? { data: null };
-    // Direct messages and support tickets were taken out: their notes don't show any more.
-    if (Array.isArray(data))
-      setList((data as unknown as ChatNotification[]).filter((n) => !n.conversation_id && !n.kind.startsWith("dm") && (staff || !n.ticket_id)));
-  }, [staff]);
-  useEffect(() => {
-    void load();
-    const sb = client();
-    if (!sb) return;
-    const live = sb
-      .channel(`chat-notes-${Math.random().toString(36).slice(2)}`)
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_notifications", filter: `user_id=eq.${me}` }, () => void load())
-      .subscribe();
-    return () => void sb.removeChannel(live);
-  }, [me, load]);
-  // A channel the member muted shows no new marks, even for notes from before the mute.
-  const muted = useMutedList();
-  const unread = list.filter((n) => !n.read_at && !(n.chat_messages && muted.includes(n.chat_messages.channel))).length;
-  // In quiet hours the bell shows no number; opening it still reads everything.
-  const quiet = useQuiet().until !== null;
-  return (
-    <>
-      <button
-        type="button"
-        onClick={() => {
-          setOpen(true);
-          if (unread) void client()?.rpc("chat_read_notifications").then(() => void load());
-        }}
-        aria-label={unread && !quiet ? `Notifications, ${unread} new` : "Notifications"}
-        title="Notifications"
-        className="tap relative grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-soft"
-      >
-        <Icon name="bell" />
-        {unread > 0 && !quiet && <span className="absolute right-1.5 top-1.5 min-w-[18px] rounded-full bg-co px-1 text-center text-[11px] font-bold leading-[18px] text-white">{unread > 9 ? "9+" : unread}</span>}
-      </button>
-      {open && (
-        <Modal onClose={() => setOpen(false)} label="Notifications" place="corner" width={400}>
-          <ModalHead id="notes-title" title="Notifications" onClose={() => setOpen(false)} />
-          {list.length === 0 ? (
-            <p className="text-[15px] text-mute">When someone names you with @, answers you, writes to you or writes in your ticket, it shows up here. So do corrections and thank-yous.</p>
-          ) : (
-            <ul className="flex max-h-[60vh] flex-col gap-1 overflow-y-auto">
-              {list.map((n) => (
-                <li key={n.id}>
-                  <button
-                    type="button"
-                    disabled={!n.chat_messages && !n.ticket_id && !n.conversation_id}
-                    onClick={() => {
-                      setOpen(false);
-                      if (n.ticket_id) return onTicket(n.ticket_id);
-                      if (n.chat_messages && n.message_id) onGo(n.chat_messages.channel, n.message_id, n.chat_messages.thread_root);
-                    }}
-                    className={`tap w-full rounded-xl px-3 py-2 text-left hover:bg-soft ${n.read_at ? "" : "bg-co/[0.06]"}`}
-                  >
-                    <span className="text-[13px] text-mute">
-                      <span className="font-semibold text-ink">{n.actor_name}</span> {n.kind === "ticket"
-                        ? "wrote in a ticket"
-                        : n.kind === "dm_request"
-                          ? "wants to send you messages"
-                          : n.kind === "dm_accepted"
-                            ? "accepted your message request"
-                            : n.kind === "dm"
-                              ? "sent you a message"
-                              : n.kind === "mention"
-                                ? "named you"
-                                : n.kind === "correction"
-                                  ? "suggested a correction"
-                                  : n.kind === "thanks"
-                                    ? "thanked you for a correction"
-                                : "replied to you"}
-                      {n.chat_messages ? ` in #${n.chat_messages.channel}` : ""} · {dayLabel(new Date(n.created_at))} {timeLabel(new Date(n.created_at))}
-                    </span>
-                    <span className="mt-0.5 line-clamp-2 block text-[14.5px]">{n.kind === "ticket"
-                        ? n.support_tickets?.subject ?? "A ticket"
-                        : n.kind.startsWith("dm")
-                          ? "Open direct messages"
-                          : n.chat_messages ? <EmoteText text={previewText(n.chat_messages.body)} line /> : "This message was deleted."}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Modal>
-      )}
-    </>
   );
 }

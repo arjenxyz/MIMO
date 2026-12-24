@@ -100,15 +100,10 @@ export function SectionLabel({ children, count }: { children: React.ReactNode; c
   );
 }
 
-/** The top of a side column: the same height and line as the chat's own header. */
-export function ColumnHead({ children }: { children: React.ReactNode }) {
-  return <div className="-mx-4 mb-2 flex h-14 shrink-0 items-center gap-2 px-4 shadow-[0_1px_0_rgb(var(--ink)/0.06)] md:h-[64px]">{children}</div>;
-}
-
 function Dot({ on, className = "" }: { on: boolean; className?: string }) {
   return (
     <span
-      className={`absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-paper ${on ? "bg-ok" : "bg-line"} ${className}`}
+      className={`absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-rail ${on ? "bg-ok" : "bg-line"} ${className}`}
       aria-hidden="true"
     />
   );
@@ -119,48 +114,77 @@ export type RoleTag = { name: string; color: string } | null;
 /** With the class `role-name`: the colour of the role, made lighter on a dark page so it can be read. */
 export const roleColor = (t: RoleTag | undefined) => (t ? ({ "--role": t.color } as React.CSSProperties) : undefined);
 
-export function MemberList({ myKey, onPick, tag, head = true }: { myKey: string | null; onPick: (m: Member) => void; tag?: (m: Member) => RoleTag; head?: boolean }) {
+const SHUT = "mimo.dockOfflineShut";
+
+export function MemberList({ myKey, onPick, tag }: { myKey: string | null; onPick: (m: Member) => void; tag?: (m: Member) => RoleTag }) {
   const online = useOnline();
   const accounts = useAccounts();
   const all = useMemo(() => members(online, myKey, accounts), [online, myKey, accounts]);
-  // Online people sit in their role group; the developer row stays first either way.
+  const [shut, setShut] = useState(() => {
+    try {
+      return localStorage.getItem(SHUT) === "1";
+    } catch {
+      return false;
+    }
+  });
+  const flip = () => {
+    setShut(!shut);
+    try {
+      localStorage.setItem(SHUT, shut ? "0" : "1");
+    } catch {
+      // Not kept then.
+    }
+  };
+  // People first, then MIMO and its friends, then the accounts that are away. The developer row stays on top either way.
   const groups = [
-    ...(["developer", "bot", "verified", "guest"] as Role[]).map((r) => ({
-      id: r,
-      label: ROLE[r].group,
-      list: all.filter((m) => m.role === r && (m.online || r === "developer")),
-    })),
+    { id: "developer", label: "Developer", list: all.filter((m) => m.role === "developer") },
+    { id: "verified", label: "Online", list: all.filter((m) => m.role === "verified" && m.online) },
+    { id: "guest", label: "Guests", list: all.filter((m) => m.role === "guest") },
+    { id: "bot", label: "MIMO and friends", list: all.filter((m) => m.role === "bot") },
     { id: "offline", label: "Offline", list: all.filter((m) => !m.online && m.role !== "developer") },
   ].filter((g) => g.list.length);
-  const here = all.filter((m) => m.online && m.role !== "bot").length;
+  const here = all.filter((m) => m.online && m.role !== "bot");
+  const total = all.filter((m) => m.role === "developer" || m.role === "verified").length;
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      {head ? (
-        <ColumnHead>
-          <Icon name="users" size={20} className="text-co" />
-          <h2 className="text-[16px] font-bold">Members</h2>
-          <span className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-ink/[0.05] px-2 py-0.5 text-[12px] font-semibold text-mute">
-            <span className="h-2 w-2 rounded-full bg-ok" aria-hidden="true" />
-            {here} online
-          </span>
-        </ColumnHead>
-      ) : (
-        <p className="mt-3 inline-flex items-center gap-1.5 self-start rounded-full bg-ink/[0.05] px-2 py-0.5 text-[12px] font-semibold text-mute">
-          <span className="h-2 w-2 rounded-full bg-ok" aria-hidden="true" />
-          {here} online
-        </p>
-      )}
+      <div className="flex shrink-0 items-center gap-3 px-2 pb-1 pt-3.5">
+        <div className="min-w-0 flex-1">
+          <p className="flex items-center gap-2 text-[15.5px] font-bold leading-tight">
+            <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-ok" aria-hidden="true" />
+            {here.length} online
+          </p>
+          <p className="mt-0.5 text-[13px] leading-tight text-mute">
+            {total} {total === 1 ? "member" : "members"}
+          </p>
+        </div>
+        <span className="flex shrink-0 -space-x-2" aria-hidden="true">
+          {here.slice(0, 4).map((m) => (
+            <span key={m.key} className="rounded-full ring-2 ring-rail">
+              <Face m={m} size={28} />
+            </span>
+          ))}
+          {here.length > 4 && <span className="grid h-7 min-w-[28px] place-items-center rounded-full bg-line px-1 text-[11.5px] font-bold text-ink ring-2 ring-rail">+{here.length - 4}</span>}
+        </span>
+      </div>
       <div className="list-scroll min-h-0 flex-1 overflow-y-auto">
         {groups.map(({ id, label, list }) => (
           <section key={id} className="mb-3">
-            <SectionLabel count={list.length}>{label}</SectionLabel>
-            <ul>
+            {id === "offline" ? (
+              <button type="button" aria-expanded={!shut} onClick={flip} className="tap flex min-h-[36px] w-full items-center gap-1 rounded-lg px-2 text-left text-[12px] font-bold uppercase tracking-[0.05em] text-mute hover:text-ink">
+                {label}
+                <span className="font-semibold"> — {list.length}</span>
+                <Icon name="chevron" size={13} className={`ml-auto shrink-0 transition-transform ${shut ? "" : "rotate-90"}`} />
+              </button>
+            ) : (
+              <SectionLabel count={list.length}>{label}</SectionLabel>
+            )}
+            <ul hidden={id === "offline" && shut}>
               {list.map((m) => (
                 <li key={m.key}>
                   <button
                     type="button"
                     onClick={() => onPick(m)}
-                    className={`tap flex min-h-[44px] w-full items-center gap-2.5 rounded-lg px-2 py-1 text-left hover:bg-ink/[0.05] ${m.online ? "" : "opacity-50"}`}
+                    className={`tap flex min-h-[46px] w-full items-center gap-2.5 rounded-lg px-2 py-1 text-left hover:bg-ink/[0.05] ${m.online ? "" : "opacity-60"}`}
                   >
                     <span className="relative">
                       <Face m={m} size={32} />

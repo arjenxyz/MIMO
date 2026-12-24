@@ -13,7 +13,7 @@ import { Icon } from "../ui/Icon";
 import { Avatar as UserPicture, userPicture, userName } from "../ui/Avatar";
 import { useLoginModal } from "../ui/LoginModalProvider";
 import { ConfirmModal } from "../ui/Modal";
-import { CategoryLabel, Drawer, MemberList, type Member, type RoleTag } from "./Members";
+import { CategoryLabel, Drawer, type Member, type RoleTag } from "./Members";
 import { ProfileCard } from "./ProfileCard";
 import { DockSettings, isSettingsTab, type SettingsTab } from "./settings/DockSettings";
 import { FIXED } from "./settings/Channels";
@@ -29,7 +29,9 @@ import { useParties } from "@/lib/watchParty";
 import { Lobby } from "./Lobby";
 import { JoinPartyModal, NewPartyModal, PartyNav, PartyRoom } from "./Party";
 import { anyModalOpen } from "../ui/Modal";
-import { ChatRoom, ChatSignIn, NotificationBell, type ChatFocus } from "./Chat";
+import { ChatRoom, ChatSignIn, type ChatFocus } from "./Chat";
+import { NotesButton, NotesModal, useNotes } from "./Notes";
+import { SidePanel } from "./SidePanel";
 import { meet, useAccounts } from "@/lib/accounts";
 import { onReturn } from "@/lib/onReturn";
 import { powers, topRole } from "@/lib/chat";
@@ -89,57 +91,6 @@ function Avatar({ name }: { name: string }) {
     >
       {Array.from(name)[0] ?? "?"}
     </span>
-  );
-}
-
-type PanelTab = "members" | "search" | "pinned";
-
-/**
- * The right-hand panel. In a chat channel it has three tabs: Members, Search and Pinned.
- * Search and Pinned are drawn into it by the chat room, which holds their data.
- */
-function SidePanel({
-  tabs,
-  tab,
-  setTab,
-  pins,
-  target,
-  children,
-}: {
-  tabs: boolean;
-  tab: PanelTab;
-  setTab: (t: PanelTab) => void;
-  pins: number;
-  target: (el: HTMLDivElement | null) => void;
-  children: React.ReactNode;
-}) {
-  if (!tabs) return <>{children}</>;
-  const list: { id: PanelTab; label: string; icon: "users" | "search" | "pin" }[] = [
-    { id: "members", label: "Members", icon: "users" },
-    { id: "search", label: "Search", icon: "search" },
-    { id: "pinned", label: pins ? `Pinned (${pins})` : "Pinned", icon: "pin" },
-  ];
-  return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <div role="tablist" aria-label="Side panel" className="mt-3 grid shrink-0 grid-cols-3 gap-1 rounded-2xl bg-ink/[0.05] p-1 md:mt-3.5">
-        {list.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            role="tab"
-            aria-selected={tab === t.id}
-            onClick={() => setTab(t.id)}
-            className={`tap flex min-h-[48px] min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-[12.5px] font-semibold leading-none ${
-              tab === t.id ? "bg-paper text-ink shadow-[0_1px_3px_rgb(var(--ink)/0.12)]" : "text-mute hover:text-ink"
-            }`}
-          >
-            <Icon name={t.icon} size={17} className="shrink-0" />
-            <span className="truncate">{t.label}</span>
-          </button>
-        ))}
-      </div>
-      {tab === "members" ? children : <div ref={target} role="tabpanel" aria-label={tab === "search" ? "Search" : "Pinned messages"} className="list-scroll min-h-0 flex-1 overflow-y-auto pt-3" />}
-    </div>
   );
 }
 
@@ -294,7 +245,8 @@ function TheDock() {
   const [removing, setRemoving] = useState<Post | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [left, setLeft] = useState(false);
-  const [right, setRight] = useState(false);
+  // The side panel on a small screen: open, or open in its search field.
+  const [right, setRight] = useState<false | "list" | "search">(false);
   const [picked, setPicked] = useState<Member | null>(null);
   const [sheet, setSheet] = useState<{ tab?: SettingsTab; edit?: string } | null>(null);
   const reloadCommunity = useRef<() => void>(() => {});
@@ -304,11 +256,11 @@ function TheDock() {
   }, []);
   const closeLeft = useCallback(() => setLeft(false), []);
   const closeRight = useCallback(() => setRight(false), []);
-  // The side panel: who's here, and for a chat channel also search and pinned messages.
-  const [panelTab, setPanelTab] = useState<PanelTab>("members");
-  const [deskPanel, setDeskPanel] = useState<HTMLDivElement | null>(null);
-  const [drawerPanel, setDrawerPanel] = useState<HTMLDivElement | null>(null);
   const [pinCount, setPinCount] = useState(0);
+  const [pinsOpen, setPinsOpen] = useState(false);
+  const closePins = useCallback(() => setPinsOpen(false), []);
+  const notes = useNotes(user?.id ?? null, developer);
+  const [notesOpen, setNotesOpen] = useState(false);
   const closePicked = useCallback(() => setPicked(null), []);
   const [focus, setFocus] = useState<ChatFocus>(null);
   const clearFocus = useCallback(() => setFocus(null), []);
@@ -878,7 +830,7 @@ function TheDock() {
       </nav>
       <VoiceBar />
       {/* Who you are, like the bottom of a chat app's channel list. */}
-      <div className="-mx-4 -mb-4 flex shrink-0 items-center gap-1 bg-ink/[0.035] px-3 py-2.5">
+      <div className="-mx-4 -mb-4 flex shrink-0 items-center gap-1 bg-ink/[0.035] px-2.5 py-2.5">
         {!authKnown ? (
           <span className="flex-1" />
         ) : user ? (
@@ -902,7 +854,16 @@ function TheDock() {
             Sign in
           </button>
         )}
-        <button type="button" onClick={() => openMine("look")} aria-haspopup="dialog" aria-label="Your Dock settings" title="Your Dock settings" className="tap grid h-11 w-11 shrink-0 place-items-center rounded-xl text-ink hover:bg-ink/[0.05] hover:text-co">
+        {user && (
+          <NotesButton
+            unread={quiet ? 0 : notes.unread}
+            onOpen={() => {
+              setLeft(false);
+              setNotesOpen(true);
+            }}
+          />
+        )}
+        <button type="button" onClick={() => openMine("look")} aria-haspopup="dialog" aria-label="Your Dock settings" title="Your Dock settings" className="tap grid h-11 w-11 md:w-9 shrink-0 place-items-center rounded-xl text-ink hover:bg-ink/[0.05] hover:text-co">
           <Icon name="settings" size={20} />
         </button>
       </div>
@@ -937,35 +898,43 @@ function TheDock() {
       ) : (
       <section aria-label={`#${info.name}`} className="flex min-h-0 min-w-0 flex-1 flex-col bg-paper">
         <header className="relative z-[1] flex h-14 shrink-0 items-center gap-1 bg-paper/95 shadow-[0_1px_0_rgb(var(--ink)/0.06),0_2px_6px_rgb(var(--ink)/0.03)] px-2 pt-[env(safe-area-inset-top)] md:h-[64px] md:gap-2 md:px-6 md:pt-0">
-          <button type="button" onClick={() => setLeft(true)} aria-label="Channels" className="tap relative grid h-11 w-11 place-items-center rounded-full hover:bg-soft md:hidden">
+          <button type="button" onClick={() => setLeft(true)} aria-label={!quiet && notes.unread ? `Channels, ${notes.unread} new notifications` : "Channels"} className="tap relative grid h-11 w-11 place-items-center rounded-full hover:bg-soft md:hidden">
             <Icon name="menu" />
-            {!quiet && (Object.values(unread).some(Boolean) || invited.length > 0) && <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-co" aria-hidden="true" />}
+            {!quiet && notes.unread > 0 ? (
+              <span className="absolute right-0.5 top-1 min-w-[18px] rounded-full bg-co px-1 text-center text-[11px] font-bold leading-[18px] text-white ring-2 ring-paper">{notes.unread > 9 ? "9+" : notes.unread}</span>
+            ) : !quiet && (Object.values(unread).some(Boolean) || invited.length > 0) && <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-co" aria-hidden="true" />}
           </button>
-          <Icon name="hash" size={20} className="shrink-0 text-co" />
-          <h1 className="min-w-0 truncate text-[16px] font-bold">{info.name}</h1>
+          {/* On a small screen the name of the channel opens the members. */}
+          <h1 className="min-w-0 text-[16px] font-bold">
+            <button type="button" onClick={() => setRight("list")} aria-haspopup="dialog" aria-label={`#${info.name}, see the members`} className="tap flex min-h-[44px] max-w-full items-center gap-1 rounded-lg pr-1 lg:hidden">
+              <Icon name="hash" size={20} className="shrink-0 text-co" />
+              <span className="truncate">{info.name}</span>
+              <Icon name="chevron" size={14} className="shrink-0 text-mute" />
+            </button>
+            <span className="hidden min-w-0 items-center gap-2 lg:flex">
+              <Icon name="hash" size={20} className="shrink-0 text-co" />
+              <span className="truncate">{info.name}</span>
+            </span>
+          </h1>
           {info.topic && <span className="mx-1 hidden h-5 w-[2px] shrink-0 rounded-full bg-line md:block" aria-hidden="true" />}
           <span className="hidden min-w-0 flex-1 truncate text-[14px] text-mute md:inline">{info.topic}</span>
           <span className="ml-auto" />
-          {user && (
-            <NotificationBell
-              me={user.id}
-              onGo={goTo}
-              staff={developer}
-              onTicket={(id) => {
-                setChannel("tickets");
-                setOpenTicket(id);
-              }}
-            />
-          )}
-          <button
-            type="button"
-            onClick={() => setRight(true)}
-            aria-label="Members"
-            title="Members"
-            className={`tap grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-soft lg:hidden`}
-          >
-            <Icon name="users" />
+          <button type="button" onClick={() => setRight("search")} aria-haspopup="dialog" aria-label="Search" title="Search" className="tap grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-soft lg:hidden">
+            <Icon name="search" />
           </button>
+          {user && chat && (
+            <button
+              type="button"
+              onClick={() => setPinsOpen(true)}
+              aria-haspopup="dialog"
+              aria-label={pinCount ? `Pinned messages, ${pinCount}` : "Pinned messages"}
+              title="Pinned messages"
+              className="tap flex h-11 min-w-[44px] shrink-0 items-center justify-center gap-1.5 rounded-full px-2.5 hover:bg-soft"
+            >
+              <Icon name="pin" />
+              {pinCount > 0 && <span className="text-[14px] font-semibold text-mute">{pinCount}</span>}
+            </button>
+          )}
         </header>
 
         {!room && partyNote && (
@@ -1017,9 +986,8 @@ function TheDock() {
               onProfile={showProfile}
               focus={focus}
               onFocused={clearFocus}
-              panelTab={panelTab}
-              panelEl={right ? drawerPanel : deskPanel}
-              onPanelPick={closeRight}
+              pinsOpen={pinsOpen}
+              onPinsClose={closePins}
               onPinCount={setPinCount}
               onGo={goTo}
               showTyping={(community.channels?.find((c) => c.id === channel)?.read_role ?? null) === null}
@@ -1222,18 +1190,37 @@ function TheDock() {
       )}
       {/* Who's here, like a chat app's member list. */}
       <aside className={`hidden w-[280px] shrink-0 flex-col bg-rail px-4 pb-4 ${party ? "" : "lg:flex"}`}>
-        <SidePanel tabs={chat && !!user} tab={panelTab} setTab={setPanelTab} pins={pinCount} target={setDeskPanel}>
-          <MemberList myKey={myKey} onPick={setPicked} tag={tagOf} head={!(chat && user)} />
-        </SidePanel>
+        <SidePanel myKey={myKey} onPick={setPicked} onPerson={showProfile} tag={tagOf} onGo={goTo} />
       </aside>
       <Drawer side="left" label="Channels" open={left} onClose={closeLeft}>
         {column}
       </Drawer>
-      <Drawer side="right" label="Members" open={right} onClose={closeRight}>
-        <SidePanel tabs={chat && !!user} tab={panelTab} setTab={setPanelTab} pins={pinCount} target={setDrawerPanel}>
-          <MemberList myKey={myKey} onPick={setPicked} tag={tagOf} head={!(chat && user)} />
-        </SidePanel>
+      <Drawer side="right" label="Search and members" open={right !== false} onClose={closeRight}>
+        <SidePanel
+          myKey={myKey}
+          onPick={setPicked}
+          onPerson={showProfile}
+          tag={tagOf}
+          focus={right === "search"}
+          onGo={(c, id, thread) => {
+            closeRight();
+            goTo(c, id, thread);
+          }}
+        />
       </Drawer>
+      {notesOpen && (
+        <NotesModal
+          list={notes.list}
+          onRead={notes.readAll}
+          onClose={() => setNotesOpen(false)}
+          onGo={goTo}
+          onTicket={(id) => {
+            setRoom(null);
+            setChannel("tickets");
+            setOpenTicket(id);
+          }}
+        />
+      )}
       {menu && <NavMenu at={menu} onClose={closeMenu} />}
       {developer && newChannel && (
         <NewChannelModal
