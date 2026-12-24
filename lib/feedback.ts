@@ -7,10 +7,10 @@ export type FeedbackKind = "bug" | "idea" | "word" | "other";
 export type FeedbackStatus = "new" | "reviewing" | "resolved";
 
 export const KINDS: { id: FeedbackKind; label: string; hint: string }[] = [
-  { id: "bug", label: "Something's broken", hint: "A button, a page or a sound does not work." },
-  { id: "idea", label: "An idea", hint: "Something new you want in MIMO." },
-  { id: "word", label: "A word is wrong", hint: "Its meaning, example or spelling." },
-  { id: "other", label: "Something else", hint: "Anything you want to tell us." },
+  { id: "bug", label: "Something's broken", hint: "A button, page or sound." },
+  { id: "idea", label: "An idea", hint: "Something new for MIMO." },
+  { id: "word", label: "A word is wrong", hint: "Its meaning or spelling." },
+  { id: "other", label: "Something else", hint: "Anything you want." },
 ];
 
 export const KIND_LABEL: Record<FeedbackKind, string> = { bug: "Bug", idea: "Idea", word: "Word", other: "Other" };

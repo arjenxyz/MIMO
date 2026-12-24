@@ -168,11 +168,11 @@ function FeedbackForm() {
                 Please choose one first.
               </p>
             )}
-            <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <div className="mt-3 flex flex-col gap-2">
               {KINDS.map((k) => (
                 <label
                   key={k.id}
-                  className={`press relative flex cursor-pointer flex-col rounded-[24px] p-4 text-[#15171e] outline-offset-2 has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-co ${LOOK[k.id].colour} ${kind === k.id ? "shadow-[inset_0_0_0_3px_rgb(var(--co))]" : ""}`}
+                  className={`press relative flex min-h-[54px] cursor-pointer items-center gap-3 rounded-2xl py-1.5 pl-3 pr-3.5 text-[#15171e] outline-offset-2 has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-co ${LOOK[k.id].colour} ${kind === k.id ? "shadow-[inset_0_0_0_3px_rgb(var(--co))]" : ""}`}
                 >
                   <input
                     type="radio"
@@ -185,14 +185,12 @@ function FeedbackForm() {
                     }}
                     className="sr-only"
                   />
-                  <Drawing kind={k.id} className="h-[76px] w-full" />
-                  <span className="mt-3 font-show text-[18px] font-bold leading-tight tracking-[-0.01em]">{k.label}</span>
-                  <span className="mt-1 text-[15px] leading-snug">{k.hint}</span>
-                  {kind === k.id && (
-                    <span className="absolute right-3 top-3 grid h-7 w-7 place-items-center rounded-full bg-co text-white">
-                      <Icon name="check" size={17} />
-                    </span>
-                  )}
+                  <Drawing kind={k.id} className="h-9 w-11 shrink-0" />
+                  <span className="min-w-0 flex-1 leading-tight sm:flex sm:items-baseline sm:gap-3">
+                    <span className="block shrink-0 font-show text-[17px] font-bold tracking-[-0.01em] sm:w-[168px]">{k.label}</span>
+                    <span className="block text-[15px] leading-tight">{k.hint}</span>
+                  </span>
+                  <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full ${kind === k.id ? "bg-co text-white" : "border-2 border-[#15171e]/45"}`}>{kind === k.id && <Icon name="check" size={15} />}</span>
                 </label>
               ))}
             </div>
