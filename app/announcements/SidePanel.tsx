@@ -33,7 +33,6 @@ export function SidePanel({
   onPerson,
   tag,
   onGo,
-  focus = false,
 }: {
   myKey: string | null;
   onPick: (m: Member) => void;
@@ -41,8 +40,6 @@ export function SidePanel({
   onPerson: (id: string) => void;
   tag: (m: Member) => RoleTag;
   onGo: (channel: ChatChannel, id: number, thread: number | null) => void;
-  /** Begin in the search field. */
-  focus?: boolean;
 }) {
   const accounts = useAccounts();
   const [q, setQ] = useState("");
@@ -95,7 +92,6 @@ export function SidePanel({
           <Icon name="search" size={17} className="shrink-0 text-mute" />
           <input
             ref={field}
-            autoFocus={focus}
             value={q}
             onChange={(e) => setQ(e.target.value)}
             onKeyDown={(e) => {

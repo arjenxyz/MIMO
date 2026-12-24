@@ -32,6 +32,7 @@ import { JoinPartyModal, NewPartyModal, PartyNav, PartyRoom } from "./Party";
 import { anyModalOpen } from "../ui/Modal";
 import { ChatRoom, ChatSignIn, type ChatFocus } from "./Chat";
 import { NotesButton, NotesModal, useNotes } from "./Notes";
+import { PinIcon } from "./PinIcon";
 import { SidePanel } from "./SidePanel";
 import { meet, useAccounts } from "@/lib/accounts";
 import { onReturn } from "@/lib/onReturn";
@@ -250,7 +251,7 @@ function TheDock() {
   const [deleting, setDeleting] = useState(false);
   const [left, setLeft] = useState(false);
   // The side panel on a small screen: open, or open in its search field.
-  const [right, setRight] = useState<false | "list" | "search">(false);
+  const [right, setRight] = useState(false);
   const [picked, setPicked] = useState<Member | null>(null);
   const [sheet, setSheet] = useState<{ tab?: SettingsTab; edit?: string } | null>(null);
   const reloadCommunity = useRef<() => void>(() => {});
@@ -941,37 +942,31 @@ function TheDock() {
               <span className="absolute right-0.5 top-1 min-w-[18px] rounded-full bg-co px-1 text-center text-[11px] font-bold leading-[18px] text-white ring-2 ring-paper">{notes.unread > 9 ? "9+" : notes.unread}</span>
             ) : !quiet && (Object.values(unread).some(Boolean) || invited.length > 0) && <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-co" aria-hidden="true" />}
           </button>
-          {/* On a small screen the name of the channel opens the members. */}
-          <h1 className="min-w-0 text-[16px] font-bold">
-            <button type="button" onClick={() => setRight("list")} aria-haspopup="dialog" aria-label={`#${info.name}, see the members`} className="tap flex min-h-[44px] max-w-full items-center gap-1 rounded-lg pr-1 lg:hidden">
-              <Icon name="hash" size={20} className="shrink-0 text-co" />
-              <span className="truncate">{info.name}</span>
-              <Icon name="chevron" size={14} className="shrink-0 text-mute" />
-            </button>
-            <span className="hidden min-w-0 items-center gap-2 lg:flex">
-              <Icon name="hash" size={20} className="shrink-0 text-co" />
-              <span className="truncate">{info.name}</span>
-            </span>
+          <h1 className="flex min-w-0 items-center gap-1 text-[16px] font-bold md:gap-2">
+            <Icon name="hash" size={20} className="shrink-0 text-co" />
+            <span className="truncate">{info.name}</span>
           </h1>
           {info.topic && <span className="mx-1 hidden h-5 w-[2px] shrink-0 rounded-full bg-line md:block" aria-hidden="true" />}
           <span className="hidden min-w-0 flex-1 truncate text-[14px] text-mute md:inline">{info.topic}</span>
           <span className="ml-auto" />
-          <button type="button" onClick={() => setRight("search")} aria-haspopup="dialog" aria-label="Search" title="Search" className="tap grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-soft lg:hidden">
-            <Icon name="search" />
-          </button>
           {user && chat && (
             <button
               type="button"
               onClick={() => setPinsOpen(true)}
               aria-haspopup="dialog"
               aria-label={pinCount ? `Pinned messages, ${pinCount}` : "Pinned messages"}
-              title="Pinned messages"
-              className="tap flex h-11 min-w-[44px] shrink-0 items-center justify-center gap-1.5 rounded-full px-2.5 hover:bg-soft"
+              className="tap group relative grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-soft"
             >
-              <Icon name="pin" />
-              {pinCount > 0 && <span className="text-[14px] font-semibold text-mute">{pinCount}</span>}
+              <PinIcon />
+              <span aria-hidden="true" className="pointer-events-none absolute right-0 top-full mt-1.5 hidden whitespace-nowrap rounded-xl bg-ink px-3 py-2 text-[14px] font-semibold leading-none text-paper shadow-lg group-focus-visible:block [@media(hover:hover)]:group-hover:block">
+                Pinned messages
+                {pinCount > 0 && <span className="ml-2 font-medium opacity-70">{pinCount}</span>}
+              </span>
             </button>
           )}
+          <button type="button" onClick={() => setRight(true)} aria-haspopup="dialog" aria-label="Members" className="tap grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-soft lg:hidden">
+            <Icon name="users" />
+          </button>
         </header>
 
         {!room && partyNote && (
@@ -1232,13 +1227,12 @@ function TheDock() {
       <Drawer side="left" label="Channels" open={left} onClose={closeLeft}>
         {column}
       </Drawer>
-      <Drawer side="right" label="Search and members" open={right !== false} onClose={closeRight}>
+      <Drawer side="right" label="Members" open={right} onClose={closeRight}>
         <SidePanel
           myKey={myKey}
           onPick={setPicked}
           onPerson={showProfile}
           tag={tagOf}
-          focus={right === "search"}
           onGo={(c, id, thread) => {
             closeRight();
             goTo(c, id, thread);
