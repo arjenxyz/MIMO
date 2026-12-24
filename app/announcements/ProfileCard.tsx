@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import { dockId, useAccounts } from "@/lib/accounts";
 import { friendOf } from "@/lib/cast";
 import { daysSince } from "@/lib/presence";
 import { Icon } from "../ui/Icon";
@@ -29,6 +30,8 @@ export type CardRole = { id: number; name: string; color: string };
 export function ProfileFace({ m, roles, look, manage, corner, children }: { m: Member; roles: CardRole[]; /** What they wear from the Market. */ look?: Look; manage?: ReactNode; corner?: ReactNode; children?: ReactNode }) {
   const bot = m.role === "bot" ? friendOf(m.name) : null;
   const on = m.online || m.you || bot !== null;
+  const accounts = useAccounts();
+  const id = bot ? null : dockId(accounts.find((a) => (m.role === "developer" ? a.developer : a.id === m.key)));
   const days = daysSince(m.joined);
   const since = bot ? bot.since : m.joined && !Number.isNaN(Date.parse(m.joined)) ? fmt.format(new Date(m.joined)) : null;
   return (
@@ -59,7 +62,7 @@ export function ProfileFace({ m, roles, look, manage, corner, children }: { m: M
           </div>
 
           <h2 className="headword mt-1.5 break-words text-[25px] leading-[1.15]">{bot ? bot.name : m.name}</h2>
-          <p className="mt-0.5 flex items-center gap-1.5 text-[14.5px] text-mute">
+          <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[14.5px] text-mute">
             {m.role !== "guest" && (
               <span className="grid h-[17px] w-[17px] shrink-0 place-items-center rounded-full bg-co text-white">
                 <Icon name="check" size={11} />
@@ -67,6 +70,7 @@ export function ProfileFace({ m, roles, look, manage, corner, children }: { m: M
             )}
             {ROLE[m.role].chip}
             {m.you && " · you"}
+            {id && <span className="ml-0.5 rounded-lg bg-soft px-2 py-0.5 text-[13.5px] font-semibold tabular-nums text-ink">{id}</span>}
           </p>
 
           <div className="mt-3.5 rounded-2xl bg-soft p-3.5">

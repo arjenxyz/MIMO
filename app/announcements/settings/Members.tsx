@@ -1,5 +1,6 @@
 "use client";
 
+import { dockId, isFound } from "@/lib/accounts";
 import { useState } from "react";
 import { accountAction } from "@/lib/admin";
 import { topRole } from "@/lib/chat";
@@ -21,7 +22,7 @@ export function Members({ d }: { d: Dock }) {
   const [err, setErr] = useState<string | null>(null);
   const [banning, setBanning] = useState<Account | null>(null);
   const [busy, setBusy] = useState(false);
-  const list = d.accounts.filter((a) => a.name.toLowerCase().includes(q.trim().toLowerCase())).sort((a, b) => Number(b.developer) - Number(a.developer) || Date.parse(b.joined) - Date.parse(a.joined));
+  const list = d.accounts.filter((a) => isFound(a, q)).sort((a, b) => Number(b.developer) - Number(a.developer) || Date.parse(b.joined) - Date.parse(a.joined));
   const run = (fn: string, args: Record<string, unknown>) =>
     void call(fn, args).then((e) => {
       setErr(e);
@@ -44,7 +45,7 @@ export function Members({ d }: { d: Dock }) {
                 <span className="block truncate text-[16px] font-semibold" style={role ? { color: role.color } : undefined}>
                   {a.name}
                 </span>
-                <span className="block truncate text-[14px] text-mute">Joined {dayOf(a.joined)}</span>
+                <span className="block truncate text-[14px] text-mute">{[dockId(a), `Joined ${dayOf(a.joined)}`].filter(Boolean).join(" · ")}</span>
               </span>
               {mute && <span className="shrink-0 rounded-full bg-warnbg px-2.5 py-0.5 text-[12.5px] font-bold text-warn">Muted</span>}
               {a.developer ? (

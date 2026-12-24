@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { MESSAGE_COLUMNS, previewText, type ChatChannel, type ChatMessage } from "@/lib/chat";
-import { useAccounts } from "@/lib/accounts";
+import { isFound, useAccounts } from "@/lib/accounts";
 import { createClient } from "@/lib/supabase/client";
 import { Icon } from "../ui/Icon";
 import { PixelFriend } from "../ui/pond/PixelFriend";
@@ -49,7 +49,7 @@ export function SidePanel({
   const [found, setFound] = useState<{ term: string; list: ChatMessage[] | null; bad?: boolean } | null>(null);
   const field = useRef<HTMLInputElement>(null);
   const term = q.trim();
-  const people = term ? accounts.filter((a) => a.name.toLowerCase().includes(term.toLowerCase())).slice(0, 6) : [];
+  const people = term ? accounts.filter((a) => isFound(a, term)).slice(0, 6) : [];
 
   const latest = useRef("");
   async function search() {

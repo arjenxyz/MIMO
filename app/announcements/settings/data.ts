@@ -6,7 +6,7 @@ import { DEFAULT_SETTINGS, chatError, readSettings, type ChatChannelRow, type Co
 import type { Category } from "@/lib/dock";
 import { REASON_NAME, type Reason } from "@/lib/bot";
 
-export type Account = { id: string; name: string; avatar: string | null; joined: string; developer: boolean };
+export type Account = { id: string; name: string; avatar: string | null; joined: string; developer: boolean; number?: number | null };
 export type Timeout = { user_id: string; until: string; reason: string | null };
 
 /** Everything the settings of The Dock show, read once and shared by its pages. */

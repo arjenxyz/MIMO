@@ -14,7 +14,7 @@ import { BOTTLE, LENS, LETTER } from "@/lib/pondSpots";
 
 const VERSION = process.env.NEXT_PUBLIC_BUILD_NUMBER ?? "";
 const MAX = 2000;
-const DESIGN_LETTER = "A design for the Market\n\nKind (frame, card or banner): \nIts name: \nLink to the file: \nMy name in The Dock: \nI made it myself: yes\n";
+const DESIGN_LETTER = "A design for the Market\n\nKind (frame, card or banner): \nIts name: \nLink to the file: \nMy Dock ID (like dock-12, it is on my profile card): \nI made it myself: yes\n";
 
 /** The four kinds of letter: a picture, a colour, and what helps the developer most. */
 const LOOK: Record<FeedbackKind, { art: string; box: string; colour: string; start: string; tips: string[] }> = {

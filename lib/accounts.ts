@@ -5,7 +5,15 @@ import { createClient } from "@/lib/supabase/client";
 import { onReturn } from "./onReturn";
 
 /** A registered account, as the server shares it: no email, nothing private. */
-export type Account = { id: string; name: string; avatar: string | null; joined: string | null; developer: boolean };
+export type Account = { id: string; name: string; avatar: string | null; joined: string | null; developer: boolean; number?: number | null };
+
+/** The ID of an account in The Dock. It never changes. */
+export const dockId = (a: { number?: number | null } | undefined) => (a?.number ? `dock-${a.number}` : null);
+/** Is this account searched for, by its name or its ID? */
+export const isFound = (a: { name: string; number?: number | null }, words: string) => {
+  const q = words.trim().toLowerCase();
+  return a.name.toLowerCase().includes(q) || dockId(a) === q;
+};
 
 /**
  * Everyone in The Dock, read once for the whole page: the chat, the member list and the cards share it.
