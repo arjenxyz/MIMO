@@ -120,11 +120,12 @@ export function MemberList({ myKey, onPick, tag }: { myKey: string | null; onPic
   const online = useOnline();
   const accounts = useAccounts();
   const all = useMemo(() => members(online, myKey, accounts), [online, myKey, accounts]);
+  // Closed until the member opens it, so the list stays short.
   const [shut, setShut] = useState(() => {
     try {
-      return localStorage.getItem(SHUT) === "1";
+      return localStorage.getItem(SHUT) !== "0";
     } catch {
-      return false;
+      return true;
     }
   });
   const flip = () => {
@@ -138,35 +139,14 @@ export function MemberList({ myKey, onPick, tag }: { myKey: string | null; onPic
   // People first, then MIMO and its friends, then the accounts that are away. The developer row stays on top either way.
   const groups = [
     { id: "developer", label: "Developer", list: all.filter((m) => m.role === "developer") },
-    { id: "verified", label: "Online", list: all.filter((m) => m.role === "verified" && m.online) },
+    { id: "verified", label: "Members", list: all.filter((m) => m.role === "verified" && m.online) },
     { id: "guest", label: "Guests", list: all.filter((m) => m.role === "guest") },
     { id: "bot", label: "MIMO and friends", list: all.filter((m) => m.role === "bot") },
     { id: "offline", label: "Offline", list: all.filter((m) => !m.online && m.role !== "developer") },
   ].filter((g) => g.list.length);
-  const here = all.filter((m) => m.online && m.role !== "bot");
-  const total = all.filter((m) => m.role === "developer" || m.role === "verified").length;
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex shrink-0 items-center gap-3 px-2 pb-1 pt-3.5">
-        <div className="min-w-0 flex-1">
-          <p className="flex items-center gap-2 text-[15.5px] font-bold leading-tight">
-            <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-ok" aria-hidden="true" />
-            {here.length} online
-          </p>
-          <p className="mt-0.5 text-[13px] leading-tight text-mute">
-            {total} {total === 1 ? "member" : "members"}
-          </p>
-        </div>
-        <span className="flex shrink-0 -space-x-2" aria-hidden="true">
-          {here.slice(0, 4).map((m) => (
-            <span key={m.key} className="rounded-full ring-2 ring-rail">
-              <Face m={m} size={28} />
-            </span>
-          ))}
-          {here.length > 4 && <span className="grid h-7 min-w-[28px] place-items-center rounded-full bg-line px-1 text-[11.5px] font-bold text-ink ring-2 ring-rail">+{here.length - 4}</span>}
-        </span>
-      </div>
-      <div className="list-scroll min-h-0 flex-1 overflow-y-auto">
+      <div className="list-scroll min-h-0 flex-1 overflow-y-auto pt-2">
         {groups.map(({ id, label, list }) => (
           <section key={id} className="mb-3">
             {id === "offline" ? (
