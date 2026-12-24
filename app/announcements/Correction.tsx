@@ -5,7 +5,7 @@ import { MAX_LENGTH, wordDiff, type ChatMessage, type Correction } from "@/lib/c
 import { Icon } from "../ui/Icon";
 import { Modal, ModalHead } from "../ui/Modal";
 
-/** What was written and the better way, one under the other, with the changed words marked. */
+/** What was written, crossed out where it was wrong, and under it the better way: that is the line to learn, so it stands out. */
 function Compare({ from, to }: { from: string; to: string }) {
   const parts = useMemo(() => wordDiff(from, to), [from, to]);
   const line = (skip: "gone" | "added") =>
@@ -14,18 +14,33 @@ function Compare({ from, to }: { from: string; to: string }) {
       .map((p, i) => (
         <span key={i}>
           {i > 0 && " "}
-          {p.kind === "gone" ? <s className="rounded bg-badbg px-0.5 text-bad decoration-bad/60">{p.text}</s> : p.kind === "added" ? <strong className="rounded bg-okbg px-0.5 font-semibold text-ok">{p.text}</strong> : p.text}
+          {p.kind === "gone" ? (
+            <s className="text-bad decoration-bad/70 decoration-2">{p.text}</s>
+          ) : p.kind === "added" ? (
+            <strong className="rounded-[5px] bg-ok/15 box-decoration-clone px-1 py-px font-bold text-ok">{p.text}</strong>
+          ) : (
+            p.text
+          )}
         </span>
       ));
+  // The sentences may have very long words or none that fit: they break anywhere, so the card never grows out of the chat.
+  const row = "grid grid-cols-[18px_minmax(0,1fr)] gap-x-2.5 px-3";
+  const words = "min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere]";
   return (
-    <dl className="grid gap-1.5 text-[15.5px] leading-relaxed">
-      <div className="flex gap-2">
-        <dt className="w-14 shrink-0 pt-px text-[13px] font-semibold text-mute">Before</dt>
-        <dd className="min-w-0 break-words">{line("added")}</dd>
+    <dl className="flex flex-col gap-2">
+      <div className={`${row} text-[15px] leading-[1.5] text-mute`}>
+        <dt className="grid h-[22px] place-items-center text-bad">
+          <Icon name="close" size={15} />
+          <span className="sr-only">Before</span>
+        </dt>
+        <dd className={words}>{line("added")}</dd>
       </div>
-      <div className="flex gap-2">
-        <dt className="w-14 shrink-0 pt-px text-[13px] font-semibold text-mute">Better</dt>
-        <dd className="min-w-0 break-words">{line("gone")}</dd>
+      <div className={`${row} rounded-xl bg-okbg py-2.5 text-[16.5px] font-medium leading-[1.5] text-ink`}>
+        <dt className="grid h-[25px] place-items-center text-ok">
+          <Icon name="check" size={18} />
+          <span className="sr-only">Better</span>
+        </dt>
+        <dd className={words}>{line("gone")}</dd>
       </div>
     </dl>
   );
@@ -34,15 +49,26 @@ function Compare({ from, to }: { from: string; to: string }) {
 /** A correction in the thread. Only the person who wrote the sentence can say thank you. */
 export function CorrectionCard({ c, body, canThank, onThank }: { c: Correction; body: string; canThank: boolean; onThank: () => void }) {
   return (
-    <div className="mt-1 max-w-[560px] rounded-xl bg-soft px-3.5 py-3">
-      <p className="mb-2 text-[14px] first-letter:uppercase leading-none text-co">a small correction</p>
+    <div className="mt-1.5 w-full max-w-[480px] rounded-2xl bg-paper p-2 ring-1 ring-line">
+      <p className="flex items-center gap-2.5 px-3 pb-2 pt-1.5 text-[14px] font-semibold text-co">
+        <Icon name="edit" size={18} className="shrink-0" />
+        A small correction
+      </p>
       <Compare from={c.from} to={body} />
-      {c.note && <p className="mt-2 whitespace-pre-wrap break-words border-t border-line pt-2 text-[14.5px] leading-relaxed">{c.note}</p>}
+      {c.note && (
+        <p className="whitespace-pre-wrap px-3 pb-1 pt-2.5 text-[15px] leading-[1.5] [overflow-wrap:anywhere]">
+          <span className="font-semibold">Why?</span> {c.note}
+        </p>
+      )}
       {c.thanked ? (
-        <p className="mt-2.5 text-[13.5px] font-semibold text-ok">🙏 The writer said thank you</p>
+        <p className="flex items-center gap-2.5 px-3 pb-1.5 pt-2 text-[14px] text-mute">
+          <span aria-hidden="true" className="w-[18px] shrink-0 text-center">🙏</span>
+          The writer said thank you
+        </p>
       ) : canThank ? (
-        <button type="button" onClick={onThank} className="press tap mt-2.5 min-h-[40px] rounded-xl bg-co px-3.5 text-[14.5px] font-semibold text-white">
-          🙏 Say thank you
+        <button type="button" onClick={onThank} className="press tap mt-2 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-co px-4 text-[15px] font-semibold text-white sm:w-auto">
+          <span aria-hidden="true">🙏</span>
+          Say thank you
         </button>
       ) : null}
     </div>
@@ -75,7 +101,7 @@ export function CorrectionModal({ m, onSend, onClose }: { m: ChatMessage; onSend
           <textarea value={text} onChange={(e) => setText(e.target.value)} rows={3} maxLength={MAX_LENGTH} className="rounded-xl border-2 border-line bg-paper px-3 py-2 text-[16px] outline-none focus:border-co" />
         </label>
         {changed && (
-          <div className="rounded-xl bg-soft px-3.5 py-3">
+          <div className="rounded-2xl p-2 pt-3 ring-1 ring-line">
             <Compare from={m.body} to={text} />
           </div>
         )}

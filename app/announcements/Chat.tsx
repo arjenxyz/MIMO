@@ -377,7 +377,7 @@ function Line({ m, prev, a, inThread = false, firstNew = false }: { m: ChatMessa
         ) : null}
         <div className="flex gap-2.5 md:gap-3">
           {grouped ? (
-            <span className="w-9 shrink-0 pt-1 text-right text-[11px] tabular-nums text-mute opacity-0 group-hover:opacity-100 md:w-10">{timeLabel(at)}</span>
+            <span className="w-[38px] shrink-0 pt-1 text-right text-[11px] tabular-nums text-mute opacity-0 group-hover:opacity-100">{timeLabel(at)}</span>
           ) : bot ? (
             <BotAvatar name={m.author_name} />
           ) : (
