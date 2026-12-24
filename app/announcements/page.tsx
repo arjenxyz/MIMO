@@ -746,7 +746,7 @@ function TheDock() {
             : undefined
         }
       />
-      <nav aria-label="Channels" className="list-scroll -mx-1 mt-1 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-1 pb-3">
+      <nav aria-label="Channels" className="list-scroll relative -mx-1 mt-1 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-1 pb-3">
         {user && (
           <button
             type="button"
@@ -1029,12 +1029,12 @@ function TheDock() {
             <p className="px-6 py-6 text-[15px] text-mute">Loading…</p>
           )
         ) : channel === RULES_CHANNEL.id ? (
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 md:px-6">
+          <div className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 md:px-6">
             <DockRulesText name={me} />
           </div>
         ) : (
         <>
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-3 md:px-6 md:pb-4">
+        <div className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-3 md:px-6 md:pb-4">
           {/* The start of the channel. */}
           <div className="flex flex-col items-start gap-1.5 pb-2 pt-5 md:pt-7">
             <Friends scale={3} act="hop" className="-ml-1" />

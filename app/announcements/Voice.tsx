@@ -31,7 +31,7 @@ export function VoiceNav({ on, listeners, onOpen }: { on: boolean; listeners: Li
   const shown = listeners.slice(0, 3);
   const line = !on ? "Press to listen" : (lofi.problem ?? (lofi.loading ? "Connecting…" : (lofi.title ?? "Lofi radio")));
   return (
-    <div className="mb-3 mt-1 overflow-hidden rounded-2xl bg-paper ring-1 ring-line">
+    <div className="relative mb-3 mt-1 overflow-hidden rounded-2xl bg-paper ring-1 ring-line">
       <button type="button" onClick={lofi.problem ? joinLofi : on ? leaveLofi : onOpen} aria-label={lofi.problem ? "Try the music again" : on ? "Stop the lofi music" : "Listen to lofi-lounge"} className="tap group block w-full text-left">
         <span className="relative block h-[76px]">
           <DockPicture id={plays ? "room-lofi" : "room-quiet"} still={plays ? false : "hover"} />

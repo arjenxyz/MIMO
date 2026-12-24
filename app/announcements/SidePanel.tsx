@@ -114,7 +114,7 @@ export function SidePanel({
       {!term ? (
         <MemberList myKey={myKey} onPick={onPick} tag={tag} />
       ) : (
-        <div className="list-scroll min-h-0 flex-1 overflow-y-auto pb-4 pt-2">
+        <div className="list-scroll relative min-h-0 flex-1 overflow-y-auto pb-4 pt-2">
           {people.length > 0 && (
             <section className="mb-2">
               <SectionLabel count={people.length}>People</SectionLabel>
