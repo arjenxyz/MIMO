@@ -10,7 +10,6 @@ import { readWordEmbed, type WordEmbed } from "@/lib/wordOfDay";
 import { SpeakButton } from "../ui/SpeakButton";
 import { speak } from "@/lib/speak";
 import { Icon } from "../ui/Icon";
-import { Mark } from "../ui/Mark";
 import { Avatar as UserPicture, userName } from "../ui/Avatar";
 import { useLoginModal } from "../ui/LoginModalProvider";
 import { ConfirmModal } from "../ui/Modal";
@@ -33,6 +32,7 @@ import { useOnline } from "@/lib/presence";
 import { StaffFeed, Tickets, isStaffChannel } from "./Staff";
 import { Friends, PixelFriend } from "../ui/pond/PixelFriend";
 import { BotAvatar } from "./BotAvatar";
+import { DockSign } from "./DockSign";
 import { VoiceBar, VoiceNav, useVoiceListeners } from "./Voice";
 import { joinLofi, useLofi } from "@/lib/voice/lofi";
 
@@ -548,12 +548,7 @@ export default function AnnouncementsPage() {
           Back to MIMO
         </Link>
       </ColumnHead>
-      <div className="flex items-center gap-2.5 rounded-xl bg-paper px-3 py-2.5 shadow-[0_1px_2px_rgb(var(--ink)/0.06)]">
-        <Mark size={30} className="rounded-[8px]" />
-        <span className="min-w-0">
-          <span className="block font-serif text-[19px] font-bold leading-none">mimo</span>
-          <span className="mt-0.5 block text-[14px] first-letter:uppercase leading-none text-co">news & updates</span>
-        </span>
+      <DockSign>
         {developer && (
           <button
             type="button"
@@ -563,12 +558,12 @@ export default function AnnouncementsPage() {
             }}
             aria-label="Community settings"
             title="Community settings"
-            className="tap ml-auto grid h-9 w-9 shrink-0 place-items-center rounded-lg text-mute hover:bg-soft hover:text-ink"
+            className="tap -mt-1 grid h-9 w-9 shrink-0 place-items-center rounded-lg text-white hover:bg-white/15"
           >
             <Icon name="settings" size={18} />
           </button>
         )}
-      </div>
+      </DockSign>
       <button
         type="button"
         onClick={() => {

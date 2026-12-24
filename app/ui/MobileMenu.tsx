@@ -20,6 +20,7 @@ import { MenuTour } from "./tour/tours";
 type Row = {
   href: string;
   label: string;
+  note?: string;
   icon: IconName;
   dot?: boolean;
   key?: SectionKey;
@@ -100,7 +101,10 @@ export function MobileMenu({ locks }: { locks: SectionLocks }) {
           >
             <Icon name={r.icon} size={22} />
           </span>
-          <span className={`min-w-0 flex-1 font-semibold`}>{r.label}</span>
+          <span className={`min-w-0 flex-1 font-semibold`}>
+            <span className="block leading-tight">{r.label}</span>
+            {r.note && <span className={`block truncate text-[13px] font-normal leading-tight ${on ? "" : "text-mute"}`}>{r.note}</span>}
+          </span>
           {r.dot && !on && <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-co" role="img" aria-label="New messages" />}
           {locked ? (
             <span className="text-mute">

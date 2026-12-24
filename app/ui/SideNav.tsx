@@ -119,7 +119,12 @@ export function SideNav({
           >
             <Icon name={it.icon} size={22} />
           </span>
-          {!mini && <span className="min-w-0 flex-1 truncate">{it.label}</span>}
+          {!mini && (
+            <span className="min-w-0 flex-1 py-1 leading-tight">
+              <span className="block truncate">{it.label}</span>
+              {it.note && <span className={`block truncate text-[13px] font-normal leading-tight ${on ? "" : "text-mute"}`}>{it.note}</span>}
+            </span>
+          )}
           {dot && (
             <span
               className={`rounded-full bg-co ${mini ? "absolute right-1.5 top-1.5 h-2 w-2" : "h-2.5 w-2.5 shrink-0"}`}

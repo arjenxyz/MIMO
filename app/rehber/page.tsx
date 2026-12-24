@@ -88,15 +88,16 @@ const PARTS: { id: string; t: string; d: string[]; href?: string; link?: string 
   },
   {
     id: "community",
-    t: "Community",
+    t: "The Dock",
     d: [
+      "The Dock is the place for news and chat. You find it at the top of the menu.",
       "Sign in to read and write. Each channel has its own topic. Messages in general are deleted after 24 hours.",
       "Reply to a message, open a thread under it, react with an emoji or correct a sentence kindly from the message's menu. Press + next to the message box to make a poll.",
       "You can send a member a direct message. The other person must accept it first.",
       "On a computer, Ctrl and K jumps to any channel or person.",
     ],
     href: "/announcements",
-    link: "Go to the community",
+    link: "Go to The Dock",
   },
   {
     id: "watch",

@@ -2,7 +2,7 @@ export type IconName = Name;
 type Name =
   | "today" | "packs" | "practice" | "progress" | "search" | "sound" | "close" | "plus"
   | "check" | "arrow" | "back" | "download" | "upload" | "link" | "trash" | "flag" | "info" | "settings" | "user" | "bolt"
-  | "lock" | "eye" | "eyeOff" | "grid" | "wrench" | "refresh" | "users" | "edit" | "cards" | "pause" | "play" | "chevron" | "menu" | "help" | "mic" | "soundOff" | "megaphone" | "hash" | "send" | "reply" | "thread" | "pin" | "smile" | "poll" | "bell" | "copy"
+  | "lock" | "eye" | "eyeOff" | "grid" | "wrench" | "refresh" | "users" | "edit" | "cards" | "pause" | "play" | "chevron" | "menu" | "help" | "mic" | "soundOff" | "megaphone" | "dock" | "hash" | "send" | "reply" | "thread" | "pin" | "smile" | "poll" | "bell" | "copy"
   | "bellOff" | "more" | "block" | "headphones" | "micOff" | "sidebar" | "userPlus";
 
 const paths: Record<Name, string> = {
@@ -42,6 +42,7 @@ const paths: Record<Name, string> = {
   users: "M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM2.5 20a6.5 6.5 0 0 1 13 0M16 4.3a3.5 3.5 0 0 1 0 6.4M18 14a6.5 6.5 0 0 1 3.5 6",
   edit: "M4 20h4L19 9l-4-4L4 16v4ZM13.5 6.5l4 4",
   soundOff: "M4 9v6h4l5 4V5L8 9H4ZM17 9.5l5 5M22 9.5l-5 5",
+  dock: "M3 7h18v4H3ZM6 11v5M12 11v5M18 11v5M3 19.5c1.5-1.3 3-1.3 4.5 0s3 1.3 4.5 0 3-1.3 4.5 0 3 1.3 4.5 0",
   megaphone: "M4 10v4a1 1 0 0 0 1 1h2l6 4V5L7 9H5a1 1 0 0 0-1 1ZM16.5 8.5a5 5 0 0 1 0 7M8 15l1 4.5",
   hash: "M9 4 7 20M17 4l-2 16M4.5 9h16M3.5 15h16",
   send: "M4 12 20 4l-6 16-3-7-7-1Z",

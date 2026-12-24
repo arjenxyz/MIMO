@@ -13,6 +13,16 @@ export type Release = {
 
 export const RELEASES: Release[] = [
   {
+    key: "2026-12-24-the-dock",
+    title: "Welcome to The Dock",
+    summary: "The chat and news page has its own name now: The Dock.",
+    points: [
+      "A dock is a place by the water. Boats stop there and people meet there.",
+      "You find The Dock at the top of the menu.",
+      "All channels and old links work as before.",
+    ],
+  },
+  {
     key: "2026-12-24-pond-everywhere",
     title: "The pond is everywhere",
     summary: "Every page of MIMO now has the same look: sky, water and Mimo on its leaf.",

@@ -8,6 +8,8 @@ import type { SectionKey } from "@/lib/locks";
 export type NavItem = {
   href: string;
   label: string;
+  /** A few words under the name, when the name alone does not say what is there. */
+  note?: string;
   icon: IconName;
   /** A section that the developer can lock; the menu then shows a lock. */
   key?: SectionKey;
@@ -29,8 +31,8 @@ export type NavGroup = {
 export const NAV: NavGroup[] = [
   {
     id: "news",
-    label: "News",
-    items: [{ href: "/announcements", label: "Announcements", icon: "megaphone", tour: "announcements", dot: "announcements" }],
+    label: "Meet",
+    items: [{ href: "/announcements", label: "The Dock", note: "Chat and news", icon: "dock", tour: "announcements", dot: "announcements" }],
   },
   {
     id: "learn",
