@@ -52,7 +52,7 @@ function Sample({ theme, on }: { theme: DockTheme; on: boolean }) {
           <span className="block text-[12.5px] leading-snug text-mute">{theme.note}</span>
         </span>
         {on && (
-          <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-co" style={{ color: "rgb(var(--onco))" }}>
+          <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-co text-white">
             <Icon name="check" size={15} />
           </span>
         )}
@@ -64,9 +64,9 @@ function Sample({ theme, on }: { theme: DockTheme; on: boolean }) {
 export function ThemesModal({ onClose }: { onClose: () => void }) {
   const now = useDockTheme();
   return (
-    <Modal onClose={onClose} labelledBy="dock-themes" width={620}>
+    <Modal onClose={onClose} labelledBy="dock-themes" width={440}>
       <ModalHead id="dock-themes" title="Themes" onClose={onClose} note="Choose the colours of The Dock. Only you see them." />
-      <div role="radiogroup" aria-labelledby="dock-themes" className="grid grid-cols-2 gap-3 p-0.5 sm:grid-cols-3">
+      <div role="radiogroup" aria-labelledby="dock-themes" className="grid grid-cols-2 gap-3 p-0.5">
         {DOCK_THEMES.map((t) => (
           <Sample key={t.id} theme={t} on={t.id === now.id} />
         ))}
