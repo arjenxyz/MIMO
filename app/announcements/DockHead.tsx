@@ -47,6 +47,7 @@ export function DockHead({
   onOnlyNew,
   onReadAll,
   onQuiet,
+  onMine,
   onThemes,
   onRoom,
   onSettings,
@@ -61,6 +62,8 @@ export function DockHead({
   onReadAll: () => void;
   /** Opens the quiet hours. */
   onQuiet: () => void;
+  /** Opens your own part, with who may write to you. */
+  onMine: () => void;
   /** Opens the themes. */
   onThemes: () => void;
   /** Make a watch room; missing while there are none. */
@@ -254,7 +257,7 @@ export function DockHead({
             Change the picture
           </Item>
           {signedIn && (
-            <Item icon="lock" href="/account#dock">
+            <Item icon="lock" onClick={pick(onMine)}>
               Who can write to me
             </Item>
           )}

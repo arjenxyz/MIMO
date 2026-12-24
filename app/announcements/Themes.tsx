@@ -61,16 +61,22 @@ function Sample({ theme, on }: { theme: DockTheme; on: boolean }) {
   );
 }
 
-export function ThemesModal({ onClose }: { onClose: () => void }) {
+export function ThemePicker() {
   const now = useDockTheme();
+  return (
+    <div role="radiogroup" aria-label="Themes" className="grid grid-cols-2 gap-3 p-0.5">
+      {DOCK_THEMES.map((t) => (
+        <Sample key={t.id} theme={t} on={t.id === now.id} />
+      ))}
+    </div>
+  );
+}
+
+export function ThemesModal({ onClose }: { onClose: () => void }) {
   return (
     <Modal onClose={onClose} labelledBy="dock-themes" width={440}>
       <ModalHead id="dock-themes" title="Themes" onClose={onClose} note="Choose the colours of The Dock. Only you see them." />
-      <div role="radiogroup" aria-labelledby="dock-themes" className="grid grid-cols-2 gap-3 p-0.5">
-        {DOCK_THEMES.map((t) => (
-          <Sample key={t.id} theme={t} on={t.id === now.id} />
-        ))}
-      </div>
+      <ThemePicker />
     </Modal>
   );
 }

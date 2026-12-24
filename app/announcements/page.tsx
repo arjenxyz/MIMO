@@ -38,6 +38,7 @@ import { Friends, PixelFriend } from "../ui/pond/PixelFriend";
 import { BotAvatar } from "./BotAvatar";
 import { DockHead } from "./DockHead";
 import { EmoteText } from "./Emote";
+import { MyDock, type MyTab } from "./MyDock";
 import { ThemesModal } from "./Themes";
 import { QuietHours } from "./QuietHours";
 import { useQuiet } from "@/lib/quiet";
@@ -506,6 +507,11 @@ export default function AnnouncementsPage() {
   const quiet = useQuiet().until !== null;
   const [quietOpen, setQuietOpen] = useState(false);
   const [themesOpen, setThemesOpen] = useState(false);
+  const [mine, setMine] = useState<MyTab | null>(null);
+  const openMine = (tab: MyTab) => {
+    setLeft(false);
+    setMine(tab);
+  };
   const marks: Partial<Record<ChannelId, number>> = quiet ? {} : unread;
 
   // "Only what’s new" in the menu: the channels with something new, and the open one.
@@ -702,6 +708,7 @@ export default function AnnouncementsPage() {
           setLeft(false);
           setQuietOpen(true);
         }}
+        onMine={() => openMine("me")}
         onThemes={() => {
           setLeft(false);
           setThemesOpen(true);
@@ -832,24 +839,32 @@ export default function AnnouncementsPage() {
       <VoiceBar />
       {/* Who you are, like the bottom of a chat app's channel list. */}
       <div className="-mx-4 -mb-4 flex shrink-0 items-center gap-1 bg-ink/[0.035] px-3 py-2.5">
-        {!authKnown ? null : user ? (
-          <Link href="/account" className="tap flex min-h-[44px] min-w-0 flex-1 items-center gap-2.5 rounded-xl px-2 hover:bg-soft">
-            <UserPicture user={user} size={30} />
-            <span className="min-w-0 truncate text-[15px] font-medium">{me}</span>
-          </Link>
+        {!authKnown ? (
+          <span className="flex-1" />
+        ) : user ? (
+          <button type="button" onClick={() => openMine("me")} aria-haspopup="dialog" title="You in The Dock" className="tap flex min-h-[48px] min-w-0 flex-1 items-center gap-2.5 rounded-xl px-2 text-left hover:bg-ink/[0.05]">
+            <span className="relative shrink-0">
+              <UserPicture user={user} size={34} />
+              <span className={`absolute -bottom-0.5 -right-0.5 grid h-[14px] w-[14px] place-items-center rounded-full border-2 border-rail ${quiet ? "bg-co" : "bg-ok"}`} aria-hidden="true" />
+            </span>
+            <span className="min-w-0">
+              <span className="block truncate text-[15px] font-semibold leading-tight">{me}</span>
+              <span className="block truncate text-[12.5px] leading-tight text-mute">{lofi.on ? "Listening to lofi" : quiet ? "Quiet hours" : "Online"}</span>
+            </span>
+          </button>
         ) : (
           <button
             type="button"
             onClick={() => openLogin("/announcements")}
-            className="tap flex min-h-[44px] flex-1 items-center gap-2 rounded-xl px-2 text-[15px] font-semibold text-co hover:bg-soft"
+            className="tap flex min-h-[48px] flex-1 items-center gap-2 rounded-xl px-2 text-[15px] font-semibold text-co hover:bg-ink/[0.05]"
           >
             <Icon name="user" size={20} />
             Sign in
           </button>
         )}
-        <Link href="/settings" aria-label="Settings" title="Settings" className="tap grid h-11 w-11 shrink-0 place-items-center rounded-xl text-ink hover:bg-soft hover:text-co">
+        <button type="button" onClick={() => openMine("settings")} aria-haspopup="dialog" aria-label="Your Dock settings" title="Your Dock settings" className="tap grid h-11 w-11 shrink-0 place-items-center rounded-xl text-ink hover:bg-ink/[0.05] hover:text-co">
           <Icon name="settings" size={20} />
-        </Link>
+        </button>
       </div>
     </>
   );
@@ -891,19 +906,6 @@ export default function AnnouncementsPage() {
           {info.topic && <span className="mx-1 hidden h-5 w-[2px] shrink-0 rounded-full bg-line md:block" aria-hidden="true" />}
           <span className="hidden min-w-0 flex-1 truncate text-[14px] text-mute md:inline">{info.topic}</span>
           <span className="ml-auto" />
-          {(info.kind === "news" || info.kind === "chat") && !lobby && (
-            <button
-              type="button"
-              onClick={() => void mutes.toggle(channel)}
-              aria-pressed={mutes.isMuted(channel)}
-              aria-label={mutes.isMuted(channel) ? `Unmute #${info.name}` : `Mute #${info.name}`}
-              title={mutes.isMuted(channel) ? "Unmute channel" : "Mute channel"}
-              className={`tap inline-flex h-11 min-w-[44px] shrink-0 items-center justify-center gap-1.5 rounded-full px-2.5 text-[14px] font-semibold md:h-9 md:px-3 ${mutes.isMuted(channel) ? "bg-co/10 text-co" : "text-mute hover:bg-soft hover:text-ink"}`}
-            >
-              <Icon name="bellOff" size={18} />
-              <span className="hidden md:inline">{mutes.isMuted(channel) ? "Muted" : "Mute"}</span>
-            </button>
-          )}
           {user && (
             <NotificationBell
               me={user.id}
@@ -1221,6 +1223,21 @@ export default function AnnouncementsPage() {
             setGoing(null);
             community.reload();
           }}
+        />
+      )}
+      {mine && (
+        <MyDock
+          tab={mine}
+          me={user ? { id: user.id, name: me, picture: <UserPicture user={user} size={68} />, developer, tag: topRole(user.id, community.roles, community.given) } : null}
+          onlyNew={onlyNew}
+          onOnlyNew={toggleOnlyNew}
+          muted={stops.filter((c) => mutes.isMuted(c.id))}
+          onUnmute={(id) => void mutes.toggle(id)}
+          onQuiet={() => {
+            setMine(null);
+            setQuietOpen(true);
+          }}
+          onClose={() => setMine(null)}
         />
       )}
       {themesOpen && <ThemesModal onClose={() => setThemesOpen(false)} />}
