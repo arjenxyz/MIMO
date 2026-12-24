@@ -5,7 +5,6 @@ import { dockId, useAccounts } from "@/lib/accounts";
 import { friendOf } from "@/lib/cast";
 import { daysSince } from "@/lib/presence";
 import { Icon } from "../ui/Icon";
-import { PixelFriend } from "../ui/pond/PixelFriend";
 import { DockPicture } from "./DockPicture";
 import { MOVING_CARDS, cardStyle } from "@/lib/marketArt";
 import { itemUrl, type Look } from "@/lib/market";
@@ -39,11 +38,9 @@ export function ProfileFace({ m, roles, look, manage, corner, note, children }: 
   const since = bot ? bot.since : m.joined && !Number.isNaN(Date.parse(m.joined)) ? fmt.format(new Date(m.joined)) : null;
   return (
     <div style={look?.card ? (cardStyle(look.card.id, itemUrl(look.card), look.card.dark) ?? undefined) : undefined}>
-        <div className="relative h-[120px] overflow-hidden" style={bot ? { backgroundColor: bot.back } : undefined}>
+        <div className="relative h-[120px] overflow-hidden">
           {bot ? (
-            <span className="absolute -bottom-1 right-6">
-              <PixelFriend who={bot.who} scale={5} act="hop" />
-            </span>
+            <DockPicture id={`bot-${bot.who}`} />
           ) : look?.banner ? (
             <BannerArt item={look.banner} />
           ) : (

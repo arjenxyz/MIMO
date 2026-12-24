@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { CAST } from "@/lib/cast";
 import { DOCK_PICTURES, dockPicture, type DockPicture as Id } from "@/lib/dockPictures";
 import type { Scene } from "@/lib/dockScenes";
 import { BANNER_TOPS } from "@/lib/market";
@@ -18,7 +19,7 @@ function DockScene({ id, still: frozen }: { id: string; still: boolean | "hover"
   useEffect(() => {
     let on = true;
     // Without a connection the colour of the sky stays.
-    const from: Promise<Drawings> = id.startsWith("banner-set-") ? import("@/lib/marketSets") : id in BANNER_TOPS ? import("@/lib/marketScenes") : import("@/lib/dockScenes");
+    const from: Promise<Drawings> = id.startsWith("bot-") ? import("@/lib/botScenes") : id.startsWith("banner-set-") ? import("@/lib/marketSets") : id in BANNER_TOPS ? import("@/lib/marketScenes") : import("@/lib/dockScenes");
     from.then((m) => on && setLib(m), () => {});
     return () => {
       on = false;
@@ -72,7 +73,7 @@ function DockScene({ id, still: frozen }: { id: string; still: boolean | "hover"
   }, [lib, id, frozen]);
 
   return (
-    <div className="absolute inset-0 overflow-hidden" style={{ background: BANNER_TOPS[id] ?? dockPicture(id).top }} aria-hidden="true">
+    <div className="absolute inset-0 overflow-hidden" style={{ background: CAST.find((f) => `bot-${f.who}` === id)?.sky ?? BANNER_TOPS[id] ?? dockPicture(id).top }} aria-hidden="true">
       <canvas ref={ref} width={132} height={HILL_H} className="absolute bottom-0 right-0 max-w-none [image-rendering:pixelated]" style={{ height: HILL_H * 2 }} />
     </div>
   );

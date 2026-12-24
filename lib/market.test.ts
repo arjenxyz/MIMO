@@ -7,6 +7,8 @@ import { CARD_SCENES as CARDS, cardPen, paintCardBack } from "./marketCards";
 import { FRAME, FRAME_IDS, STEPS, drawFrame } from "./marketFrames";
 import { SCENES as BANNERS, paintBack, pen } from "./marketScenes";
 import * as sets from "./marketSets";
+import { CAST } from "./cast";
+import { SCENES as BOTS } from "./botScenes";
 
 const SCENES = [...BANNERS, ...sets.SCENES];
 const CARD_SCENES = [...CARDS, ...sets.CARD_SCENES];
@@ -35,7 +37,7 @@ describe("market", () => {
     }));
     expect([bad, covered]).toEqual([0, 0]);
   });
-  it.each(SCENES.map((s) => [s.id, s] as const))("%s: whole pixels in known colours on every width", (_, s) => {
+  it.each([...SCENES, ...BOTS].map((s) => [s.id, s] as const))("%s: whole pixels in known colours on every width", (_, s) => {
     for (const w of [100, 132, 215]) {
       let colour = "";
       const wrong: unknown[] = [];
@@ -77,6 +79,10 @@ describe("market", () => {
   });
   it("has a scene for every card that moves, and a calm sky behind the words", () => {
     expect(CARD_SCENES.map((s) => s.id).sort()).toEqual(Object.keys(MOVING_CARDS).sort());
+  });
+  it("has a banner for every bot, and none of them is sold", () => {
+    expect(BOTS.map((s) => [s.id, s.sky[0]])).toEqual(CAST.map((f) => [`bot-${f.who}`, f.sky]));
+    for (const s of BOTS) expect(readItem({ id: s.id, kind: "banner", name: "Bot", price: 1 })).toBeNull();
   });
   it("reads a set only with all its pieces", () => {
     const piece = (kind: string) => ({ id: `${kind}-set-ocean`, kind, name: "Ocean", price: 1, on_sale: false });

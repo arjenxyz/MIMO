@@ -20,7 +20,7 @@ export type Pen = {
   who: (name: PixelName, x: number, foot: number, tick: number, act?: PixelLook["act"], flip?: boolean) => void;
 };
 export type Scene = {
-  id: DockPicture | `banner-${string}`;
+  id: DockPicture | `banner-${string}` | `bot-${string}`;
   /** Four bands of the sky, or of the wall inside. The first two are behind the name. */
   sky: [Rgb, Rgb, Rgb, Rgb];
   /** What stands still: painted once. */
