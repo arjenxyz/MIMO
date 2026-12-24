@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { accountAction, accountTools, type AccountTools, type AdminUser } from "@/lib/admin";
 import { Modal } from "../../ui/Modal";
@@ -31,7 +32,6 @@ export function Users({ users, reload }: { users: AdminUser[] | null; reload: ()
   const [removing, setRemoving] = useState<AdminUser | null>(null);
   const [typed, setTyped] = useState("");
   const [blockToo, setBlockToo] = useState(true);
-  const [pattern, setPattern] = useState("");
 
   const loadTools = useCallback(async () => {
     try {
@@ -81,7 +81,7 @@ export function Users({ users, reload }: { users: AdminUser[] | null; reload: ()
     <div className="flex flex-col gap-4">
       <ModuleHeader
         title="Users"
-        lead="Everyone who signed up, with their photo, when they joined and what they have done. Open a person to ban them or delete their account."
+        lead="Everyone who signed up, with their photo, when they joined and what they have done. Open a person to delete their account."
         action={
           <button type="button" onClick={reload} className="tap btn btn-ghost min-h-[40px] px-3 text-[14px]">
             <Icon name="refresh" size={16} /> Refresh
@@ -165,15 +165,6 @@ export function Users({ users, reload }: { users: AdminUser[] | null; reload: ()
                             <button
                               type="button"
                               disabled={busy !== null}
-                              onClick={() => void act(`ban-${u.id}`, { action: banned.has(u.id) ? "unban" : "ban", userId: u.id })}
-                              className="tap btn btn-ghost min-h-[40px] px-3 text-[14px] disabled:opacity-50"
-                            >
-                              <Icon name={banned.has(u.id) ? "eye" : "eyeOff"} size={16} />
-                              {busy === `ban-${u.id}` ? "One moment…" : banned.has(u.id) ? "Unban" : "Ban"}
-                            </button>
-                            <button
-                              type="button"
-                              disabled={busy !== null}
                               onClick={() => {
                                 setTyped("");
                                 setBlockToo(true);
@@ -203,61 +194,14 @@ export function Users({ users, reload }: { users: AdminUser[] | null; reload: ()
         </p>
       )}
 
-      <section className="card flex flex-col gap-3 p-4">
-        <div>
-          <h3 className="font-semibold">Blocked emails</h3>
-          <p className="text-[13px] text-mute">These can’t make an account. Write one email, or a whole domain like @school.edu. Accounts that already use it are banned too.</p>
-        </div>
-        <form
-          onSubmit={async (e) => {
-            e.preventDefault();
-            if (await act("email", { action: "email_ban", pattern })) setPattern("");
-          }}
-          className="flex gap-2"
-        >
-          <input {...NO_FILL} value={pattern} onChange={(e) => setPattern(e.target.value)} placeholder="name@mail.com or @school.edu" className="input flex-1" aria-label="Email or domain to block" />
-          <button type="submit" disabled={!pattern.trim() || busy !== null} className="tap btn btn-primary min-h-[44px] px-4 text-[14px] disabled:opacity-50">
-            {busy === "email" ? "Adding…" : "Block"}
-          </button>
-        </form>
-        {tools?.emails.length ? (
-          <ul className="divide-y divide-line rounded-xl border border-line">
-            {tools.emails.map((e) => (
-              <li key={e.pattern} className="flex items-center gap-3 px-3 py-2 text-[14px]">
-                <span className="min-w-0 flex-1 truncate font-medium">{e.pattern}</span>
-                <span className="text-[12px] text-mute">{day(e.added_at)}</span>
-                <button
-                  type="button"
-                  disabled={busy !== null}
-                  onClick={() => void act(`email-${e.pattern}`, { action: "email_unban", pattern: e.pattern })}
-                  className="tap text-[13px] font-semibold text-co disabled:opacity-50"
-                >
-                  Remove
-                </button>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-[13px] text-mute">{tools ? "No blocked emails." : "Loading…"}</p>
-        )}
-      </section>
-
-      <section className="card flex flex-col gap-2 p-4">
-        <h3 className="font-semibold">History</h3>
-        {tools?.log.length ? (
-          <ul className="flex flex-col gap-1 text-[14px]">
-            {tools.log.map((l) => (
-              <li key={l.id} className="flex flex-wrap gap-x-2">
-                <span className="font-medium">{LOG[l.action] ?? l.action}</span>
-                <span>{l.target_name ?? l.target_pattern ?? ""}</span>
-                <span className="text-mute">· {ago(l.at)}{l.done_by_email ? ` · by ${l.done_by_email}` : ""}</span>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-[13px] text-mute">{tools ? "Nothing yet." : "Loading…"}</p>
-        )}
-      </section>
+      <Link href="/announcements?settings=bans" className="tap card flex min-h-[60px] items-center gap-3 px-4 py-3 hover:bg-soft">
+        <Icon name="dock" size={20} className="shrink-0 text-co" />
+        <span className="min-w-0 flex-1">
+          <span className="block font-semibold">Bans, blocked emails and the history</span>
+          <span className="block text-[13px] text-mute">They are in The Dock settings now.</span>
+        </span>
+        <Icon name="arrow" size={16} className="shrink-0 text-mute" />
+      </Link>
 
       {removing && (
         <Modal role="alertdialog" label="Delete this account" onClose={busy ? () => {} : () => setRemoving(null)} width={440}>
@@ -303,8 +247,6 @@ export function Users({ users, reload }: { users: AdminUser[] | null; reload: ()
     </div>
   );
 }
-
-const LOG: Record<string, string> = { delete: "Deleted", ban: "Banned", unban: "Unbanned", email_ban: "Blocked email", email_unban: "Unblocked email" };
 
 function Fact({ label, value }: { label: string; value: React.ReactNode }) {
   return (

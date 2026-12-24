@@ -226,7 +226,7 @@ export function DockHead({
             <>
               <Line />
               <Item icon="settings" onClick={pick(onSettings)}>
-                Community settings
+                The Dock settings
               </Item>
             </>
           )}

@@ -14,7 +14,8 @@ import { Avatar as UserPicture, userName } from "../ui/Avatar";
 import { useLoginModal } from "../ui/LoginModalProvider";
 import { ConfirmModal } from "../ui/Modal";
 import { Drawer, MemberList, ProfileCard, SectionLabel, type Member, type RoleTag } from "./Members";
-import { CommunitySettingsSheet, RolePicker, type SettingsTab } from "./Manage";
+import { DockSettings, isSettingsTab, type SettingsTab } from "./settings/DockSettings";
+import { RolePicker } from "./settings/RolePicker";
 import { useMutedChannels } from "@/lib/mutes";
 import { guestIdentity } from "@/lib/presence";
 import type { RealtimeChannel } from "@supabase/supabase-js";
@@ -248,10 +249,11 @@ export default function AnnouncementsPage() {
   const [left, setLeft] = useState(false);
   const [right, setRight] = useState(false);
   const [picked, setPicked] = useState<Member | null>(null);
-  const [sheet, setSheet] = useState<{ tab: SettingsTab; edit?: string } | null>(null);
+  const [sheet, setSheet] = useState<{ tab?: SettingsTab; edit?: string } | null>(null);
   const reloadCommunity = useRef<() => void>(() => {});
   const closeSheet = useCallback(() => {
     setSheet(null);
+    if (new URLSearchParams(window.location.search).has("settings")) window.history.replaceState(window.history.state, "", "/announcements");
     reloadCommunity.current();
   }, []);
   const closeLeft = useCallback(() => setLeft(false), []);
@@ -310,6 +312,9 @@ export default function AnnouncementsPage() {
   );
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
+    // The developer panel links to a page of the settings: ?settings=bans.
+    const s = q.get("settings");
+    if (isSettingsTab(s)) setSheet({ tab: s });
     const c = q.get("c");
     if (!c || ["dm", "direct-messages", "support", "lofi-lounge"].includes(c) || !/^[a-z0-9-]{2,30}$/.test(c)) return;
     setChannel(c === "make-a-room" ? WATCH_CHANNEL : c);
@@ -594,7 +599,7 @@ export default function AnnouncementsPage() {
         onSettings={
           developer
             ? () => {
-                setSheet({ tab: "channels" });
+                setSheet({});
                 setLeft(false);
               }
             : undefined
@@ -1100,7 +1105,7 @@ export default function AnnouncementsPage() {
           }}
         />
       )}
-      {sheet && developer && <CommunitySettingsSheet tab={sheet.tab} edit={sheet.edit} onClose={closeSheet} />}
+      {sheet && developer && <DockSettings tab={sheet.tab} edit={sheet.edit} onClose={closeSheet} />}
       {picked && (
         <ProfileCard
           m={picked}

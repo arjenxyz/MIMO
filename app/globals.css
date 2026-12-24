@@ -134,6 +134,17 @@ body {
       opacity: 1;
     }
   }
+  /* Unsaved settings: the bar says no. */
+  .dock-shake {
+    animation: dock-shake 0.4s ease;
+  }
+  @keyframes dock-shake {
+    20%, 60% { transform: translateX(-7px); }
+    40%, 80% { transform: translateX(7px); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .dock-shake { animation: none; }
+  }
   .rise {
     animation: rise 520ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
   }
