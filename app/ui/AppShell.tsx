@@ -197,7 +197,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const lofi = useLofi();
   // The voice room you are in goes on, on any page.
   useVoiceAccount(authKnown && !suspended ? (user?.id ?? null) : null);
-  useVoiceIdentity(presenceMe ? { k: presenceMe.k, n: presenceMe.n, a: presenceMe.a, v: presenceMe.v, d: presenceMe.d } : null, lofi.on);
+  useVoiceIdentity(presenceMe, lofi.on);
   const isLocked = (k: SectionKey) => Boolean(locks[k]);
   const here = sectionOf(path);
   const lock = here && !path.startsWith("/dev") ? locks[here] : undefined;

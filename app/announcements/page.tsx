@@ -13,7 +13,7 @@ import { Icon } from "../ui/Icon";
 import { Avatar as UserPicture, userName } from "../ui/Avatar";
 import { useLoginModal } from "../ui/LoginModalProvider";
 import { ConfirmModal } from "../ui/Modal";
-import { CategoryLabel, Drawer, MemberList, ProfileCard, type Member, type RoleTag } from "./Members";
+import { CategoryLabel, Drawer, MemberList, ProfileCard, VisitorPanel, VisitorWelcome, type Member, type RoleTag } from "./Members";
 import { DockSettings, isSettingsTab, type SettingsTab } from "./settings/DockSettings";
 import { FIXED } from "./settings/Channels";
 import { CategoryModal, DeleteModal, NewChannelModal, type Going } from "./settings/dialogs";
@@ -669,12 +669,15 @@ export default function AnnouncementsPage() {
     return () => window.removeEventListener("keydown", onKey);
   }, [stops, channel]);
 
+  // The welcome stands on the first page a visitor sees.
+  const visitor = authKnown && !user && channel === "announcements";
   // Reading the page marks everything up to the newest post as seen, and keeps the newest in view.
   useEffect(() => {
     const newest = (posts ?? []).filter((p) => !p.hidden).at(-1);
     if (newest) markSeen(newest.created_at);
-    end.current?.scrollIntoView({ block: "end", inline: "nearest" });
-  }, [posts, channel]);
+    // A visitor starts at the welcome, at the top.
+    if (!visitor) end.current?.scrollIntoView({ block: "end", inline: "nearest" });
+  }, [posts, channel, visitor]);
 
   async function send() {
     const body = text.trim();
@@ -732,6 +735,9 @@ export default function AnnouncementsPage() {
   }, [text]);
 
   // The channel column: beside the chat on a wide screen, in the left menu on a phone.
+  // Names and who is online are for members.
+  const memberSide = !authKnown ? null : user ? <MemberList myKey={myKey} onPick={setPicked} tag={tagOf} head={!chat} /> : <VisitorPanel onSignIn={() => openLogin("/announcements")} />;
+
   const column = (
     <>
       <DockHead
@@ -1046,8 +1052,9 @@ export default function AnnouncementsPage() {
         <>
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-3 md:px-6 md:pb-4">
           {/* The start of the channel. */}
+          {visitor && <VisitorWelcome onSignIn={() => openLogin("/announcements")} />}
           <div className="flex flex-col items-start gap-1.5 pb-2 pt-5 md:pt-7">
-            <Friends scale={3} act="hop" className="-ml-1" />
+            {!visitor && <Friends scale={3} act="hop" className="-ml-1" />}
             <h2 className="headword mt-1 text-[23px] leading-tight md:mt-2 md:text-[28px]">
               Welcome to #{info.name}
             </h2>
@@ -1232,7 +1239,7 @@ export default function AnnouncementsPage() {
       {/* Who's here, like a chat app's member list. */}
       <aside className={`hidden w-[280px] shrink-0 flex-col bg-rail px-4 pb-4 ${party || voiceView ? "" : "lg:flex"}`}>
         <SidePanel tabs={chat && !!user} tab={panelTab} setTab={setPanelTab} pins={pinCount} target={setDeskPanel}>
-          <MemberList myKey={myKey} onPick={setPicked} tag={tagOf} head={!(chat && user)} />
+          {memberSide}
         </SidePanel>
       </aside>
       <Drawer side="left" label="Channels" open={left} onClose={closeLeft}>
@@ -1240,7 +1247,7 @@ export default function AnnouncementsPage() {
       </Drawer>
       <Drawer side="right" label="Members" open={right} onClose={closeRight}>
         <SidePanel tabs={chat && !!user} tab={panelTab} setTab={setPanelTab} pins={pinCount} target={setDrawerPanel}>
-          <MemberList myKey={myKey} onPick={setPicked} tag={tagOf} head={!(chat && user)} />
+          {memberSide}
         </SidePanel>
       </Drawer>
       {menu && <NavMenu at={menu} onClose={closeMenu} />}

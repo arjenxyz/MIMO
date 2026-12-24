@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { daysSince, useOnline, type Online } from "@/lib/presence";
 import { createClient } from "@/lib/supabase/client";
@@ -212,6 +213,100 @@ export function MemberList({ myKey, onPick, tag, head = true }: { myKey: string 
         ))}
       </div>
     </div>
+  );
+}
+
+/** What a visitor sees in place of the member list: how many, and the team. Names are for members. */
+export function VisitorPanel({ onSignIn }: { onSignIn: () => void }) {
+  const online = useOnline();
+  const [count, setCount] = useState<number | null>(null);
+  useEffect(() => {
+    try {
+      void createClient()
+        .rpc("member_count")
+        .then(({ data }) => typeof data === "number" && setCount(data));
+    } catch {}
+  }, []);
+  const team = members(
+    online.filter((o) => o.d),
+    null,
+  );
+  const here = online.filter((o) => o.v).length;
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <ColumnHead>
+        <Icon name="users" size={20} className="text-co" />
+        <h2 className="text-[16px] font-bold">Members</h2>
+      </ColumnHead>
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <section className="mb-4 mt-2 rounded-2xl bg-mist p-4">
+          <p className="headword text-[21px] leading-tight">{count === null ? "Members" : `${count} ${count === 1 ? "member" : "members"}`}</p>
+          {here > 0 && (
+            <p className="mt-1 flex items-center gap-1.5 text-[13.5px] text-mute">
+              <span className="h-2 w-2 rounded-full bg-ok" aria-hidden="true" />
+              {here} online now
+            </p>
+          )}
+          <p className="mt-2.5 text-[14px] leading-snug">Only members see who is here.</p>
+          <button type="button" onClick={onSignIn} className="press tap mt-3 min-h-[44px] w-full rounded-xl bg-co text-[15px] font-semibold text-white">
+            Sign in
+          </button>
+        </section>
+        <SectionLabel>Your hosts</SectionLabel>
+        <ul>
+          {team.map((m) => (
+            <li key={m.key} className="flex min-h-[48px] items-center gap-2.5 px-2 py-1">
+              <span className="relative">
+                <Face m={m} size={32} />
+                {m.role !== "bot" && <Dot on={m.online} />}
+              </span>
+              <span className="min-w-0">
+                <span className="block truncate text-[14.5px] font-medium text-co">{m.name}</span>
+                <span className="block truncate text-[12px] text-mute">{m.role === "developer" ? "Makes MIMO" : statusLine(m)}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
+/** The first thing a visitor reads in The Dock: what it is, and the way in. */
+export function VisitorWelcome({ onSignIn }: { onSignIn: () => void }) {
+  const why = [
+    { who: "frog", title: "Write", text: "A new question every day. Answer in easy English." },
+    { who: "duck", title: "Watch", text: "Watch videos together and talk about them." },
+    { who: "snail", title: "Learn", text: "A word every day, with friends who help." },
+  ] as const;
+  return (
+    <section aria-labelledby="visitor-welcome" className="mt-4 rounded-[24px] bg-mist p-5 md:mt-6 md:p-7">
+      <h2 id="visitor-welcome" className="headword text-[26px] leading-[1.1] md:text-[34px]">
+        Practice English with friends
+      </h2>
+      <p className="mt-2 max-w-[520px] text-[15px] leading-relaxed text-mute md:text-[16px]">The Dock is MIMO’s place to meet. Everyone here is learning, so mistakes are fine.</p>
+      <ul className="mt-5 grid gap-3 sm:grid-cols-3">
+        {why.map((w) => (
+          <li key={w.title} className="flex items-center gap-3.5 rounded-2xl bg-paper p-4 sm:flex-col sm:items-start">
+            <span className="flex h-12 w-[68px] shrink-0 items-end justify-center sm:justify-start">
+              <PixelFace who={w.who} className="h-11 w-auto" />
+            </span>
+            <span>
+              <span className="block text-[16px] font-bold">{w.title}</span>
+              <span className="block text-[14px] leading-snug text-mute">{w.text}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+      <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
+        <button type="button" onClick={onSignIn} className="btn btn-primary press min-h-[52px] px-7 max-sm:w-full">
+          Join for free
+        </button>
+        <Link href="/rules" className="text-[14px] font-semibold text-co underline underline-offset-2">
+          Community rules
+        </Link>
+      </div>
+    </section>
   );
 }
 
