@@ -307,6 +307,13 @@ type Actions = {
   picOf: (m: ChatMessage) => string | null;
 };
 
+/** "You are muted until 18:23.", with the day when it is not today. */
+function mutedText(until: string): string {
+  const at = new Date(until);
+  const today = at.toDateString() === new Date().toDateString();
+  return `You are muted until ${at.toLocaleString("en-GB", { ...(today ? {} : { day: "numeric", month: "short" }), hour: "2-digit", minute: "2-digit" })}.`;
+}
+
 /** MIMO's own mark for a message written to you: a pen line down the side and a hand-written note. */
 function ForYou({ kind }: { kind: "reply" | "mention" | "all" }) {
   return (
@@ -1206,6 +1213,18 @@ export function ChatRoom({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [thread?.id]);
 
+  /** Why the server said no. A muted member also reads until when. */
+  function sayNo(message: string | undefined): string {
+    if (!message?.includes("muted")) return chatError(message);
+    if (mutedUntil) return mutedText(mutedUntil);
+    // This page didn't know about the mute yet.
+    void load();
+    return chatError(message);
+  }
+  useEffect(() => {
+    if (!mutedUntil) setProblem((p) => (p?.startsWith("You are muted") ? null : p));
+  }, [mutedUntil]);
+
   // The box opens again by itself when a mute is over.
   useEffect(() => {
     if (!mutedUntil) return;
@@ -1337,7 +1356,7 @@ export function ChatRoom({
     }
     setBot(null);
     if (error) {
-      setProblem(chatError(error.message));
+      setProblem(sayNo(error.message));
       if (error.message.includes("muted")) void load();
       return false;
     }
@@ -1363,7 +1382,7 @@ export function ChatRoom({
     const { data, error } = await sb.rpc("chat_react", { p_id: m.id, p_emoji: emoji });
     if (error) {
       await load();
-      return setProblem(chatError(error.message));
+      return setProblem(sayNo(error.message));
     }
     change(() => setReactions((rs) => withReaction(rs, mine, data === true)));
   }
@@ -1377,7 +1396,7 @@ export function ChatRoom({
 
   async function correct(m: ChatMessage, body: string, note: string): Promise<string | null> {
     const { data, error } = (await client()?.rpc("chat_say", { p_kind: "correct", p: { id: m.id, body, note } })) ?? { data: null, error: { message: "" } };
-    if (error) return chatError(error.message);
+    if (error) return sayNo(error.message);
     const stopped = readBlocked(data);
     if (stopped) {
       if (stopped.until) void load();
@@ -1403,7 +1422,7 @@ export function ChatRoom({
     const { error } = await sb.rpc("chat_vote", { p_id: m.id, p_choice: choice });
     if (!error) return;
     await load();
-    setProblem(chatError(error.message));
+    setProblem(sayNo(error.message));
   }
 
   async function copy(m: ChatMessage, link = false) {
@@ -1419,7 +1438,7 @@ export function ChatRoom({
   async function saveEdit() {
     if (!editing) return;
     const { data, error } = (await client()?.rpc("chat_say", { p_kind: "edit", p: { id: editing.id, body: editing.body } })) ?? { data: null, error: null };
-    if (error) return setProblem(chatError(error.message));
+    if (error) return setProblem(sayNo(error.message));
     const stopped = readBlocked(data);
     if (stopped) {
       setBot({ text: botNote(stopped), root: thread && byId.get(editing.id)?.thread_root === thread.id ? thread.id : null });
@@ -1434,7 +1453,7 @@ export function ChatRoom({
   async function remove(m: ChatMessage) {
     const { error } = (await client()?.rpc("chat_delete", { p_id: m.id })) ?? { error: null };
     setRemoving(null);
-    if (error) return setProblem(chatError(error.message));
+    if (error) return setProblem(sayNo(error.message));
     if (thread?.id === m.id) setThread(null);
     change(() => drop(m.id));
   }
@@ -1442,7 +1461,7 @@ export function ChatRoom({
   async function act(fn: string, args: Record<string, unknown>, done: string) {
     setMenuFor(null);
     const { error } = (await client()?.rpc(fn, args)) ?? { error: null };
-    if (error) return setProblem(error.message.includes("developer") ? "The developer account can’t be muted." : chatError(error.message));
+    if (error) return setProblem(error.message.includes("developer") ? "The developer account can’t be muted." : sayNo(error.message));
     setToast(done);
     // Muting or reporting someone changes nothing on this page.
     if (fn === "chat_report" || fn === "chat_timeout") return;
@@ -1533,7 +1552,7 @@ export function ChatRoom({
     corrected,
   };
 
-  const muteNote = mutedUntil ? `You are muted until ${new Date(mutedUntil).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}.` : readOnly;
+  const muteNote = mutedUntil ? mutedText(mutedUntil) : readOnly;
 
   return (
     <div className="flex min-h-0 flex-1">
@@ -1700,7 +1719,7 @@ export function ChatRoom({
               { icon: "reply" as const, label: "Reply", on: true, run: () => (setMenuFor(null), actions.reply(menuFor)) },
               { icon: "thread" as const, label: "Open thread", on: !menuFor.thread_root, run: () => (setMenuFor(null), actions.openThread(menuFor)) },
               { icon: "search" as const, label: "Look up a word", on: !readQuestion(menuFor.embed), run: () => (setMenuFor(null), setPicking(menuFor)) },
-              { icon: "check" as const, label: "Suggest a correction", on: !readOnly && menuFor.author_id !== null && by(menuFor) !== me && !menuFor.embed && hasWords(menuFor.body), run: () => (setMenuFor(null), setCorrecting(menuFor)) },
+              { icon: "check" as const, label: "Suggest a correction", on: !muteNote && menuFor.author_id !== null && by(menuFor) !== me && !menuFor.embed && hasWords(menuFor.body), run: () => (setMenuFor(null), setCorrecting(menuFor)) },
               { icon: "smile" as const, label: "See reactions", on: Boolean(counted.get(menuFor.id)?.length), run: () => (setMenuFor(null), setReactorsOf(menuFor)) },
               { icon: "copy" as const, label: "Copy text", on: true, run: () => void copy(menuFor) },
               { icon: "link" as const, label: "Copy link", on: true, run: () => void copy(menuFor, true) },
@@ -1763,7 +1782,7 @@ export function ChatRoom({
           onClose={() => setPolling(false)}
           onSend={async (p) => {
             const { data, error } = (await client()?.rpc("chat_say", { p_kind: "poll", p: { channel, question: p.question, options: p.options, multi: p.multi, hours: p.hours } })) ?? { data: null, error: { message: "" } };
-            if (error) return chatError(error.message);
+            if (error) return sayNo(error.message);
             const stopped = readBlocked(data);
             if (stopped) {
               if (stopped.until) void load();
