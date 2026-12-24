@@ -306,11 +306,17 @@ export function typingLine(names: string[]): string {
   return `${names.slice(0, -1).join(", ")} and ${names.at(-1)} are typing…`;
 }
 
+/** Is @all in this text? */
+export const hasAll = (s: string) => /(^|[^\p{L}\p{N}_])@all(?![\p{L}\p{N}_])/iu.test(s);
+/** Is there a sentence to correct, and not only names, links and pictures? */
+export const hasWords = (s: string) => /\p{L}{2}/u.test(s.replace(/https?:\/\/\S+|:[a-z0-9-]+:|@[\p{L}\p{N}_]+/giu, " "));
+
 /** What to tell the writer when the server says no. */
 export function chatError(message: string | undefined): string {
   const m = message ?? "";
   if (m.includes("kind words")) return "Please use kind words. This message wasn’t sent.";
   if (m.includes("spam")) return "JUSTO stopped this: it looks like spam.";
+  if (m.includes("all not allowed")) return "Only the developer and moderators can use @all.";
   if (m.includes("all too soon")) return "You can use @all once every 10 minutes in a channel.";
   const slow = m.match(/slow mode (\d+)/);
   if (slow) return `Slow mode is on here. You can write again in ${waitText(Number(slow[1]))}.`;

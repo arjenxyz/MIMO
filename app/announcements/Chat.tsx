@@ -14,6 +14,8 @@ import {
   mentionedIds,
   previewText,
   readCorrection,
+  hasAll,
+  hasWords,
   readPoll,
   readQuestion,
   richParts,
@@ -362,7 +364,7 @@ function Line({ m, prev, a, inThread = false, firstNew = false }: { m: ChatMessa
         className={`group relative rounded-md px-1.5 py-1 md:px-2 ${grouped && !mine ? "" : "mt-2"} ${mine ? "rounded-xl bg-co/[0.05] pl-3 hover:bg-co/[0.08] md:pl-3.5" : "hover:bg-ink/[0.025]"} ${a.highlight === m.id ? "bg-hl/50" : ""} ${m.pinned && !inThread && !mine ? "shadow-[inset_3px_0_0_rgb(var(--co))]" : ""}`}
       >
         {mine && <ForYou kind={mine} />}
-        {replied !== undefined || m.reply_to ? (
+        {fix ? null : replied !== undefined || m.reply_to ? (
           <p className="mb-0.5 ml-[46px] flex min-w-0 items-center gap-1.5 text-[13px] text-mute md:ml-[52px]">
             <Icon name="reply" size={13} className="shrink-0 -scale-x-100" />
             {replied ? (
@@ -1174,6 +1176,11 @@ export function ChatRoom({
         const same = (x: PollVote) => x.message_id === v.message_id && x.user_id === v.user_id && x.choice === v.choice;
         change(() => setVotes((l) => (p.eventType === "DELETE" ? l.filter((x) => !same(x)) : l.some(same) ? l : [...l, { message_id: v.message_id, user_id: v.user_id, choice: v.choice }])));
       })
+      // A mute, or its end, shows at once.
+      .on("postgres_changes", { event: "*", schema: "public", table: "chat_timeouts", filter: `user_id=eq.${me}` }, (p) => {
+        const until = (p.new as { until?: string }).until;
+        change(() => setMutedUntil(until && Date.parse(until) > Date.now() ? until : null));
+      })
       .subscribe((s) => {
         if (s !== "SUBSCRIBED") return;
         if (joined) soon();
@@ -1190,7 +1197,7 @@ export function ChatRoom({
       quit();
       void sb.removeChannel(live);
     };
-  }, [channel, load, change, put, drop]);
+  }, [channel, me, load, change, put, drop]);
 
   useEffect(() => {
     setThreadMsgs([]);
@@ -1198,6 +1205,14 @@ export function ChatRoom({
     // Only when another thread is opened.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [thread?.id]);
+
+  // The box opens again by itself when a mute is over.
+  useEffect(() => {
+    if (!mutedUntil) return;
+    // A longer wait than a day is looked at again after a day.
+    const t = window.setTimeout(() => setMutedUntil((u) => (u && Date.parse(u) <= Date.now() ? null : u && `${u}`)), Math.min(Math.max(0, Date.parse(mutedUntil) - Date.now()) + 300, 86_400_000));
+    return () => window.clearTimeout(t);
+  }, [mutedUntil]);
 
   const lastAt = msgs?.at(-1)?.created_at;
   const firstNewId = useMemo(() => (newFrom ? msgs?.find((m) => m.created_at > newFrom && by(m) !== me && !blocked.has(by(m)))?.id : undefined), [msgs, newFrom, me, blocked]);
@@ -1309,6 +1324,10 @@ export function ChatRoom({
   async function post(body: string, mentions: string[], reply: ChatMessage | null, root: ChatMessage | null) {
     const sb = client();
     if (!sb) return false;
+    if (hasAll(body) && !can.moderate) {
+      setProblem(chatError("all not allowed"));
+      return false;
+    }
     const { data, error } = await sb.rpc("chat_say", { p_kind: "post", p: { channel, body, reply_to: reply?.id ?? null, thread_root: root?.id ?? null, mentions } });
     const stopped = readBlocked(data);
     if (stopped) {
@@ -1456,7 +1475,8 @@ export function ChatRoom({
       if (by(m) === me) return null;
       if (myTag?.test(m.body)) return "mention";
       if (m.reply_to && byId.get(m.reply_to)?.author_id === me) return "reply";
-      if (/(^|[^\p{L}\p{N}_])@all(?![\p{L}\p{N}_])/iu.test(m.body) && (devIds.has(by(m)) || topRole(by(m), roles, given)?.can_moderate)) return "all";
+      // Only a new message in the channel tells everyone, not an answer with @all in it.
+      if (!m.reply_to && !m.thread_root && hasAll(m.body) && (devIds.has(by(m)) || topRole(by(m), roles, given)?.can_moderate)) return "all";
       return null;
     },
     [me, byId, devIds, roles, given, myTag],
@@ -1513,7 +1533,7 @@ export function ChatRoom({
     corrected,
   };
 
-  const muteNote = mutedUntil ? `Muted until ${new Date(mutedUntil).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}.` : readOnly;
+  const muteNote = mutedUntil ? `You are muted until ${new Date(mutedUntil).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}.` : readOnly;
 
   return (
     <div className="flex min-h-0 flex-1">
@@ -1680,7 +1700,7 @@ export function ChatRoom({
               { icon: "reply" as const, label: "Reply", on: true, run: () => (setMenuFor(null), actions.reply(menuFor)) },
               { icon: "thread" as const, label: "Open thread", on: !menuFor.thread_root, run: () => (setMenuFor(null), actions.openThread(menuFor)) },
               { icon: "search" as const, label: "Look up a word", on: !readQuestion(menuFor.embed), run: () => (setMenuFor(null), setPicking(menuFor)) },
-              { icon: "check" as const, label: "Suggest a correction", on: !readOnly && menuFor.author_id !== null && by(menuFor) !== me && !menuFor.embed && withoutEmotes(menuFor.body) !== "", run: () => (setMenuFor(null), setCorrecting(menuFor)) },
+              { icon: "check" as const, label: "Suggest a correction", on: !readOnly && menuFor.author_id !== null && by(menuFor) !== me && !menuFor.embed && hasWords(menuFor.body), run: () => (setMenuFor(null), setCorrecting(menuFor)) },
               { icon: "smile" as const, label: "See reactions", on: Boolean(counted.get(menuFor.id)?.length), run: () => (setMenuFor(null), setReactorsOf(menuFor)) },
               { icon: "copy" as const, label: "Copy text", on: true, run: () => void copy(menuFor) },
               { icon: "link" as const, label: "Copy link", on: true, run: () => void copy(menuFor, true) },

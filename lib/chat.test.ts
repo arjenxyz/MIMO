@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { countVotes, lookupKeys, pollOver, readPoll, timeLeft, readCorrection, readQuestion, wordDiff, wordTokens, chatError, chatParts, countReactions, countUnread, mentionedIds, previewText, richParts, typingLine, typingMention, wrapSelection } from "./chat";
+import { hasAll, hasWords, countVotes, lookupKeys, pollOver, readPoll, timeLeft, readCorrection, readQuestion, wordDiff, wordTokens, chatError, chatParts, countReactions, countUnread, mentionedIds, previewText, richParts, typingLine, typingMention, wrapSelection } from "./chat";
 
 describe("chat", () => {
   it("counts reactions in the emoji order and marks mine", () => {
@@ -106,5 +106,16 @@ describe("chat", () => {
     expect(timeLeft(e.closes_at, now)).toBe("1 minute left");
     expect(timeLeft(e.closes_at, now - 24 * 3600_000)).toBe("24 hours left");
     expect(timeLeft(e.closes_at, now - 72 * 3600_000)).toBe("3 days left");
+  });
+});
+
+describe("@all and corrections", () => {
+  it("knows @all, and not a name that starts like it", () => {
+    expect(["@all", "hey @ALL!", "(@all)"].every(hasAll)).toBe(true);
+    expect(["@allison", "mail@all", "all"].some(hasAll)).toBe(false);
+  });
+  it("offers a correction only where there is a sentence", () => {
+    expect(hasWords("@all he go home")).toBe(true);
+    expect(["@all", ":mimo-hi:", "https://a.b/c", "👍 5"].some(hasWords)).toBe(false);
   });
 });
