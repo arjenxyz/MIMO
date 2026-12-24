@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { setPlay, usePlay } from "@/lib/emotePlayPref";
 import { clock, clockOf, useQuiet } from "@/lib/quiet";
 import { DockPrivacy } from "../account/DockPrivacy";
@@ -8,9 +8,11 @@ import { Icon } from "../ui/Icon";
 import { Modal, ModalHead } from "../ui/Modal";
 import { Switch } from "../ui/SettingsParts";
 import type { RoleTag } from "./Members";
+import { VoiceDevices } from "./VoiceDevices";
 import { ThemePicker } from "./Themes";
 
-export type MyTab = "me" | "settings";
+/** "voice" is the settings, at the part about voice rooms. */
+export type MyTab = "me" | "settings" | "voice";
 
 function Row({ title, hint, children }: { title: string; hint: string; children: ReactNode }) {
   return (
@@ -46,7 +48,11 @@ export function MyDock({
   onQuiet: () => void;
   onClose: () => void;
 }) {
-  const [tab, setTab] = useState<MyTab>(me ? first : "settings");
+  const [tab, setTab] = useState<"me" | "settings">(me && first === "me" ? "me" : "settings");
+  const voice = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (first === "voice") requestAnimationFrame(() => voice.current?.scrollIntoView({ block: "start" }));
+  }, [first]);
   const { quiet, until } = useQuiet();
   const play = usePlay();
   const tabs = useRef<HTMLDivElement>(null);
@@ -123,6 +129,10 @@ export function MyDock({
                 </Row>
               )}
             </div>
+            <div ref={voice} className="scroll-mt-4">
+              <Heading>Voice rooms</Heading>
+            </div>
+            <VoiceDevices />
             <Heading>Muted channels</Heading>
             {muted.length === 0 ? (
               <p className="text-[14.5px] text-mute">None. To mute a channel, open its menu in the list: right-click it, or press the three dots.</p>

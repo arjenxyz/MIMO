@@ -10,6 +10,8 @@ import { Mark } from "./Mark";
 import { useLoginModal } from "./LoginModalProvider";
 import { MobileMenu } from "./MobileMenu";
 import { LofiMini } from "./LofiMini";
+import { VoiceMini } from "./VoiceMini";
+import { useVoiceAccount } from "@/lib/voice/call";
 import { SideNav } from "./SideNav";
 import { BarColour } from "./pond/BarColour";
 import { Dragonfly, Wave } from "./pond/bits";
@@ -193,6 +195,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   useAnnouncePresence(presenceMe);
   // In lofi-lounge while the music plays, on any page.
   const lofi = useLofi();
+  // The voice room you are in goes on, on any page.
+  useVoiceAccount(authKnown && !suspended ? (user?.id ?? null) : null);
   useVoiceIdentity(presenceMe ? { k: presenceMe.k, n: presenceMe.n, a: presenceMe.a, v: presenceMe.v, d: presenceMe.d } : null, lofi.on);
   const isLocked = (k: SectionKey) => Boolean(locks[k]);
   const here = sectionOf(path);
@@ -238,6 +242,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <RespectMinute />
         <DayBroadcast />
         <LofiMini path={path} />
+        <VoiceMini path={path} />
       </main>
     );
 
@@ -363,6 +368,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <RespectMinute />
           <DayBroadcast />
           <LofiMini path={path} />
+        <VoiceMini path={path} />
         </main>
       </div>
     </div>

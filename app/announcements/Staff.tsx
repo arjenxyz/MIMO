@@ -160,6 +160,7 @@ const AUDIT: Record<string, string> = {
   unpin: "Unpinned a message by",
   delete_message: "Deleted a message by",
   watch_close: "Closed the watch room of",
+  voice_close: "Closed the voice room of",
   close_report: "Closed a report about",
   ticket_close: "Closed a ticket from",
   channel: "Changed the channel",
