@@ -72,6 +72,7 @@ const n = (v: number) => String(Math.round(v * 10) / 10);
 
 export type Balloon = { colour: keyof typeof SILK; x: number; y: number; s: number };
 const SILK = {
+  red: ["#e30a17", "#f4525c", "#b80812"],
   coral: ["#ff8a70", "#ffb09c", "#e0634e"],
   white: ["#ffffff", "#dfe6ff", "#cbd5ff"],
   lime: ["#e9ff5e", "#f4ffa8", "#c4db3b"],

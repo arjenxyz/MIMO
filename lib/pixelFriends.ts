@@ -73,11 +73,11 @@ const FRIENDS: Record<FriendName, Friend> = {
   },
 };
 
-export type PixelLook = { act: Pose["act"]; tick: number };
+export type PixelLook = { act: Pose["act"]; tick: number; hat?: Pose["hat"] };
 
 /** One picture of Mimo or a friend, and the colours of its letters. */
-export function pixelFrame(who: PixelName, { act, tick }: PixelLook): { rows: string[]; colors: Record<string, string> } {
-  if (who === "mimo") return { rows: palFrame({ act, tick }), colors: PAL_COLORS };
+export function pixelFrame(who: PixelName, { act, tick, hat }: PixelLook): { rows: string[]; colors: Record<string, string> } {
+  if (who === "mimo") return { rows: palFrame({ act, tick, hat }), colors: PAL_COLORS };
   const f = FRIENDS[who];
   // Each friend keeps its own time, so they don't blink together.
   const t = tick + { frog: 3, duck: 11, snail: 19 }[who];

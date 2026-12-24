@@ -6,6 +6,8 @@ import type { Sky } from "@/lib/meadow";
 import { PAL_H, PAL_W } from "@/lib/pixelPal";
 import { CLOUD, FADING_BALLOON, FADING_STAR, HOUSE, POND, SHELL, STARS, TALL_FADING, TALL_SKY, WIDE_FADING, WIDE_SKY, WORD_STAR, drawBalloon, drawReeds, drawRidge } from "@/lib/pond";
 import { Icon } from "../Icon";
+import { SkyDecor, WaterDecor } from "../pond/DayDecor";
+import { useTheme } from "../pond/useTheme";
 import { Art, At, Bubbles, Duck, Fish, Pad, Wave, Weed } from "../pond/bits";
 import { isDark } from "../pond/useSky";
 import { PixelPal, type PalMood } from "./PixelPal";
@@ -211,6 +213,8 @@ export function PondHome({
 function SkyScene({ sky, size, wide, text, fading, bloom }: { sky: Sky; size: Size; wide: boolean; text: Text | null; fading: string[]; bloom: number }) {
   const { w, side, line } = size;
   const look = POND[sky];
+  // Red and white on a national day.
+  const flags = useTheme()?.water === "flag";
   const x = (p: number) => side + ((w - side) * p) / 100;
   const y = (p: number) => (line * p) / 100;
   // A low sky gets smaller balloons.
@@ -282,9 +286,10 @@ function SkyScene({ sky, size, wide, text, fading, bloom }: { sky: Sky; size: Si
         })}
       {!dark && spots.map((b, i) => (
         <At key={i} x={x(b.x) - 62 * b.s * k} y={y(b.y) - 64 * b.s * k} className="pond-bob" style={{ animationDuration: `${5 + (i % 4)}s`, animationDelay: `-${i * 1.3}s` }}>
-          <Art art={drawBalloon(b.colour)} box={[-62, -64, 124, 176]} s={b.s * k} />
+          <Art art={drawBalloon(flags ? (i % 2 ? "white" : "red") : b.colour)} box={[-62, -64, 124, 176]} s={b.s * k} />
         </At>
       ))}
+      <SkyDecor dark={dark} />
       {fading.slice(0, 3).map((word, i) => {
         const s = (wide ? 0.7 : 0.6) * k * (i === 2 ? 0.8 : 1);
         return (
@@ -357,6 +362,7 @@ function Water({ sky, size, wide, pal }: { sky: Sky; size: Size; wide: boolean; 
         <div className="absolute inset-y-0 right-0" style={{ left: side }}>
           <Duck s={wide ? 0.9 : 0.62} y={wide ? -22 : -14} lake />
         </div>
+        <WaterDecor x={x(wide ? 36 : 74)} y={wide ? 8 : 4} s={wide ? 1 : 0.62} />
         <At x={mid - 65 * pad} y={wide ? -42 : -30}>
           <Pad s={pad} late={2} />
         </At>

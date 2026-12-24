@@ -2,11 +2,12 @@ import { describe, expect, it } from "vitest";
 import { PAL_COLORS, PAL_H, PAL_W, palFrame, type Pose } from "./pixelPal";
 
 describe("pixel pal", () => {
-  const acts: Pose["act"][] = ["stand", "walk", "hop", "fly", "sleep"];
+  const acts: Pose["act"][] = ["stand", "walk", "hop", "fly", "sleep", "held", "glide", "dizzy"];
+  const hats: Pose["hat"][] = [undefined, "santa", "cap", "band"];
   it("always draws a full grid with known colours", () => {
     for (const act of acts)
       for (let tick = 0; tick < 60; tick++) {
-        const f = palFrame({ act, tick });
+        const f = palFrame({ act, tick, hat: hats[tick % 4] });
         expect(f).toHaveLength(PAL_H);
         for (const row of f) {
           expect(row).toHaveLength(PAL_W);

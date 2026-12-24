@@ -4,6 +4,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { CLOUD, POND, STARS, drawReeds, drawRidge } from "@/lib/pond";
 import type { PixelLook } from "@/lib/pixelFriends";
 import { Art, At, Fish, Pad, Wave } from "./bits";
+import { SkyDecor } from "./DayDecor";
 import { PixelFriend } from "./PixelFriend";
 import { isDark, useSky } from "./useSky";
 
@@ -74,6 +75,7 @@ export function PondScene({ h, line: at, sky: places = SKY, act = "stand", frien
         <At x={`${places.clouds[1][0]}%`} y={line * places.clouds[1][1]} className="pond-drift">
           <Art art={CLOUD} box={[-62, -46, 124, 66]} s={Math.min(0.9, h / 520)} style={{ fill: look.clouds[0] }} />
         </At>
+        <SkyDecor dark={dark} />
         <svg className="absolute left-0" style={{ top: line - 44 }} width={W} height={76}>
           <path d={drawRidge(W, 76, 28, 8, 0.5, 150)} fill={look.hills[0]} />
           <path d={drawRidge(W, 76, 40, 5, 2.8, 110)} fill={look.hills[1]} />

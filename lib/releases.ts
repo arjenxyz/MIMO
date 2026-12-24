@@ -13,6 +13,17 @@ export type Release = {
 
 export const RELEASES: Release[] = [
   {
+    key: "2026-12-24-play-with-mimo",
+    title: "Play with Mimo",
+    summary: "You can hold Mimo now, move it and throw it.",
+    points: [
+      "Throw it up: it comes down with a parachute.",
+      "Throw it down: it goes up with rockets.",
+      "Throw it to the side or shake it: Mimo gets dizzy. You can catch it in the air too.",
+      "Mimo wears a red hat now, and it is snowing on the pond. On national days Mimo holds the flag.",
+    ],
+  },
+  {
     key: "2026-12-24-the-dock",
     title: "Welcome to The Dock",
     summary: "The chat and news page has its own name now: The Dock.",

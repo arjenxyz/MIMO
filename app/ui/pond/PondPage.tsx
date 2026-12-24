@@ -6,6 +6,7 @@ import type { Sky } from "@/lib/meadow";
 import { CLOUD, POND, STARS, drawReeds, drawRidge } from "@/lib/pond";
 import { SPOT_BOX } from "@/lib/pondSpots";
 import { Icon } from "../Icon";
+import { SkyDecor, WaterDecor } from "./DayDecor";
 import { PixelPal } from "../home/PixelPal";
 import { Art, At, Fish, Pad, Wave } from "./bits";
 import { isDark, useSky } from "./useSky";
@@ -110,6 +111,7 @@ export function PondPage({ title, longTitle = false, note, back, children, max =
                     <Art art={CLOUD} box={[-62, -46, 124, 66]} s={k * (wide ? 1 : 0.7)} style={{ fill: look.clouds[near] }} />
                   </At>
                 ))}
+                <SkyDecor dark={dark} />
                 <svg className="absolute left-0" style={{ top: L - 50 }} width={w} height={80}>
                   <path d={drawRidge(w, 80, 26, 9, 0.5, 150)} fill={look.hills[0]} />
                   <path d={drawRidge(w, 80, 40, 6, 2.8, 110)} fill={look.hills[1]} />
@@ -195,6 +197,7 @@ function Spot({ art, x, side, line, height, wide }: { art: string; x: (p: number
       <At x={cx - 84 * s} y={top - 134 * s} className="pond-bob" style={{ ["--bob" as string]: "4px" }}>
         <Art art={art} box={SPOT_BOX} s={s} />
       </At>
+      <WaterDecor x={x(wide ? 44 : 48)} y={top - (wide ? 6 : 10)} s={wide ? 0.82 : 0.5} />
       <At x={px - 65 * pad} y={top - 38 * pad}>
         <Pad s={pad} late={2} />
       </At>

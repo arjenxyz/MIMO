@@ -2,11 +2,13 @@
 
 import { useEffect, useRef } from "react";
 import { pixelFrame, pixelSize, pixelStrips, type PixelLook, type PixelName } from "@/lib/pixelFriends";
+import { useTheme } from "./useTheme";
 
 /** Mimo or one of its friends, alive: it breathes and blinks. Decoration only. `scale`: how big one pixel is. */
 export function PixelFriend({ who, scale = 3, act = "stand", flip = false, className = "" }: { who: PixelName; scale?: number; act?: PixelLook["act"]; flip?: boolean; className?: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const { w, h } = pixelSize(who);
+  const hat = useTheme()?.hat;
 
   useEffect(() => {
     const el = ref.current;
@@ -14,7 +16,7 @@ export function PixelFriend({ who, scale = 3, act = "stand", flip = false, class
     if (!el || !ctx) return;
     let tick = 1;
     const paint = () => {
-      const { rows, colors } = pixelFrame(who, { act, tick });
+      const { rows, colors } = pixelFrame(who, { act, tick, hat });
       ctx.clearRect(0, 0, w, h);
       for (const s of pixelStrips(rows)) {
         ctx.fillStyle = colors[s.c];
@@ -39,7 +41,7 @@ export function PixelFriend({ who, scale = 3, act = "stand", flip = false, class
       clearInterval(timer);
       watch.disconnect();
     };
-  }, [who, act, flip, w, h]);
+  }, [who, act, flip, w, h, hat]);
 
   return <canvas ref={ref} width={w} height={h} aria-hidden="true" className={`block max-w-none [image-rendering:pixelated] ${className}`} style={{ width: w * scale, height: h * scale }} />;
 }
