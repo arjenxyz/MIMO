@@ -768,6 +768,9 @@ function TheDock() {
               {rows.map((c) => {
                 const on = c.id === channel && !room;
                 const n = marks[c.id] ?? 0;
+                // A muted channel is pale, also when it is open.
+                const off = mutes.isMuted(c.id);
+                const pale = off ? (on ? "opacity-60" : "opacity-45 group-hover:opacity-80") : "";
                 return (
                   <div key={c.id} className="group relative" onContextMenu={(e) => channelMenu(e, c)}>
                     <button
@@ -778,11 +781,12 @@ function TheDock() {
                         setLeft(false);
                       }}
                       aria-current={on ? "page" : undefined}
-                      className={`tap flex min-h-[44px] w-full select-none items-center gap-1.5 rounded-xl pl-3 pr-10 text-left text-[15px] [-webkit-touch-callout:none] ${on ? "bg-ink/[0.07] font-semibold text-ink" : n > 0 ? "font-semibold text-ink hover:bg-ink/[0.04]" : "text-mute hover:bg-ink/[0.04] hover:text-ink"}`}
+                      title={off ? "Muted" : undefined}
+                      className={`tap flex min-h-[44px] w-full select-none items-center gap-1.5 rounded-xl pl-3 pr-10 text-left text-[15px] [-webkit-touch-callout:none] ${on ? `bg-ink/[0.07] text-ink ${off ? "" : "font-semibold"}` : n > 0 ? "font-semibold text-ink hover:bg-ink/[0.04]" : "text-mute hover:bg-ink/[0.04] hover:text-ink"}`}
                     >
-                      <Icon name={c.icon ?? "hash"} size={17} className="shrink-0" />
-                      <span className={`min-w-0 flex-1 truncate ${mutes.isMuted(c.id) && !on ? "opacity-60" : ""}`}>{c.name}</span>
-                      {mutes.isMuted(c.id) && <Icon name="bellOff" size={14} className="shrink-0 text-mute" />}
+                      <Icon name={c.icon ?? "hash"} size={17} className={`shrink-0 ${pale}`} />
+                      <span className={`min-w-0 flex-1 truncate ${pale}`}>{c.name}</span>
+                      {off && <span className="sr-only">, muted</span>}
                       {c.kind === "chat" && !c.icon && authKnown && !user && <Icon name="lock" size={14} className="text-mute" />}
                       {n > 0 && <span className="rounded-full bg-co px-1.5 text-[12px] font-semibold tabular-nums text-white">{n > 99 ? "99+" : n}</span>}
                     </button>
