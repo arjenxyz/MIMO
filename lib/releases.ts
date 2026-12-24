@@ -13,6 +13,12 @@ export type Release = {
 
 export const RELEASES: Release[] = [
   {
+    key: "2026-12-24-bot-moderation",
+    title: "The MIMO bot keeps the chat clean",
+    summary: "The bot stops rude words, spam and adverts before anyone sees them.",
+    points: ["If it stops your message, it tells only you why.", "After 3 stopped messages you can’t write for 10 minutes.", "Some normal words were stopped by mistake before. We fixed that."],
+  },
+  {
     key: "2026-12-24-quiet-hours",
     title: "Quiet hours",
     summary: "Study or sleep in peace. In quiet hours, The Dock shows no marks for new messages.",

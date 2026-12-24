@@ -5,6 +5,8 @@ import { createClient } from "@/lib/supabase/client";
 import { DEFAULT_SETTINGS, chatError, readSettings, type ChatChannelRow, type CommunitySettings, type MemberRole, type Role } from "@/lib/chat";
 import { Icon } from "../ui/Icon";
 import { ErrorNote, Panel, Switch } from "../dev/ui";
+import { ModerationAdmin } from "./Moderation";
+import { REASON_NAME, type Reason } from "@/lib/bot";
 
 type Account = { id: string; name: string; avatar: string | null; developer: boolean };
 
@@ -419,6 +421,7 @@ export function MutesAdmin() {
     void load();
   }, [load]);
   const nameOf = (id: string) => accounts.find((a) => a.id === id)?.name ?? "A member";
+  const why = (r: string) => (r.startsWith("MIMO bot: ") ? `MIMO bot, ${REASON_NAME[r.slice(10) as Reason] ?? "blocked messages"}` : r);
   return (
     <Panel title="Muted members" aside={`${mutes.length}`}>
       <ErrorNote>{err}</ErrorNote>
@@ -432,7 +435,7 @@ export function MutesAdmin() {
                 <span className="font-semibold">{nameOf(m.user_id)}</span>
                 <span className="block text-[13px] text-mute">
                   until {new Date(m.until).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
-                  {m.reason ? ` · ${m.reason}` : ""}
+                  {m.reason ? ` · ${why(m.reason)}` : ""}
                 </span>
               </span>
               <button
@@ -484,6 +487,7 @@ const SETTINGS_TABS = [
   { id: "channels", label: "Channels", icon: "hash" },
   { id: "roles", label: "Roles", icon: "users" },
   { id: "bot", label: "Bot and settings", icon: "bolt" },
+  { id: "guard", label: "Moderation", icon: "eye" },
   { id: "mutes", label: "Muted members", icon: "lock" },
 ] as const;
 export type SettingsTab = (typeof SETTINGS_TABS)[number]["id"];
@@ -537,6 +541,7 @@ export function CommunitySettingsSheet({ tab: first, edit, onClose }: { tab: Set
           {tab === "channels" && <ChannelsAdmin edit={edit} />}
           {tab === "roles" && <RolesAdmin />}
           {tab === "bot" && <SettingsAdmin />}
+          {tab === "guard" && <ModerationAdmin />}
           {tab === "mutes" && <MutesAdmin />}
         </div>
       </div>

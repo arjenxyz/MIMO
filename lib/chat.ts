@@ -297,6 +297,7 @@ export function typingLine(names: string[]): string {
 export function chatError(message: string | undefined): string {
   const m = message ?? "";
   if (m.includes("kind words")) return "Please use kind words. This message wasn’t sent.";
+  if (m.includes("spam")) return "The MIMO bot stopped this: it looks like spam.";
   if (m.includes("all too soon")) return "You can use @all once every 10 minutes in a channel.";
   if (m.includes("slow down")) return "You’re sending messages too fast. Wait a little and try again.";
   if (m.includes("muted")) return "You can’t write here for a while. You can still read.";

@@ -143,7 +143,7 @@ function StaffHead({ title, lead, note = "only you can see this", children }: { 
 
 type Log = { id: number; at: string; level: "info" | "warn" | "error"; source: string; message: string; detail: Record<string, unknown>; build: string | null };
 type Beat = { id: number; checked_at: string; ok: boolean; ms: number | null; error: string | null; source: string };
-type Audit = { id: number; action: string; target_name: string | null; target_pattern: string | null; at: string };
+type Audit = { id: number; action: string; target_name: string | null; target_pattern: string | null; done_by_email: string | null; at: string };
 type DmReport = { id: number; message_id: number | null; message_body: string; reported_user: string | null; reported_name: string; reason: string; status: "open" | "closed"; created_at: string };
 type ChatReport = { id: number; message_id: number | null; message_body: string; channel: string; reported_user: string | null; reported_name: string; reason: string; status: "open" | "closed"; created_at: string };
 
@@ -218,7 +218,7 @@ export function StaffFeed({ channel }: { channel: Exclude<StaffChannel, "tickets
         setLogs((l.data as Log[]) ?? []);
         setBeats((b.data as Beat[]) ?? []);
       } else if (channel === "audit-log") {
-        const { data, error } = await sb.from("admin_actions").select("id,action,target_name,target_pattern,at").order("at", { ascending: false }).limit(200);
+        const { data, error } = await sb.from("admin_actions").select("id,action,target_name,target_pattern,done_by_email,at").order("at", { ascending: false }).limit(200);
         if (error) throw error;
         setAudit((data as Audit[]) ?? []);
       } else {
@@ -327,7 +327,7 @@ export function StaffFeed({ channel }: { channel: Exclude<StaffChannel, "tickets
           key: `a${a.id}`,
           node: (
             <Card tone={a.action.includes("ban") || a.action.includes("delete") ? "bad" : a.action === "mute" ? "warn" : "co"} label={a.action.replace("_", " ")} title={`${AUDIT[a.action] ?? a.action} ${a.target_name ?? a.target_pattern ?? ""}`.trim()} at={a.at}>
-              <Fields rows={[["role", a.action === "role_give" || a.action === "role_take" ? a.target_pattern ?? "" : ""]]} />
+              <Fields rows={[["role", a.action === "role_give" || a.action === "role_take" ? a.target_pattern ?? "" : ""], ["by", a.done_by_email === "mimo bot" ? "MIMO bot" : ""], ["for", a.done_by_email === "mimo bot" ? a.target_pattern ?? "" : ""]]} />
             </Card>
           ),
         });

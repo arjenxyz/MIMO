@@ -41,6 +41,8 @@ import { ConfirmModal, Modal, ModalHead } from "../ui/Modal";
 import type { Account } from "./Members";
 import { Friends, PixelFriend } from "../ui/pond/PixelFriend";
 import { BotAvatar } from "./BotAvatar";
+import { BotNote } from "./BotNote";
+import { botNote, readBlocked } from "@/lib/bot";
 import { readWatch } from "@/lib/watch";
 import { EmojiPicker } from "./EmojiPicker";
 import { PollCard, PollModal } from "./Poll";
@@ -951,6 +953,8 @@ export function ChatRoom({
   const [showBlocked, setShowBlocked] = useState<Set<number>>(new Set());
   const [mutedUntil, setMutedUntil] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  // What the MIMO bot says when it stops a message; only the writer sees it. `root` is the open thread, or null.
+  const [bot, setBot] = useState<{ text: string; root: number | null } | null>(null);
   const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
   const [threadReplyTo, setThreadReplyTo] = useState<ChatMessage | null>(null);
   const [menuFor, setMenuFor] = useState<ChatMessage | null>(null);
@@ -1194,7 +1198,14 @@ export function ChatRoom({
   async function post(body: string, mentions: string[], reply: ChatMessage | null, root: ChatMessage | null) {
     const sb = client();
     if (!sb) return false;
-    const { error } = await sb.rpc("chat_post", { p_channel: channel, p_body: body, p_reply_to: reply?.id ?? null, p_thread_root: root?.id ?? null, p_mentions: mentions });
+    const { data, error } = await sb.rpc("chat_say", { p_kind: "post", p: { channel, body, reply_to: reply?.id ?? null, thread_root: root?.id ?? null, mentions } });
+    const stopped = readBlocked(data);
+    if (stopped) {
+      setBot({ text: botNote(stopped), root: root?.id ?? null });
+      if (stopped.until) void load();
+      return false;
+    }
+    setBot(null);
     if (error) {
       setProblem(chatError(error.message));
       if (error.message.includes("muted")) void load();
@@ -1231,8 +1242,13 @@ export function ChatRoom({
   }
 
   async function correct(m: ChatMessage, body: string, note: string): Promise<string | null> {
-    const { error } = (await client()?.rpc("chat_correct", { p_id: m.id, p_body: body, p_note: note })) ?? { error: { message: "" } };
+    const { data, error } = (await client()?.rpc("chat_say", { p_kind: "correct", p: { id: m.id, body, note } })) ?? { data: null, error: { message: "" } };
     if (error) return chatError(error.message);
+    const stopped = readBlocked(data);
+    if (stopped) {
+      if (stopped.until) void load();
+      return botNote(stopped);
+    }
     setCorrecting(null);
     setToast(`Sent. ${m.author_name} will see it in the thread.`);
     void load();
@@ -1267,8 +1283,15 @@ export function ChatRoom({
 
   async function saveEdit() {
     if (!editing) return;
-    const { error } = (await client()?.rpc("chat_edit", { p_id: editing.id, p_body: editing.body })) ?? { error: null };
+    const { data, error } = (await client()?.rpc("chat_say", { p_kind: "edit", p: { id: editing.id, body: editing.body } })) ?? { data: null, error: null };
     if (error) return setProblem(chatError(error.message));
+    const stopped = readBlocked(data);
+    if (stopped) {
+      setBot({ text: botNote(stopped), root: thread && byId.get(editing.id)?.thread_root === thread.id ? thread.id : null });
+      if (stopped.until) void load();
+      return;
+    }
+    setBot(null);
     setEditing(null);
     void load();
   }
@@ -1445,6 +1468,7 @@ export function ChatRoom({
         </div>
         <div className={muteNote && !replyTo ? "shrink-0 px-3 pb-[calc(0.6rem+env(safe-area-inset-bottom))] pt-1 md:px-6 md:pb-5" : "shrink-0 bg-paper px-3 pb-[calc(0.6rem+env(safe-area-inset-bottom))] pt-1 md:px-6 md:pb-5"}>
           <TypingLine names={typingIn(null)} />
+          {bot && bot.root === null && <BotNote text={bot.text} onClose={() => setBot(null)} />}
           <Composer
             draftId={`${me}.${channel}`}
             onTyping={(on) => tell(on, null)}
@@ -1496,6 +1520,7 @@ export function ChatRoom({
           </div>
           <div className="shrink-0 px-3 pb-[calc(0.6rem+env(safe-area-inset-bottom))] md:pb-4">
             <TypingLine names={typingIn(thread.id)} />
+            {bot?.root === thread.id && <BotNote text={bot.text} onClose={() => setBot(null)} />}
             <Composer
               key={thread.id}
               draftId={`${me}.${channel}.${thread.id}`}
@@ -1597,8 +1622,13 @@ export function ChatRoom({
           maxHours={channel === "general" ? 8 : 168}
           onClose={() => setPolling(false)}
           onSend={async (p) => {
-            const { error } = (await client()?.rpc("chat_poll", { p_channel: channel, p_question: p.question, p_options: p.options, p_multi: p.multi, p_hours: p.hours })) ?? { error: { message: "" } };
+            const { data, error } = (await client()?.rpc("chat_say", { p_kind: "poll", p: { channel, question: p.question, options: p.options, multi: p.multi, hours: p.hours } })) ?? { data: null, error: { message: "" } };
             if (error) return chatError(error.message);
+            const stopped = readBlocked(data);
+            if (stopped) {
+              if (stopped.until) void load();
+              return botNote(stopped);
+            }
             setPolling(false);
             keepUnread.current = false;
             setNewFrom(null);
