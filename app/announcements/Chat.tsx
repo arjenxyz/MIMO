@@ -45,9 +45,12 @@ import { BotAvatar } from "./BotAvatar";
 import { BotNote } from "./BotNote";
 import { botNote, readBlocked } from "@/lib/bot";
 import { readWatch } from "@/lib/watch";
+import { AnyEmoji, Emote, EmoteText, IN_LINE } from "./Emote";
+import { putEmoji } from "./EmojiButton";
 import { EmojiPicker } from "./EmojiPicker";
 import { PollCard, PollModal } from "./Poll";
 import { findEmoji, typingEmoji } from "@/lib/emoji";
+import { emoteIn, emoteLabel, emoteParts, emoteSize, findEmotes, withoutEmotes } from "@/lib/emoteNames";
 import { CorrectionCard, CorrectionModal } from "./Correction";
 import { WordPicker, WordSheet } from "./WordSheet";
 
@@ -104,6 +107,12 @@ function Face({ name, pic, size = 40 }: { name: string; pic: string | null; size
   );
 }
 
+/** What a screen reader says for a reaction. */
+const sayEmoji = (e: string) => {
+  const x = emoteIn(e);
+  return x ? emoteLabel(x) : e;
+};
+
 /** Hidden text: covered until it is tapped, for answers and endings. */
 function Spoiler({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
@@ -129,7 +138,7 @@ function Spoiler({ children }: { children: React.ReactNode }) {
   );
 }
 
-function Parts({ parts }: { parts: RichPart[] }) {
+function Parts({ parts, size = 32 }: { parts: RichPart[]; size?: number }) {
   return (
     <>
       {parts.map((p, i) => {
@@ -146,6 +155,8 @@ function Parts({ parts }: { parts: RichPart[] }) {
                 {p.text}
               </span>
             );
+          case "emote":
+            return <Emote key={i} e={p.emote} size={size} className={size > 32 ? "mr-1 align-bottom" : IN_LINE} />;
           case "code":
             return (
               <code key={i} className="rounded bg-ink/[0.07] px-1 py-px font-mono text-[14.5px]">
@@ -205,7 +216,7 @@ function Text({ text, onWord }: { text: string; onWord: (word: string) => void }
         if (w) onWord(w);
       }}
       className="whitespace-pre-wrap break-words text-[16px] leading-relaxed text-ink">
-      <Parts parts={richParts(text)} />
+      <Parts parts={richParts(text)} size={emoteSize(text)} />
     </p>
   );
 }
@@ -365,7 +376,7 @@ function Line({ m, prev, a, inThread = false, firstNew = false }: { m: ChatMessa
             {replied ? (
               <button type="button" onClick={() => document.getElementById(`chat-${replied.id}`)?.scrollIntoView({ block: "center", behavior: "smooth" })} className="flex min-w-0 items-center gap-1 hover:text-ink">
                 <span className="shrink-0 font-semibold">@{replied.author_name}</span>
-                <span className="truncate">{a.blocked.has(by(replied)) ? "Blocked message" : previewText(replied.body)}</span>
+                <span className="truncate">{a.blocked.has(by(replied)) ? "Blocked message" : <EmoteText text={previewText(replied.body)} line />}</span>
               </button>
             ) : (
               <span className="italic">Original message not shown</span>
@@ -503,11 +514,13 @@ function Line({ m, prev, a, inThread = false, firstNew = false }: { m: ChatMessa
                     type="button"
                     onClick={() => a.react(m, r.emoji)}
                     aria-pressed={r.mine}
-                    aria-label={`${r.emoji} ${r.count}: ${a.whoReacted(m.id, r.emoji)}`}
+                    aria-label={`${sayEmoji(r.emoji)} ${r.count}: ${a.whoReacted(m.id, r.emoji)}`}
                     title={a.whoReacted(m.id, r.emoji)}
                     className={`tap inline-flex h-7 items-center gap-1 rounded-full px-2 text-[13px] tabular-nums ${r.mine ? "bg-co/10 text-co ring-1 ring-co/50" : "bg-soft text-ink hover:bg-line"}`}
                   >
-                    <span className="text-[15px] leading-none">{r.emoji}</span>
+                    <span className="text-[15px] leading-none">
+                      <AnyEmoji e={r.emoji} size={24} />
+                    </span>
                     {r.count}
                   </button>
                 ))}
@@ -704,18 +717,21 @@ function Composer({
       ),
     })),
     ...(colon
-      ? findEmoji(colon.query, 6).map((x) => ({
+      ? [...findEmotes(colon.query, 4).map((x) => ({ e: `:${x.code}:`, name: x.name })), ...findEmoji(colon.query, 6)].slice(0, 7).map((x) => ({
           key: x.e,
           run: () => put(colon.start, `${x.e} `),
           row: (
             <>
-              <span className="grid w-[26px] place-items-center text-[21px] leading-none">{x.e}</span>
+              <span className="grid w-[32px] place-items-center text-[21px] leading-none">
+                <AnyEmoji e={x.e} size={32} />
+              </span>
               <span className="truncate font-medium">{x.name}</span>
             </>
           ),
         }))
       : []),
   ];
+  const moving = emoteParts(text).filter((p) => p.emote);
   const open = tips.length > 0 && closed !== text;
   const on = Math.min(at, tips.length - 1);
   async function send() {
@@ -738,7 +754,8 @@ function Composer({
           <EmojiPicker
             onPick={(e) => {
               setEmoji(false);
-              put(caret, e);
+              const next = putEmoji(text, caret, caret, e);
+              put(caret, next.text.slice(caret, next.caret));
             }}
           />
         </div>
@@ -764,7 +781,7 @@ function Composer({
         <div className="mb-1.5 flex items-center gap-2 rounded-lg bg-soft px-3 py-1.5 text-[13.5px] text-mute">
           <Icon name="reply" size={14} className="shrink-0" />
           <span className="min-w-0 flex-1 truncate">
-            Replying to <span className="font-semibold text-ink">{replyTo.author_name}</span>: {previewText(replyTo.body)}
+            Replying to <span className="font-semibold text-ink">{replyTo.author_name}</span>: <EmoteText text={previewText(replyTo.body)} line />
           </span>
           <button type="button" onClick={onCancelReply} aria-label="Stop replying" className="tap grid h-7 w-7 shrink-0 place-items-center rounded-full hover:bg-line">
             <Icon name="close" size={14} />
@@ -806,6 +823,15 @@ function Composer({
                 </button>
               ))}
             </div>
+          )}
+          {moving.length > 0 && (
+            // The box can only show the code; this is how it will look.
+            <p aria-hidden="true" className="flex flex-wrap items-center gap-1 px-1.5 pb-1">
+              {moving.slice(0, 8).map((p, i) => (
+                <Emote key={i} e={p.emote!} size={32} quiet />
+              ))}
+              {moving.length > 8 && <span className="text-[13px] text-mute">+{moving.length - 8}</span>}
+            </p>
           )}
           <div className="flex items-end gap-1.5">
           <button
@@ -1565,7 +1591,7 @@ export function ChatRoom({
               { icon: "reply" as const, label: "Reply", on: true, run: () => (setMenuFor(null), actions.reply(menuFor)) },
               { icon: "thread" as const, label: "Open thread", on: !menuFor.thread_root, run: () => (setMenuFor(null), actions.openThread(menuFor)) },
               { icon: "search" as const, label: "Look up a word", on: !readQuestion(menuFor.embed), run: () => (setMenuFor(null), setPicking(menuFor)) },
-              { icon: "check" as const, label: "Suggest a correction", on: !readOnly && menuFor.author_id !== null && by(menuFor) !== me && !menuFor.embed, run: () => (setMenuFor(null), setCorrecting(menuFor)) },
+              { icon: "check" as const, label: "Suggest a correction", on: !readOnly && menuFor.author_id !== null && by(menuFor) !== me && !menuFor.embed && withoutEmotes(menuFor.body) !== "", run: () => (setMenuFor(null), setCorrecting(menuFor)) },
               { icon: "smile" as const, label: "See reactions", on: Boolean(counted.get(menuFor.id)?.length), run: () => (setMenuFor(null), setReactorsOf(menuFor)) },
               { icon: "copy" as const, label: "Copy text", on: true, run: () => void copy(menuFor) },
               { icon: "link" as const, label: "Copy link", on: true, run: () => void copy(menuFor, true) },
@@ -1613,7 +1639,7 @@ export function ChatRoom({
 
       {picking && (
         <WordPicker
-          text={picking.body}
+          text={withoutEmotes(picking.body)}
           onClose={() => setPicking(null)}
           onPick={(w) => {
             setPicking(null);
@@ -1655,7 +1681,9 @@ export function ChatRoom({
           <ul className="flex flex-col gap-2.5">
             {(counted.get(reactorsOf.id) ?? []).map((r) => (
               <li key={r.emoji} className="flex items-start gap-3 text-[15.5px]">
-                <span className="text-[22px] leading-none">{r.emoji}</span>
+                <span className="text-[22px] leading-none">
+                  <AnyEmoji e={r.emoji} size={32} quiet={false} />
+                </span>
                 <span className="min-w-0 flex-1 break-words">{whoReacted(reactorsOf.id, r.emoji)}</span>
               </li>
             ))}
@@ -1669,7 +1697,7 @@ export function ChatRoom({
         <Modal onClose={() => setReporting(null)} label="Report this message" width={420}>
           <ModalHead id="report-title" title="Report this message" onClose={() => setReporting(null)} note="Only the developer sees reports. The writer isn’t told who reported it." />
           <p className="mb-3 line-clamp-3 rounded-xl bg-soft px-3 py-2 text-[14px]">
-            <span className="font-semibold">{reporting.author_name}:</span> {reporting.body}
+            <span className="font-semibold">{reporting.author_name}:</span> <EmoteText text={reporting.body} line />
           </p>
           <fieldset className="flex flex-col gap-1">
             <legend className="mb-1 text-[14px] font-semibold">What’s wrong?</legend>
@@ -1736,7 +1764,7 @@ export function ChatRoom({
                 <span className="text-[12.5px] text-mute">
                   <span className="font-semibold text-ink">{m.author_name}</span> in #{m.channel} · {dayLabel(new Date(m.created_at))}
                 </span>
-                <span className="line-clamp-3 text-[14.5px]">{previewText(m.body)}</span>
+                <span className="line-clamp-3 text-[14.5px]"><EmoteText text={previewText(m.body)} line /></span>
               </button>
             ))}
           </div>,
@@ -1766,7 +1794,7 @@ export function ChatRoom({
                       <Icon name="pin" size={12} />
                       <span className="font-semibold text-ink">{m.author_name}</span> · {dayLabel(new Date(m.created_at))}
                     </span>
-                    <span className="mt-0.5 line-clamp-4 block text-[14.5px]">{previewText(m.body)}</span>
+                    <span className="mt-0.5 line-clamp-4 block text-[14.5px]"><EmoteText text={previewText(m.body)} line /></span>
                   </button>
                 </li>
               ))}
@@ -1911,7 +1939,7 @@ export function NotificationBell({
                         ? n.support_tickets?.subject ?? "A ticket"
                         : n.kind.startsWith("dm")
                           ? "Open direct messages"
-                          : n.chat_messages ? previewText(n.chat_messages.body) : "This message was deleted."}</span>
+                          : n.chat_messages ? <EmoteText text={previewText(n.chat_messages.body)} line /> : "This message was deleted."}</span>
                   </button>
                 </li>
               ))}

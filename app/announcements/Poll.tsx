@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { POLL_ANSWER, POLL_MAX, countVotes, pollOver, timeLeft, type Poll, type PollVote } from "@/lib/chat";
 import { Icon } from "../ui/Icon";
+import { emoteWords } from "@/lib/emoteNames";
+import { EmoteText } from "./Emote";
 import { Modal, ModalHead } from "../ui/Modal";
 
 /** A poll in the chat. The bars show after you vote, or when it is over. */
@@ -44,7 +46,9 @@ export function PollCard({
         <Icon name="poll" size={16} />
         {over ? "poll · it’s over" : "poll"}
       </p>
-      <h3 className="headword mt-2 break-words text-[20px] leading-snug">{question}</h3>
+      <h3 className="headword mt-2 break-words text-[20px] leading-snug">
+        <EmoteText text={question} line />
+      </h3>
       {!over && <p className="mt-1 text-[13px] text-mute">{poll.multi ? "Pick one or more." : "Pick one."}</p>}
       <div className="mt-2.5 flex flex-col gap-1.5" role="group" aria-label="Answers">
         {poll.options.map((o, i) => {
@@ -94,7 +98,7 @@ export function PollCard({
       </p>
       {who && (
         <Modal onClose={() => setWho(false)} labelledBy="who-voted" width={420}>
-          <ModalHead id="who-voted" title="Who voted" onClose={() => setWho(false)} note={question} />
+          <ModalHead id="who-voted" title="Who voted" onClose={() => setWho(false)} note={emoteWords(question)} />
           <dl className="flex flex-col gap-3">
             {poll.options.map((o, i) => (
               <div key={i}>

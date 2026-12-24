@@ -4,6 +4,7 @@
  */
 
 /** A chat channel's id. Channels come from the database, so any short slug can be one. */
+import { emoteParts, type EmoteName } from "./emoteNames";
 import { waitText } from "./dock";
 
 export type ChatChannel = string;
@@ -146,6 +147,7 @@ export function chatParts(text: string): { text: string; kind: "text" | "mention
 
 export type RichPart =
   | { kind: "text" | "mention" | "link" | "code"; text: string }
+  | { kind: "emote"; text: string; emote: EmoteName }
   | { kind: "bold" | "italic" | "strike" | "spoiler"; parts: RichPart[] };
 
 /**
@@ -153,6 +155,8 @@ export type RichPart =
  * **bold**, *italic*, ~~crossed out~~, `code` and ||hidden until tapped||.
  * Links are matched first, so a mark inside an address stays part of it.
  */
+const plainParts = (text: string): RichPart[] =>
+  chatParts(text).flatMap((p): RichPart[] => (p.kind === "text" ? emoteParts(p.text).map((x) => (x.emote ? { kind: "emote", text: x.text, emote: x.emote } : { kind: "text", text: x.text })) : [p]));
 export function richParts(text: string): RichPart[] {
   const out: RichPart[] = [];
   const re =
@@ -163,12 +167,12 @@ export function richParts(text: string): RichPart[] {
     const inner = bold ?? strike ?? spoiler ?? italic;
     // A plain link stays in the text; chatParts finds it with its own rules.
     if (code === undefined && inner === undefined) continue;
-    if (m.index! > last) out.push(...chatParts(text.slice(last, m.index)));
+    if (m.index! > last) out.push(...plainParts(text.slice(last, m.index)));
     if (code !== undefined) out.push({ kind: "code", text: code });
     else out.push({ kind: bold !== undefined ? "bold" : strike !== undefined ? "strike" : spoiler !== undefined ? "spoiler" : "italic", parts: richParts(inner!) });
     last = m.index! + m[0].length;
   }
-  if (last < text.length) out.push(...chatParts(text.slice(last)));
+  if (last < text.length) out.push(...plainParts(text.slice(last)));
   return out;
 }
 

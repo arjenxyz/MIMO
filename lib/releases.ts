@@ -13,6 +13,12 @@ export type Release = {
 
 export const RELEASES: Release[] = [
   {
+    key: "2026-12-24-moving-emoji",
+    title: "Mimo is an emoji now, and it moves",
+    summary: "24 new emoji with Mimo, the frog, the duck and the snail. We drew every one of them for you.",
+    points: ["Press the smile in the message box and pick one, or type : and a word, like :love.", "Send it without words, and it is big.", "Use it as a reaction and in the chat of a watch room too."],
+  },
+  {
     key: "2026-12-24-categories",
     title: "The Dock is tidier",
     summary: "Channels stand in categories now, and every channel has its own menu.",

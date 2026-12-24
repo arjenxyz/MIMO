@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 import * as admin from "@/lib/admin";
 import { KIND_LABEL, STATUS_LABEL, type FeedbackItem, type FeedbackStatus } from "@/lib/feedback";
 import { Icon } from "../ui/Icon";
+import { EmoteText } from "./Emote";
 
 type Sb = ReturnType<typeof createClient>;
 const client = (): Sb | null => {
@@ -761,7 +762,9 @@ export function Tickets({ me, staff, open: openId, onOpened }: { me: string; sta
                       <p className={`text-[12px] font-semibold ${mine ? "text-white/80" : "text-mute"}`}>
                         {m.from_staff ? "Arjen · developer" : m.author_name} · {when(m.created_at)}
                       </p>
-                      <p className="mt-0.5 whitespace-pre-wrap break-words text-[15.5px] leading-relaxed">{m.body}</p>
+                      <p className="mt-0.5 whitespace-pre-wrap break-words text-[15.5px] leading-relaxed">
+                        <EmoteText text={m.body} />
+                      </p>
                     </div>
                   </li>
                 );

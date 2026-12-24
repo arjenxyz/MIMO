@@ -37,6 +37,7 @@ import { StaffFeed, Tickets, isStaffChannel } from "./Staff";
 import { Friends, PixelFriend } from "../ui/pond/PixelFriend";
 import { BotAvatar } from "./BotAvatar";
 import { DockHead } from "./DockHead";
+import { EmoteText } from "./Emote";
 import { QuietHours } from "./QuietHours";
 import { useQuiet } from "@/lib/quiet";
 import { VoiceBar, VoiceNav, useVoiceListeners } from "./Voice";
@@ -64,7 +65,9 @@ function Body({ text }: { text: string }) {
             {p.text}
           </a>
         ) : (
-          <span key={i}>{p.text}</span>
+          <span key={i}>
+            <EmoteText text={p.text} />
+          </span>
         ),
       )}
     </p>

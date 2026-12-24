@@ -6,6 +6,9 @@ import { createClient } from "@/lib/supabase/client";
 import { readCode, showCode, watchError } from "@/lib/watch";
 import { usePartyChat, type Party, type PartyMessage } from "@/lib/watchParty";
 import { useWatch } from "@/lib/watchRoom";
+import { emoteWords } from "@/lib/emoteNames";
+import { EmojiButton, useEmojiInto } from "./EmojiButton";
+import { EmoteText } from "./Emote";
 import { Icon } from "../ui/Icon";
 import { ConfirmModal, Modal, ModalHead } from "../ui/Modal";
 import { REASONS } from "./Chat";
@@ -381,6 +384,7 @@ function SettingsModal({ party, me, accounts, onClose, reload }: { party: Party;
 function PartyChat({ party, me }: { party: Party; me: string }) {
   const { messages, reload } = usePartyChat(party.id);
   const [text, setText] = useState("");
+  const { box, put } = useEmojiInto<HTMLInputElement>(text, setText, 500);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<{ text: string; bad: boolean } | null>(null);
   const [reporting, setReporting] = useState<PartyMessage | null>(null);
@@ -422,11 +426,13 @@ function PartyChat({ party, me }: { party: Party; me: string }) {
               <p className="flex items-center gap-2 text-[13px] text-mute">
                 <span className="font-semibold text-ink">{m.author_id === me ? "You" : m.author_name}</span>
                 {new Date(m.created_at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}
-                <button type="button" onClick={() => setMore((x) => (x === m.id ? null : m.id))} aria-expanded={more === m.id} aria-label={`More for this message: ${m.body.slice(0, 40)}`} className="tap -my-1.5 ml-auto grid h-9 w-9 shrink-0 place-items-center rounded-full text-mute hover:bg-soft hover:text-ink">
+                <button type="button" onClick={() => setMore((x) => (x === m.id ? null : m.id))} aria-expanded={more === m.id} aria-label={`More for this message: ${emoteWords(m.body).slice(0, 40)}`} className="tap -my-1.5 ml-auto grid h-9 w-9 shrink-0 place-items-center rounded-full text-mute hover:bg-soft hover:text-ink">
                   <Icon name="more" size={17} />
                 </button>
               </p>
-              <p className="whitespace-pre-wrap break-words text-[15.5px] leading-relaxed">{m.body}</p>
+              <p className="whitespace-pre-wrap break-words text-[15.5px] leading-relaxed">
+                <EmoteText text={m.body} />
+              </p>
               {more === m.id && (
                 <span className="mt-1 flex gap-1.5">
                   {m.author_id !== me && (
@@ -460,8 +466,9 @@ function PartyChat({ party, me }: { party: Party; me: string }) {
             {note.text}
           </p>
         )}
-        <form onSubmit={(e) => void send(e)} className="flex items-center gap-1.5 rounded-xl bg-soft p-1.5 ring-co/40 focus-within:ring-2">
-          <input value={text} onChange={(e) => setText(e.target.value)} maxLength={500} autoComplete="off" placeholder="Write in English" aria-label="Message to the room" className="min-h-[42px] min-w-0 flex-1 bg-transparent px-2 text-[16px] outline-none placeholder:text-mute" />
+        <form onSubmit={(e) => void send(e)} className="relative flex items-center gap-1 rounded-xl bg-soft p-1.5 ring-co/40 focus-within:ring-2">
+          <input ref={box} value={text} onChange={(e) => setText(e.target.value)} maxLength={500} autoComplete="off" placeholder="Write in English" aria-label="Message to the room" className="min-h-[42px] min-w-0 flex-1 bg-transparent px-2 text-[16px] outline-none placeholder:text-mute" />
+          <EmojiButton onPick={put} />
           <button type="submit" disabled={!text.trim() || busy} aria-label="Send" className="press tap grid h-[42px] w-[42px] shrink-0 place-items-center rounded-xl bg-co text-white disabled:opacity-40">
             <Icon name="send" size={18} />
           </button>
@@ -471,7 +478,7 @@ function PartyChat({ party, me }: { party: Party; me: string }) {
         <Modal onClose={() => setReporting(null)} labelledBy="party-report" width={420}>
           <ModalHead id="party-report" title="Report this message" onClose={() => setReporting(null)} note="The developer gets a copy of only this message. It stays after the room closes. The writer isn’t told who reported it." />
           <p className="mb-3 line-clamp-3 rounded-xl bg-soft px-3 py-2 text-[14px]">
-            <span className="font-semibold">{reporting.author_name}:</span> {reporting.body}
+            <span className="font-semibold">{reporting.author_name}:</span> <EmoteText text={reporting.body} line />
           </p>
           <fieldset className="flex flex-col gap-1">
             <legend className="mb-1 text-[14px] font-semibold">What’s wrong?</legend>
