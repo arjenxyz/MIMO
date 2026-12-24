@@ -45,6 +45,7 @@ import { Friends, PixelFriend } from "../ui/pond/PixelFriend";
 import { BotAvatar } from "./BotAvatar";
 import { DockHead } from "./DockHead";
 import { EmoteText } from "./Emote";
+import { FilmRow } from "./Film";
 import { MyDock, type MyTab } from "./MyDock";
 import { QuietHours } from "./QuietHours";
 import { useQuiet } from "@/lib/quiet";
@@ -788,6 +789,16 @@ function TheDock() {
                     </>
                   )}
                 </div>
+              )}
+              {/* The film about The Dock stands over the rules. It opens over the page, so the channel you are in stays. */}
+              {x.key === "news" && !onlyNew && !shut && (
+                <FilmRow
+                  onOpen={() => {
+                    setLeft(false);
+                    // The video of a watch room would play under it.
+                    if (party) setRoom(null);
+                  }}
+                />
               )}
               {rows.map((c) => {
                 const on = c.id === channel && !room;

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { DOCK_RULES } from "@/lib/dockRules";
+import { firstFilm } from "@/lib/dockFilm";
 import { acceptDockRules, checkDockGate, type Gate } from "@/lib/dockGate";
 import type { Lang } from "@/lib/legal/types";
 import { Icon } from "../ui/Icon";
@@ -11,6 +12,7 @@ import { PixelFriend } from "../ui/pond/PixelFriend";
 import { BotAvatar } from "./BotAvatar";
 import { DockHill } from "./DockHill";
 import { DockPicture } from "./DockPicture";
+import { FilmRow } from "./Film";
 import { useDockPicture } from "@/lib/dockThemePref";
 
 export const RULES_CHANNEL = { id: "rules", name: "rules", kind: "news", topic: "JUSTO’s rules. They are the same for everyone.", icon: "lock" } as const;
@@ -27,11 +29,14 @@ export function DockRulesText({ name, onIn }: { name: string; onIn?: boolean }) 
   }, []);
   const x = DOCK_RULES[lang];
   async function accept() {
+    // Someone comes in for the first time: the film about The Dock opens by itself.
+    const film = firstFilm();
     setBusy(true);
     setNo(false);
     const bad = await acceptDockRules().catch(() => "That didn’t work. Check your connection and try again.");
     setErr(bad);
     setBusy(false);
+    if (!bad) film();
   }
   return (
     <div lang={lang} className="mx-auto max-w-[760px] pb-6 pt-5 md:pt-8">
@@ -172,6 +177,7 @@ export function DockGate({ name, gate }: { name: string | null; gate: Exclude<Ga
           </div>
         </div>
         <div className="flex-1 px-4 pt-4">
+          <FilmRow />
           <p aria-current="page" className="flex min-h-[44px] items-center gap-1.5 rounded-xl bg-ink/[0.07] px-3 text-[15px] font-semibold">
             <Icon name="lock" size={17} /> rules
           </p>

@@ -60,3 +60,9 @@ https://github.com/MdShahnawazSheikh/thaxas-lofi (CC0, same files as Open Lo-Fi,
 | window-seat-daydream.mp3 | Window Seat Daydream |
 | soft-gold-sky.mp3 | Soft Gold Sky |
 | stacks-of-quiet-books.mp3 | Stacks of Quiet Books |
+
+## The film of The Dock (`public/film/`)
+
+The music was written for this film, and its sounds were made for it. The instruments come from the
+GeneralUser GS sound bank by S. Christian Collins (https://github.com/mrbumpy409/GeneralUser-GS),
+whose licence allows music made with it to be used freely.

@@ -105,6 +105,13 @@ export default function LicensesPage() {
             <A href="https://github.com/MdShahnawazSheikh/thaxas-lofi">this copy</A>, which made them smaller (96 kbps MP3). Nothing else is changed.
           </p>
         </Block>
+
+        <Block tag="music · our-story" title="Music of the film">
+          <p>
+            The music in the film about The Dock was written for it. The instruments come from the{" "}
+            <A href="https://github.com/mrbumpy409/GeneralUser-GS">GeneralUser GS</A> sound bank by S. Christian Collins. It is free to use for music.
+          </p>
+        </Block>
       </div>
 
       <p className="mt-8 text-[14px] text-mute">

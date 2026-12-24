@@ -1479,3 +1479,32 @@ html:not([data-awake]) .pond-fly-menu {
   font-family: "MimoEmote", var(--font-sans), system-ui, "Segoe UI", Arial, sans-serif;
   line-height: 28px;
 }
+
+/* The film of The Dock (app/announcements/Film.tsx). On a phone held upright it lies on its side, so it fills
+   the screen when you turn the phone, also when the phone itself doesn't turn the picture. */
+.film-stage {
+  --t: env(safe-area-inset-top);
+  --r: env(safe-area-inset-right);
+  --b: env(safe-area-inset-bottom);
+  --l: env(safe-area-inset-left);
+  position: absolute;
+  inset: 0;
+}
+@media (orientation: portrait) and (max-width: 640px) and (pointer: coarse) {
+  .film-stage {
+    --t: env(safe-area-inset-right);
+    --r: env(safe-area-inset-bottom);
+    --b: env(safe-area-inset-left);
+    --l: env(safe-area-inset-top);
+    inset: 0 auto auto 100%;
+    width: 100dvh;
+    height: 100dvw;
+    transform: rotate(90deg);
+    transform-origin: 0 0;
+  }
+}
+.film-close { top: calc(12px + var(--t)); right: calc(12px + var(--r)); }
+.film-bar { padding: 40px calc(12px + var(--r)) calc(8px + var(--b)) calc(12px + var(--l)); }
+/* Only when it takes a while. */
+.film-load { animation: film-load 0.2s 0.7s both; }
+@keyframes film-load { from { opacity: 0; } }
