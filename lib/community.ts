@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { DEFAULT_SETTINGS, readSettings, type ChatChannelRow, type CommunitySettings, type MemberRole, type Role } from "./chat";
 import type { Category } from "./dock";
+import { setDockPicture } from "./dockThemePref";
 
 const client = () => {
   try {
@@ -34,11 +35,17 @@ export function useCommunity(): { channels: ChatChannelRow[] | null; categories:
         sb.from("chat_categories").select("id,name,position").order("position").order("id"),
       ]);
       if (stop) return;
-      setChannels(((c.data as ChatChannelRow[] | null) ?? []).filter((x) => !x.archived));
+      // A lost connection does not empty the list, so the open channel stays open.
+      if (c.error) setChannels((had) => had ?? []);
+      else setChannels(((c.data as ChatChannelRow[] | null) ?? []).filter((x) => !x.archived));
       setCategories((k.data as Category[] | null) ?? []);
       setRoles((r.data as Role[] | null) ?? []);
       setGiven((g.data as MemberRole[] | null) ?? []);
-      setSettings(readSettings((s.data as { value?: unknown } | null)?.value));
+      if (!s.error) {
+        const next = readSettings((s.data as { value?: unknown } | null)?.value);
+        setSettings(next);
+        setDockPicture(next.picture);
+      }
     };
     void load();
     const live = sb

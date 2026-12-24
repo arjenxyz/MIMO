@@ -45,6 +45,7 @@ import { useQuiet } from "@/lib/quiet";
 import { VoiceBar, VoiceNav, useVoiceListeners } from "./Voice";
 import { DockGate, DockRulesText, DockWaiting, RULES_CHANNEL } from "./Rules";
 import { useDockGate } from "@/lib/dockGate";
+import { useBanners } from "@/lib/dockBanners";
 import { joinLofi, useLofi } from "@/lib/voice/lofi";
 
 const pen = { fill: "none", stroke: "currentColor", strokeWidth: 2.5, strokeLinecap: "round", strokeLinejoin: "round" } as const;
@@ -258,11 +259,31 @@ export default function AnnouncementsPage() {
   return <DockGate name={settings.name ?? userName(user)?.split(/\s+/)[0] ?? null} gate={gate} />;
 }
 
+/** Where you were: this tab knows it best, then this device. The page checks if the channel is still there. */
+const LAST = "mimo.dockChannel";
+const LAST_ROOM = "mimo.dockRoom";
+const lastChannel = (): ChannelId => {
+  try {
+    const c = sessionStorage.getItem(LAST) ?? localStorage.getItem(LAST);
+    return c && /^[a-z0-9-]{2,30}$/.test(c) ? c : "announcements";
+  } catch {
+    return "announcements";
+  }
+};
+// A link to a channel or a message wins over the room.
+const lastRoom = () => {
+  try {
+    return new URLSearchParams(window.location.search).has("c") ? null : sessionStorage.getItem(LAST_ROOM);
+  } catch {
+    return null;
+  }
+};
+
 function TheDock() {
   const { developer, user, authKnown, settings } = useLearner();
   const { openLogin } = useLoginModal();
   const me = settings.name ?? (userName(user)?.split(/\s+/)[0] || (user?.email ?? "").split("@")[0]);
-  const [channel, setChannel] = useState<ChannelId>("announcements");
+  const [channel, setChannel] = useState<ChannelId>(lastChannel);
   const [posts, setPosts] = useState<Post[] | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [text, setText] = useState("");
@@ -290,7 +311,7 @@ function TheDock() {
   const [focus, setFocus] = useState<ChatFocus>(null);
   const clearFocus = useCallback(() => setFocus(null), []);
   // A member's watch room stands in the place of the channel.
-  const [room, setRoom] = useState<string | null>(null);
+  const [room, setRoom] = useState<string | null>(lastRoom);
   const goTo = useCallback((c: ChannelId, id: number, thread: number | null) => {
     setRoom(null);
     setChannel(c);
@@ -338,6 +359,7 @@ function TheDock() {
     writeRole !== null && !developer && !community.given.some((g) => g.user_id === user?.id && g.role_id === writeRole)
       ? `Only ${community.roles.find((r) => r.id === writeRole)?.name ?? "some members"} can write here.`
       : null;
+  const banners = useBanners();
   const rolesOf = (id: string) => community.roles.filter((r) => community.given.some((g) => g.user_id === id && g.role_id === r.id)).sort((a, b) => a.position - b.position || a.id - b.id);
   const tagOf = useCallback(
     (m: Member): RoleTag => {
@@ -363,6 +385,8 @@ function TheDock() {
     const num = (k: string) => (/^\d{1,15}$/.test(q.get(k) ?? "") ? Number(q.get(k)) : null);
     const m = num("m");
     if (m) setFocus({ id: m, thread: num("t") });
+    // Later a reload opens the channel you are in, not the one of the link.
+    window.history.replaceState(window.history.state, "", "/announcements");
   }, []);
   // A staff channel is never left open on a device that isn't the developer's.
   useEffect(() => {
@@ -382,6 +406,16 @@ function TheDock() {
     if (!authKnown || !community.channels || isStaffChannel(channel)) return;
     if (!stops.some((c) => c.id === channel)) setChannel("announcements");
   }, [authKnown, community.channels, channel, stops]);
+  useEffect(() => {
+    // Without the list (no connection) nobody knows yet where you belong.
+    if (!community.channels?.length || !stops.some((c) => c.id === channel)) return;
+    try {
+      sessionStorage.setItem(LAST, channel);
+      localStorage.setItem(LAST, channel);
+      if (room) sessionStorage.setItem(LAST_ROOM, room);
+      else sessionStorage.removeItem(LAST_ROOM);
+    } catch {}
+  }, [channel, room, stops, community.channels]);
   const accounts = useChatAccounts(Boolean(user));
   const roomsOpen = Boolean(user && lobbyRow);
   const { parties, loaded: partiesLoaded, reload: reloadParties } = useParties(roomsOpen ? user!.id : null);
@@ -423,6 +457,12 @@ function TheDock() {
       setChannel(WATCH_CHANNEL);
     }
   }, [party, room, partiesLoaded]);
+  // The room of the last visit may be closed by now.
+  const back = useRef(room);
+  useEffect(() => {
+    if (!back.current || back.current !== room || party) return void (back.current = null);
+    if (partiesLoaded || (community.channels && !roomsOpen)) setRoom(null);
+  }, [party, room, partiesLoaded, community.channels, roomsOpen]);
   useEffect(() => {
     if (!partyNote || room) return;
     const t = window.setTimeout(() => setPartyNote(null), 8000);
@@ -1272,6 +1312,7 @@ function TheDock() {
         <ProfileCard
           m={picked}
           roles={rolesOf(picked.key)}
+          banner={picked.role === "developer" ? accounts.filter((a) => a.developer).map((a) => banners[a.id]).find(Boolean) : banners[picked.key]}
           onSettings={
             picked.you
               ? () => {

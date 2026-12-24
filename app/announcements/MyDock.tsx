@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { dockPicture } from "@/lib/dockPictures";
-import { useDockPicture, useDockTheme } from "@/lib/dockThemePref";
+import { saveBanner, useBanners } from "@/lib/dockBanners";
+import { useDockTheme } from "@/lib/dockThemePref";
 import { clock, clockOf, useQuiet } from "@/lib/quiet";
 import { DockPrivacy } from "../account/DockPrivacy";
 import { Icon } from "../ui/Icon";
@@ -13,7 +13,7 @@ import { ProfileFace, type CardRole } from "./ProfileCard";
 import { SettingsFrame, type SettingsGroup } from "./SettingsFrame";
 import { ThemePicker } from "./Themes";
 
-export type MyTab = "me" | "look" | "news" | "muted";
+export type MyTab = "me" | "privacy" | "look" | "news" | "muted";
 
 function Row({ title, hint, children }: { title: string; hint: string; children: ReactNode }) {
   return (
@@ -60,17 +60,18 @@ export function MyDock({
   onQuiet: () => void;
   onClose: () => void;
 }) {
-  const [tab, setTab] = useState<MyTab>(me || first !== "me" ? first : "look");
+  const [tab, setTab] = useState<MyTab>(me || (first !== "me" && first !== "privacy") ? first : "look");
   const [paged, setPaged] = useState(!list);
   const { quiet, until } = useQuiet();
   const theme = useDockTheme();
-  const picture = dockPicture(useDockPicture());
+  const banner = useBanners()[me?.member.key ?? ""] ?? "hill";
+  const [bad, setBad] = useState<string | null>(null);
   const groups: SettingsGroup<MyTab>[] = [
-    ...(me ? [{ head: "You", tabs: [{ id: "me", label: "My profile", icon: "user", words: ["Preview", "Message requests", "Blocked members"] }] } as const] : []),
+    ...(me ? [{ head: "You", tabs: [{ id: "me", label: "My profile", icon: "user", words: ["Banner", "Preview"] }, { id: "privacy", label: "Privacy", icon: "lock", words: ["Who can write to me", "Message requests", "Blocked members"] }] } as const] : []),
     {
       head: "The Dock for you",
       tabs: [
-        { id: "look", label: "Appearance", icon: "palette", words: ["Theme", "Colours", "Dark: Midnight", "Picture at the top"], now: theme.name },
+        { id: "look", label: "Appearance", icon: "palette", words: ["Theme", "Colours", "Dark: Midnight"], now: theme.name },
         { id: "news", label: "Notifications", icon: "bell", words: ["Quiet hours", "Only what’s new"], now: until || quiet.on ? "Quiet hours" : undefined },
         { id: "muted", label: "Muted channels", icon: "bellOff", words: ["Unmute"], now: muted.length || undefined },
       ],
@@ -122,29 +123,31 @@ export function MyDock({
       {tab === "me" && me && m ? (
         <div className="flex flex-col gap-7 lg:flex-row lg:items-start">
           <div className="min-w-0 flex-1">
-            <Part title="Who can write to me">
-              <DockPrivacy me={m.key} />
+            <Part title="My banner" note="It stands on your card. Every member sees it.">
+              <PicturePicker label="My banner" now={banner} onPick={(id) => void saveBanner(m.key, id).then(setBad)} />
+              <p role="status" className={bad ? "mt-2.5 rounded-xl bg-badbg px-3.5 py-2.5 text-[14.5px] text-bad" : "sr-only"}>
+                {bad}
+              </p>
             </Part>
           </div>
           <div className="order-first w-full lg:order-none lg:w-[300px] lg:shrink-0">
             <h3 className="text-[16px] font-bold">Preview</h3>
             <p className="text-[14px] text-mute">Members see you like this.</p>
             <div className="mt-2.5 overflow-hidden rounded-[24px] bg-paper ring-1 ring-line max-lg:max-w-[360px]">
-              <ProfileFace m={m} roles={me.roles} />
+              <ProfileFace m={m} roles={me.roles} banner={banner} />
             </div>
           </div>
         </div>
+      ) : tab === "privacy" && m ? (
+        <Part title="Who can write to me">
+          <DockPrivacy me={m.key} />
+        </Part>
       ) : tab === "look" ? (
-        <>
-          <Part title="Theme" note="Only you see it.">
-            <div className="max-w-[460px]">
-              <ThemePicker />
-            </div>
-          </Part>
-          <Part title="Picture at the top" note={`Now: ${picture.name}`}>
-            <PicturePicker />
-          </Part>
-        </>
+        <Part title="Theme" note="Only you see it.">
+          <div className="max-w-[460px]">
+            <ThemePicker />
+          </div>
+        </Part>
       ) : tab === "news" ? (
         <div className="card divide-y divide-line">
           <Row title="Quiet hours" hint={until ? `Quiet to ${clockOf(until)}` : quiet.on ? `${clock(quiet.from)}–${clock(quiet.to)}` : "No marks for new messages, when you want."}>

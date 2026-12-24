@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import { DOCK_PICTURES, dockPicture, type DockPicture as Id } from "@/lib/dockPictures";
-import { setDockPicture, useDockPicture } from "@/lib/dockThemePref";
 import type { Scene } from "@/lib/dockScenes";
 import { HILL_H } from "@/lib/pixelHill";
 import { Icon } from "../ui/Icon";
@@ -72,22 +71,21 @@ export function DockPicture({ id, still = false }: { id: Id; still?: boolean }) 
   return <DockScene key={id} id={id} still={still} />;
 }
 
-/** All the pictures in small; a click puts one at the top at once. */
-export function PicturePicker() {
-  const now = useDockPicture();
+/** All the pictures in small. */
+export function PicturePicker({ label, now, onPick }: { label: string; now: Id; onPick: (id: Id) => void }) {
   return (
-    <div role="radiogroup" aria-label="Picture at the top" className="grid grid-cols-[repeat(auto-fill,minmax(104px,1fr))] gap-x-3 gap-y-2.5 p-0.5">
+    <div role="radiogroup" aria-label={label} className="grid grid-cols-[repeat(auto-fill,minmax(104px,1fr))] gap-x-3 gap-y-2.5 p-0.5">
       {DOCK_PICTURES.map(({ id, name }) => {
         const on = id === now;
         return (
-          <button key={id} type="button" role="radio" aria-checked={on} onClick={() => setDockPicture(id)} className="press tap group text-left">
+          <button key={id} type="button" role="radio" aria-checked={on} onClick={() => onPick(id)} className="press tap group text-left">
             <span className={`relative block h-[71px] overflow-hidden rounded-xl ring-2 ${on ? "ring-co" : "ring-line group-hover:ring-mute/60"}`}>
               {/* The real picture at half its size. */}
               <span className="absolute left-0 top-0 block h-[142px] w-[200%] origin-top-left scale-50">
                 <DockPicture id={id} still />
               </span>
               {on && (
-                <span className="absolute right-1.5 top-1.5 grid h-5 w-5 place-items-center rounded-full bg-co" style={{ color: "rgb(var(--onco))" }}>
+                <span className="absolute right-1.5 top-1.5 grid h-5 w-5 place-items-center rounded-full bg-co" style={{ color: "rgb(var(--onco, 255 255 255))" }}>
                   <Icon name="check" size={13} />
                 </span>
               )}

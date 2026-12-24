@@ -1,16 +1,17 @@
 "use client";
 
 import { useState } from "react";
-import { HILL_SKY } from "@/lib/pixelHill";
-import { useSky } from "../../ui/pond/useSky";
+import type { DockPicture as DockPictureId } from "@/lib/dockPictures";
+import { setDockPicture } from "@/lib/dockThemePref";
 import { Icon } from "../../ui/Icon";
-import { DockHill } from "../DockHill";
+import { DockPicture, PicturePicker } from "../DockPicture";
 import { call, type Dock } from "./data";
 import { Block, Page, Problem, SaveBar, input } from "./parts";
 import type { SettingsTab } from "./DockSettings";
 
 export function Overview({ d, go }: { d: Dock; go: (t: SettingsTab) => void }) {
-  const sky = useSky() ?? "day";
+  const [picked, setPicked] = useState<DockPictureId | null>(null);
+  const picture = picked ?? d.settings.picture;
   const [text, setText] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const welcome = text ?? d.settings.welcome;
@@ -24,8 +25,8 @@ export function Overview({ d, go }: { d: Dock; go: (t: SettingsTab) => void }) {
     <Page title="Overview" lead="The Dock at a glance, and the first thing people read in it.">
       <Problem>{err}</Problem>
       <div className="mb-6 overflow-hidden rounded-[20px] ring-1 ring-line">
-        <div className="relative h-[136px]" style={{ backgroundColor: HILL_SKY[sky] }}>
-          <DockHill />
+        <div className="relative h-[136px]">
+          <DockPicture id={picture} />
           <p className="headword absolute left-4 top-3 text-[24px] leading-tight text-white">The Dock</p>
         </div>
         <ul className="grid grid-cols-2 gap-px bg-line sm:grid-cols-4">
@@ -52,15 +53,23 @@ export function Overview({ d, go }: { d: Dock; go: (t: SettingsTab) => void }) {
           </div>
         )}
       </Block>
+      <Block title="Picture at the top" note="It stands over the channels. Everyone sees the same one.">
+        <PicturePicker label="Picture at the top" now={picture} onPick={setPicked} />
+      </Block>
       <SaveBar
-        dirty={welcome !== d.settings.welcome}
-        onReset={() => setText(null)}
+        dirty={welcome !== d.settings.welcome || picture !== d.settings.picture}
+        onReset={() => {
+          setText(null);
+          setPicked(null);
+        }}
         onSave={async () => {
-          const e = await call("community_settings_save", { p: { ...d.settings, welcome } });
+          const e = await call("community_settings_save", { p: { ...d.settings, welcome, picture } });
           setErr(e);
           if (e) return;
+          setDockPicture(picture);
           await d.load();
           setText(null);
+          setPicked(null);
         }}
       />
     </Page>

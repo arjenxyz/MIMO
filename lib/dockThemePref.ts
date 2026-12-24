@@ -32,7 +32,7 @@ function listen(run: () => void) {
 }
 export const useDockTheme = () => dockTheme(useSyncExternalStore(listen, read, () => "pond" as const));
 
-/** The picture over the channels. */
+/** The picture over the channels. The developer chooses it for everyone; the device keeps the last one, so it is there at once. */
 const PICTURE_KEY = "mimo.dockPicture";
 const readPicture = (): DockPicture => {
   try {

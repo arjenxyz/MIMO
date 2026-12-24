@@ -4,6 +4,7 @@
  */
 
 /** A chat channel's id. Channels come from the database, so any short slug can be one. */
+import { dockPicture, type DockPicture } from "./dockPictures";
 import { emoteParts, type EmoteName } from "./emoteNames";
 import { waitText } from "./dock";
 
@@ -40,8 +41,8 @@ export function powers(user: string | null, developer: boolean, roles: Role[], g
   return { moderate, pin: moderate || mine.some((r) => r?.can_pin) };
 }
 
-export type CommunitySettings = { wotd_on: boolean; wotd_hour: number; question_on: boolean; updates_on: boolean; welcome: string; dm_on: boolean };
-export const DEFAULT_SETTINGS: CommunitySettings = { wotd_on: true, wotd_hour: 9, question_on: true, updates_on: true, welcome: "", dm_on: true };
+export type CommunitySettings = { wotd_on: boolean; wotd_hour: number; question_on: boolean; updates_on: boolean; welcome: string; dm_on: boolean; /** Over the channels, for everyone. */ picture: DockPicture };
+export const DEFAULT_SETTINGS: CommunitySettings = { wotd_on: true, wotd_hour: 9, question_on: true, updates_on: true, welcome: "", dm_on: true, picture: "hill" };
 export function readSettings(v: unknown): CommunitySettings {
   const o = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
   return {
@@ -51,6 +52,7 @@ export function readSettings(v: unknown): CommunitySettings {
     updates_on: typeof o.updates_on === "boolean" ? o.updates_on : true,
     welcome: typeof o.welcome === "string" ? o.welcome.slice(0, 500) : "",
     dm_on: typeof o.dm_on === "boolean" ? o.dm_on : true,
+    picture: dockPicture(typeof o.picture === "string" ? o.picture : null).id,
   };
 }
 
