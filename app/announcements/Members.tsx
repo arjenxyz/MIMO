@@ -171,7 +171,7 @@ export function MemberList({ myKey, onPick, tag, head = true }: { myKey: string 
           {here} online
         </p>
       )}
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className="list-scroll min-h-0 flex-1 overflow-y-auto">
         {groups.map(({ id, label, list }) => (
           <section key={id} className="mb-3">
             <SectionLabel count={list.length}>{label}</SectionLabel>

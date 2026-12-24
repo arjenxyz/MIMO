@@ -135,7 +135,7 @@ function SidePanel({
           </button>
         ))}
       </div>
-      {tab === "members" ? children : <div ref={target} role="tabpanel" aria-label={tab === "search" ? "Search" : "Pinned messages"} className="min-h-0 flex-1 overflow-y-auto pt-3" />}
+      {tab === "members" ? children : <div ref={target} role="tabpanel" aria-label={tab === "search" ? "Search" : "Pinned messages"} className="list-scroll min-h-0 flex-1 overflow-y-auto pt-3" />}
     </div>
   );
 }
@@ -752,7 +752,7 @@ function TheDock() {
             : undefined
         }
       />
-      <nav aria-label="Channels" className="-mx-1 mt-1 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-1 pb-3">
+      <nav aria-label="Channels" className="list-scroll -mx-1 mt-1 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-1 pb-3">
         {onlyNew && (
           <button type="button" onClick={toggleOnlyNew} className="tap flex min-h-[40px] shrink-0 items-center gap-2 rounded-xl bg-hl/50 px-3 text-left text-[14px] text-ink hover:bg-hl/70">
             <span className="min-w-0 flex-1">{visible.some((c) => c.id !== channel && fresh(c)) ? "Only what’s new" : "Nothing new now"}</span>

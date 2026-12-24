@@ -1201,10 +1201,26 @@ svg {
   .confetti-bit { display: none; }
 }
 
-/* The sidebar menu scrolls on its own when it is long: a thin, quiet scrollbar. */
-.side-scroll { scrollbar-width: thin; scrollbar-color: rgb(var(--line)) transparent; }
-.side-scroll::-webkit-scrollbar { width: 6px; }
-.side-scroll::-webkit-scrollbar-thumb { background: rgb(var(--line)); border-radius: 6px; }
+/* Scrollbars: a thin rounded line in the colours of the page, without arrows or a grey track.
+   Only where there is a mouse: phones draw their own. Chrome and Safari take the first part, Firefox the second. */
+@media (hover: hover) and (pointer: fine) {
+  ::-webkit-scrollbar { width: 12px; height: 12px; }
+  ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+  ::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+  ::-webkit-scrollbar-thumb { min-height: 44px; border: 4px solid transparent; border-radius: 12px; background: var(--thumb, rgb(var(--mute) / 0.4)) padding-box; }
+  ::-webkit-scrollbar-thumb:hover { border-width: 3px; background-color: rgb(var(--mute) / 0.7); }
+  ::-webkit-scrollbar-thumb:active { border-width: 3px; background-color: rgb(var(--co)); }
+  @supports not selector(::-webkit-scrollbar) {
+    * { scrollbar-width: thin; scrollbar-color: rgb(var(--mute) / 0.45) transparent; }
+  }
+  /* Lists at the side: the bar stands in the empty edge and shows when the mouse or the keyboard is in the list. */
+  .list-scroll { margin-right: -14px; padding-right: 2px; scrollbar-gutter: stable; }
+  .list-scroll { --thumb: transparent; }
+  .list-scroll:is(:hover, :focus-within) { --thumb: rgb(var(--mute) / 0.4); }
+  /* The main menu has a narrow edge. */
+  .side-scroll::-webkit-scrollbar { width: 6px; }
+  .side-scroll::-webkit-scrollbar-thumb { border-width: 1px; }
+}
 
 /* The menus: dark water in every page's corner. They set the colour names themselves, so everything
    inside (icons, notes, the wordmark, focus rings) follows without its own colours. */
