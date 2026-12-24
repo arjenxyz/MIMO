@@ -1,18 +1,15 @@
 "use client";
 
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { setPlay, usePlay } from "@/lib/emotePlayPref";
+import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { clock, clockOf, useQuiet } from "@/lib/quiet";
 import { DockPrivacy } from "../account/DockPrivacy";
 import { Icon } from "../ui/Icon";
 import { Modal, ModalHead } from "../ui/Modal";
 import { Switch } from "../ui/SettingsParts";
 import type { RoleTag } from "./Members";
-import { VoiceDevices } from "./VoiceDevices";
 import { ThemePicker } from "./Themes";
 
-/** "voice" is the settings, at the part about voice rooms. */
-export type MyTab = "me" | "settings" | "voice";
+export type MyTab = "me" | "settings";
 
 function Row({ title, hint, children }: { title: string; hint: string; children: ReactNode }) {
   return (
@@ -48,13 +45,8 @@ export function MyDock({
   onQuiet: () => void;
   onClose: () => void;
 }) {
-  const [tab, setTab] = useState<"me" | "settings">(me && first === "me" ? "me" : "settings");
-  const voice = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (first === "voice") requestAnimationFrame(() => voice.current?.scrollIntoView({ block: "start" }));
-  }, [first]);
+  const [tab, setTab] = useState<MyTab>(me ? first : "settings");
   const { quiet, until } = useQuiet();
-  const play = usePlay();
   const tabs = useRef<HTMLDivElement>(null);
   const arrows = (e: KeyboardEvent) => {
     if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
@@ -123,16 +115,7 @@ export function MyDock({
               <Row title="Only what’s new" hint="The list shows channels with new messages.">
                 <Switch on={onlyNew} label="Only what’s new" onClick={onOnlyNew} />
               </Row>
-              {play.possible && (
-                <Row title="Emoji run around" hint="Big emoji move over the page.">
-                  <Switch on={play.on} label="Emoji run around" onClick={() => setPlay(!play.on)} />
-                </Row>
-              )}
             </div>
-            <div ref={voice} className="scroll-mt-4">
-              <Heading>Voice rooms</Heading>
-            </div>
-            <VoiceDevices />
             <Heading>Muted channels</Heading>
             {muted.length === 0 ? (
               <p className="text-[14.5px] text-mute">None. To mute a channel, open its menu in the list: right-click it, or press the three dots.</p>

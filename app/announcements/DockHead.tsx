@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { setPlay, usePlay } from "@/lib/emotePlayPref";
 import { useDockTheme } from "@/lib/dockThemePref";
 import { clock, clockOf, useQuiet } from "@/lib/quiet";
 import { Icon } from "../ui/Icon";
@@ -76,7 +75,6 @@ export function DockHead({
 }) {
   const { quiet, until } = useQuiet();
   const theme = useDockTheme();
-  const play = usePlay();
   const [open, setOpen] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const [picture, setPicture] = useState<Picture>("hill");
@@ -235,11 +233,6 @@ export function DockHead({
           <Item icon="bell" checked={onlyNew} onClick={onOnlyNew}>
             Only what’s new
           </Item>
-          {play.possible && (
-            <Item icon="smile" checked={play.on} onClick={() => setPlay(!play.on)}>
-              Emoji run around
-            </Item>
-          )}
           <Item icon="moon" onClick={pick(onQuiet)}>
             <span className="flex items-baseline justify-between gap-2">
               Quiet hours

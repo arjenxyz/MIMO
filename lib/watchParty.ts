@@ -111,8 +111,7 @@ export function useParties(me: string | null): { parties: Party[]; loaded: boole
 
 export type PartyMessage = { id: number; author_id: string | null; author_name: string; body: string; created_at: string };
 
-/** The chat of a watch room, or of a voice room. */
-export function usePartyChat(room: string, table: "watch_messages" | "voice_messages" = "watch_messages"): { messages: PartyMessage[] | null; reload: () => void } {
+export function usePartyChat(room: string): { messages: PartyMessage[] | null; reload: () => void } {
   const [messages, setMessages] = useState<PartyMessage[] | null>(null);
   const load = useRef<() => void>(() => {});
   useEffect(() => {
@@ -125,7 +124,7 @@ export function usePartyChat(room: string, table: "watch_messages" | "voice_mess
     const known = new Set<number>();
     const read = async () => {
       const n = ++asked;
-      const { data, error } = await sb.from(table).select("id,author_id,author_name,body,created_at").eq("room_id", room).order("id", { ascending: false }).limit(200);
+      const { data, error } = await sb.from("watch_messages").select("id,author_id,author_name,body,created_at").eq("room_id", room).order("id", { ascending: false }).limit(200);
       if (stop || error || n !== asked) return;
       const list = ((data as PartyMessage[] | null) ?? []).reverse();
       known.clear();
@@ -140,8 +139,8 @@ export function usePartyChat(room: string, table: "watch_messages" | "voice_mess
     void read();
     const live = sb
       .channel(`party-chat-${Math.random().toString(36).slice(2)}`)
-      .on("postgres_changes", { event: "INSERT", schema: "public", table, filter: `room_id=eq.${room}` }, soon)
-      .on("postgres_changes", { event: "DELETE", schema: "public", table }, (p) => known.has((p.old as { id?: number }).id ?? -1) && soon())
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "watch_messages", filter: `room_id=eq.${room}` }, soon)
+      .on("postgres_changes", { event: "DELETE", schema: "public", table: "watch_messages" }, (p) => known.has((p.old as { id?: number }).id ?? -1) && soon())
       .subscribe((s) => s === "SUBSCRIBED" && soon());
     const back = () => document.visibilityState === "visible" && soon();
     document.addEventListener("visibilitychange", back);
@@ -154,7 +153,7 @@ export function usePartyChat(room: string, table: "watch_messages" | "voice_mess
       window.removeEventListener("online", back);
       void sb.removeChannel(live);
     };
-  }, [room, table]);
+  }, [room]);
   const reload = useCallback(() => load.current(), []);
   return { messages, reload };
 }

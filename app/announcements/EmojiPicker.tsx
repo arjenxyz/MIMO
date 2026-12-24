@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { EMOJI_GROUPS, findEmoji, type Emoji } from "@/lib/emoji";
 import { EMOTE_NAMES, emoteLabel, findEmotes, type EmoteName } from "@/lib/emoteNames";
-import { setPlay, usePlay } from "@/lib/emotePlayPref";
 import { Icon } from "../ui/Icon";
 import { AnyEmoji, Emote } from "./Emote";
 
@@ -21,9 +20,8 @@ const FRIENDS = [
 ].map((g) => ({ title: g.title, list: EMOTE_NAMES.filter((e) => e.code.startsWith("mimo-") === Boolean(g.start)) }));
 
 /** Every emoji of the chat, the moving ones first; to look through or to find by its English word. */
-export function EmojiPicker({ onPick, focus = false, play = false }: { onPick: (e: string) => void; focus?: boolean; /** Offers the switch for emoji that run on the screen. */ play?: boolean }) {
+export function EmojiPicker({ onPick, focus = false }: { onPick: (e: string) => void; focus?: boolean }) {
   const [q, setQ] = useState("");
-  const running = usePlay();
   const [tab, setTab] = useState(readTab);
   const [on, setOn] = useState<Emoji | null>(null);
   const looking = q.trim() !== "";
@@ -116,17 +114,6 @@ export function EmojiPicker({ onPick, focus = false, play = false }: { onPick: (
           EMOJI_GROUPS.map((g) => part(g.title, grid(g.list)))
         )}
       </div>
-      {play && running.possible && (looking ? moving.length > 0 : tab === "mimo") && (
-        <button type="button" role="switch" aria-checked={running.on} onClick={() => setPlay(!running.on)} className="tap mt-1.5 flex min-h-[44px] items-center gap-3 border-t border-line px-1 pt-1.5 text-left">
-          <span className="min-w-0 flex-1 text-[14px] font-semibold leading-tight">
-            Emoji run around
-            <span className="block text-[13px] font-medium text-mute">{running.on ? "Send one alone and watch it." : "They stay in the message."}</span>
-          </span>
-          <span className={`h-[24px] w-[42px] shrink-0 rounded-full p-[3px] transition-colors ${running.on ? "bg-co" : "bg-mute/40"}`} aria-hidden="true">
-            <span className={`block h-[18px] w-[18px] rounded-full bg-white transition-transform motion-reduce:transition-none ${running.on ? "translate-x-[18px]" : ""}`} />
-          </span>
-        </button>
-      )}
       <p className="mt-2 hidden h-[36px] items-center gap-2 border-t border-line pt-2 text-[14.5px] md:flex" aria-hidden="true">
         <span className="text-[22px] leading-none">
           <AnyEmoji e={shown.e} size={28} />

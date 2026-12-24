@@ -23,7 +23,7 @@ import { groupChannels, type Category } from "@/lib/dock";
 import { useMutedChannels } from "@/lib/mutes";
 import { guestIdentity } from "@/lib/presence";
 import type { RealtimeChannel } from "@supabase/supabase-js";
-import { WATCH_CHANNEL, readCode, showCode } from "@/lib/watch";
+import { WATCH_CHANNEL, readCode } from "@/lib/watch";
 import { useParties } from "@/lib/watchParty";
 import { Lobby } from "./Lobby";
 import { JoinPartyModal, NewPartyModal, PartyNav, PartyRoom } from "./Party";
@@ -45,9 +45,6 @@ import { useQuiet } from "@/lib/quiet";
 import { VoiceBar, VoiceNav, useVoiceListeners } from "./Voice";
 import { DockGate, DockRulesText, RULES_CHANNEL } from "./Rules";
 import { useDockGate } from "@/lib/dockGate";
-import { VoiceDoor, VoiceRoomBar, VoiceRooms, VoiceRoomView, type VoiceAsk } from "./VoiceRoom";
-import { joinVoice, leaveVoice, useVoiceRooms } from "@/lib/voice/call";
-import { voicePrefs } from "@/lib/voice/prefs";
 import { joinLofi, useLofi } from "@/lib/voice/lofi";
 
 const pen = { fill: "none", stroke: "currentColor", strokeWidth: 2.5, strokeLinecap: "round", strokeLinejoin: "round" } as const;
@@ -248,8 +245,6 @@ function WordCard({ e }: { e: WordEmbed }) {
 /** The watch rooms and voice in the list of closed categories. */
 const WATCH_KEY = "watch";
 const VOICE_KEY = "voice";
-/** In place of a watch room's id: the voice room you are in is open. */
-const VOICE_VIEW = "voice";
 type Draft = { id: number; body: string } | null;
 const NAV_BUTTON = "tap grid h-8 w-8 shrink-0 place-items-center rounded-lg text-mute hover:bg-ink/[0.06] hover:text-ink";
 
@@ -450,39 +445,8 @@ function TheDock() {
   const lofi = useLofi();
   const listeners = useVoiceListeners();
   const openVoice = useCallback(() => {
-    // One of them at a time.
-    leaveVoice();
     if (!lofi.on) joinLofi();
   }, [lofi.on]);
-  // Voice rooms: a tap on one goes in, a tap on your own opens it.
-  const voice = useVoiceRooms();
-  const [voiceAsk, setVoiceAsk] = useState<VoiceAsk | null>(null);
-  const showVoice = useCallback(() => {
-    setRoom(VOICE_VIEW);
-    setLeft(false);
-  }, []);
-  const askVoice = (a: VoiceAsk) => {
-    setLeft(false);
-    if (user) setVoiceAsk(a);
-    else openLogin("/announcements");
-  };
-  const voiceView = room === VOICE_VIEW && voice.call !== null;
-  useEffect(() => {
-    if (room === VOICE_VIEW && !voice.call && !voice.joining) setRoom(null);
-  }, [room, voice.call, voice.joining]);
-  // Coming by an invite link: ?voice=CODE.
-  const [voiceCode, setVoiceCode] = useState<string | null>(null);
-  useEffect(() => setVoiceCode(readCode(new URLSearchParams(window.location.search).get("voice") ?? "")), []);
-  useEffect(() => {
-    if (!voiceCode || !authKnown) return;
-    setVoiceCode(null);
-    if (!user) return openLogin(`/announcements?voice=${voiceCode}`);
-    setVoiceAsk({ kind: "code", code: showCode(voiceCode) });
-    window.history.replaceState(window.history.state, "", "/announcements");
-  }, [voiceCode, authKnown, user, openLogin]);
-  useEffect(() => {
-    if (new URLSearchParams(window.location.search).get("show") === "voice") setRoom(VOICE_VIEW);
-  }, []);
 
   const load = useCallback(async () => {
     let sb: ReturnType<typeof createClient>;
@@ -880,24 +844,9 @@ function TheDock() {
             Voice
           </CategoryLabel>
           {(!closed.includes(VOICE_KEY) || lofi.on) && <VoiceNav on={lofi.on} listeners={listeners} onOpen={openVoice} />}
-          <VoiceRooms
-            rooms={voice.rooms}
-            accounts={accounts}
-            shut={closed.includes(VOICE_KEY)}
-            view={voiceView}
-            guest={authKnown && !user}
-            onNew={() => askVoice({ kind: "new" })}
-            onRoom={(r) => {
-              if (voice.call?.room === r.id) return showVoice();
-              if (r.out || !(r.open || r.pass)) return askVoice({ kind: "code", code: "", room: r });
-              if (!voicePrefs().told) return askVoice({ kind: "join", room: r });
-              void joinVoice(r.id).then((bad) => (bad ? setPartyNote(bad) : showVoice()));
-            }}
-          />
         </section>
       </nav>
       <VoiceBar />
-      <VoiceRoomBar name={voice.rooms.find((r) => r.id === voice.call?.room)?.name ?? ""} onOpen={showVoice} />
       {/* Who you are, like the bottom of a chat app's channel list. */}
       <div className="-mx-4 -mb-4 flex shrink-0 items-center gap-1 bg-ink/[0.035] px-3 py-2.5">
         {!authKnown ? (
@@ -938,9 +887,7 @@ function TheDock() {
       {/* The server and its channels, like a chat app, drawn like the rest of MIMO. */}
       <aside className="hidden w-[264px] shrink-0 flex-col bg-rail px-4 pb-4 md:flex">{column}</aside>
 
-      {voiceView && user ? (
-        <VoiceRoomView me={user.id} mod={can.moderate} accounts={accounts} onMenu={() => setLeft(true)} onDevices={() => openMine("voice")} />
-      ) : party && user ? (
+      {party && user ? (
         <PartyRoom
           key={party.id}
           party={party}
@@ -1244,7 +1191,7 @@ function TheDock() {
       </section>
       )}
       {/* Who's here, like a chat app's member list. */}
-      <aside className={`hidden w-[280px] shrink-0 flex-col bg-rail px-4 pb-4 ${party || voiceView ? "" : "lg:flex"}`}>
+      <aside className={`hidden w-[280px] shrink-0 flex-col bg-rail px-4 pb-4 ${party ? "" : "lg:flex"}`}>
         <SidePanel tabs={chat && !!user} tab={panelTab} setTab={setPanelTab} pins={pinCount} target={setDeskPanel}>
           <MemberList myKey={myKey} onPick={setPicked} tag={tagOf} head={!(chat && user)} />
         </SidePanel>
@@ -1289,16 +1236,6 @@ function TheDock() {
           onDone={() => {
             setGoing(null);
             community.reload();
-          }}
-        />
-      )}
-      {voiceAsk && user && (
-        <VoiceDoor
-          ask={voiceAsk}
-          onClose={() => setVoiceAsk(null)}
-          onIn={() => {
-            setVoiceAsk(null);
-            showVoice();
           }}
         />
       )}

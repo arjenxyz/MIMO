@@ -118,23 +118,24 @@ export function JoinPartyModal({ code, onClose, onJoined }: { code: string; onCl
   );
 }
 
-/** The code of your own room, to give to friends. Taking someone out changes it, so it is asked for again when `again` changes. */
-export function CodeBox({ room, again, fn, param }: { room: string; again: number; fn: "watch_code" | "voice_code"; param: "room" | "voice" }) {
+/** The code of your own room, to give to friends. Taking someone out changes it, so it is asked for again then. */
+function CodeBox({ party }: { party: Party }) {
   const [code, setCode] = useState<string | null>(null);
   const [copied, setCopied] = useState<"code" | "link" | "no" | null>(null);
+  const inside = party.members.length;
   useEffect(() => {
     let stop = false;
     void createClient()
-      .rpc(fn, { p_room: room })
+      .rpc("watch_code", { p_room: party.id })
       .then(({ data }) => !stop && typeof data === "string" && setCode(data));
     return () => {
       stop = true;
     };
-  }, [room, again, fn]);
+  }, [party.id, inside]);
   if (!code) return null;
   const copy = async (what: "code" | "link") => {
     try {
-      await navigator.clipboard.writeText(what === "code" ? showCode(code) : `${window.location.origin}/announcements?${param}=${code}`);
+      await navigator.clipboard.writeText(what === "code" ? showCode(code) : `${window.location.origin}/announcements?room=${code}`);
       setCopied(what);
     } catch {
       setCopied("no");
@@ -196,7 +197,7 @@ async function inviteAll(room: string, ids: string[], accounts: Account[]): Prom
 const toggle = (list: string[], id: string) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
 
 /** The two kinds of room, as two doors. */
-export function Doors({ open, onPick }: { open: boolean; onPick: (open: boolean) => void }) {
+function Doors({ open, onPick }: { open: boolean; onPick: (open: boolean) => void }) {
   return (
     <fieldset>
       <legend className="sr-only">Who can come in?</legend>
@@ -217,9 +218,9 @@ export function Doors({ open, onPick }: { open: boolean; onPick: (open: boolean)
   );
 }
 
-export const nameField = "min-h-[48px] w-full rounded-xl border-2 border-line bg-paper px-3 text-[16px] outline-none placeholder:text-mute focus:border-co";
+const nameField = "min-h-[48px] w-full rounded-xl border-2 border-line bg-paper px-3 text-[16px] outline-none placeholder:text-mute focus:border-co";
 
-export function Problem({ text }: { text: string | null }) {
+function Problem({ text }: { text: string | null }) {
   return text ? (
     <p role="alert" className="rounded-xl bg-badbg px-3 py-2 text-[14px] text-bad">
       {text}
@@ -270,7 +271,7 @@ function InviteModal({ party, accounts, onClose, reload }: { party: Party; accou
   return (
     <Modal onClose={onClose} labelledBy="party-invite" width={420}>
       <ModalHead id="party-invite" title="Invite friends" onClose={onClose} note="Send them the code or the link." />
-      <CodeBox room={party.id} again={party.members.length} fn="watch_code" param="room" />
+      <CodeBox party={party} />
       <h3 className="mb-1.5 mt-5 text-[15px] font-bold">Or pick a member</h3>
       {taken >= max ? (
         <p className="text-[14.5px] text-mute">The room is full: {max} people.</p>
@@ -386,9 +387,8 @@ function SettingsModal({ party, me, accounts, onClose, reload }: { party: Party;
   );
 }
 
-/** The chat in a watch room or a voice room. */
-export function PartyChat({ room, open, admin, me, kind }: { room: string; open: boolean; admin: boolean; me: string; kind: "watch" | "voice" }) {
-  const { messages, reload } = usePartyChat(room, `${kind}_messages`);
+function PartyChat({ party, me }: { party: Party; me: string }) {
+  const { messages, reload } = usePartyChat(party.id);
   const [text, setText] = useState("");
   const { box, put } = useEmojiInto(text, setText, 500);
   const [busy, setBusy] = useState(false);
@@ -406,7 +406,7 @@ export function PartyChat({ room, open, admin, me, kind }: { room: string; open:
     const body = fromBox(text).trim();
     if (!body || busy) return;
     setBusy(true);
-    const problem = await ask(`${kind}_say`, { p_room: room, p_body: body });
+    const problem = await ask("watch_say", { p_room: party.id, p_body: body });
     setBusy(false);
     setNote(problem ? { text: problem, bad: true } : null);
     if (!problem) setText("");
@@ -417,7 +417,7 @@ export function PartyChat({ room, open, admin, me, kind }: { room: string; open:
     <>
       <div ref={list} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3" aria-live="polite">
         <p className="mx-auto mb-3 max-w-[340px] text-center text-[13px] leading-snug text-mute">
-          {open ? "Every member can come in and read this." : "Only the people in this room read this."} It is deleted when the room closes.{" "}
+          {party.open ? "Every member can come in and read this." : "Only the people in this room read this."} It is deleted when the room closes.{" "}
           <Link href="/rules" className="underline underline-offset-2 hover:text-ink">
             Rules
           </Link>
@@ -446,12 +446,12 @@ export function PartyChat({ room, open, admin, me, kind }: { room: string; open:
                       Report
                     </button>
                   )}
-                  {(m.author_id === me || admin) && (
+                  {(m.author_id === me || party.owner_id === me) && (
                     <button
                       type="button"
                       onClick={async () => {
                         setMore(null);
-                        const p = await ask(`${kind}_unsay`, { p_id: m.id });
+                        const p = await ask("watch_unsay", { p_id: m.id });
                         if (p) setNote({ text: p, bad: true });
                         reload();
                       }}
@@ -519,7 +519,7 @@ export function PartyChat({ room, open, admin, me, kind }: { room: string; open:
             onClick={async () => {
               const m = reporting;
               setReporting(null);
-              const p = await ask(`${kind}_report`, kind === "watch" ? { p_id: m.id, p_reason: reason } : { p_message: m.id, p_member: null, p_reason: reason });
+              const p = await ask("watch_report", { p_id: m.id, p_reason: reason });
               setNote({ text: p ?? "Thanks. The developer will look at it.", bad: Boolean(p) });
             }}
             className="press tap mt-4 min-h-[46px] w-full rounded-xl bg-co font-semibold text-white"
@@ -608,7 +608,7 @@ export function PartyRoom({ party, me, accounts, mod, notice, onMenu, onLeft, on
       )}
       {joined ? (
         <WatchRoomView w={w} me={me} host={owner || (w.room?.shared ?? party.shared)} accounts={accounts} watching={watching} setWatching={setWatching} party={party.id}>
-          <PartyChat room={party.id} open={party.open} admin={owner} me={me} kind="watch" />
+          <PartyChat party={party} me={me} />
         </WatchRoomView>
       ) : (
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-6 text-center">

@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { useVoiceListeners, type Listener } from "@/lib/voice/room";
-import { leaveVoice } from "@/lib/voice/call";
 import { joinLofi, leaveLofi, setLofiVolume, useLofi } from "@/lib/voice/lofi";
 import { Icon } from "../ui/Icon";
 import { PixelFace } from "../ui/pond/PixelFriend";
@@ -95,7 +94,7 @@ export function VoiceBar() {
           <span className="block truncate text-[12.5px] text-mute">{lofi.problem ?? lofi.title ?? "Lofi radio"}</span>
         </span>
         {lofi.problem ? (
-          <button type="button" onClick={() => (leaveVoice(), joinLofi())} className="tap h-9 shrink-0 rounded-lg px-2.5 text-[13px] font-bold text-co hover:bg-soft">
+          <button type="button" onClick={joinLofi} className="tap h-9 shrink-0 rounded-lg px-2.5 text-[13px] font-bold text-co hover:bg-soft">
             Try again
           </button>
         ) : null}

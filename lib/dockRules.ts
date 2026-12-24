@@ -12,7 +12,7 @@ type Text = { hello: (name: string) => string; lead: string; doTitle: string; do
 export const DOCK_RULES: Record<Lang, Text> = {
   en: {
     hello: (name) => `Hi ${name}! I’m Justo. I keep the rules here.`,
-    lead: "Read them before you come in. They are the same for everyone, and they count in the chat, watch rooms, voice rooms and live games.",
+    lead: "Read them before you come in. They are the same for everyone, and they count in the chat, watch rooms and live games.",
     doTitle: "Please do",
     dontTitle: "Not here",
     rules: [
@@ -58,12 +58,6 @@ export const DOCK_RULES: Record<Lang, Text> = {
         dont: ["Pirate uploads, age-limited or upsetting videos."],
       },
       {
-        t: "Voice rooms",
-        why: "Nobody at MIMO listens, so everyone in the room looks after it.",
-        do: ["Mute yourself when it is loud around you.", "Let others finish.", "Remember that the devices in a room may connect directly, and can then see each other’s internet address (IP)."],
-        dont: ["Recording people without asking everyone first.", "Shouting, playing loud sounds, or rude talk."],
-      },
-      {
         t: "Be yourself",
         why: "Trust needs real people.",
         dont: ["Acting as Arjen, a moderator, a bot or another member.", "A second account to get around a mute or a ban.", "Trying to break MIMO or get into someone’s account."],
@@ -89,7 +83,7 @@ export const DOCK_RULES: Record<Lang, Text> = {
   },
   tr: {
     hello: (name) => `Merhaba ${name}! Ben Justo. Buranın kurallarından ben sorumluyum.`,
-    lead: "İçeri girmeden önce bunları oku. Kurallar herkes için aynı; sohbette, izleme odalarında, sesli odalarda ve canlı oyunlarda geçerli.",
+    lead: "İçeri girmeden önce bunları oku. Kurallar herkes için aynı; sohbette, izleme odalarında ve canlı oyunlarda geçerli.",
     doTitle: "Böyle yap",
     dontTitle: "Burada yok",
     rules: [
@@ -133,12 +127,6 @@ export const DOCK_RULES: Record<Lang, Text> = {
         why: "Herkes aynı videoyu sevmez, ama herkes izleyebilmeli.",
         do: ["Her yaşa uygun videolar seç.", "Odayı kuran kişi odadan sorumludur."],
         dont: ["Korsan yüklemeler, yaş sınırlı ya da rahatsız edici videolar."],
-      },
-      {
-        t: "Sesli odalar",
-        why: "MIMO’da kimse dinlemez; bu yüzden odaya odadakiler sahip çıkar.",
-        do: ["Etrafın gürültülüyse mikrofonunu kapat.", "Başkasının sözünü bitirmesini bekle.", "Odadaki cihazların birbirine doğrudan bağlanabileceğini ve o zaman birbirinin internet adresini (IP) görebileceğini unutma."],
-        dont: ["Herkesten izin almadan ses kaydetmek.", "Bağırmak, yüksek ses çalmak ya da kaba konuşmak."],
       },
       {
         t: "Kendin ol",

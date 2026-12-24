@@ -4,7 +4,7 @@ type Name =
   | "check" | "arrow" | "back" | "download" | "upload" | "link" | "trash" | "flag" | "info" | "settings" | "user" | "bolt"
   | "lock" | "eye" | "eyeOff" | "grid" | "wrench" | "refresh" | "users" | "edit" | "cards" | "pause" | "play" | "chevron" | "menu" | "help" | "mic" | "soundOff" | "megaphone" | "dock" | "hash" | "send" | "reply" | "thread" | "pin" | "smile" | "poll" | "bell" | "copy"
   | "moon"
-  | "bellOff" | "more" | "block" | "headphones" | "micOff" | "sidebar" | "userPlus" | "palette" | "phoneOff" | "deaf";
+  | "bellOff" | "more" | "block" | "headphones" | "micOff" | "sidebar" | "userPlus" | "palette";
 
 const paths: Record<Name, string> = {
   sidebar: "M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1ZM9.5 4v16M13 10l2 2-2 2",
@@ -50,8 +50,6 @@ const paths: Record<Name, string> = {
   send: "M4 12 20 4l-6 16-3-7-7-1Z",
   headphones: "M4 15v-3a8 8 0 0 1 16 0v3M4 15a2 2 0 0 1 2-2h1v7H6a2 2 0 0 1-2-2v-3ZM20 15a2 2 0 0 0-2-2h-1v7h1a2 2 0 0 0 2-2v-3Z",
   micOff: "M9 6.5a3 3 0 0 1 6 0V12a3 3 0 0 1-.4 1.5M9 9.5V12a3 3 0 0 0 4.6 2.5M5.5 11.5a6.5 6.5 0 0 0 10.4 5.2M18.5 11.5a6.5 6.5 0 0 1-.7 3M12 18v3M4 4l16 16",
-  phoneOff: "M3.5 14.5c4.6-5 12.4-5 17 0l-1.9 2.6-3.6-1.4v-2.6a11 11 0 0 0-6 0v2.6l-3.6 1.4-1.9-2.6Z",
-  deaf: "M4 15v-3a8 8 0 0 1 11.6-7.1M18.7 7.6A8 8 0 0 1 20 12v3M4 15a2 2 0 0 1 2-2h1v7H6a2 2 0 0 1-2-2v-3ZM17 17v3h1a2 2 0 0 0 1.4-.6M20 15a2 2 0 0 0-2-2M4 4l16 16",
   mic: "M12 3.5a3 3 0 0 0-3 3V12a3 3 0 0 0 6 0V6.5a3 3 0 0 0-3-3ZM5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3",
   reply: "M10 7 5 12l5 5M5 12h9a5 5 0 0 1 5 5v1",
   thread: "M4 5.5A1.5 1.5 0 0 1 5.5 4h9A1.5 1.5 0 0 1 16 5.5v6a1.5 1.5 0 0 1-1.5 1.5H9l-3.5 3v-3h0A1.5 1.5 0 0 1 4 11.5v-6ZM19 9.5v6a1.5 1.5 0 0 1-1.5 1.5h-.5v3l-3.5-3H10",
