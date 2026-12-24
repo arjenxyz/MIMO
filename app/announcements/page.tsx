@@ -48,7 +48,7 @@ import { EmoteText } from "./Emote";
 import { MyDock, type MyTab } from "./MyDock";
 import { QuietHours } from "./QuietHours";
 import { useQuiet } from "@/lib/quiet";
-import { VoiceBar, VoiceNav, useVoiceListeners } from "./Voice";
+import { VoiceNav, useVoiceListeners } from "./Voice";
 import { DockGate, DockRulesText, DockWaiting, RULES_CHANNEL } from "./Rules";
 import { useDockGate } from "@/lib/dockGate";
 import { useLooks } from "@/lib/dockLooks";
@@ -856,7 +856,6 @@ function TheDock() {
           {(!closed.includes(VOICE_KEY) || lofi.on) && <VoiceNav on={lofi.on} listeners={listeners} onOpen={openVoice} />}
         </section>
       </nav>
-      <VoiceBar />
       {/* Who you are, like the bottom of a chat app's channel list. */}
       <div className="-mx-4 -mb-4 flex shrink-0 items-center gap-1 bg-ink/[0.035] px-2.5 py-2.5">
         {!authKnown ? (

@@ -12,6 +12,8 @@ import { DockHill } from "./DockHill";
 import { DockPier } from "./DockSign";
 
 type Drawings = Pick<typeof import("@/lib/dockScenes"), "SCENES" | "pen" | "paintBack">;
+/** The walls of the lofi room, with and without music (lofiRoom.ts). */
+const ROOMS: Record<string, string> = { "room-lofi": "#4a3f8f", "room-quiet": "#1f2350" };
 /** One of the drawn scenes. What stands still is painted once, only the rest is painted again. */
 function DockScene({ id, still: frozen }: { id: string; still: boolean | "hover" }) {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -19,7 +21,7 @@ function DockScene({ id, still: frozen }: { id: string; still: boolean | "hover"
   useEffect(() => {
     let on = true;
     // Without a connection the colour of the sky stays.
-    const from: Promise<Drawings> = id.startsWith("bot-") ? import("@/lib/botScenes") : id.startsWith("banner-set-") ? import("@/lib/marketSets") : id in BANNER_TOPS ? import("@/lib/marketScenes") : import("@/lib/dockScenes");
+    const from: Promise<Drawings> = id.startsWith("room-") ? import("@/lib/lofiRoom") : id.startsWith("bot-") ? import("@/lib/botScenes") : id.startsWith("banner-set-") ? import("@/lib/marketSets") : id in BANNER_TOPS ? import("@/lib/marketScenes") : import("@/lib/dockScenes");
     from.then((m) => on && setLib(m), () => {});
     return () => {
       on = false;
@@ -73,7 +75,7 @@ function DockScene({ id, still: frozen }: { id: string; still: boolean | "hover"
   }, [lib, id, frozen]);
 
   return (
-    <div className="absolute inset-0 overflow-hidden" style={{ background: CAST.find((f) => `bot-${f.who}` === id)?.sky ?? BANNER_TOPS[id] ?? dockPicture(id).top }} aria-hidden="true">
+    <div className="absolute inset-0 overflow-hidden" style={{ background: CAST.find((f) => `bot-${f.who}` === id)?.sky ?? ROOMS[id] ?? BANNER_TOPS[id] ?? dockPicture(id).top }} aria-hidden="true">
       <canvas ref={ref} width={132} height={HILL_H} className="absolute bottom-0 right-0 max-w-none [image-rendering:pixelated]" style={{ height: HILL_H * 2 }} />
     </div>
   );

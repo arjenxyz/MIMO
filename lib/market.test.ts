@@ -9,6 +9,7 @@ import { SCENES as BANNERS, paintBack, pen } from "./marketScenes";
 import * as sets from "./marketSets";
 import { CAST } from "./cast";
 import { SCENES as BOTS } from "./botScenes";
+import { SCENES as ROOMS } from "./lofiRoom";
 
 const SCENES = [...BANNERS, ...sets.SCENES];
 const CARD_SCENES = [...CARDS, ...sets.CARD_SCENES];
@@ -37,7 +38,7 @@ describe("market", () => {
     }));
     expect([bad, covered]).toEqual([0, 0]);
   });
-  it.each([...SCENES, ...BOTS].map((s) => [s.id, s] as const))("%s: whole pixels in known colours on every width", (_, s) => {
+  it.each([...SCENES, ...BOTS, ...ROOMS].map((s) => [s.id, s] as const))("%s: whole pixels in known colours on every width", (_, s) => {
     for (const w of [100, 132, 215]) {
       let colour = "";
       const wrong: unknown[] = [];

@@ -4,21 +4,13 @@ import { useState } from "react";
 import { useVoiceListeners, type Listener } from "@/lib/voice/room";
 import { joinLofi, leaveLofi, setLofiVolume, useLofi } from "@/lib/voice/lofi";
 import { Icon } from "../ui/Icon";
-import { PixelFace } from "../ui/pond/PixelFriend";
+import { DockPicture } from "./DockPicture";
 
 /** The one voice channel: lofi music all day, no microphones. */
 export const VOICE = { id: "lofi-lounge", name: "lofi-lounge", topic: "Lofi music, 24/7. Music only, no talking." } as const;
 
 export type { Listener };
 export { useVoiceListeners };
-
-function BotFace({ size }: { size: number }) {
-  return (
-    <span style={{ width: size, height: size }} className="grid shrink-0 place-items-center rounded-full bg-co text-white" aria-hidden="true">
-      <PixelFace who="mimo" className="h-[74%] w-auto" />
-    </span>
-  );
-}
 
 function Pic({ p, size }: { p: Listener; size: number }) {
   const [broken, setBroken] = useState(false);
@@ -32,89 +24,48 @@ function Pic({ p, size }: { p: Listener; size: number }) {
   );
 }
 
-/** Four small bars that move while music plays. */
-export function Bars({ on, className = "" }: { on: boolean; className?: string }) {
-  return (
-    <span className={`inline-flex h-3.5 items-end gap-[2px] ${className}`} aria-hidden="true">
-      {[0.55, 1, 0.7, 0.85].map((h, i) => (
-        <span key={i} className={`w-[3px] rounded-full bg-current ${on ? "eq-bar" : ""}`} style={{ height: `${h * 100}%`, transform: on ? undefined : "scaleY(0.35)" }} />
-      ))}
-    </span>
-  );
-}
-
-/** The voice channel in the channel list, with MIMO and the listeners under it, like a chat app. */
+/** The voice channel in the channel list: Mimo's room. It sleeps in the dark until you press it, then the music plays and the lamp is on. */
 export function VoiceNav({ on, listeners, onOpen }: { on: boolean; listeners: Listener[]; onOpen: () => void }) {
   const lofi = useLofi();
-  const shown = listeners.slice(0, 8);
+  const plays = on && !lofi.loading && !lofi.problem;
+  const shown = listeners.slice(0, 3);
+  const line = !on ? "Press to listen" : (lofi.problem ?? (lofi.loading ? "Connecting…" : (lofi.title ?? "Lofi radio")));
   return (
-    <div>
-      <button
-        type="button"
-        onClick={onOpen}
-        aria-current={on ? "page" : undefined}
-        className={`tap flex min-h-[44px] w-full items-center gap-1.5 rounded-xl px-3 text-left text-[15px] ${on ? "bg-ink/[0.07] font-semibold text-ink" : "text-mute hover:bg-ink/[0.04] hover:text-ink"}`}
-      >
-        <Icon name="headphones" size={17} />
-        <span className="min-w-0 flex-1 truncate">{VOICE.name}</span>
-        {!on && <span className="text-[12px] font-semibold text-co">tap to listen</span>}
-        {listeners.length > 0 && <span className="text-[12.5px] font-semibold tabular-nums text-mute">{listeners.length}</span>}
-      </button>
-      <ul className="mb-1 ml-7 mt-0.5 grid gap-0.5 text-[13.5px]" aria-label="In the lofi room">
-        <li className="flex min-h-[30px] items-center gap-2 px-1.5">
-          <BotFace size={22} />
-          <span className="min-w-0 flex-1 truncate font-semibold text-co">MIMO</span>
-          <Bars on={lofi.on && !lofi.loading} className="text-ok" />
-        </li>
-        {shown.map((p) => (
-          <li key={p.k} className="flex min-h-[30px] items-center gap-2 px-1.5 text-ink">
-            <Pic p={p} size={22} />
-            <span className="min-w-0 flex-1 truncate">{p.n}</span>
-            <Icon name="micOff" size={13} className="shrink-0 text-mute" />
-          </li>
-        ))}
-        {listeners.length > shown.length && <li className="px-1.5 text-[12.5px] text-mute">and {listeners.length - shown.length} more</li>}
-      </ul>
-    </div>
-  );
-}
-
-/** A thin bar above your name while you listen: what plays, the volume and a button to leave. */
-export function VoiceBar() {
-  const lofi = useLofi();
-  if (!lofi.on) return null;
-  return (
-    <div className="-mx-4 shrink-0 border-t border-line bg-paper px-4 pb-2 pt-2.5">
-      <div className="flex items-center gap-2.5">
-        <Bars on={!lofi.loading && !lofi.problem} className={lofi.problem ? "text-bad" : "text-ok"} />
-        <span className="min-w-0 flex-1" role="status">
-          <span className={`block text-[13px] font-bold ${lofi.problem ? "text-bad" : "text-ok"}`}>
-            {lofi.problem ? "No music" : lofi.loading ? "Connecting…" : `Listening · ${VOICE.name}`}
-          </span>
-          <span className="block truncate text-[12.5px] text-mute">{lofi.problem ?? lofi.title ?? "Lofi radio"}</span>
+    <div className="mb-3 mt-1 overflow-hidden rounded-2xl bg-paper ring-1 ring-line">
+      <button type="button" onClick={lofi.problem ? joinLofi : on ? leaveLofi : onOpen} aria-label={lofi.problem ? "Try the music again" : on ? "Stop the lofi music" : "Listen to lofi-lounge"} className="tap group block w-full text-left">
+        <span className="relative block h-[76px]">
+          <DockPicture id={plays ? "room-lofi" : "room-quiet"} still={plays ? false : "hover"} />
         </span>
-        {lofi.problem ? (
-          <button type="button" onClick={joinLofi} className="tap h-9 shrink-0 rounded-lg px-2.5 text-[13px] font-bold text-co hover:bg-soft">
-            Try again
-          </button>
-        ) : null}
-        <button type="button" onClick={leaveLofi} aria-label="Leave lofi-lounge" title="Leave" className="tap grid h-10 w-10 shrink-0 place-items-center rounded-xl text-bad hover:bg-bad/10">
-          <Icon name="close" size={19} />
-        </button>
-      </div>
-      <label className="mt-1 flex items-center gap-2">
-        <Icon name="sound" size={16} className="shrink-0 text-mute" />
-        <span className="sr-only">Volume</span>
-        <input
-          type="range"
-          min={0}
-          max={100}
-          step={5}
-          value={Math.round(lofi.volume * 100)}
-          onChange={(e) => setLofiVolume(Number(e.target.value) / 100)}
-          className="h-8 w-full accent-[rgb(var(--co))]"
-        />
-      </label>
+        <span className="flex items-center gap-2.5 py-2 pl-2.5 pr-3">
+          <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full ${on ? "bg-soft text-ink group-hover:bg-line" : "bg-co"}`} style={on ? undefined : { color: "rgb(var(--onco, 255 255 255))" }}>
+            <Icon name={lofi.problem ? "refresh" : on ? "pause" : "play"} size={17} />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-[14.5px] font-semibold leading-tight">{VOICE.name}</span>
+            <span role="status" className={`mt-0.5 block text-[12.5px] leading-tight ${lofi.problem ? "text-bad" : "truncate text-mute"}`}>
+              {line}
+            </span>
+          </span>
+          {shown.length > 0 && (
+            <span className="flex shrink-0 items-center" title={listeners.map((p) => p.n).join(", ")}>
+              <span className="sr-only">Listening: {listeners.map((p) => p.n).join(", ")}</span>
+              {shown.map((p, i) => (
+                <span key={p.k} className={`rounded-full ring-2 ring-paper ${i ? "-ml-2" : ""}`} aria-hidden="true">
+                  <Pic p={p} size={22} />
+                </span>
+              ))}
+              {listeners.length > shown.length && <span className="ml-1 text-[12.5px] font-semibold tabular-nums text-mute">+{listeners.length - shown.length}</span>}
+            </span>
+          )}
+        </span>
+      </button>
+      {on && (
+        <label className="-mt-1 flex items-center gap-2 px-3 pb-1.5">
+          <Icon name="sound" size={16} className="shrink-0 text-mute" />
+          <span className="sr-only">Volume</span>
+          <input type="range" min={0} max={100} step={5} value={Math.round(lofi.volume * 100)} onChange={(e) => setLofiVolume(Number(e.target.value) / 100)} className="h-8 w-full accent-[rgb(var(--co))]" />
+        </label>
+      )}
     </div>
   );
 }

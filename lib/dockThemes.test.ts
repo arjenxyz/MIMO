@@ -18,8 +18,8 @@ describe("dock themes", () => {
     for (const { id, colours: c, hill } of DOCK_THEMES) {
       const pairs: [string, string | undefined, string | undefined, number][] = [
         ...(["paper", "rail", "soft", "mist"] as const).flatMap((b): [string, string, string, number][] => [[`ink on ${b}`, c.ink, c[b], 7], [`mute on ${b}`, c.mute, c[b], 4.5], [`co on ${b}`, c.co, c[b], 4.5]]),
-        ["button", c.onco, c.co, 4.5],
-        ["button, pointer on it", c.onco, c.coink, 4.5],
+        ["button", c.onco, c.fill ?? c.co, 4.5],
+        ["button, pointer on it", c.onco, c.fillink ?? c.coink, 4.5],
         ["dark on hl", "#15171e", c.hl, 4.5],
         ["ok", c.ok, c.okbg, 4.5],
         ["bad", c.bad, c.badbg, 4.5],

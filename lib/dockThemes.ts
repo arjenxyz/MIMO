@@ -12,6 +12,8 @@ type Colours = {
   mist: string;
   /** Buttons, links; `onco` is the text on it. */
   co: string; coink: string; onco: string;
+  /** On a dark page links are light; buttons keep this deeper blue, so white words stand on them. */
+  fill?: string; fillink?: string;
   hl: string;
   ok?: string; okbg?: string; bad?: string; badbg?: string; warn?: string; warnbg?: string;
 };
@@ -35,7 +37,7 @@ export const DOCK_THEMES: DockTheme[] = [
   },
   {
     id: "midnight", name: "Midnight", note: "Dark, with stars", dark: true,
-    colours: { paper: "17 22 48", ink: "233 238 255", mute: "162 174 216", line: "46 56 102", soft: "28 35 70", rail: "12 16 37", mist: "35 48 100", co: "148 174 255", coink: "180 198 255", onco: "14 18 42", hl: "233 255 94", ...DARK },
+    colours: { paper: "24 26 35", ink: "236 239 247", mute: "162 168 186", line: "50 54 70", soft: "35 38 50", rail: "18 19 27", mist: "40 47 76", co: "138 164 255", coink: "172 190 255", onco: "255 255 255", fill: "76 101 230", fillink: "63 86 208", hl: "233 255 94", ...DARK },
     hill: { sky: ["#0a1038", "#121a50", "#1d2a70", "#33469a"], cloud: ["#4a5cae", "#38498f", "#2b3a78"], far: "#1d3166", grass: ["#4d8a9a", "#2c5a74", "#234b66", "#1a3a55"], veil: "rgba(16,26,96,.26)", stars: true, snow: ["#ffffff", "#c6d2ff"] },
   },
 ];
@@ -50,9 +52,13 @@ const DARKS = `:is(${DOCK_THEMES.filter((t) => t.dark).map((t) => `[data-dock="$
 /** Rules for The Dock's page: the variables, and what a dark theme needs besides them. */
 export const dockThemeCss = [
   ...DOCK_THEMES.slice(1).map((t) => `:root[data-dock="${t.id}"]{color-scheme:${t.dark ? "dark" : "light"} !important;${Object.entries(themeVars(t)).map(([k, v]) => `${k}:${v}`).join(";")}}`),
-  // Light letters on a light button cannot be read: they turn dark.
-  `${DARKS} :is(.bg-co.text-white,.btn-primary,.bg-co .text-white\\/80){color:rgb(var(--onco))}`,
+  // The blue of links is too light for a button.
+  `${DARKS} :is(.bg-co,.btn-primary){background-color:rgb(var(--fill))}`,
+  `${DARKS} .btn-primary{color:rgb(var(--onco))}`,
+  `${DARKS} :is(.btn-primary,.hover\\:bg-coink):hover{background-color:rgb(var(--fillink))}`,
   `${DARKS} :is(.bg-hl.text-ink,.hover\\:bg-hl:hover){color:#15171e}`,
+  // Blue water behind a window looks odd over a dark page.
+  `${DARKS} :is(.modal-fade,.gate-backdrop){background-color:rgb(0 0 0/.6)}`,
   // The colour of a role may be as dark as the page.
   `${DARKS} .role-name{color:color-mix(in oklab,var(--role) 45%,rgb(var(--ink)))}`,
   // Yellow that is half clear gets muddy on a dark page.
