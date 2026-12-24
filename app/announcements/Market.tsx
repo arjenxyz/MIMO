@@ -62,6 +62,7 @@ export function Market({ me, roles, onMenu, onManage, stale }: { me: Member; rol
   const [bad, setBad] = useState(false);
   const [tab, setTab] = useState<ItemKind | "all" | "mine">("all");
   const [open, setOpen] = useState<MarketItem | null>(null);
+  const [rules, setRules] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const look = useLooks()[me.key];
@@ -139,14 +140,31 @@ export function Market({ me, roles, onMenu, onManage, stale }: { me: Member; rol
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
         <div className="mx-auto max-w-[1080px] px-3 pb-[calc(2rem+env(safe-area-inset-bottom))] pt-3 md:px-6 md:pt-6">
           <div className="relative overflow-hidden rounded-[22px]">
-            <div className="relative h-[142px] md:h-[150px]">
+            <div className="relative h-[142px] md:h-[184px]">
               <DockPicture id="market" />
               <div className="absolute inset-0 bg-gradient-to-r from-[#0b1650] via-[#0b1650]/75 to-transparent" aria-hidden="true" />
             </div>
-            <div className="absolute inset-0 flex max-w-[212px] flex-col justify-center pl-5 pr-2 md:max-w-[420px] text-white md:px-7">
+            <div className="absolute inset-0 flex max-w-[212px] flex-col justify-center pl-5 pr-2 md:max-w-[500px] text-white md:px-7">
               <h2 className="headword !text-white text-[23px] leading-[1.1] md:text-[30px]">Dress up your profile</h2>
               <p className="mt-1.5 text-[14px] leading-snug text-white/90 md:text-[15.5px]">Write in The Dock, earn mimos and get something nice.</p>
+              <div className="mt-3.5 hidden gap-2 md:flex">
+                <button type="button" onClick={() => setRules(true)} className="press tap inline-flex min-h-[42px] items-center gap-2 whitespace-nowrap rounded-xl bg-hl px-4 text-[14.5px] font-bold text-[#15171e]">
+                  <Coin size={17} /> How to earn mimos
+                </button>
+                <Link href="/design" className="press tap inline-flex min-h-[42px] items-center gap-2 whitespace-nowrap rounded-xl bg-white/15 px-4 text-[14.5px] font-bold hover:bg-white/25">
+                  <Icon name="palette" size={18} /> Make your own
+                </Link>
+              </div>
             </div>
+          </div>
+          {/* On a phone they stand under the picture, so it stays free. */}
+          <div className="mt-2.5 grid grid-cols-2 gap-2 md:hidden">
+            <button type="button" onClick={() => setRules(true)} className="press tap flex min-h-[46px] items-center justify-center gap-1.5 rounded-xl bg-hl px-2 text-[14px] font-bold text-[#15171e]">
+              <Coin size={17} /> Earn mimos
+            </button>
+            <Link href="/design" className="press tap flex min-h-[46px] items-center justify-center gap-1.5 rounded-xl bg-soft px-2 text-[14px] font-bold">
+              <Icon name="palette" size={18} /> Make your own
+            </Link>
           </div>
 
           {state && (
@@ -160,7 +178,7 @@ export function Market({ me, roles, onMenu, onManage, stale }: { me: Member; rol
               <span role="progressbar" aria-label="Mimos today" aria-valuenow={Math.min(state.today, state.cap)} aria-valuemin={0} aria-valuemax={state.cap} className="h-2 min-w-[120px] flex-1 overflow-hidden rounded-full bg-ink/[0.08] sm:max-w-[260px]">
                 <span className="block h-full rounded-full bg-[#f5bd34]" style={{ width: `${state.cap ? Math.min(100, (state.today / state.cap) * 100) : 0}%` }} />
               </span>
-              <p className="basis-full text-[14px] text-mute lg:ml-auto lg:basis-auto">{full ? "That’s all for today. More tomorrow!" : `Each message gives ${mimos(state.per)}. Very short, repeated or too fast messages give none.`}</p>
+              {full && <p className="text-[14px] text-mute">That’s all for today. More tomorrow!</p>}
             </div>
           )}
 
@@ -240,19 +258,36 @@ export function Market({ me, roles, onMenu, onManage, stale }: { me: Member; rol
               </section>
             ))
           )}
-          <Link href="/design" className="tap mt-9 flex items-center gap-3.5 rounded-[18px] bg-co/[0.08] p-3.5 hover:bg-co/[0.13]">
-            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-co text-white">
-              <Icon name="palette" size={22} />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-[16px] font-semibold leading-tight">Make your own</span>
-              <span className="mt-0.5 block text-[14px] text-mute">Sizes, templates and how to send your design.</span>
-            </span>
-            <Icon name="chevron" size={16} className="shrink-0 text-mute" />
-          </Link>
-          <p className="mt-6 px-1 text-[13.5px] leading-relaxed text-mute">Mimos are only for The Dock. You can’t buy them with money, and you can’t sell or send them.</p>
+          <p className="mt-9 px-1 text-[13.5px] leading-relaxed text-mute">Mimos are only for The Dock. You can’t buy them with money, and you can’t sell or send them.</p>
         </div>
       </div>
+
+      {rules && (
+        <Modal onClose={() => setRules(false)} labelledBy="earn-title" width={440}>
+          <ModalHead id="earn-title" title="How to earn mimos" onClose={() => setRules(false)} />
+          {state && (
+            <p className="flex items-center gap-3 rounded-2xl bg-soft p-4 text-[16px] leading-snug">
+              <Coin size={34} />
+              <span>
+                <strong>{mimos(state.per)}</strong> for each message, up to <strong>{state.cap}</strong> a day.
+              </span>
+            </p>
+          )}
+          <h3 className="mt-5 text-[15px] font-bold">These messages count</h3>
+          <ul className="mt-1.5 list-disc space-y-1.5 pl-5 text-[15px] leading-snug marker:text-ok">
+            <li>Messages in the channels and in threads.</li>
+            <li>Messages with real words.</li>
+          </ul>
+          <h3 className="mt-5 text-[15px] font-bold">These give nothing</h3>
+          <ul className="mt-1.5 list-disc space-y-1.5 pl-5 text-[15px] leading-snug marker:text-bad">
+            <li>Only emoji, only a link, or fewer than 3 letters.</li>
+            <li>The same message two times.</li>
+            <li>A new message less than 20 seconds after the last one.</li>
+            <li>Private messages.</li>
+          </ul>
+          <p className="mt-5 text-[14px] leading-snug text-mute">A new day begins at midnight in Türkiye. If you delete a message, you keep your mimos.</p>
+        </Modal>
+      )}
 
       {open && state && (
         <Modal onClose={() => setOpen(null)} labelledBy="item-title" width={400}>
