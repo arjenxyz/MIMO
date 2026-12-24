@@ -27,7 +27,6 @@ import { WATCH_CHANNEL, readCode } from "@/lib/watch";
 import { useParties } from "@/lib/watchParty";
 import { Lobby } from "./Lobby";
 import { JoinPartyModal, NewPartyModal, PartyNav, PartyRoom } from "./Party";
-import { QuickSwitch } from "./QuickSwitch";
 import { anyModalOpen } from "../ui/Modal";
 import { ChatRoom, ChatSignIn, NotificationBell, useChatAccounts, type ChatFocus } from "./Chat";
 import { powers, topRole } from "@/lib/chat";
@@ -590,18 +589,14 @@ export default function AnnouncementsPage() {
       items.push({ label: "Move channels", icon: "settings", run: () => openSettings() });
       items.push({ label: "Delete category", icon: "trash", danger: true, line: true, run: () => setGoing({ kind: "category", id: cat.id, name: cat.name }) });
     }
-    setMenu({ ...spot(e), title: x.label ?? "", items });
+    setMenu({ ...spot(e), title: (x.label ?? "").toUpperCase(), items });
   };
 
-  // Ctrl+K jumps to a channel; Alt+Up and Alt+Down go through them.
-  const [jump, setJump] = useState(false);
+  // Alt+Up and Alt+Down go through the channels.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (anyModalOpen()) return;
-      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        setJump(true);
-      } else if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
+      if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
         const i = stops.findIndex((c) => c.id === channel);
         if (i < 0) return;
         e.preventDefault();
@@ -717,19 +712,7 @@ export default function AnnouncementsPage() {
             : undefined
         }
       />
-      <button
-        type="button"
-        onClick={() => {
-          setLeft(false);
-          setJump(true);
-        }}
-        className="tap flex min-h-[42px] shrink-0 items-center gap-2 rounded-xl bg-ink/[0.05] px-3 text-left text-[14.5px] text-mute hover:bg-ink/[0.08] hover:text-ink"
-      >
-        <Icon name="search" size={16} className="shrink-0" />
-        <span className="flex-1">Jump to…</span>
-        <kbd className="hidden rounded-md bg-paper px-1.5 font-sans text-[12px] font-semibold md:inline">Ctrl K</kbd>
-      </button>
-      <nav aria-label="Channels" className="-mx-1 mt-4 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-1 pb-3">
+      <nav aria-label="Channels" className="-mx-1 mt-1 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-1 pb-3">
         {onlyNew && (
           <button type="button" onClick={toggleOnlyNew} className="tap flex min-h-[40px] shrink-0 items-center gap-2 rounded-xl bg-hl/50 px-3 text-left text-[14px] text-ink hover:bg-hl/70">
             <span className="min-w-0 flex-1">{visible.some((c) => c.id !== channel && fresh(c)) ? "Only what’s new" : "Nothing new now"}</span>
@@ -744,7 +727,7 @@ export default function AnnouncementsPage() {
             <section key={x.key} aria-label={x.label ?? "Channels"} className={`flex flex-col gap-1 ${i ? "mt-4" : ""}`}>
               {x.label && (
                 <div className="flex items-center" onContextMenu={(e) => sectionMenu(e, x)}>
-                  <button type="button" aria-expanded={!shut} onClick={() => toggleClosed(x.key)} className="tap flex min-h-[32px] min-w-0 flex-1 items-center gap-1 rounded-lg px-1.5 text-left text-[13.5px] font-semibold text-mute hover:text-ink">
+                  <button type="button" aria-expanded={!shut} onClick={() => toggleClosed(x.key)} className="tap flex min-h-[32px] min-w-0 flex-1 items-center gap-1 rounded-lg px-1.5 text-left text-[12px] font-bold uppercase tracking-[0.05em] text-mute hover:text-ink">
                     <Icon name="chevron" size={13} className={`shrink-0 transition-transform ${shut ? "" : "rotate-90"}`} />
                     <span className="truncate">{x.label}</span>
                   </button>
@@ -1215,22 +1198,6 @@ export default function AnnouncementsPage() {
         />
       )}
       {quietOpen && <QuietHours onClose={() => setQuietOpen(false)} />}
-      {jump && (
-        <QuickSwitch
-          channels={stops.map((c) => ({ ...c, unread: marks[c.id] ?? 0 }))}
-          people={accounts}
-          onClose={() => setJump(false)}
-          onChannel={(id) => {
-            setJump(false);
-            setRoom(null);
-            setChannel(id);
-          }}
-          onPerson={(id) => {
-            setJump(false);
-            showProfile(id);
-          }}
-        />
-      )}
       {joinCode !== null && user && (
         <JoinPartyModal
           code={joinCode}

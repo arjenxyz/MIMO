@@ -211,7 +211,6 @@ export const RELEASES: Release[] = [
       "Make a poll: press + next to the message box, then Poll. Write a question and up to 6 answers.",
       "There are many more emoji. Find one by its English word, or type : and a word, like :happy.",
       "See who gave a reaction: open the menu of the message.",
-      "On a computer, press Ctrl and K to jump to a channel or a person.",
       "Mark a message as unread to read it later, or copy a link to it.",
       "Bold, italic and hidden text are now behind the + button too.",
     ],

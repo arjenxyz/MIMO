@@ -288,7 +288,7 @@ export function Channels({ d, edit }: { d: Dock; edit?: string | null }) {
               className="border-t border-line py-4 first:border-0 first:pt-0"
             >
               <div className="flex flex-wrap items-center">
-                <h3 className="min-w-0 flex-1 truncate max-sm:basis-full px-2 font-show text-[17px] font-bold">{g.cat?.name ?? <span className="text-mute">No category</span>}</h3>
+                <h3 className="min-w-0 flex-1 truncate max-sm:basis-full px-2 text-[14px] font-bold uppercase tracking-[0.05em]">{g.cat?.name ?? <span className="text-mute">No category</span>}</h3>
                 {g.cat && (
                   <>
                     <button type="button" onClick={() => setMaking({ category: g.cat!.id })} aria-label={`Make a channel in ${g.cat.name}`} title="Make a channel here" className={small}>

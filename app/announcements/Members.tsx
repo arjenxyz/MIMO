@@ -105,7 +105,7 @@ function statusLine(m: Member): string {
 /** One label style for every group in the side columns: small caps, a count, and a line to the edge. */
 export function SectionLabel({ children, count }: { children: React.ReactNode; count?: number }) {
   return (
-    <h3 className="px-2 pb-1 pt-2 text-[13.5px] font-semibold text-mute">
+    <h3 className="px-2 pb-1 pt-2 text-[12px] font-bold uppercase tracking-[0.05em] text-mute">
       {children}
       {count !== undefined && <span className="font-semibold"> — {count}</span>}
     </h3>
