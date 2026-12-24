@@ -13,6 +13,12 @@ export type Release = {
 
 export const RELEASES: Release[] = [
   {
+    key: "2026-12-24-your-account",
+    title: "Your card and badges",
+    summary: "The Account page is new. It has your own Mimo card, 12 badges and your way so far.",
+    points: ["Save your card as a picture and show it to a friend.", "See your first day, your best week and a calendar of your last weeks.", "Load your data back from a file, and sign out on your other devices."],
+  },
+  {
     key: "2026-12-24-write-a-letter",
     title: "Write us a letter",
     summary: "The Tell us page is a letter now. Press the flag at the top to open it.",

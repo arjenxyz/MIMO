@@ -258,6 +258,14 @@ export async function addRemoteReviews(rows: ReviewEntry[]) {
   await putMany("reviews", rows.map((r) => ({ ...r, synced: 1 }) as StoredReview));
 }
 
+/** Adds answers from a file. Those already here stay as they are; the rest go to the account with the next sync. */
+export async function importReviews(rows: ReviewEntry[]): Promise<number> {
+  const have = new Set((await getAll("reviews")).map((r) => r.id));
+  const fresh = rows.filter((r) => !have.has(r.id));
+  await putMany("reviews", fresh.map((r) => ({ ...r, synced: 0 }) as StoredReview));
+  return fresh.length;
+}
+
 // --- packs -------------------------------------------------------------------
 
 export async function localPacks(): Promise<Pack[]> {
@@ -283,6 +291,11 @@ export async function deletePack(id: string) {
 
 export async function addDetAnswer(a: DetAnswer) {
   await putMany("det", [a]);
+}
+
+export async function importDetAnswers(rows: DetAnswer[]) {
+  const have = new Set((await getAll("det")).map((r) => r.id));
+  await putMany("det", rows.filter((r) => !have.has(r.id)));
 }
 
 export async function detAnswers(): Promise<DetAnswer[]> {

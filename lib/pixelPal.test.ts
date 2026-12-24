@@ -9,10 +9,8 @@ describe("pixel pal", () => {
       for (let tick = 0; tick < 60; tick++) {
         const f = palFrame({ act, tick, hat: hats[tick % 4] });
         expect(f).toHaveLength(PAL_H);
-        for (const row of f) {
-          expect(row).toHaveLength(PAL_W);
-          for (const c of row) expect(c === "." || c in PAL_COLORS).toBe(true);
-        }
+        // One look per picture: every row has the full width, every sign has a colour.
+        expect(f.filter((row) => row.length !== PAL_W || [...row].some((c) => c !== "." && !(c in PAL_COLORS)))).toEqual([]);
       }
   });
   it("keeps at least one foot on the ground, except in the air", () => {

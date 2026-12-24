@@ -6,7 +6,7 @@ import { useLearner } from "@/lib/store/LearnerProvider";
 import { setSoundOn, soundOn } from "@/lib/taboo/sound";
 import { Loading } from "../ui/Loading";
 import { NewsTicker } from "../ui/NewsTicker";
-import { LinkRow, Section } from "../ui/SettingsParts";
+import { LinkRow, Section, Switch } from "../ui/SettingsParts";
 import { Icon } from "../ui/Icon";
 import { resetTour } from "../ui/tour/Tour";
 import { PondPage } from "@/app/ui/pond/PondPage";
@@ -71,21 +71,6 @@ function Row({ title, hint, children }: { title: string; hint?: string; children
       </div>
       {children}
     </div>
-  );
-}
-
-function Switch({ on, label, onClick }: { on: boolean; label: string; onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={on}
-      aria-label={label}
-      onClick={onClick}
-      className={`tap relative h-8 w-14 shrink-0 rounded-full transition-colors ${on ? "bg-co" : "bg-line"}`}
-    >
-      <span className={`absolute top-1 h-6 w-6 rounded-full bg-paper shadow-sm transition-[left] duration-200 ${on ? "left-7" : "left-1"}`} />
-    </button>
   );
 }
 

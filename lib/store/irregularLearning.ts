@@ -54,6 +54,18 @@ export async function saveIrregularLearning(
   if (session) await local.saveIrregularSession({ ...session, synced: false }, userId);
 }
 
+/** Adds the verbs from a file: the newer state of a form wins, answers and sessions are added once. */
+export async function importIrregularLearning(userId: string | null, data: IrregularLearningData) {
+  const [progress, attempts, sessions] = await Promise.all([local.irregularProgress(userId), local.irregularAttempts(userId), local.irregularSessions(userId)]);
+  const now = new Map(progress.map((r) => [r.id, r]));
+  const newer = data.progress.filter((r) => !now.has(r.id) || r.updatedAt > now.get(r.id)!.updatedAt).map((r) => ({ ...r, synced: false }));
+  await local.saveIrregularProgress(newer, userId);
+  const haveAttempts = new Set(attempts.map((r) => r.id));
+  for (const a of data.attempts) if (!haveAttempts.has(a.id)) await local.addIrregularAttempt(a, userId);
+  const haveSessions = new Set(sessions.map((r) => r.id));
+  for (const s of data.sessions) if (!haveSessions.has(s.id)) await local.saveIrregularSession(s, userId);
+}
+
 export async function flushIrregularLearning(userId: string | null) {
   if (!userId || !remote.hasBackend) return;
   const data = {

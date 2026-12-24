@@ -14,6 +14,8 @@ import { RETIRED_SAMPLES, SAMPLE_PACK } from "@/lib/content/sample";
 import * as local from "./local";
 import * as remote from "./remote";
 import { firstName } from "@/lib/name";
+import type { Backup } from "@/lib/backup";
+import { flushIrregularLearning, importIrregularLearning } from "./irregularLearning";
 
 export const LEVEL_CHECK = LEGACY_LEVEL_CHECK;
 
@@ -49,6 +51,8 @@ type Ctx = {
   saveWord: (entry: Entry) => Promise<void>;
   removeWord: (entryId: string) => Promise<void>;
   sync: () => Promise<void>;
+  /** Adds what is in a file to this device (and, with the next sync, to the account). Nothing here is removed. Returns how many answers were new. */
+  loadBackup: (b: Backup) => Promise<number>;
   deviceId: string;
   /** Packs the developer has locked for now: not studied until they open again. */
   lockedPacks: Map<string, PackLock>;
@@ -533,7 +537,47 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
     setSettings(await local.getSettings());
   }, []);
 
+  const loadBackup = useCallback(
+    async (b: Backup) => {
+      const added = await local.importReviews(b.answers);
+      await local.importDetAnswers(b.practice);
+      await importIrregularLearning(userId.current, b.irregular);
+
+      // Packs of the file that aren't here yet are downloaded; without internet they are left out.
+      const have = new Set((await local.localPacks()).map((p) => p.id));
+      const wanted = [...new Set([...b.settings.activePackIds, ...b.packIds])].filter((id) => !have.has(id) && id !== MY_WORDS);
+      try {
+        const offered = wanted.length ? await remote.officialPacks({ includeHidden: true }) : [];
+        for (const id of wanted) {
+          const meta = offered.find((m) => m.id === id);
+          if (!meta || meta.locked) continue;
+          await local.savePack(await remote.downloadPack(meta));
+          have.add(id);
+        }
+      } catch {
+        // Offline.
+      }
+      const s = await local.getSettings();
+      const active = [...new Set([...s.activePackIds, ...b.settings.activePackIds.filter((id) => have.has(id))])];
+      // A new device takes the daily numbers too; one that is in use keeps its own.
+      const numbers = s.onboarded ? {} : { ...(b.settings.dailyNew !== undefined ? { dailyNew: b.settings.dailyNew } : {}), ...(b.settings.reviewCap !== undefined ? { reviewCap: b.settings.reviewCap } : {}) };
+      const next = { ...s, ...numbers, activePackIds: active, onboarded: s.onboarded || active.length > 0 };
+      await local.saveSettings(next);
+
+      const merged = mergeReviews(await local.allReviews(), []);
+      setReviews(merged);
+      setCards(replay(merged, scheduler));
+      setPacks(await local.localPacks());
+      setSettings(next);
+      void sync();
+      void flushIrregularLearning(userId.current).catch(() => undefined);
+      return added;
+    },
+    [scheduler, sync],
+  );
+
   const value: Ctx = {
+    loadBackup,
     ready,
     error,
     user,
