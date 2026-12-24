@@ -1,6 +1,6 @@
 /**
  * SPROUT, season 1, episode 1: what is said, what is heard and when.
- * The pictures are in app/series/stage/scenes.tsx, one for each shot id.
+ * The pictures are in app/announcements/series/stage/scenes.tsx, one for each shot id.
  * All times are in seconds from the start of the shot.
  */
 export type Speaker = "MIMO" | "JUSTO" | "HOPO" | "DUKO" | "ODA" | "VELA" | "BRISK" | "";

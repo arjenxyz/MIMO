@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { useLearner } from "@/lib/store/LearnerProvider";
@@ -238,6 +239,12 @@ function WordCard({ e }: { e: WordEmbed }) {
   );
 }
 
+/** The series has its own place in the channel list. Its film is only fetched when someone opens it. */
+const SERIES = "series";
+const SeriesRoom = dynamic(() => import("./series/SeriesRoom").then((m) => m.SeriesRoom), {
+  ssr: false,
+  loading: () => <section aria-label="Series" className="min-h-0 flex-1 bg-[#0a0916]" />,
+});
 type Draft = { id: number; body: string } | null;
 const NAV_BUTTON = "tap grid h-8 w-8 shrink-0 place-items-center rounded-lg text-mute hover:bg-ink/[0.06] hover:text-ink";
 
@@ -273,7 +280,7 @@ export default function AnnouncementsPage() {
   const closePicked = useCallback(() => setPicked(null), []);
   const [focus, setFocus] = useState<ChatFocus>(null);
   const clearFocus = useCallback(() => setFocus(null), []);
-  // A member's watch room stands in the place of the channel.
+  // A member's watch room, or the series, stands in the place of the channel.
   const [room, setRoom] = useState<string | null>(null);
   const goTo = useCallback((c: ChannelId, id: number, thread: number | null) => {
     setRoom(null);
@@ -335,6 +342,8 @@ export default function AnnouncementsPage() {
     // The developer panel links to a page of the settings: ?settings=bans.
     const s = q.get("settings");
     if (isSettingsTab(s)) setSheet({ tab: s });
+    // A link to the series: ?show=sprout.
+    if (q.get("show") === "sprout") setRoom(SERIES);
     const c = q.get("c");
     if (!c || ["dm", "direct-messages", "support", "lofi-lounge"].includes(c) || !/^[a-z0-9-]{2,30}$/.test(c)) return;
     setChannel(c === "make-a-room" ? WATCH_CHANNEL : c);
@@ -799,6 +808,22 @@ export default function AnnouncementsPage() {
             onOpen={openParty}
           />
         )}
+        <div className="mt-4 flex flex-col gap-1">
+          <SectionLabel>Series</SectionLabel>
+          <button
+            type="button"
+            onClick={() => {
+              setRoom(SERIES);
+              setLeft(false);
+            }}
+            aria-current={room === SERIES ? "page" : undefined}
+            className={`tap flex min-h-[44px] w-full items-center gap-1.5 rounded-xl px-3 text-left text-[15px] ${room === SERIES ? "bg-ink/[0.07] font-semibold text-ink" : "text-mute hover:bg-ink/[0.04] hover:text-ink"}`}
+          >
+            <Icon name="play" size={17} className="shrink-0" />
+            <span className="min-w-0 flex-1 truncate">sprout</span>
+            <span className="shrink-0 text-[12.5px]">episode 1</span>
+          </button>
+        </div>
         <div className="mt-4">
           <SectionLabel>Voice</SectionLabel>
         </div>
@@ -837,7 +862,9 @@ export default function AnnouncementsPage() {
       {/* The server and its channels, like a chat app, drawn like the rest of MIMO. */}
       <aside className="hidden w-[264px] shrink-0 flex-col bg-[rgb(247_248_252)] px-4 pb-4 md:flex">{column}</aside>
 
-      {party && user ? (
+      {room === SERIES ? (
+        <SeriesRoom onMenu={() => setLeft(true)} />
+      ) : party && user ? (
         <PartyRoom
           key={party.id}
           party={party}
@@ -1152,7 +1179,7 @@ export default function AnnouncementsPage() {
       </section>
       )}
       {/* Who's here, like a chat app's member list. */}
-      <aside className={`hidden w-[280px] shrink-0 flex-col bg-[rgb(247_248_252)] px-4 pb-4 ${party ? "" : "lg:flex"}`}>
+      <aside className={`hidden w-[280px] shrink-0 flex-col bg-[rgb(247_248_252)] px-4 pb-4 ${party || room === SERIES ? "" : "lg:flex"}`}>
         <SidePanel tabs={chat && !!user} tab={panelTab} setTab={setPanelTab} pins={pinCount} target={setDeskPanel}>
           <MemberList myKey={myKey} onPick={setPicked} tag={tagOf} head={!(chat && user)} />
         </SidePanel>

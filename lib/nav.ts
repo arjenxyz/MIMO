@@ -51,7 +51,6 @@ export const NAV: NavGroup[] = [
       { href: "/taboo", label: "Taboo", icon: "cards", key: "taboo" },
       { href: "/live", label: "Live game", icon: "users", tour: "live" },
       { href: "/speaking", label: "Speaking exam", icon: "mic" },
-      { href: "/series", label: "Series", note: "Mimo’s own show", icon: "play" },
     ],
   },
   {

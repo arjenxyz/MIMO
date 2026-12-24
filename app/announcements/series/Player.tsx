@@ -1,11 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { EPISODE, LENGTH, cuesBetween, lineAt, shotAt } from "@/lib/series/episode1";
 import { SeriesSound } from "@/lib/series/sound";
 import { leaveLofi } from "@/lib/voice/lofi";
-import { Icon } from "../ui/Icon";
+import { Icon } from "../../ui/Icon";
+import { anyModalOpen } from "../../ui/Modal";
 import { Poster } from "./Poster";
 import { Defs, keepStill } from "./stage/kit";
 import { drawScene } from "./stage/scenes";
@@ -30,7 +30,8 @@ const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60))
 const COLOUR: Record<string, string> = { MIMO: "#9aabff", JUSTO: "#ffd23d", HOPO: "#86d275", DUKO: "#ffb27a", ODA: "#8fd6b0", VELA: "#c8d2ff", BRISK: "#e8c9a0" };
 const BUTTON = "tap grid h-11 min-w-[44px] shrink-0 place-items-center rounded-xl px-2.5 text-white hover:bg-white/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white";
 
-export function Player() {
+/** The film with its words and buttons. It fills the box it stands in. */
+export function Player({ onPlaying }: { onPlaying: (on: boolean) => void }) {
   const [time, setTime] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [started, setStarted] = useState(false);
@@ -41,6 +42,7 @@ export function Player() {
   const root = useRef<HTMLDivElement>(null);
   const audio = useRef<SeriesSound | null>(null);
   const over = time >= LENGTH;
+  useEffect(() => onPlaying(playing), [playing, onPlaying]);
 
   useEffect(() => {
     const player = new SeriesSound();
@@ -106,7 +108,7 @@ export function Player() {
   }, []);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.ctrlKey || e.metaKey || e.altKey || anyModalOpen()) return;
       const on = e.target as HTMLElement;
       // Buttons, links and the time bar keep their own keys.
       if (on.closest?.("input") && e.key !== " ") return;
@@ -127,18 +129,10 @@ export function Player() {
   const picture = useMemo(() => drawScene(shot.id, t), [shot, t]);
 
   return (
-    <div ref={root} className="flex min-h-[100dvh] flex-col bg-[#0a0916] text-white">
-      <div className="flex items-center gap-2 px-2 pt-[env(safe-area-inset-top)] [@media(max-height:560px)]:hidden">
-        <Link href="/series" className="tap inline-flex h-11 shrink-0 items-center gap-1.5 rounded-xl px-2.5 text-[16px] font-semibold hover:bg-white/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">
-          <Icon name="back" size={20} /> Series
-        </Link>
-        <h1 className="min-w-0 truncate text-[15px] text-white/75">
-          {EPISODE.show} · {EPISODE.number}. {EPISODE.title}
-        </h1>
-      </div>
-
-      <div className="relative flex flex-1 flex-col justify-center">
-        <div className="relative mx-auto aspect-video w-full max-w-[calc((100dvh-220px)*16/9)] overflow-hidden bg-[#04040c] [@media(max-height:560px)]:max-w-[calc((100dvh-52px)*16/9)]">
+    <div ref={root} className="relative flex min-h-0 flex-1 flex-col bg-[#0a0916] text-white">
+      {/* Held upright, a phone shows the picture at the top. On other screens it takes all the room there is. */}
+      <div className="grid min-h-0 flex-1 place-items-center [container-type:size] [@media(orientation:portrait)]:aspect-video [@media(orientation:portrait)]:flex-none">
+        <div className="relative aspect-video w-[min(100cqw,calc(100cqh*16/9))] overflow-hidden bg-[#04040c]">
           {started ? (
             <svg viewBox="0 0 1600 900" className="absolute inset-0 h-full w-full" onClick={() => (playing ? pause() : play())} data-shot={shot.id} role="img" aria-label={`${EPISODE.show}, episode ${EPISODE.number}`}>
               <Defs />
@@ -153,18 +147,23 @@ export function Player() {
                 <button type="button" onClick={play} className="tap inline-flex min-h-[56px] items-center gap-2.5 rounded-2xl bg-hl px-6 text-[19px] font-semibold text-ink focus-visible:outline focus-visible:outline-4 focus-visible:outline-white">
                   <Icon name={over ? "refresh" : "play"} size={24} /> {over ? "Watch again" : started ? "Go on" : "Play"}
                 </button>
-                {over && (
-                  <Link href="/series" className="tap inline-flex min-h-[56px] items-center rounded-2xl bg-white/15 px-6 text-[19px] font-semibold hover:bg-white/25">
-                    Close
-                  </Link>
-                )}
               </div>
             </div>
           )}
         </div>
+      </div>
 
         {/* What they say. Under the picture; over it on a phone held sideways. */}
-        <div className="mx-auto grid min-h-[104px] w-full max-w-[900px] content-center px-5 py-2 text-center [@media(max-height:560px)]:pointer-events-none [@media(max-height:560px)]:absolute [@media(max-height:560px)]:inset-x-0 [@media(max-height:560px)]:bottom-0 [@media(max-height:560px)]:min-h-0">
+        <div className="mx-auto grid min-h-[104px] w-full max-w-[900px] shrink-0 content-center px-5 py-2 text-center [@media(orientation:portrait)]:flex-1 [@media(orientation:portrait)]:content-start [@media(orientation:portrait)]:pt-5 [@media(max-height:560px)]:pointer-events-none [@media(max-height:560px)]:absolute [@media(max-height:560px)]:inset-x-0 [@media(max-height:560px)]:bottom-[54px] [@media(max-height:560px)]:min-h-0">
+          {!started && (
+            <div className="[@media(max-height:560px)]:hidden">
+              <h2 className="font-show text-[22px] font-extrabold leading-tight tracking-[-0.02em]">
+                {EPISODE.number}. {EPISODE.title}
+              </h2>
+              <p className="mx-auto mt-1 max-w-[62ch] text-balance text-[15.5px] leading-snug text-white/80">Mimo wants to fly, but it always ends up in the water. Then a rock falls on Hopo, and the sprout wakes up.</p>
+              <p className="mt-1 text-[14px] text-white/65">{Math.round(LENGTH / 60)} minutes · fights and a dark ending</p>
+            </div>
+          )}
           {line && (
             <p className="text-balance [@media(max-height:560px)]:mx-auto [@media(max-height:560px)]:rounded-xl [@media(max-height:560px)]:bg-black/75 [@media(max-height:560px)]:px-3 [@media(max-height:560px)]:py-1">
               <span className={`text-[20px] font-semibold leading-snug sm:text-[24px] ${line.who ? "" : "italic"}`}>
@@ -179,9 +178,8 @@ export function Player() {
             </p>
           )}
         </div>
-      </div>
 
-      <div className="mx-auto flex w-full max-w-[1100px] items-center gap-1 px-2 pb-[calc(6px+env(safe-area-inset-bottom))]">
+      <div className="mx-auto flex w-full max-w-[1100px] shrink-0 items-center gap-1 px-2 pb-[calc(6px+env(safe-area-inset-bottom))]">
         <button type="button" className={BUTTON} onClick={playing ? pause : play} aria-label={playing ? "Pause" : "Play"}>
           <Icon name={playing ? "pause" : "play"} size={24} />
         </button>
