@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { onReturn } from "./onReturn";
 
 /**
  * Members' own watch rooms, open and locked, and the chat inside one. Everyone sees the list; who is
@@ -23,7 +24,7 @@ export type PartyMember = { id: number; user_id: string; status: "invited" | "jo
 export type Party = { id: string; name: string; owner_id: string; shared: boolean; open: boolean; /** Null: this member isn't in it. */ mine: "invited" | "joined" | null; people: number; members: PartyMember[] };
 type Row = PartyMember & { room_id: string };
 
-export function useParties(me: string | null): { parties: Party[]; loaded: boolean; reload: () => Promise<void> } {
+export function useParties(me: string | null): { parties: Party[]; loaded: boolean; reload: () => Promise<void>; recount: () => Promise<void> } {
   const [parties, setParties] = useState<Party[]>([]);
   const [loaded, setLoaded] = useState(false);
   const known = useRef<Set<number>>(new Set());
@@ -58,6 +59,14 @@ export function useParties(me: string | null): { parties: Party[]; loaded: boole
     setLoaded(true);
   }, [me]);
 
+  /** Only how many people are in the rooms. */
+  const recount = useCallback(async () => {
+    const { data } = (await client()?.rpc("watch_counts")) ?? { data: null };
+    if (!Array.isArray(data)) return;
+    const counts = data as { room_id: string; people: number }[];
+    setParties((l) => l.map((p) => ({ ...p, people: counts.find((c) => c.room_id === p.id)?.people ?? p.people })));
+  }, []);
+
   useEffect(() => {
     setParties([]);
     setLoaded(false);
@@ -80,15 +89,12 @@ export function useParties(me: string | null): { parties: Party[]; loaded: boole
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "watch_room" }, soon)
       .on("postgres_changes", { event: "DELETE", schema: "public", table: "watch_room" }, (p) => rooms.current.has((p.old as { id?: string }).id ?? "") && soon())
       .subscribe();
-    const back = () => document.visibilityState === "visible" && soon();
-    document.addEventListener("visibilitychange", back);
-    window.addEventListener("online", back);
+    const stopReturn = onReturn(soon);
     return () => {
       // An answer that is still on its way is for the old account.
       counter.current++;
       window.clearTimeout(t);
-      document.removeEventListener("visibilitychange", back);
-      window.removeEventListener("online", back);
+      stopReturn();
       void sb.removeChannel(live);
     };
   }, [me, reload]);
@@ -106,7 +112,7 @@ export function useParties(me: string | null): { parties: Party[]; loaded: boole
     return () => window.clearInterval(t);
   }, [own, reload]);
 
-  return { parties, loaded, reload };
+  return { parties, loaded, reload, recount };
 }
 
 export type PartyMessage = { id: number; author_id: string | null; author_name: string; body: string; created_at: string };
@@ -120,11 +126,14 @@ export function usePartyChat(room: string): { messages: PartyMessage[] | null; r
     if (!sb) return;
     let stop = false;
     let asked = 0;
+    let reading = false;
     let t = 0;
     const known = new Set<number>();
     const read = async () => {
       const n = ++asked;
+      reading = true;
       const { data, error } = await sb.from("watch_messages").select("id,author_id,author_name,body,created_at").eq("room_id", room).order("id", { ascending: false }).limit(200);
+      if (n === asked) reading = false;
       if (stop || error || n !== asked) return;
       const list = ((data as PartyMessage[] | null) ?? []).reverse();
       known.clear();
@@ -139,18 +148,21 @@ export function usePartyChat(room: string): { messages: PartyMessage[] | null; r
     void read();
     const live = sb
       .channel(`party-chat-${Math.random().toString(36).slice(2)}`)
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "watch_messages", filter: `room_id=eq.${room}` }, soon)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "watch_messages", filter: `room_id=eq.${room}` }, (p) => {
+        const m = p.new as PartyMessage;
+        // The message comes along; only an incomplete one is read again. A read on its way starts over.
+        if (typeof m?.id !== "number" || typeof m.body !== "string" || reading) return soon();
+        known.add(m.id);
+        setMessages((l) => (!l || l.some((x) => x.id === m.id) ? l : [...l, m].slice(-200)));
+      })
       .on("postgres_changes", { event: "DELETE", schema: "public", table: "watch_messages" }, (p) => known.has((p.old as { id?: number }).id ?? -1) && soon())
       .subscribe((s) => s === "SUBSCRIBED" && soon());
-    const back = () => document.visibilityState === "visible" && soon();
-    document.addEventListener("visibilitychange", back);
-    window.addEventListener("online", back);
+    const stopReturn = onReturn(soon);
     return () => {
       stop = true;
       load.current = () => {};
       window.clearTimeout(t);
-      document.removeEventListener("visibilitychange", back);
-      window.removeEventListener("online", back);
+      stopReturn();
       void sb.removeChannel(live);
     };
   }, [room]);

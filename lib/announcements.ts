@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useMutedList } from "@/lib/mutes";
 import { useQuiet } from "@/lib/quiet";
@@ -42,45 +42,76 @@ export function markSeen(at: string) {
   window.dispatchEvent(new Event(SEEN_EVENT));
 }
 
-/** True when there is a post this device hasn't seen, in a channel it hasn't muted, outside quiet hours. Quiet if the page can't be reached. */
-export function useUnreadAnnouncements(): boolean {
-  const [posts, setPosts] = useState<{ created_at: string; channel: string }[]>([]);
-  const [seen, setSeen] = useState<string | null>(null);
-  const muted = useMutedList();
-  const quiet = useQuiet().until !== null;
-
-  useEffect(() => {
-    let sb: ReturnType<typeof createClient>;
-    try {
-      sb = createClient();
-    } catch {
-      return;
-    }
-    const readSeen = () => {
-      try {
-        setSeen(localStorage.getItem(SEEN_KEY));
-      } catch {}
-    };
-    readSeen();
+/** The newest posts, read once for the whole page: the menu and the header both ask. */
+type Latest = { created_at: string; channel: string };
+const NO_POSTS: Latest[] = [];
+let newest = NO_POSTS;
+let stopNewest: (() => void) | null = null;
+const newestSubs = new Set<() => void>();
+const putNewest = (next: Latest[]) => {
+  newest = next;
+  newestSubs.forEach((f) => f());
+};
+function startNewest(): (() => void) | null {
+  let sb: ReturnType<typeof createClient>;
+  try {
+    sb = createClient();
+  } catch {
+    return null;
+  }
+  const read = () =>
     void sb
       .from("announcements")
       .select("created_at,channel")
       .eq("hidden", false)
       .order("created_at", { ascending: false })
       .limit(30)
-      .then(({ data }) => setPosts((data as { created_at: string; channel: string }[] | null) ?? []));
-    const channel = sb
-      .channel(`announcements-unread-${Math.random().toString(36).slice(2)}`)
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "announcements" }, (msg) => {
-        const row = msg.new as { created_at?: string; channel?: string };
-        if (row.created_at && row.channel) setPosts((p) => [{ created_at: row.created_at!, channel: row.channel! }, ...p].slice(0, 30));
-      })
-      .subscribe();
-    window.addEventListener(SEEN_EVENT, readSeen);
-    return () => {
-      window.removeEventListener(SEEN_EVENT, readSeen);
-      void sb.removeChannel(channel);
+      .then(({ data }) => data && putNewest(data as Latest[]));
+  read();
+  let joined = false;
+  const channel = sb
+    .channel(`announcements-unread-${Math.random().toString(36).slice(2)}`)
+    .on("postgres_changes", { event: "INSERT", schema: "public", table: "announcements" }, (msg) => {
+      const row = msg.new as Partial<Latest>;
+      if (row.created_at && row.channel) putNewest([{ created_at: row.created_at, channel: row.channel }, ...newest].slice(0, 30));
+    })
+    .subscribe((s) => {
+      if (s !== "SUBSCRIBED") return;
+      if (joined) read();
+      joined = true;
+    });
+  return () => void sb.removeChannel(channel);
+}
+const listenNewest = (f: () => void) => {
+  newestSubs.add(f);
+  stopNewest ??= startNewest();
+  return () => {
+    newestSubs.delete(f);
+    // A moment later: a page change stops one listener and starts the next.
+    window.setTimeout(() => {
+      if (newestSubs.size) return;
+      stopNewest?.();
+      stopNewest = null;
+    }, 1000);
+  };
+};
+
+/** True when there is a post this device hasn't seen, in a channel it hasn't muted, outside quiet hours. Quiet if the page can't be reached. */
+export function useUnreadAnnouncements(): boolean {
+  const posts = useSyncExternalStore(listenNewest, () => newest, () => NO_POSTS);
+  const [seen, setSeen] = useState<string | null>(null);
+  const muted = useMutedList();
+  const quiet = useQuiet().until !== null;
+
+  useEffect(() => {
+    const readSeen = () => {
+      try {
+        setSeen(localStorage.getItem(SEEN_KEY));
+      } catch {}
     };
+    readSeen();
+    window.addEventListener(SEEN_EVENT, readSeen);
+    return () => window.removeEventListener(SEEN_EVENT, readSeen);
   }, []);
 
   const latest = posts.find((p) => !muted.includes(p.channel))?.created_at ?? null;
@@ -103,36 +134,39 @@ export function linkParts(text: string): { text: string; href?: string }[] {
 
 const CHECKED_KEY = "mimo.releaseChecked";
 
-/** Once per version per tab: lets the server post this version's note if it hasn't yet. */
+/** The server is asked for this once per device: `key` remembers what is done. */
+function knock(path: string, key: string, now: string, wait: number, done: (skipped: string | undefined) => string) {
+  try {
+    if (localStorage.getItem(key) === now) return;
+  } catch {}
+  const t = window.setTimeout(() => {
+    // Another tab may have asked in the meantime.
+    try {
+      if (localStorage.getItem(key) === now) return;
+    } catch {}
+    void fetch(path, { method: "POST", keepalive: true })
+      .then(async (r) => {
+        if (r.ok) localStorage.setItem(key, done(((await r.json()) as { skipped?: string }).skipped));
+      })
+      .catch(() => {});
+  }, wait);
+  return () => window.clearTimeout(t);
+}
+
 export function useReleaseCheck() {
+  // Once per version: lets the server post this version's note if it hasn't yet.
   useEffect(() => {
     const build = process.env.NEXT_PUBLIC_BUILD_ID ?? "dev";
-    try {
-      if (sessionStorage.getItem(CHECKED_KEY) === build) return;
-    } catch {}
-    const t = window.setTimeout(() => {
-      void fetch("/api/release", { method: "POST", keepalive: true })
-        .then((r) => {
-          if (r.ok) sessionStorage.setItem(CHECKED_KEY, build);
-        })
-        .catch(() => {});
-    }, 4000);
-    return () => window.clearTimeout(t);
+    return knock("/api/release", CHECKED_KEY, build, 4000, () => build);
   }, []);
-  // Once a day per tab: a backup for the morning schedule. The server posts only if today's word is due.
+  // Once a day: a backup for the morning schedule. While the word isn't due yet, once an hour.
   useEffect(() => {
-    const day = new Date().toISOString().slice(0, 10) + ":" + new Date().getUTCHours();
+    const day = new Date().toISOString().slice(0, 10);
+    const hour = `${day}:${new Date().getUTCHours()}`;
     try {
-      if (sessionStorage.getItem(WORD_KEY) === day) return;
+      if (localStorage.getItem(WORD_KEY) === day) return;
     } catch {}
-    const t = window.setTimeout(() => {
-      void fetch("/api/word-of-the-day", { method: "POST", keepalive: true })
-        .then((r) => {
-          if (r.ok) sessionStorage.setItem(WORD_KEY, day);
-        })
-        .catch(() => {});
-    }, 6000);
-    return () => window.clearTimeout(t);
+    return knock("/api/word-of-the-day", WORD_KEY, hour, 6000, (skipped) => (skipped === "not yet" || skipped === "turned off" ? hour : day));
   }, []);
 }
 

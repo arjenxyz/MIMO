@@ -40,6 +40,9 @@ import { chatSeenAt, markChatSeen, markChatUnread } from "@/lib/chatUnread";
 import { useTyping } from "@/lib/chatTyping";
 import { ConfirmModal, Modal, ModalHead } from "../ui/Modal";
 import { roleColor, type Account } from "./Members";
+import { useAccounts } from "@/lib/accounts";
+import { dropMessage, listenToChat, putMessage, readUpTo } from "@/lib/chatFeed";
+import { onReturn } from "@/lib/onReturn";
 import { Friends, PixelFriend } from "../ui/pond/PixelFriend";
 import { BotAvatar } from "./BotAvatar";
 import { BotNote } from "./BotNote";
@@ -77,23 +80,12 @@ function dayLabel(d: Date) {
 }
 const timeLabel = (d: Date) => d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
 
-/** Every registered account (name, picture, developer or not), for names, @ and search. */
-export function useChatAccounts(on: boolean): Account[] {
-  const [list, setList] = useState<Account[]>([]);
-  useEffect(() => {
-    if (!on) return;
-    let stop = false;
-    void client()
-      ?.rpc("announcement_members")
-      .then(({ data }) => {
-        if (!stop && Array.isArray(data)) setList(data as Account[]);
-      });
-    return () => {
-      stop = true;
-    };
-  }, [on]);
-  return list;
-}
+type Reply = { id: number; thread_root: number; embed: unknown };
+const withReaction = (list: Reaction[], r: Reaction, on: boolean): Reaction[] => {
+  const same = (x: Reaction) => x.message_id === r.message_id && x.user_id === r.user_id && x.emoji === r.emoji;
+  if (on) return list.some(same) ? list : [...list, { message_id: r.message_id, user_id: r.user_id, emoji: r.emoji }];
+  return list.filter((x) => !same(x));
+};
 
 function Face({ name, pic, size = 40 }: { name: string; pic: string | null; size?: number }) {
   const [broken, setBroken] = useState(false);
@@ -958,7 +950,7 @@ export function ChatRoom({
   focus: ChatFocus;
   onFocused: () => void;
 }) {
-  const accounts = useChatAccounts(true);
+  const accounts = useAccounts();
   const devIds = useMemo(() => new Set(accounts.filter((a) => a.developer).map((a) => a.id)), [accounts]);
   const [msgs, setMsgs] = useState<ChatMessage[] | null>(null);
   const [thread, setThread] = useState<ChatMessage | null>(null);
@@ -1014,9 +1006,61 @@ export function ChatRoom({
   const threadRef = useRef<ChatMessage | null>(null);
   threadRef.current = thread;
 
+  /** Every known reply in a thread: which thread, and if it corrects the message. The counts come from here. */
+  const replies = useRef(new Map<number, { root: number; fix: boolean }>());
+  const tally = useCallback(() => {
+    const counts = new Map<number, number>();
+    const fixes = new Set<number>();
+    for (const r of replies.current.values()) {
+      counts.set(r.root, (counts.get(r.root) ?? 0) + 1);
+      if (r.fix) fixes.add(r.root);
+    }
+    setThreadCount(counts);
+    setCorrected(fixes);
+  }, []);
+
+  /** The number of the newest read, and the live changes that came in while it was on its way. */
+  const asked = useRef(0);
+  const meanwhile = useRef<(() => void)[] | null>(null);
+  /** A live change shows at once. A read that started before it must not take it back, so it is done again after that. */
+  const change = useCallback((f: () => void) => {
+    f();
+    meanwhile.current?.push(f);
+  }, []);
+
+  const put = useCallback(
+    (m: ChatMessage) => {
+      if (m.channel !== channel) return;
+      if (m.thread_root !== null) {
+        replies.current.set(m.id, { root: m.thread_root, fix: Boolean(readCorrection(m.embed)) });
+        tally();
+        if (threadRef.current?.id === m.thread_root) setThreadMsgs((l) => putMessage(l, m));
+      } else {
+        setMsgs((l) => l && putMessage(l, m));
+        setThread((t) => (t?.id === m.id ? m : t));
+      }
+      setPins((l) => {
+        const rest = dropMessage(l, m.id);
+        return m.pinned ? [...rest, m].sort((a, b) => (a.created_at < b.created_at ? 1 : -1)) : rest;
+      });
+    },
+    [channel, tally],
+  );
+  const drop = useCallback(
+    (id: number) => {
+      setMsgs((l) => l && dropMessage(l, id));
+      setThreadMsgs((l) => dropMessage(l, id));
+      setPins((l) => dropMessage(l, id));
+      if (replies.current.delete(id)) tally();
+    },
+    [tally],
+  );
+
   const load = useCallback(async () => {
     const sb = client();
     if (!sb) return setMsgs([]);
+    const n = ++asked.current;
+    meanwhile.current = [];
     const { data, error } = await sb
       .from("chat_messages")
       .select(MESSAGE_COLUMNS)
@@ -1024,7 +1068,9 @@ export function ChatRoom({
       .is("thread_root", null)
       .order("created_at", { ascending: false })
       .limit(limit.current);
+    if (n !== asked.current) return;
     if (error) {
+      meanwhile.current = null;
       keepFrom.current = null;
       setProblem("Messages can’t be loaded right now.");
       return setMsgs((m) => m ?? []);
@@ -1033,18 +1079,12 @@ export function ChatRoom({
     const ids = roots.map((m) => m.id);
     const t = threadRef.current;
     const [{ data: inThreads }, { data: tm }, { data: pinned }, { data: bl }, { data: to }] = await Promise.all([
-      ids.length ? sb.from("chat_messages").select("thread_root,embed").in("thread_root", ids) : Promise.resolve({ data: [] as { thread_root: number; embed: unknown }[] }),
+      ids.length ? sb.from("chat_messages").select("id,thread_root,embed").in("thread_root", ids) : Promise.resolve({ data: [] as Reply[] }),
       t ? sb.from("chat_messages").select(MESSAGE_COLUMNS).eq("thread_root", t.id).order("created_at", { ascending: true }).limit(300) : Promise.resolve({ data: [] as ChatMessage[] }),
       sb.from("chat_messages").select(MESSAGE_COLUMNS).eq("channel", channel).eq("pinned", true).order("created_at", { ascending: false }).limit(50),
       sb.from("chat_blocks").select("blocked_id"),
       sb.from("chat_timeouts").select("until").eq("user_id", me).maybeSingle(),
     ]);
-    const counts = new Map<number, number>();
-    const fixes = new Set<number>();
-    for (const r of (inThreads as { thread_root: number; embed: unknown }[] | null) ?? []) {
-      counts.set(r.thread_root, (counts.get(r.thread_root) ?? 0) + 1);
-      if (readCorrection(r.embed)) fixes.add(r.thread_root);
-    }
     const threadList = (tm as ChatMessage[] | null) ?? [];
     const allIds = [...ids, ...threadList.map((m) => m.id), ...(t ? [t.id] : [])];
     const pollIds = [...roots, ...(t ? [t] : [])].filter((m) => readPoll(m.embed)).map((m) => m.id);
@@ -1052,12 +1092,15 @@ export function ChatRoom({
       allIds.length ? sb.from("chat_reactions").select("message_id,user_id,emoji").in("message_id", allIds) : Promise.resolve({ data: [] as Reaction[] }),
       pollIds.length ? sb.from("chat_poll_votes").select("message_id,user_id,choice").in("message_id", pollIds) : Promise.resolve({ data: [] as PollVote[] }),
     ]);
+    // A newer read is on its way: that one counts.
+    if (n !== asked.current) return;
     setProblem(null);
     setMsgs(roots);
     setOlder(roots.length >= limit.current && limit.current < MOST);
-    setThreadCount(counts);
-    setCorrected(fixes);
-    setThreadMsgs(threadList);
+    replies.current = new Map(((inThreads as Reply[] | null) ?? []).map((r) => [r.id, { root: r.thread_root, fix: Boolean(readCorrection(r.embed)) }]));
+    tally();
+    if (threadRef.current?.id === t?.id) setThreadMsgs(threadList);
+    readUpTo([...roots, ...((inThreads as Reply[] | null) ?? [])].map((m) => m.id));
     setPins((pinned as ChatMessage[] | null) ?? []);
     setReactions((rx as Reaction[] | null) ?? []);
     setVotes((vx as PollVote[] | null) ?? []);
@@ -1066,15 +1109,44 @@ export function ChatRoom({
     setMutedUntil(until && Date.parse(until) > Date.now() ? until : null);
     if (t) {
       const fresh = roots.find((m) => m.id === t.id);
-      if (fresh) setThread(fresh);
+      if (fresh) setThread((now) => (now?.id === t.id ? fresh : now));
     }
-  }, [channel, me]);
+    const late = meanwhile.current ?? [];
+    meanwhile.current = null;
+    late.forEach((f) => f());
+  }, [channel, me, tally]);
 
-  // Live: any change reloads (a little later, so a burst loads once).
+  /** One message you just wrote or changed: it shows without waiting for the live line. */
+  const pull = useCallback(
+    async (id: unknown) => {
+      const { data } = (typeof id === "number" && (await client()?.from("chat_messages").select(MESSAGE_COLUMNS).eq("id", id).maybeSingle())) || { data: null };
+      if (!data) return load();
+      change(() => put(data as ChatMessage));
+    },
+    [change, put, load],
+  );
+
+  /** The replies of the thread that opens, and the reactions to them. */
+  const loadThread = useCallback(async (root: number) => {
+    const sb = client();
+    if (!sb) return;
+    const { data, error } = await sb.from("chat_messages").select(MESSAGE_COLUMNS).eq("thread_root", root).order("created_at", { ascending: true }).limit(300);
+    if (threadRef.current?.id !== root) return;
+    if (error) return setProblem("Messages can’t be loaded right now.");
+    const list = (data as ChatMessage[] | null) ?? [];
+    setThreadMsgs((now) => now.filter((m) => m.thread_root === root).reduce(putMessage, list));
+    if (!list.length) return;
+    const ids = list.map((m) => m.id);
+    const { data: rx } = await sb.from("chat_reactions").select("message_id,user_id,emoji").in("message_id", ids);
+    if (rx) setReactions((rs) => [...rs.filter((r) => !ids.includes(r.message_id)), ...(rx as Reaction[])]);
+  }, []);
+
+  // Live: a change brings its own row, so nothing is read again. Only after a gap everything is.
   useEffect(() => {
     setMsgs(null);
     setThread(null);
     setReplyTo(null);
+    replies.current = new Map();
     void load();
     const sb = client();
     if (!sb) return;
@@ -1083,23 +1155,46 @@ export function ChatRoom({
       window.clearTimeout(t);
       t = window.setTimeout(() => void load(), 250);
     };
+    const quit = listenToChat((e) => {
+      if (e.kind === "again") return soon();
+      if (e.kind === "gone") return change(() => drop(e.id));
+      // The list got longer: reading it again must not lose the oldest message.
+      if (e.isNew && e.message.channel === channel && e.message.thread_root === null) limit.current = Math.min(limit.current + 1, MOST);
+      change(() => put(e.message));
+    });
+    let joined = false;
     const live = sb
       .channel(`chat-${channel}-${Math.random().toString(36).slice(2)}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "chat_messages" }, soon)
-      .on("postgres_changes", { event: "*", schema: "public", table: "chat_reactions" }, soon)
-      .on("postgres_changes", { event: "*", schema: "public", table: "chat_poll_votes" }, soon)
-      .subscribe();
-    const back = () => document.visibilityState === "visible" && soon();
-    document.addEventListener("visibilitychange", back);
+      .on("postgres_changes", { event: "*", schema: "public", table: "chat_reactions" }, (p) => {
+        const r = (p.eventType === "DELETE" ? p.old : p.new) as Reaction;
+        change(() => setReactions((l) => withReaction(l, r, p.eventType !== "DELETE")));
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "chat_poll_votes" }, (p) => {
+        const v = (p.eventType === "DELETE" ? p.old : p.new) as PollVote;
+        const same = (x: PollVote) => x.message_id === v.message_id && x.user_id === v.user_id && x.choice === v.choice;
+        change(() => setVotes((l) => (p.eventType === "DELETE" ? l.filter((x) => !same(x)) : l.some(same) ? l : [...l, { message_id: v.message_id, user_id: v.user_id, choice: v.choice }])));
+      })
+      .subscribe((s) => {
+        if (s !== "SUBSCRIBED") return;
+        if (joined) soon();
+        joined = true;
+      });
+    const stopReturn = onReturn(soon);
+    const reads = asked;
     return () => {
+      // An answer still on its way is for the old channel.
+      reads.current++;
+      meanwhile.current = null;
       window.clearTimeout(t);
-      document.removeEventListener("visibilitychange", back);
+      stopReturn();
+      quit();
       void sb.removeChannel(live);
     };
-  }, [channel, load]);
+  }, [channel, load, change, put, drop]);
 
   useEffect(() => {
-    if (thread) void load();
+    setThreadMsgs([]);
+    if (thread) void loadThread(thread.id);
     // Only when another thread is opened.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [thread?.id]);
@@ -1234,7 +1329,7 @@ export function ChatRoom({
       setNewFrom(null);
       toEnd();
     }
-    void load();
+    void pull((data as { id?: unknown } | null)?.id);
     return true;
   }
 
@@ -1243,11 +1338,15 @@ export function ChatRoom({
     setEmojiFor(null);
     const sb = client();
     if (!sb) return;
-    // Show it at once; the reload confirms it.
-    setReactions((rs) => (rs.some((r) => r.message_id === m.id && r.user_id === me && r.emoji === emoji) ? rs.filter((r) => !(r.message_id === m.id && r.user_id === me && r.emoji === emoji)) : [...rs, { message_id: m.id, user_id: me, emoji }]));
-    const { error } = await sb.rpc("chat_react", { p_id: m.id, p_emoji: emoji });
-    if (error) setProblem(chatError(error.message));
-    void load();
+    const mine = { message_id: m.id, user_id: me, emoji };
+    // Show it at once; the answer says if it is on or off now.
+    setReactions((rs) => withReaction(rs, mine, !rs.some((r) => r.message_id === m.id && r.user_id === me && r.emoji === emoji)));
+    const { data, error } = await sb.rpc("chat_react", { p_id: m.id, p_emoji: emoji });
+    if (error) {
+      await load();
+      return setProblem(chatError(error.message));
+    }
+    change(() => setReactions((rs) => withReaction(rs, mine, data === true)));
   }
 
   function editLast(list: ChatMessage[]) {
@@ -1267,7 +1366,7 @@ export function ChatRoom({
     }
     setCorrecting(null);
     setToast(`Sent. ${m.author_name} will see it in the thread.`);
-    void load();
+    void pull((data as { id?: unknown } | null)?.id);
     return null;
   }
 
@@ -1275,7 +1374,7 @@ export function ChatRoom({
     const sb = client();
     const poll = readPoll(m.embed);
     if (!sb || !poll) return;
-    // Show it at once; the reload confirms it.
+    // Show it at once; only a no from the server reads the poll again.
     setVotes((vs) => {
       const mine = (v: PollVote) => v.message_id === m.id && v.user_id === me;
       const had = vs.some((v) => mine(v) && v.choice === choice);
@@ -1283,8 +1382,9 @@ export function ChatRoom({
       return had ? rest : [...rest, { message_id: m.id, user_id: me, choice }];
     });
     const { error } = await sb.rpc("chat_vote", { p_id: m.id, p_choice: choice });
+    if (!error) return;
     await load();
-    if (error) setProblem(chatError(error.message));
+    setProblem(chatError(error.message));
   }
 
   async function copy(m: ChatMessage, link = false) {
@@ -1309,7 +1409,7 @@ export function ChatRoom({
     }
     setBot(null);
     setEditing(null);
-    void load();
+    void pull(editing.id);
   }
 
   async function remove(m: ChatMessage) {
@@ -1317,7 +1417,7 @@ export function ChatRoom({
     setRemoving(null);
     if (error) return setProblem(chatError(error.message));
     if (thread?.id === m.id) setThread(null);
-    void load();
+    change(() => drop(m.id));
   }
 
   async function act(fn: string, args: Record<string, unknown>, done: string) {
@@ -1325,7 +1425,10 @@ export function ChatRoom({
     const { error } = (await client()?.rpc(fn, args)) ?? { error: null };
     if (error) return setProblem(error.message.includes("developer") ? "The developer account can’t be muted." : chatError(error.message));
     setToast(done);
-    void load();
+    // Muting or reporting someone changes nothing on this page.
+    if (fn === "chat_report" || fn === "chat_timeout") return;
+    if (typeof args.p_id === "number") void pull(args.p_id);
+    else void load();
   }
 
   async function search(e: React.FormEvent) {
@@ -1650,7 +1753,7 @@ export function ChatRoom({
             keepUnread.current = false;
             setNewFrom(null);
             toEnd();
-            void load();
+            void pull((data as { id?: unknown } | null)?.id);
             return null;
           }}
         />

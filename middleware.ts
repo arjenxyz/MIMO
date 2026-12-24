@@ -22,5 +22,14 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|icons/|manifest.webmanifest|.*\\.(?:png|svg|ico|woff)$).*)"],
+  matcher: [
+    {
+      // The questions every open page asks don't need a session, and a page that is only loaded ahead doesn't either.
+      source: "/((?!_next/static|_next/image|favicon.ico|icons/|manifest.webmanifest|api/status|api/release|api/word-of-the-day|api/ban-status|.*\\.(?:png|svg|ico|woff)$).*)",
+      missing: [
+        { type: "header", key: "next-router-prefetch" },
+        { type: "header", key: "purpose", value: "prefetch" },
+      ],
+    },
+  ],
 };

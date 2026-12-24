@@ -17,6 +17,7 @@ import { Dragonfly, Wave } from "./pond/bits";
 import { Daylight } from "./pond/useSky";
 import { DayWordmark } from "./special/DayWordmark";
 import { PageTours } from "./tour/tours";
+import { onReturn } from "@/lib/onReturn";
 import { useReleaseCheck, useUnreadAnnouncements } from "@/lib/announcements";
 import { useErrorReporting } from "@/lib/errorReport";
 import { guestIdentity, guestName, useAnnouncePresence, type Me } from "@/lib/presence";
@@ -116,8 +117,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, [bannedId, askServer]);
   // Signed-in checks, kept in a ref so one broadcast listener serves both cases.
   const signedInCheck = useRef<(() => void) | null>(null);
+  const userKey = user?.id ?? null;
   useEffect(() => {
-    if (!user || developer) {
+    if (!userKey || developer) {
       signedInCheck.current = null;
       return;
     }
@@ -133,10 +135,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         if (stop || error) return;
         if (data === true) {
           try {
-            localStorage.setItem(BANNED_KEY, user.id);
+            localStorage.setItem(BANNED_KEY, userKey);
           } catch {}
-          setBannedId(user.id);
-        } else if (data === false && bannedRef.current === user.id) {
+          setBannedId(userKey);
+        } else if (data === false && bannedRef.current === userKey) {
           lift();
         }
       });
@@ -155,16 +157,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       check();
       stillThere();
     };
-    const back = () => document.visibilityState === "visible" && check();
-    document.addEventListener("visibilitychange", back);
-    const t = window.setInterval(check, 3 * 60_000);
+    // A ban comes live; this is only the backup.
+    const stopReturn = onReturn(check, 5 * 60_000);
+    const t = window.setInterval(check, 15 * 60_000);
     return () => {
       stop = true;
       signedInCheck.current = null;
-      document.removeEventListener("visibilitychange", back);
+      stopReturn();
       window.clearInterval(t);
     };
-  }, [user, developer, lift]);
+  }, [userKey, developer, lift]);
   // The server broadcasts on this shared topic after a ban, unban or delete; anyone could,
   // so it only makes the page ask again. One listener, for signed-in pages and the banned page.
   const listen = Boolean((user && !developer) || bannedId);

@@ -141,6 +141,9 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
   const scheduler = useMemo(() => createScheduler(), []);
   const syncing = useRef(false);
   const syncAgain = useRef(false);
+  /** The account a sign-in or sign-out brought while a sync was running; undefined: nothing changed. */
+  const nextUser = useRef<string | null | undefined>(undefined);
+  const started = useRef(false);
   const syncRef = useRef<() => Promise<void>>(async () => {});
 
   // A signed-in learner opening MIMO on a new device or browser gets the packs and
@@ -313,7 +316,9 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
       syncing.current = false;
       setSetupChecked(true);
       setNameChecked(true);
-      if (syncAgain.current) {
+      const other = nextUser.current !== undefined && nextUser.current !== userId.current;
+      nextUser.current = undefined;
+      if (syncAgain.current || other) {
         syncAgain.current = false;
         void syncRef.current();
       }
@@ -390,6 +395,8 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
       } finally {
         if (alive) setReady(true);
       }
+      if (!alive) return;
+      started.current = true;
       void sync();
       void refreshOfficial();
     })();
@@ -400,9 +407,14 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
     const listener = remote.supabase()?.auth.onAuthStateChange((event, session) => {
       if (event === "INITIAL_SESSION") return;
       const id = session?.user?.id ?? null;
-      if (id === userId.current) return;
       // Supabase asks that no auth call is awaited inside this callback.
-      setTimeout(() => void sync(), 0);
+      setTimeout(() => {
+        // The first sync is still to come and finds this account by itself.
+        if (!started.current) return;
+        // It is running: afterwards it looks if this is another account.
+        if (syncing.current) nextUser.current = id;
+        else if (id !== userId.current) void sync();
+      }, 0);
     });
     return () => {
       alive = false;

@@ -93,7 +93,7 @@ export function Lobby({
   onNew,
   onCode,
   onOpen,
-  reload,
+  recount,
 }: {
   name: string;
   topic: string;
@@ -103,14 +103,14 @@ export function Lobby({
   onNew: () => void;
   onCode: () => void;
   onOpen: (id: string) => void;
-  reload: () => Promise<void>;
+  recount: () => Promise<void>;
 }) {
   // Rooms appear in the channel list at once; how many people are in them is asked for again now and then.
   useEffect(() => {
     if (!me) return;
-    const t = window.setInterval(() => document.visibilityState === "visible" && void reload(), 20_000);
+    const t = window.setInterval(() => document.visibilityState === "visible" && void recount(), 60_000);
     return () => window.clearInterval(t);
-  }, [me, reload]);
+  }, [me, recount]);
   const own = parties.find((p) => p.owner_id === me);
   return (
     <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-[calc(1.5rem+env(safe-area-inset-bottom))] md:px-6">

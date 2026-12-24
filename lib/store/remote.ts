@@ -567,26 +567,40 @@ export async function pullSetup(userId: string): Promise<AccountSetup> {
   };
 }
 
+/** What this device last sent, so opening the site doesn't send the same again. */
+const SENT_KEY = "mimo.setupSent";
+const sent = (v?: string) => {
+  try {
+    if (v === undefined) return localStorage.getItem(SENT_KEY);
+    localStorage.setItem(SENT_KEY, v);
+  } catch {}
+  return null;
+};
+
 export async function pushSetup(
   userId: string,
   setup: { dailyNew: number; reviewCap: number; packs: { id: string; active: boolean }[] }
 ) {
   const sb = supabase();
   if (!sb) return;
+  const what = JSON.stringify([userId, setup.dailyNew, setup.reviewCap, setup.packs]);
+  if (sent() === what) return;
   const learner = await sb
     .from("learners")
     .upsert({ id: userId, daily_new: setup.dailyNew, review_cap: setup.reviewCap }, { onConflict: "id" });
   if (learner.error) throw learner.error;
-  if (!setup.packs.length) return;
+  if (!setup.packs.length) return void sent(what);
   const rows = setup.packs.map((p) => ({ user_id: userId, pack_id: p.id, active: p.active }));
   const packs = await sb.from("learner_packs").upsert(rows, { onConflict: "user_id,pack_id" });
   if (packs.error) throw packs.error;
+  sent(what);
 }
 
 /** A pack the learner removed on this device leaves the account's list too. Its progress stays. */
 export async function forgetPack(userId: string, packId: string) {
   const sb = supabase();
   if (!sb) return;
+  sent("");
   await sb.from("learner_packs").delete().eq("user_id", userId).eq("pack_id", packId);
 }
 

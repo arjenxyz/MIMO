@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/client";
+import { onReturn } from "./onReturn";
 import { EMOJIS } from "./chat";
 import type { WatchItem, WatchRoom, WatchVote } from "./watch";
 
@@ -36,6 +37,8 @@ export type Watch = {
   cheer: (emoji: string) => void;
 };
 
+const ROOM_COLUMNS = "item_id,playing,position,rate,at,next_at,next_note,shared,name,open";
+
 /** A room (the big one, or a private one), kept fresh. `watching` puts this member in the list of watchers. */
 export function useWatch(me: string | null, open: boolean, watching: boolean, roomId = "main"): Watch {
   const [room, setRoom] = useState<WatchRoom | null>(null);
@@ -64,10 +67,11 @@ export function useWatch(me: string | null, open: boolean, watching: boolean, ro
     let t = 0;
     const count = asked;
     const known = new Set<number>();
+    let shownItem: number | null = null;
     const read = async () => {
       const n = ++count.current;
       const [r, open_, played] = await Promise.all([
-        sb.from("watch_room").select("item_id,playing,position,rate,at,next_at,next_note,shared,name,open").eq("id", roomId).maybeSingle(),
+        sb.from("watch_room").select(ROOM_COLUMNS).eq("id", roomId).maybeSingle(),
         sb.from("watch_items").select("*").eq("room_id", roomId).in("status", ["suggested", "queued", "playing"]).order("created_at").limit(150),
         sb.from("watch_items").select("*").eq("room_id", roomId).eq("status", "played").order("played_at", { ascending: false }).limit(6),
       ]);
@@ -77,6 +81,7 @@ export function useWatch(me: string | null, open: boolean, watching: boolean, ro
       // A slower, older answer never replaces a newer one.
       if (stop || n !== count.current || sending.current > 0 || r.error) return;
       setRoom((r.data as WatchRoom | null) ?? null);
+      shownItem = (r.data as WatchRoom | null)?.item_id ?? null;
       known.clear();
       list.forEach((i) => known.add(i.id));
       setItems(list);
@@ -115,22 +120,26 @@ export function useWatch(me: string | null, open: boolean, watching: boolean, ro
     if (roomId === "main") db.on("postgres_changes", { event: "*", schema: "public", table: "watch_votes" }, soon);
     db.subscribe();
     // A laptop that slept can have a different clock and missed changes.
-    const back = () => {
-      if (document.visibilityState !== "visible") return;
+    const stopReturn = onReturn(() => {
       soon();
       void setClock();
+    });
+    // If a live note gets lost, the room is right again within half a minute. Only the room itself is asked for; its list only when another video plays.
+    const look = async () => {
+      const n = asked.current;
+      const { data } = await sb.from("watch_room").select(ROOM_COLUMNS).eq("id", roomId).maybeSingle();
+      const now = data as WatchRoom | null;
+      if (stop || !now || n !== asked.current || sending.current > 0) return;
+      if (now.item_id !== shownItem) return soon();
+      setRoom(now);
     };
-    document.addEventListener("visibilitychange", back);
-    window.addEventListener("online", back);
-    // If a live note gets lost, the room is right again within half a minute. Only for people who watch: it costs data.
-    const every = window.setInterval(() => here.current && document.visibilityState === "visible" && soon(), 30_000);
+    const every = window.setInterval(() => here.current && document.visibilityState === "visible" && void look(), 30_000);
     return () => {
       stop = true;
       load.current = () => {};
       window.clearTimeout(t);
       window.clearInterval(every);
-      document.removeEventListener("visibilitychange", back);
-      window.removeEventListener("online", back);
+      stopReturn();
       void sb.removeChannel(db);
     };
   }, [on, roomId]);

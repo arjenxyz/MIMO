@@ -2,14 +2,13 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { daysSince, useOnline, type Online } from "@/lib/presence";
-import { createClient } from "@/lib/supabase/client";
+import { useAccounts, type Account } from "@/lib/accounts";
 import { Icon } from "../ui/Icon";
 import { CAST, friendOf } from "@/lib/cast";
 import { PixelFace } from "../ui/pond/PixelFriend";
 
 type Role = "developer" | "bot" | "verified" | "guest";
-/** A registered account, as the server shares it: no email, nothing private. */
-export type Account = { id: string; name: string; avatar: string | null; joined: string | null; developer: boolean };
+export type { Account };
 export type Member = { key: string; name: string; pic: string | null; role: Role; joined: string | null; online: boolean; you: boolean };
 
 export const ROLE: Record<Role, { group: string; chip: string; note: string }> = {
@@ -45,27 +44,6 @@ export function members(online: Online[], myKey: string | null, accounts: Accoun
     .map<Member>((a) => ({ key: a.id, name: a.name, pic: a.avatar, role: "verified", joined: a.joined, online: false, you: a.id === myKey }))
     .sort((a, b) => a.name.localeCompare(b.name));
   return [...out, ...rest, ...away];
-}
-
-/** Every registered account, read once when the list opens and again every few minutes. */
-function useAccounts(): Account[] {
-  const [list, setList] = useState<Account[]>([]);
-  useEffect(() => {
-    let stop = false;
-    const read = async () => {
-      try {
-        const { data } = await createClient().rpc("announcement_members");
-        if (!stop && Array.isArray(data)) setList(data as Account[]);
-      } catch {}
-    };
-    void read();
-    const t = window.setInterval(read, 5 * 60_000);
-    return () => {
-      stop = true;
-      window.clearInterval(t);
-    };
-  }, []);
-  return list;
 }
 
 export function Face({ m, size, round = "rounded-full" }: { m: Member; size: number; round?: string }) {

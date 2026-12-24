@@ -29,7 +29,9 @@ import { useParties } from "@/lib/watchParty";
 import { Lobby } from "./Lobby";
 import { JoinPartyModal, NewPartyModal, PartyNav, PartyRoom } from "./Party";
 import { anyModalOpen } from "../ui/Modal";
-import { ChatRoom, ChatSignIn, NotificationBell, useChatAccounts, type ChatFocus } from "./Chat";
+import { ChatRoom, ChatSignIn, NotificationBell, type ChatFocus } from "./Chat";
+import { meet, useAccounts } from "@/lib/accounts";
+import { onReturn } from "@/lib/onReturn";
 import { powers, topRole } from "@/lib/chat";
 import { markChatSeen, useChatUnread } from "@/lib/chatUnread";
 import { useCommunity } from "@/lib/community";
@@ -416,9 +418,9 @@ function TheDock() {
       else sessionStorage.removeItem(LAST_ROOM);
     } catch {}
   }, [channel, room, stops, community.channels]);
-  const accounts = useChatAccounts(Boolean(user));
+  const accounts = useAccounts(user?.id ?? null);
   const roomsOpen = Boolean(user && lobbyRow);
-  const { parties, loaded: partiesLoaded, reload: reloadParties } = useParties(roomsOpen ? user!.id : null);
+  const { parties, loaded: partiesLoaded, reload: reloadParties, recount: recountParties } = useParties(roomsOpen ? user!.id : null);
   const party = parties.find((p) => p.id === room) ?? null;
   const invited = parties.filter((p) => p.mine === "invited" && p.id !== room);
   const [making, setMaking] = useState(false);
@@ -469,6 +471,7 @@ function TheDock() {
     return () => window.clearTimeout(t);
   }, [partyNote, room]);
   const online = useOnline();
+  useEffect(() => meet(online.filter((o) => o.v).map((o) => o.k)), [online]);
   // A name in the chat opens the same card as the member list.
   const showProfile = useCallback(
     (id: string) => {
@@ -535,10 +538,9 @@ function TheDock() {
       .on("broadcast", { event: "refresh" }, () => void load())
       .subscribe();
     live.current = news;
-    const back = () => document.visibilityState === "visible" && void load();
-    document.addEventListener("visibilitychange", back);
+    const quit = onReturn(() => void load());
     return () => {
-      document.removeEventListener("visibilitychange", back);
+      quit();
       live.current = null;
       void sb.removeChannel(ch);
       void sb.removeChannel(news);
@@ -996,7 +998,7 @@ function TheDock() {
             onNew={() => (user ? setMaking(true) : openLogin(`/announcements?c=${WATCH_CHANNEL}`))}
             onCode={() => (user ? setJoinCode("") : openLogin(`/announcements?c=${WATCH_CHANNEL}`))}
             onOpen={openParty}
-            reload={reloadParties}
+            recount={recountParties}
           />
         ) : chat ? (
           user ? (

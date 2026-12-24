@@ -33,12 +33,14 @@ export function useSectionLocks(): SectionLocks {
         /* private mode */
       }
     };
+    let at = 0;
     const load = async () => {
+      at = Date.now();
       const { data, error } = await sb.from("app_flags").select("value").eq("key", "module_locks").maybeSingle();
       if (!error) remember(data?.value ?? {});
     };
     void load();
-    const onFocus = () => void load();
+    const onFocus = () => void (Date.now() - at > 5 * 60_000 && load());
     window.addEventListener("focus", onFocus);
     // Each user of this hook needs its own channel: the client refuses a second
     // subscriber on a channel name that is already joined.
@@ -49,7 +51,8 @@ export function useSectionLocks(): SectionLocks {
         if (v !== undefined) remember(v);
       })
       .subscribe((status) => {
-        if (status === "SUBSCRIBED") void load();
+        // After a lost connection; the first time it was just read.
+        if (status === "SUBSCRIBED" && Date.now() - at > 10_000) void load();
       });
     return () => {
       live = false;

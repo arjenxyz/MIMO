@@ -99,23 +99,24 @@ export function AppGate({ children }: { children: React.ReactNode }) {
         if (v) remember({ on: v.on === true, message: v.message ?? null, since: v.since ?? null });
       })
       .subscribe((status) => {
-        // After (re)connecting, catch up on anything missed while away.
-        if (status === "SUBSCRIBED") void check();
+        // After a lost connection, catch up on anything missed. The first time, the page has just asked.
+        if (status === "SUBSCRIBED" && Date.now() - lastAt.current > 10_000) void check();
       });
     return () => {
       void sb.removeChannel(channel);
     };
   }, [check, remember]);
 
-  // Backup poll, in case the live connection drops: faster while the maintenance page is up. Also on focus, coming back online, and a failed chunk load.
+  // The switch comes live, so this only looks for a new version, and is a backup: faster while the maintenance page is up.
+  // Also on return after a while, when the connection is back, and after a failed chunk load.
   useEffect(() => {
     void check();
-    const every = maintenance.on ? 15_000 : 30_000;
+    const every = maintenance.on ? 15_000 : 5 * 60_000;
     const timer = setInterval(() => {
       if (document.visibilityState === "visible") void check();
     }, every);
     const soon = () => {
-      if (Date.now() - lastAt.current > 5_000) void check();
+      if (Date.now() - lastAt.current > (maintenance.on ? 5_000 : 60_000)) void check();
     };
     const onVisible = () => document.visibilityState === "visible" && soon();
     const onError = (e: ErrorEvent | PromiseRejectionEvent) => {
@@ -124,14 +125,15 @@ export function AppGate({ children }: { children: React.ReactNode }) {
     };
     document.addEventListener("visibilitychange", onVisible);
     window.addEventListener("focus", soon);
-    window.addEventListener("online", soon);
+    const onOnline = () => void check();
+    window.addEventListener("online", onOnline);
     window.addEventListener("error", onError);
     window.addEventListener("unhandledrejection", onError);
     return () => {
       clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("focus", soon);
-      window.removeEventListener("online", soon);
+      window.removeEventListener("online", onOnline);
       window.removeEventListener("error", onError);
       window.removeEventListener("unhandledrejection", onError);
     };
