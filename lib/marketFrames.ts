@@ -435,6 +435,392 @@ const FRAMES: Record<string, (t: number, p: number) => Pixels> = {
     if (t > 13 && t < 21) for (let k = 0; k < Math.min(t - 13, 6); k++) for (let o = -k * 0.4; o <= k * 0.4; o += 0.5) h(10 + k, -1 + o, k < 2 ? "#fff0a0" : k < 4 ? "#ffb03c" : "#ff6a3c");
     return m;
   },
+
+  "frame-honey"(t, p) {
+    const m = blank();
+    ring(m, 19.2, 24.6, (a, r) => (r > 23.9 || r < 20 ? "#d98a1c" : a > 0.55 && a < 0.95 ? "#ffd65c" : "#ffc02e"));
+    // Cells of honey fill up one after the other.
+    for (let i = 0; i < 22; i++) {
+      const [x, y] = at(i / 22, 22);
+      const full = wave(p, 1, i * 0.41);
+      ball(m, x, y, 1.5, full > 0.3 ? "#fff0a0" : full > -0.5 ? "#f09a1c" : "#b8641a");
+      if (full > 0.3) dot(m, x, y, "#ffffff");
+    }
+    // Honey runs down.
+    for (const [a, long, late] of [[0.38, 5, 0], [0.44, 7, 0.3], [0.57, 6, 0.6], [0.63, 4, 0.8]]) {
+      const [x, y] = at(a, 23);
+      const now = long * (0.65 + 0.35 * wave(p, 1, late));
+      dot(m, x - 1, y, "#ffb020", 3, Math.round(now));
+      dot(m, x, y + Math.round(now), "#ffb020");
+      dot(m, x - 1, y, "#ffe07a", 1, 2);
+    }
+    for (const late of [0, 0.5]) {
+      const b = [t % 2 ? "..ww..." : ".......", t % 2 ? "..www.." : ".www...", ".kykyy.", "kykykyK", ".kykyy."];
+      sprite(m, mod(p + late), 22.4 + wave(p, 3, late) * 1.2, b, 3, 3, { w: "#ffffff", k: "#3a2f28", y: "#ffe14d", K: "#15171e" });
+    }
+    return m;
+  },
+  "frame-pizza"(_, p) {
+    const m = blank();
+    ring(m, 19.2, 25, (a, r) => {
+      const edge = 24.2 + Math.sin(a * TAU * 11) * 0.5;
+      return r > edge ? null : r > edge - 1 ? "#b8692c" : r > 22 ? (a > 0.55 && a < 0.95 ? "#f7c67c" : "#e8a552") : Math.sin(a * TAU * 9 + 1) > 0.55 ? "#e8503f" : "#ffd45c";
+    });
+    // The pizza turns: everything on it goes around.
+    for (let i = 0; i < 16; i++) {
+      const a = i / 16 + p / 4;
+      const [x, y] = at(a, 20.9);
+      const kind = i % 4;
+      if (kind === 0) {
+        ball(m, x, y, 1.9, "#c8342c");
+        dot(m, x - 1, y - 1, "#f0705c");
+      } else if (kind === 1) {
+        dot(m, x - 1, y, "#4fa04c", 3);
+        dot(m, x, y - 1, "#7fd36a", 1, 2);
+      } else if (kind === 2) {
+        dot(m, x - 1, y - 1, "#2b2340", 3, 3);
+        dot(m, x, y, "#ffd45c");
+      } else dot(m, x - 1, y - 1, "#fff4e0", 3, 2);
+    }
+    // Cheese drips, steam goes up.
+    for (const [a, late] of [[0.42, 0], [0.5, 0.4], [0.59, 0.7]]) {
+      const [x, y] = at(a, 23.5);
+      dot(m, x, y, "#ffd45c", 2, 2 + Math.round((1 + wave(p, 1, late)) * 1.4));
+    }
+    for (const [i, x] of [16, 26, 36].entries()) for (let k = 0; k < 4; k++) if (mod(p * 2 + i / 3 - k / 6) < 0.6) out(m, x + Math.round(wave(p, 2, k / 4 + i / 3)), 4 - k, "#ffffff");
+    return m;
+  },
+  "frame-donut"(_, p) {
+    const m = blank();
+    ring(m, 19.2, 25, (a, r) => {
+      const drip = 23.4 + Math.sin(a * TAU * 7) * 0.9 + Math.sin(a * TAU * 3 + 1) * 0.5;
+      return r > drip ? (r > 24.4 ? "#a8683f" : "#d9975c") : r > drip - 0.9 ? "#e85f96" : a > 0.6 && a < 0.9 && r > 21 && r < 22 ? "#ffd3e4" : "#ff8fbb";
+    });
+    // A wave of light runs over the sprinkles.
+    const colours = ["#ffffff", "#58c8f0", "#ffd84f", "#7fd36a", "#b98cff"];
+    for (let i = 0; i < 30; i++) {
+      const [x, y] = at(i / 30, 20.4 + any(i, 3) * 2.2);
+      const lit = mod(i / 30 - p) < 0.16;
+      dot(m, x, y, lit ? "#ffffff" : colours[i % 5], i % 2 ? 2 : 1, i % 2 ? 1 : 2);
+      if (lit) star(m, x, y, 0.5);
+    }
+    return m;
+  },
+  "frame-panda"(t, p) {
+    const m = blank();
+    const ear = ["..kkkk..", ".kkkkkk.", "kkkppkkk", "kkppppkk", "kkkppkkk", "kkkkkkkk"];
+    const c = { k: "#2b2f45", p: "#6b7090" };
+    const up = t === 5 || t === 7 ? 1 : 0;
+    art(m, ear, 5, 3 - up, c);
+    art(m, ear, 39, 3 - (t === 14 || t === 16 ? 1 : 0), c);
+    ring(m, 19.2, 23.4, tones("#ffffff", "#f1f3fb", "#aab0c9"));
+    // It holds a bamboo stick and eats it.
+    const bite = Math.round(wave(p, 3));
+    for (let i = 0; i < 34; i++) {
+      const [x, y] = [9 + i, 47 - Math.round(i * 0.06)];
+      dot(m, x + bite, y, i % 9 === 0 ? "#3f8f3c" : "#7fcf5a", 1, 3);
+      dot(m, x + bite, y + 2, "#57a84a");
+    }
+    for (const [x, y, s] of [[14, 45, -1], [39, 44, 1], [43, 45, 1]]) for (let k = 0; k < 4; k++) dot(m, x + bite + s * k, y - k, "#8fdc6a", 2);
+    for (const x of [13, 32]) art(m, [".kkkkk.", "kkkkkkk", "kkkkkkk", ".kkkkk."], x, 45, c);
+    return m;
+  },
+  "frame-bunny"(t, p) {
+    const m = blank();
+    // Two long ears; one of them falls to the side and comes up again.
+    const ear = (side: number, bend: number) => {
+      const [x0, y0] = at(side * 0.1, 21);
+      for (const [wide, colour] of [[2.7, "#d9b9ca"], [2.1, "#ffffff"], [0.9, "#ffb3cd"]] as const) for (let i = 0; i < 13; i += 0.5) {
+        if (wide < 1 && (i < 3 || i > 10)) continue;
+        const lean = 0.62 + bend * Math.max(0, i - 4) * 0.13;
+        ball(m, x0 + side * Math.sin(lean) * i, y0 - Math.cos(lean) * i, wide - (i > 10 ? 0.6 : 0), colour);
+      }
+    };
+    ear(-1, Math.max(0, wave(p, 1)));
+    ear(1, Math.max(0, wave(p, 1, 0.5)));
+    ring(m, 19.2, 23.2, tones("#ffffff", "#fbf3f7", "#d9b9ca"));
+    for (const x of [11, 33]) art(m, [".www.w.", "wwwwwww", "wpwpwpw"], x, 43 - (t % 8 < 4 && x > 20 ? 1 : 0), { w: "#ffffff", p: "#ffb3cd" });
+    // Carrots jump around the ring.
+    for (let i = 0; i < 5; i++) {
+      const [x, y] = at(0.3 + i * 0.1, 23.6 + Math.max(0, wave(p, 2, i / 5)) * 1.4);
+      art(m, ["L.L", ".L.", "ooo", "oao", ".o."], x - 1, y - 2, { L: "#6fc35a", o: "#ff8a3c", a: "#ffb87a" });
+    }
+    return m;
+  },
+  "frame-ghosts"(t, p) {
+    const m = blank();
+    ring(m, 19.2, 22.6, (a, r) => (r > 21.8 ? "#2b1b52" : Math.sin(a * TAU * 6 + p * TAU) > 0.2 ? "#6f4bb8" : "#543795"));
+    const one = ["..www..", ".wwwww.", "wwKwKww", "wwKwKww", "wPwwwPw", "wwwwwww", t % 4 < 2 ? "w.ww.ww" : "ww.ww.w"];
+    for (let i = 0; i < 4; i++) sprite(m, mod(p / 2 + i / 4), 22 + wave(p, 2, i / 4), one, 3, 6, { w: i % 2 ? "#d9ccff" : "#ffffff", K: "#23184a", P: "#ffb3cd" });
+    // Pumpkins glow on both sides of the bottom.
+    for (const x of [4, 40]) art(m, ["...g....", ".oaooao.", "oYYooYYo", "ooaooaoo", "oYoYYoYo", ".oYYYYo."], x, 44, { g: "#57a03f", o: "#ff8a3c", a: "#e06a20", Y: wave(p, 2, x / 50) > -0.4 ? "#ffe14d" : "#ffb03c" });
+    return m;
+  },
+  "frame-train"(t, p) {
+    const m = blank();
+    // Rails, and small trees next to them.
+    ring(m, 19.2, 21, (a, r) => (r < 20 ? "#b98a5c" : Math.floor(a * 48) % 2 ? "#7a4a35" : "#c3cbe8"));
+    for (let i = 0; i < 9; i++) {
+      const [x, y] = at(i / 9 + 0.05, 23.8);
+      ball(m, x, y, 1.7, i % 2 ? "#57a84a" : "#7fcf5a");
+    }
+    const wheels = t % 2 ? "k.k.k.k" : ".k.k.k.";
+    const go = (late: number, rows: string[], colours: Record<string, string>) => sprite(m, mod(p - late), 21, rows, 4, 5, { k: "#23285a", ...colours });
+    ["#ffb03c", "#7fd36a", "#b98cff"].forEach((c, i) => go(0.085 + i * 0.078, [".......", ".e...e.", "ccccccc", "ccccccc", "ccccccc", wheels], { c, e: "#ffe98c" }));
+    go(0, ["rrr...r..", ".b....r..", "wwb..bbb.", "bbbbbbbbY", "bbbbbbbbb", `${wheels}k.`], { r: "#e8503f", b: "#4f8df5", w: "#fff0a0", Y: "#ffe14d" });
+    // Smoke stays behind.
+    for (let i = 1; i < 5; i++) {
+      const [x, y] = at(p - i * 0.035 + 0.02, 25 + i * 0.4);
+      ball(m, x, y, 0.8 + i * 0.25, i > 2 ? "#dfe5f5" : "#ffffff");
+    }
+    return m;
+  },
+  "frame-shark"(t, p) {
+    const m = blank();
+    ring(m, 19.2, 26, (a, r) => {
+      const top = 22.6 + Math.sin(a * TAU * 10 - p * TAU * 2) * 0.8;
+      return r > top ? null : r > top - 1 ? "#e4f7ff" : Math.sin(a * TAU * 7 + r * 2 + p * TAU) > 0.75 ? "#7fd0f5" : "#2f8fd9";
+    });
+    // The fin comes nearer, and the duck swims away.
+    sprite(m, mod(p + 0.62), 21.4, ["......", "...d..", "..dd..", ".ddl..", "dddl..", "WdddWW"], 3, 5, { d: "#5a6b8c", l: "#8c9dbd", W: "#ffffff" });
+    sprite(m, mod(p + 0.36), 21.4, ["......", "...d..", "..dd..", ".ddl..", "dddl..", "WdddWW"], 3, 5, { d: "#5a6b8c", l: "#8c9dbd", W: "#ffffff" });
+    const up = t % 6 < 3 ? 0 : 0.8;
+    sprite(m, mod(p + 0.84), 21.6 + up, ["...yyy.", "...yKyr", "y..yyyr", "yyyyyy.", "yooyyy.", ".yyyy.."], 3, 5, { y: "#ffd84f", o: "#f0ac2e", K: "#15171e", r: "#ff8a4c" });
+    sprite(m, mod(p + 0.1), 21.6, ["..rrr..", ".rwrwr.", "rwrwrwr", "...k...", ".gKgKg.", "ggggggg"], 3, 5, { r: "#ff5e6c", w: "#ffffff", k: "#5a3d2e", g: "#86d275", K: "#15171e" });
+    return m;
+  },
+  "frame-music"(_, p) {
+    const m = blank();
+    // Bars around the picture dance to the music.
+    const n = 44;
+    ring(m, 19.2, 26, (a, r) => {
+      const i = Math.floor(a * n);
+      if (r < 20.6) return "#2a1650";
+      if (mod(a * n) > 0.62) return null;
+      const high = 1.4 + (1 + wave(p, 2 + (i % 3), any(i, 5))) * 1.5 + (1 + wave(p, 1, i / 11)) * 0.7;
+      return r - 20.6 > high ? null : ["#4fb6ff", "#8f6cff", "#ff5e9c", "#ffb03c"][Math.floor(mod(a * 4 + p) * 4) % 4];
+    });
+    for (let i = 0; i < 4; i++) {
+      const q = mod(p + i / 4);
+      const [x0, y0] = [[5, 14], [42, 12], [4, 50], [43, 50]][i];
+      if (q < 0.75) art(m, ["..aa", "..a.", "..a.", "aaa.", "aaa."], x0 + Math.round(wave(q, 2) * 1), y0 - Math.round(q * 12), { a: ["#ff5e9c", "#ffb03c", "#4fb6ff", "#8f6cff"][i] });
+    }
+    return m;
+  },
+  "frame-neon"(_, p) {
+    const m = blank();
+    // Two lights follow each other in a dark tube.
+    ring(m, 19.2, 25, (a, r) => {
+      const [x, y] = [mod(p - a), mod(p + 0.5 - a)];
+      const one = Math.max(0, 1 - x * 2.2);
+      const two = Math.max(0, 1 - y * 2.2);
+      const hot = Math.max(one, two);
+      if (r > 21 && r < 22.6) return hot > 0.86 ? "#ffffff" : hot < 0.12 ? "#26305c" : one > two ? (hot > 0.45 ? "#4ff0ff" : "#2496c9") : hot > 0.45 ? "#ff5ee0" : "#b02fa0";
+      if (r < 20.4) return "#151a38";
+      const glow = 0.35 + Math.abs(r - 21.8) * 0.22;
+      return hot > glow ? (one > two ? "#1c6f9e" : "#7f2a80") : r < 23.6 ? "#151a38" : null;
+    });
+    for (let i = 0; i < 4; i++) {
+      const [x, y] = at(i / 4 + 0.125, 22);
+      dot(m, x - 1, y - 1, "#8c95c4", 3, 3);
+      dot(m, x, y, "#dfe5ff");
+    }
+    star(m, ...at(p, 22), 0.6, "#ffffff", "#4ff0ff");
+    star(m, ...at(p + 0.5, 22), 0.6, "#ffffff", "#ff5ee0");
+    return m;
+  },
+  "frame-robot"(t, p) {
+    const m = blank();
+    ring(m, 19.2, 23.6, (a, r) => (r > 22.8 ? "#5f7199" : r < 20 ? "#8fa2c9" : a > 0.55 && a < 0.95 ? "#eef3ff" : "#c9d5ee"));
+    // Lights go on one after the other.
+    for (let i = 0; i < 12; i++) {
+      const [x, y] = at(i / 12 + 0.04, 21.4);
+      const on = mod(p * 12 - i, 12) < 3;
+      dot(m, x - 0.5, y - 0.5, on ? "#4ff0c8" : "#4a5a82", 2, 2);
+    }
+    // The antenna sends, and two ears turn.
+    dot(m, 25, 2, "#8fa2c9", 2, 4);
+    ball(m, 25.5, 1.4, 1.4, t % 12 < 6 ? "#ff5e6c" : "#ffb0b8");
+    for (let k = 1; k < 4; k++) if (mod(p * 2 - k / 5) < 0.4) for (const s of [-1, 1]) dot(m, 25.5 + s * (k * 2.4 + 1) - 0.5, 1, "#4ff0c8", 1, 1 + k);
+    const turn = t % 4;
+    for (const x of [0, 48]) {
+      dot(m, x, 20, "#5f7199", 4, 12);
+      for (let j = 0; j < 12; j++) if ((j + turn) % 4 < 2) dot(m, x + 1, 20 + j, "#c9d5ee", 2);
+    }
+    // Hands hold the picture.
+    const grip = t > 15 && t < 20 ? 1 : 0;
+    for (const x of [10, 35]) art(m, ["dd...dd", "mm...mm", "mmmmmmm", ".mmmmm.", "..ddd.."], x, 44 - (x > 20 ? grip : 0), { m: "#c9d5ee", d: "#5f7199" });
+    return m;
+  },
+  "frame-aurora"(_, p) {
+    const m = blank();
+    ring(m, 19.2, 26, (a, r) => {
+      const high = 21.6 + (1 + Math.sin(a * TAU * 4 + p * TAU)) * 1.3 + (1 + Math.sin(a * TAU * 7 - p * TAU * 2)) * 0.7;
+      if (r > high) return null;
+      const deep = (r - 19.2) / (high - 19.2);
+      const purple = Math.sin(a * TAU * 2 + p * TAU) > 0.1;
+      if (Math.sin(a * TAU * 30) > 0.75 && deep > 0.4) return null;
+      return deep < 0.25 ? "#eafff4" : deep < 0.55 ? (purple ? "#c9a4ff" : "#7ff5c0") : deep < 0.8 ? (purple ? "#9a6cf0" : "#3fd6a0") : purple ? "#6a48c0" : "#22a08a";
+    });
+    [[4, 6], [46, 8], [3, 44], [47, 45], [26, 1], [49, 26], [1, 24]].forEach(([x, y], i) => star(m, x, y, wave(p, 1, i * 0.31), "#ffffff", "#bfeaff"));
+    return m;
+  },
+  "frame-autumn"(t, p) {
+    const m = blank();
+    ring(m, 19.2, 21.8, (a, r) => (r > 21 ? "#5a3626" : Math.floor(a * 60 + r) % 4 ? "#8a5638" : "#a86c46"));
+    const leaf = ["..a..", "a.a.a", "aabaa", ".aba.", "..b.."];
+    const c = [["#ff8a3c", "#d9602a"], ["#ffc83c", "#e09a20"], ["#e8503f", "#b8342e"], ["#c98a3c", "#96602a"]];
+    for (let i = 0; i < 15; i++) {
+      const [x, y] = at(i / 15 + wave(p, 1, i / 5) * 0.006, 22.2 + (i % 2) * 1.2);
+      const [a, b] = c[i % 4];
+      art(m, i % 3 ? leaf : [...leaf].reverse(), Math.round(x) - 2, Math.round(y) - 2, { a, b });
+    }
+    // Some leaves fly around with the wind.
+    for (let i = 0; i < 6; i++) {
+      const [x, y] = at(p + i / 6, 24.6 + wave(p, 2, i / 6) * 1.6);
+      const flat = mod(t + i * 2, 6) < 3;
+      dot(m, x, y, c[(i + 1) % 4][0], flat ? 3 : 2, flat ? 2 : 3);
+      dot(m, x + 1, y + 1, c[(i + 1) % 4][1]);
+    }
+    return m;
+  },
+  "frame-wings"(_, p) {
+    const m = blank();
+    // Feathers at both sides go up and down.
+    const beat = wave(p, 2);
+    for (const s of [-1, 1]) for (let k = 0; k < 6; k++) {
+      const from = 0.31 - k * 0.03;
+      const long = 9 - Math.abs(k - 3.4) * 1.1;
+      const lift = 0.5 + k * 0.17 + beat * 0.22;
+      const [x0, y0] = at(s > 0 ? from : 1 - from, 20.6);
+      for (let i = 0; i < long; i += 0.5) {
+        const [x, y] = [x0 + s * Math.cos(lift) * i, y0 - Math.sin(lift) * i];
+        dot(m, x - 0.5, y - 0.5, i > long - 1.6 ? "#b9c8f0" : k % 2 ? "#ffffff" : "#e8eeff", 2, 2);
+      }
+    }
+    ring(m, 19.2, 22, (a, r) => (r > 21.2 ? "#d9a63c" : mod(a - p) < 0.06 ? "#ffffff" : a > 0.55 && a < 0.95 ? "#fff3bf" : "#ffdf7a"));
+    // The ring of light over the head.
+    const y = 3 + Math.round(wave(p, 1) * 0.8);
+    for (let a = 0; a < 60; a++) dot(m, 25.5 + Math.cos((a / 60) * TAU) * 8, y + Math.sin((a / 60) * TAU) * 2, Math.sin((a / 60) * TAU) > 0 ? "#ffd84f" : "#fff0a0");
+    [[7, 46], [44, 47], [14, 4], [38, 4]].forEach(([x, b], i) => star(m, x, b, wave(p, 1, i * 0.27)));
+    return m;
+  },
+  "frame-devil"(t, p) {
+    const m = blank();
+    const horn = ["r.......", "rr......", "rrl.....", ".rrl....", ".rrrl...", ".rrrrl..", "..rrrrl.", "...rrrrr", "....rrrr"];
+    const c = { r: "#a81f3c", l: "#ff8a9a" };
+    const up = t === 4 || t === 6 ? 1 : 0;
+    art(m, horn, 7, 1 - up, c);
+    art(m, flip(horn), 37, 1 - up, c);
+    ring(m, 19.2, 23.2, tones("#ff7f8e", "#e8435a", "#8f1832"));
+    // The tail swings and ends in a point.
+    for (let i = 0; i < 20; i++) {
+      const loose = (19 - i) / 19;
+      const [x, y] = at(0.3 + i * 0.011 + wave(p, 2) * loose * 0.03, 23 + loose * loose * (2 + wave(p, 2, 0.2)));
+      if (i === 0) art(m, ["..r..", ".rrr.", "rrrrr", ".rrr."], Math.round(x) - 2, Math.round(y) - 4, c);
+      dot(m, x - 1, y - 1, i < 3 ? "#a81f3c" : "#c92e4a", 2, 2);
+    }
+    // Little flames at the bottom.
+    for (let i = 0; i < 9; i++) {
+      const [x, y] = at(0.5 + (i - 4) * 0.036, 24.4);
+      const tall = 2 + Math.round(1 + wave(p, 3, i * 0.37));
+      dot(m, x, y - tall + 1, "#ff8a2c", 2, tall);
+      dot(m, x, y, "#ffd84f", 2);
+    }
+    return m;
+  },
+  "frame-snake"(t, p) {
+    const m = blank();
+    ring(m, 19.2, 24.4, (a, r) => (r > 23.7 ? "#6fae4c" : (Math.floor(a * 40) + (r > 21.6 ? 1 : 0)) % 2 ? "#c9ec9a" : "#b5e083"));
+    // Fruit lies on the way. The snake eats it, and it grows again behind the snake.
+    for (let i = 0; i < 6; i++) {
+      const a = i / 6 + 0.02;
+      const since = mod(p - a);
+      if (since < 0.62) continue;
+      const [x, y] = at(a, 21.8);
+      const c = ["#ff4f5e", "#ffb03c", "#b05cff"][i % 3];
+      if (since > 0.68) ball(m, x, y, 1.5, c);
+      else dot(m, x, y, c);
+      if (since > 0.68) dot(m, x, y - 2, "#3f8f3c", 1, 1);
+    }
+    for (let i = 74; i >= 0; i--) {
+      const b = body(m, p - i * 0.0072, 21.8 + Math.sin(i * 0.28 - p * TAU * 2) * 0.7, 1);
+      const half = i > 62 ? 1 - (i - 62) / 14 : 1.6;
+      for (let o = -half; o <= half; o += 0.5) b(0, o, Math.floor(i / 5) % 2 ? "#4f8df5" : "#8fc0ff");
+    }
+    sprite(m, p, 21.8, [".bbbb..", "bbWKbb.", "bbKKbbb", "bbbbbbb", "bbWKbb.", ".bbbb.."], 2, 3, { b: "#3a6fe0", W: "#ffffff", K: "#15171e" });
+    if (t % 8 < 4) sprite(m, p, 21.8, ["......r", "....rr.", "......r"], -2, 1, { r: "#ff5e6c" });
+    return m;
+  },
+  "frame-planets"(_, p) {
+    const m = blank();
+    for (const [r, c] of [[19.8, "#3a3f86"], [22.6, "#2d3270"], [25, "#23285c"]] as const) for (let i = 0; i < 180; i++) if (i % 6 < 4) dot(m, ...at(i / 180, r), c);
+    ring(m, 19.2, 20.4, () => "#4a50a0");
+    const planet = (turn: number, r: number, size: number, base: string, light: string, belt?: string) => {
+      const [x, y] = at(turn, r);
+      ball(m, x, y, size, base);
+      ball(m, x - 0.6, y - 0.6, size - 1.1, light);
+      if (belt) for (let i = -size - 2; i <= size + 2; i++) if (Math.abs(i) > size - 2 || i > 0) dot(m, x + i, y - i * 0.35, belt);
+    };
+    // The nearer one is faster. All of them are back at the start after one round.
+    planet(p, 22.6, 2.9, "#2f6cea", "#6fc3f5");
+    planet(p + 0.36, 22.6, 3.4, "#d98a3c", "#ffd08a", "#ffe9c0");
+    planet(p + 0.68, 22.8, 2.4, "#c9483c", "#ff8f70");
+    planet(2 * p + 0.2, 21, 1.4, "#aab0c9", "#ffffff");
+    planet(p + 0.86, 23.2, 2.6, "#6a48c0", "#b98cff");
+    // A comet flies the other way.
+    for (let i = 0; i < 14; i++) dot(m, ...at(-p + 0.5 + i * 0.011, 24.6), i < 2 ? "#ffffff" : i < 7 ? "#9fe4ff" : "#4f8df5", i < 4 ? 2 : 1, i < 4 ? 2 : 1);
+    [[3, 4], [47, 5], [4, 47], [47, 47]].forEach(([x, y], i) => star(m, x, y, wave(p, 1, i * 0.25)));
+    return m;
+  },
+  "frame-dinos"(t, p) {
+    const m = blank();
+    ring(m, 19.2, 21.6, (a, r) => (r > 20.8 ? "#a9dc6c" : Math.floor(a * 50) % 3 ? "#6fb04c" : "#578f3c"));
+    for (let i = 0; i < 8; i++) {
+      const [x, y] = at(i / 8 + 0.06, 22.4);
+      dot(m, x, y, i % 2 ? "#ff9ec0" : "#ffffff");
+      dot(m, ...at(i / 8 + 0.09, 22.2), "#57a84a", 2, 2);
+    }
+    const legs = t % 4 < 2 ? "..g..g." : "...gg..";
+    const one = [".....ggg", ".....gKg", "o....ggg", "g..oggg.", "gggggl..", ".ggggl..", `${legs}.`];
+    [["#4fb06a", "#d3f0a8", 0], ["#6f8cf0", "#dfe6ff", 0.2], ["#ff8a70", "#ffe0d0", 0.4], ["#b98cff", "#eee0ff", 0.6]].forEach(([g, l, late], i) => sprite(m, mod(p - Number(late)), 21.4 + (mod(t + i, 4) < 2 ? 0 : 0.8), one, 4, 6, { g: String(g), l: String(l), o: "#ffb03c", K: "#15171e" }));
+    // The egg runs behind them.
+    sprite(m, mod(p - 0.79), 21.4 + Math.abs(wave(p, 4)) * 1.4, [".www.", "wpwww", "wwwgw", ".www.", t % 4 < 2 ? ".o.o." : "..o.."], 2, 4, { w: "#fff6e0", p: "#ff9ec0", g: "#7fd36a", o: "#ffb03c" });
+    return m;
+  },
+  "frame-gems"(_, p) {
+    const m = blank();
+    ring(m, 19.2, 21.6, (a, r) => (mod(a - p) < 0.05 ? "#ffffff" : r > 20.9 ? "#7f8cc0" : a > 0.55 && a < 0.95 ? "#f4f7ff" : "#cfd8f2"));
+    const tones3 = [["#ff5e8c", "#ffb0c8", "#b82a5c"], ["#4fb6ff", "#bfe6ff", "#1f6fc0"], ["#4fd69a", "#c0f7dc", "#1f9464"], ["#b98cff", "#e6d6ff", "#7446c9"], ["#ffc83c", "#fff0b0", "#c98a14"]];
+    const big = ["..aaa..", ".albba.", "allbbbd", "albbbdd", ".bbbdd.", "..bdd..", "...d..."];
+    const small = [".al.", "albd", "bbdd", ".dd."];
+    for (let i = 0; i < 10; i++) {
+      const [b, l, d] = tones3[i % 5];
+      const lit = mod(i / 10 - p) < 0.12;
+      const [x, y] = at(i / 10, 22.6 + (i % 2 ? 0 : 0.4));
+      const rows = i % 2 ? small : big;
+      art(m, rows, Math.round(x) - Math.floor(rows[0].length / 2), Math.round(y) - Math.floor(rows.length / 2), { a: l, l: "#ffffff", b: lit ? l : b, d: lit ? b : d });
+      if (lit) star(m, x + 1, y - 2, 1);
+    }
+    return m;
+  },
+  "frame-cars"(t, p) {
+    const m = blank();
+    // A road with a white line, and red and white stones at the side.
+    ring(m, 19.2, 26, (a, r) => (r > 25.4 ? null : r > 24.5 ? (Math.floor(a * 36) % 2 ? "#ff5e6c" : "#ffffff") : r < 20 ? "#f4f6ff" : r > 21.8 && r < 22.7 && Math.floor(a * 30) % 2 ? "#e8ebf7" : "#4a5070"));
+    // The start line.
+    for (let i = 0; i < 5; i++) for (let j = 0; j < 2; j++) dot(m, 25 + j, 1 + i, (i + j) % 2 ? "#15171e" : "#ffffff");
+    const car = (late: number, r: number, c: string, dark: string) => {
+      for (let k = 0; k < 3; k++) if ((t + k) % 3) body(m, p + late - 0.045 - k * 0.012, r, 1)(0, 0, "#c3c9de");
+      sprite(m, mod(p + late), r, [".kk..kk.", "dccccccd", "dcwccwcY", "dcwccwcY", "dccccccd", ".kk..kk."], 4, 2.5, { k: "#15171e", c, d: dark, w: "#bfe6ff", Y: "#ffe98c" });
+    };
+    // They pass each other.
+    car(wave(p, 1) * 0.05, 21.2, "#ff5e6c", "#c23048");
+    car(0.12 - wave(p, 1) * 0.05, 23.6, "#ffc83c", "#d99a14");
+    car(0.5 + wave(p, 1, 0.3) * 0.04, 21.2, "#4f8df5", "#2a5cc0");
+    car(0.62 - wave(p, 1, 0.3) * 0.04, 23.6, "#5fcf7a", "#2f9450");
+    return m;
+  },
 };
 export const FRAME_IDS = Object.keys(FRAMES);
 export const drawFrame = (id: string, t = 0): Pixels | null => FRAMES[id]?.(t, t / STEPS) ?? null;

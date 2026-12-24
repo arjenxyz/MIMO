@@ -9,7 +9,7 @@ import { SCENES, paintBack, pen } from "./marketScenes";
 
 describe("market", () => {
   it("has a drawing for everything the database sells from the start", () => {
-    const sql = ["20261225180000_market", "20261225210000_banners_to_market", "20261226000000_moving_frames", "20261226030000_moving_cards"].map((f) => readFileSync(`supabase/migrations/${f}.sql`, "utf8")).join("\n");
+    const sql = ["20261225180000_market", "20261225210000_banners_to_market", "20261226000000_moving_frames", "20261226030000_moving_cards", "20261226060000_more_frames"].map((f) => readFileSync(`supabase/migrations/${f}.sql`, "utf8")).join("\n");
     const sold = [...sql.matchAll(/\('((?:frame|card|banner)-[a-z]+)', '(\w+)'/g)].map((m) => m[1]);
     expect(sold.sort()).toEqual([...FRAME_IDS, ...CARD_IDS, ...Object.keys(BANNER_TOPS)].sort());
     expect(Object.entries(BANNER_TOPS).filter(([id]) => bannerArt(id) === id)).toEqual(SCENES.map((s) => [s.id, s.sky[0]]));
