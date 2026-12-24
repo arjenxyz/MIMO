@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { setLook, useLooks } from "@/lib/dockLooks";
 import { KINDS, itemUrl, marketError, readMarket, type ItemKind, type Market as State, type MarketItem } from "@/lib/market";
-import { cardStyle } from "@/lib/marketArt";
+import { MOVING_CARDS, cardStyle } from "@/lib/marketArt";
 import { createClient } from "@/lib/supabase/client";
 import { Icon } from "../ui/Icon";
 import { Modal, ModalHead } from "../ui/Modal";
@@ -12,6 +12,7 @@ import { PixelFriend } from "../ui/pond/PixelFriend";
 import { DockPicture } from "./DockPicture";
 import { Face, type Member } from "./Members";
 import { ProfileFace, type CardRole } from "./ProfileCard";
+import { MovingCard } from "./MovingCard";
 import { BannerArt, Framed } from "./Wear";
 
 const COIN = ["...oooooo...", "..oyyyyyyo..", ".oyyllllyyo.", "oyylyyyyyyyo", "oylyKyyKyydo", "oylyKyyKyydo", "oylyyyyyyydo", "oyyKyyyyKydo", "oyyyKKKKyydo", ".oyyyyyyddo.", "..oyddddyo..", "...oooooo..."];
@@ -40,6 +41,12 @@ export function ItemArt({ item, me }: { item: MarketItem; me: Member }) {
         <Framed item={item} size={78} live>
           <Face m={me} size={78} />
         </Framed>
+      </span>
+    );
+  if (!item.image && item.id in MOVING_CARDS)
+    return (
+      <span className="relative block h-full w-full overflow-hidden">
+        <MovingCard id={item.id} small />
       </span>
     );
   // A small card in its colours.

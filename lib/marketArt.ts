@@ -13,6 +13,40 @@ const CARDS: Record<string, { dark: boolean; colours: Partial<CardColours>; back
   "card-sea": { dark: true, colours: { paper: "12 62 110", soft: "10 48 90", line: "44 104 158", mute: "184 220 246" }, back: "radial-gradient(circle at 16% 78%,rgb(255 255 255/.16) 0 5px,transparent 6px),radial-gradient(circle at 84% 60%,rgb(255 255 255/.14) 0 8px,transparent 9px),radial-gradient(circle at 74% 92%,rgb(255 255 255/.12) 0 4px,transparent 5px),linear-gradient(180deg,#0c3e6e,#06203f)" },
   "card-night": { dark: true, colours: {}, back: "radial-gradient(circle at 12% 62%,#fff 0 1px,transparent 1.6px),radial-gradient(circle at 88% 54%,#f4ffa8 0 1.4px,transparent 2px),radial-gradient(circle at 62% 96%,#fff 0 1px,transparent 1.6px),radial-gradient(circle at 34% 97%,#aebdf5 0 1.4px,transparent 2px),radial-gradient(circle at 94% 84%,#fff 0 1px,transparent 1.6px),linear-gradient(180deg,#10142c,#2a2160)" },
 };
+
+/** Cards that move: the four colours of their sky, from the top to the ground. The drawings are in marketCards.ts. */
+export const MOVING_CARDS: Record<string, { dark: boolean; sky: [string, string, string, string] }> = {
+  "card-pond": { dark: false, sky: ["#d2f2ee", "#bdebe6", "#a6e2dc", "#93d9cf"] },
+  "card-reef": { dark: true, sky: ["#0b3a68", "#0f4a80", "#125a96", "#176cac"] },
+  "card-space": { dark: true, sky: ["#12133a", "#181a4c", "#22235f", "#2e2c74"] },
+  "card-party": { dark: true, sky: ["#2a1650", "#351b64", "#43227a", "#542a92"] },
+  "card-snow": { dark: false, sky: ["#dcecfd", "#cfe4fb", "#c2dbf8", "#d6e6fa"] },
+  "card-camp": { dark: true, sky: ["#0e1a3c", "#13244c", "#1a305e", "#234070"] },
+  "card-garden": { dark: false, sky: ["#dcf3ff", "#cdedff", "#bfe7fb", "#d6f2d0"] },
+  "card-cats": { dark: false, sky: ["#ffeede", "#ffe6d0", "#ffdfc4", "#ffd8b8"] },
+  "card-race": { dark: false, sky: ["#d8ecff", "#c8e3ff", "#b8daff", "#a8d2fb"] },
+  "card-rain": { dark: true, sky: ["#1f2d58", "#26376a", "#30457e", "#3c5490"] },
+  "card-ghosts": { dark: true, sky: ["#1e1240", "#291853", "#372068", "#4a2c80"] },
+  "card-dino": { dark: false, sky: ["#ffefd2", "#ffe6be", "#ffdcac", "#ffd09a"] },
+  "card-train": { dark: true, sky: ["#101a50", "#162264", "#1e2d78", "#28398c"] },
+  "card-balloons": { dark: false, sky: ["#d4e9ff", "#c0dfff", "#aed5ff", "#a2d0fb"] },
+  "card-beach": { dark: false, sky: ["#ffe9da", "#ffe0cd", "#ffd6c0", "#ffccb4"] },
+  "card-bakery": { dark: false, sky: ["#ffe4ee", "#ffdbe8", "#ffd3e2", "#ffcadc"] },
+  "card-coins": { dark: true, sky: ["#1f1a52", "#272064", "#312878", "#3d328c"] },
+  "card-dragon": { dark: true, sky: ["#241635", "#2c1b40", "#36214c", "#42295a"] },
+  "card-robots": { dark: true, sky: ["#14233f", "#1a2c4e", "#22385f", "#2b4672"] },
+  "card-roofs": { dark: true, sky: ["#33174a", "#4a1f5c", "#6e2c68", "#9a4070"] },
+};
+const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+const mix = (a: number[], b: number[], part: number) => a.map((v, i) => Math.round(v + (b[i] - v) * part)).join(" ");
+for (const [id, { dark, sky }] of Object.entries(MOVING_CARDS)) {
+  const [paper, ink] = [rgb(sky[0]), (dark ? DARK : LIGHT).ink.split(" ").map(Number)];
+  CARDS[id] = {
+    dark,
+    colours: { paper: paper.join(" "), soft: dark ? mix(paper, [0, 0, 0], 0.28) : "255 255 255", mute: mix(paper, ink, 0.74), line: mix(paper, ink, 0.2) },
+    back: `linear-gradient(180deg,${sky[0]} 60%,${sky[3]})`,
+  };
+}
 export const CARD_IDS = Object.keys(CARDS);
 
 /** The colours of a card. They stand on the card itself, so everything on it takes them. */

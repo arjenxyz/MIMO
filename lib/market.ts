@@ -24,7 +24,7 @@ export type Market = { mimos: number; today: number; per: number; cap: number; o
 export const MARKET = "market";
 export const KINDS: { id: ItemKind; one: string; many: string; note: string }[] = [
   { id: "frame", one: "Frame", many: "Frames", note: "It stands around your picture, in the chat too." },
-  { id: "card", one: "Card", many: "Cards", note: "New colours for your profile card." },
+  { id: "card", one: "Card", many: "Cards", note: "A new look for your profile card. In some of them the characters move." },
   { id: "banner", one: "Banner", many: "Banners", note: "A moving picture at the top of your card." },
 ];
 /** Our drawn banners and their first colour, seen until the drawing is there. */

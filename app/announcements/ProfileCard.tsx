@@ -7,9 +7,10 @@ import { daysSince } from "@/lib/presence";
 import { Icon } from "../ui/Icon";
 import { PixelFriend } from "../ui/pond/PixelFriend";
 import { DockPicture } from "./DockPicture";
-import { cardStyle } from "@/lib/marketArt";
+import { MOVING_CARDS, cardStyle } from "@/lib/marketArt";
 import { itemUrl, type Look } from "@/lib/market";
 import { BannerArt, Framed } from "./Wear";
+import { MovingCard } from "./MovingCard";
 import { Face, ROLE, type Member } from "./Members";
 
 const fmt = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric" });
@@ -32,6 +33,7 @@ export function ProfileFace({ m, roles, look, manage, corner, children }: { m: M
   const on = m.online || m.you || bot !== null;
   const accounts = useAccounts();
   const id = bot ? null : dockId(accounts.find((a) => (m.role === "developer" ? a.developer : a.id === m.key)));
+  const moves = look?.card && !look.card.image && look.card.id in MOVING_CARDS ? look.card.id : null;
   const days = daysSince(m.joined);
   const since = bot ? bot.since : m.joined && !Number.isNaN(Date.parse(m.joined)) ? fmt.format(new Date(m.joined)) : null;
   return (
@@ -49,7 +51,9 @@ export function ProfileFace({ m, roles, look, manage, corner, children }: { m: M
           {corner}
         </div>
 
-        <div className="px-4 pb-4">
+        <div className="relative px-4 pb-4">
+          {moves && <MovingCard id={moves} />}
+          <div className="relative">
           <div className="flex items-start gap-2">
             <span className="relative -mt-11 shrink-0 rounded-full bg-paper p-[5px]">
               <Framed item={look?.frame} size={82} live>
@@ -103,6 +107,9 @@ export function ProfileFace({ m, roles, look, manage, corner, children }: { m: M
             )}
           </div>
           {children}
+          {/* Here the characters live. */}
+          {moves && <div className="h-[86px]" aria-hidden="true" />}
+          </div>
         </div>
     </div>
   );

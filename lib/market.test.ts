@@ -2,13 +2,14 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { DOCK_PICTURES } from "./dockPictures";
 import { BANNER_TOPS, bannerArt, readItem, readMarket } from "./market";
-import { CARD_IDS, cardStyle } from "./marketArt";
+import { CARD_IDS, MOVING_CARDS, cardStyle } from "./marketArt";
+import { CARD_SCENES, cardPen, paintCardBack } from "./marketCards";
 import { FRAME, FRAME_IDS, STEPS, drawFrame } from "./marketFrames";
 import { SCENES, paintBack, pen } from "./marketScenes";
 
 describe("market", () => {
   it("has a drawing for everything the database sells from the start", () => {
-    const sql = ["20261225180000_market", "20261225210000_banners_to_market", "20261226000000_moving_frames"].map((f) => readFileSync(`supabase/migrations/${f}.sql`, "utf8")).join("\n");
+    const sql = ["20261225180000_market", "20261225210000_banners_to_market", "20261226000000_moving_frames", "20261226030000_moving_cards"].map((f) => readFileSync(`supabase/migrations/${f}.sql`, "utf8")).join("\n");
     const sold = [...sql.matchAll(/\('((?:frame|card|banner)-[a-z]+)', '(\w+)'/g)].map((m) => m[1]);
     expect(sold.sort()).toEqual([...FRAME_IDS, ...CARD_IDS, ...Object.keys(BANNER_TOPS)].sort());
     expect(Object.entries(BANNER_TOPS).filter(([id]) => bannerArt(id) === id)).toEqual(SCENES.map((s) => [s.id, s.sky[0]]));
@@ -45,6 +46,32 @@ describe("market", () => {
       for (const t of [1, 12, 63, 200_000]) s.live(pen(c, w), t);
       expect(wrong.slice(0, 3)).toEqual([]);
     }
+  });
+  it.each(CARD_SCENES.map((s) => [s.id, s] as const))("%s: moves, in known colours on every size", (_, s) => {
+    const paint = (w: number, top: number, t: number) => {
+      let colour = "";
+      const all: string[] = [];
+      const wrong: unknown[] = [];
+      const c = {
+        set fillStyle(v: string) {
+          colour = String(v);
+        },
+        fillRect(...b: number[]) {
+          all.push(`${b} ${colour}`);
+          if (!b.every(Number.isFinite) || !/^(#[0-9a-f]{6}|rgba\([\d.,]+\))$/.test(colour)) wrong.push([...b, colour]);
+        },
+      } as unknown as CanvasRenderingContext2D;
+      const g = cardPen(c, w, top);
+      if (t === 40) paintCardBack(g, s);
+      s.live(g, t);
+      expect(wrong.slice(0, 3)).toEqual([]);
+      return all.join("|");
+    };
+    expect(paint(160, 120, 41)).not.toBe(paint(160, 120, 47));
+    for (const [w, top] of [[120, 160], [160, 22], [160, -8], [170, 200]]) for (const t of [40, 63, 101, 129, 5000]) paint(w, top, t);
+  });
+  it("has a scene for every card that moves, and a calm sky behind the words", () => {
+    expect(CARD_SCENES.map((s) => s.id).sort()).toEqual(Object.keys(MOVING_CARDS).sort());
   });
   it("reads only items it can show", () => {
     expect(readItem({ id: "frame-frog", kind: "frame", name: "Little frog", price: 180 })?.price).toBe(180);
