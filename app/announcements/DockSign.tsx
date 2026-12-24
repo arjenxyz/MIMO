@@ -1,6 +1,5 @@
 "use client";
 
-import type { ReactNode } from "react";
 import { POND, STARS } from "@/lib/pond";
 import { At, Wave } from "../ui/pond/bits";
 import { PixelFriend } from "../ui/pond/PixelFriend";
@@ -10,14 +9,14 @@ const H = 142;
 /** Where the feet stand. */
 const DECK = 108;
 
-/** The name of the community on top of its channels: Mimo and its friends on the dock, with the sky of this hour. */
-export function DockSign({ children }: { children?: ReactNode }) {
+/** The other picture for the top of the channels: Mimo and its friends on the dock, with the sky of this hour. */
+export function DockPier() {
   const sky = useSky() ?? "day";
   const look = POND[sky];
   const act = sky === "night" ? "sleep" : "stand";
   return (
-    <div className="relative shrink-0 overflow-hidden rounded-2xl text-white" style={{ height: H, background: look.water[1] }}>
-      <div className="absolute inset-0" aria-hidden="true">
+    <div className="absolute inset-0 overflow-hidden" style={{ background: look.sky[0] }} aria-hidden="true">
+      <div className="absolute inset-x-0 bottom-0" style={{ height: H, background: look.water[1] }}>
         <div className="absolute inset-x-0 top-0" style={{ height: DECK, background: `linear-gradient(${look.sky[0]}, ${look.sky[1]} 70%, ${look.sky[2]} 130%)` }}>
           {isDark(sky) && (
             <svg className="absolute inset-0 h-full w-full" fill="#dfe6ff">
@@ -47,13 +46,6 @@ export function DockSign({ children }: { children?: ReactNode }) {
           <PixelFriend who="mimo" scale={2} act={act} />
           <PixelFriend who="duck" scale={2} act={act} />
         </div>
-      </div>
-      <div className="relative flex items-start gap-2 pl-3.5 pr-2 pt-3">
-        <h2 className="min-w-0 flex-1">
-          <span className="block font-show text-[24px] font-extrabold leading-none tracking-[-0.03em]">The Dock</span>
-          <span className="mt-1 block text-[14px] font-medium leading-none">Chat and news</span>
-        </h2>
-        {children}
       </div>
     </div>
   );

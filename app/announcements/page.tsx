@@ -13,7 +13,7 @@ import { Icon } from "../ui/Icon";
 import { Avatar as UserPicture, userName } from "../ui/Avatar";
 import { useLoginModal } from "../ui/LoginModalProvider";
 import { ConfirmModal } from "../ui/Modal";
-import { ColumnHead, Drawer, MemberList, ProfileCard, SectionLabel, type Member, type RoleTag } from "./Members";
+import { Drawer, MemberList, ProfileCard, SectionLabel, type Member, type RoleTag } from "./Members";
 import { CommunitySettingsSheet, RolePicker, type SettingsTab } from "./Manage";
 import { useMutedChannels } from "@/lib/mutes";
 import { guestIdentity } from "@/lib/presence";
@@ -26,13 +26,13 @@ import { QuickSwitch } from "./QuickSwitch";
 import { anyModalOpen } from "../ui/Modal";
 import { ChatRoom, ChatSignIn, NotificationBell, useChatAccounts, type ChatFocus } from "./Chat";
 import { powers, topRole } from "@/lib/chat";
-import { useChatUnread } from "@/lib/chatUnread";
+import { markChatSeen, useChatUnread } from "@/lib/chatUnread";
 import { useCommunity } from "@/lib/community";
 import { useOnline } from "@/lib/presence";
 import { StaffFeed, Tickets, isStaffChannel } from "./Staff";
 import { Friends, PixelFriend } from "../ui/pond/PixelFriend";
 import { BotAvatar } from "./BotAvatar";
-import { DockSign } from "./DockSign";
+import { DockHead } from "./DockHead";
 import { VoiceBar, VoiceNav, useVoiceListeners } from "./Voice";
 import { joinLofi, useLofi } from "@/lib/voice/lofi";
 
@@ -457,6 +457,29 @@ export default function AnnouncementsPage() {
     return out;
   }, [posts, channel, mutes.muted, chatUnread]);
 
+  // "Only what’s new" in the menu: the channels with something new, and the open one.
+  const [onlyNew, setOnlyNew] = useState(false);
+  useEffect(() => {
+    try {
+      setOnlyNew(localStorage.getItem("mimo.dockOnlyNew") === "1");
+    } catch {}
+  }, []);
+  const toggleOnlyNew = () => {
+    setOnlyNew(!onlyNew);
+    try {
+      localStorage.setItem("mimo.dockOnlyNew", onlyNew ? "0" : "1");
+    } catch {}
+  };
+  const listed = onlyNew ? visible.filter((c) => c.id === channel || (unread[c.id] ?? 0) > 0) : visible;
+  const readAll = () => {
+    const newest = (posts ?? []).filter((p) => !p.hidden).at(-1);
+    if (newest) markSeen(newest.created_at);
+    // The marks are counted from the list again.
+    setPosts((all) => (all ? [...all] : all));
+    const now = new Date().toISOString();
+    if (user) for (const c of chatIds) markChatSeen(user.id, c, now);
+  };
+
   // Ctrl+K jumps to a channel; Alt+Up and Alt+Down go through them.
   const [jump, setJump] = useState(false);
   useEffect(() => {
@@ -542,44 +565,52 @@ export default function AnnouncementsPage() {
   // The channel column: beside the chat on a wide screen, in the left menu on a phone.
   const column = (
     <>
-      <ColumnHead>
-        <Link href="/" className="tap -ml-2 flex min-h-[40px] items-center gap-2 rounded-lg px-2 text-[15px] font-semibold text-ink hover:bg-ink/[0.05] hover:text-co">
-          <Icon name="back" size={19} />
-          Back to MIMO
-        </Link>
-      </ColumnHead>
-      <DockSign>
-        {developer && (
-          <button
-            type="button"
-            onClick={() => {
-              setSheet({ tab: "channels" });
-              setLeft(false);
-            }}
-            aria-label="Community settings"
-            title="Community settings"
-            className="tap -mt-1 grid h-9 w-9 shrink-0 place-items-center rounded-lg text-white hover:bg-white/15"
-          >
-            <Icon name="settings" size={18} />
-          </button>
-        )}
-      </DockSign>
+      <DockHead
+        signedIn={Boolean(user)}
+        unread={Object.values(unread).filter(Boolean).length}
+        onlyNew={onlyNew}
+        onOnlyNew={toggleOnlyNew}
+        onReadAll={readAll}
+        onRoom={
+          lobbyRow
+            ? () => {
+                setLeft(false);
+                if (user) setMaking(true);
+                else openLogin(`/announcements?c=${WATCH_CHANNEL}`);
+              }
+            : undefined
+        }
+        onSettings={
+          developer
+            ? () => {
+                setSheet({ tab: "channels" });
+                setLeft(false);
+              }
+            : undefined
+        }
+      />
       <button
         type="button"
         onClick={() => {
           setLeft(false);
           setJump(true);
         }}
-        className="tap mt-3 flex min-h-[42px] shrink-0 items-center gap-2 rounded-xl bg-ink/[0.05] px-3 text-left text-[14.5px] text-mute hover:bg-ink/[0.08] hover:text-ink"
+        className="tap flex min-h-[42px] shrink-0 items-center gap-2 rounded-xl bg-ink/[0.05] px-3 text-left text-[14.5px] text-mute hover:bg-ink/[0.08] hover:text-ink"
       >
         <Icon name="search" size={16} className="shrink-0" />
         <span className="flex-1">Jump to…</span>
         <kbd className="hidden rounded-md bg-paper px-1.5 font-sans text-[12px] font-semibold md:inline">Ctrl K</kbd>
       </button>
       <nav aria-label="Channels" className="-mx-1 mt-4 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-1 pb-3">
-        {visible.map((c, i) => {
+        {onlyNew && (
+          <button type="button" onClick={toggleOnlyNew} className="tap flex min-h-[40px] shrink-0 items-center gap-2 rounded-xl bg-hl/50 px-3 text-left text-[14px] text-ink hover:bg-hl/70">
+            <span className="min-w-0 flex-1">{listed.some((c) => c.id !== channel) ? "Only what’s new" : "Nothing new now"}</span>
+            <span className="shrink-0 font-semibold text-co">Show all</span>
+          </button>
+        )}
+        {listed.map((c, i) => {
           const group = (k: string) => (k === "news" ? "News" : k === "staff" ? "Staff" : "Community");
-          const head = i === 0 || group(c.kind) !== group(visible[i - 1].kind) ? group(c.kind) : null;
+          const head = i === 0 || group(c.kind) !== group(listed[i - 1].kind) ? group(c.kind) : null;
           const on = c.id === channel && !room;
           const n = unread[c.id] ?? 0;
           return (

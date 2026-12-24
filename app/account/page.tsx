@@ -51,6 +51,13 @@ export default function AccountPage() {
       .catch(() => {});
   }, []);
 
+  // A link to one part of the page (/account#dock) finds it once the page is there.
+  const shown = ready && (!remote.hasBackend || authKnown);
+  useEffect(() => {
+    const id = window.location.hash.slice(1);
+    if (shown && id) document.getElementById(id)?.scrollIntoView({ block: "start" });
+  }, [shown]);
+
   const journey = useMemo(() => {
     const j = readJourney({ reviews, cards, senses, packs });
     return { ...j, badges: keepBadges(j.badges, user?.id ?? null, ready) };

@@ -13,6 +13,12 @@ export type Release = {
 
 export const RELEASES: Release[] = [
   {
+    key: "2026-12-24-dock-menu",
+    title: "A new picture and menu in The Dock",
+    summary: "Mimo sits on a hill with a friend now. Press the name The Dock to open the menu.",
+    points: ["Invite a friend with a link.", "Mark all messages as read, or see only channels with something new.", "Do you like the old picture more? Press “Change the picture”."],
+  },
+  {
     key: "2026-12-24-your-account",
     title: "Your card and badges",
     summary: "The Account page is new. It has your own Mimo card, 12 badges and your way so far.",

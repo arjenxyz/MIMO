@@ -76,6 +76,9 @@ const LOOKS: Record<Sky, Look> = {
   night: { sky: ["#0b1650", "#13226b", "#1c2f86", "#2a429f"], cloud: ["#5569b8", "#4157a6", "#334792"], far: "#24427d", grass: ["#4d8a72", "#2f6560", "#265653", "#1c4448"], veil: "rgba(16,26,96,.26)" },
 };
 
+/** The colour over the picture, for a phone with a notch. */
+export const HILL_SKY = { morning: LOOKS.morning.sky[0], day: LOOKS.day.sky[0], evening: LOOKS.evening.sky[0], night: LOOKS.night.sky[0] };
+
 /** Puffs of the big cloud: across, down, how big. The right end is 0 so it stays beside the hill on every width. */
 const PUFFS: [number, number, number][] = [
   [-128, 66, 20], [-112, 60, 15], [-98, 52, 11], [-84, 47, 12], [-70, 42, 10], [-57, 46, 13], [-44, 38, 9], [-34, 34, 9], [-22, 32, 11], [-8, 30, 8], [4, 34, 13],
@@ -96,12 +99,13 @@ export function paintHill(c: CanvasRenderingContext2D, { w, sky, tick, hat }: { 
   // Sky in four bands with a rough edge between them.
   for (let y = 0; y < HILL_H; y++) {
     // The edges are under the name and its line, so the words stay easy to read.
-    const band = y < 19 ? 0 : y < 32 ? 1 : y < 44 ? 2 : 3;
-    const edge = y === 17 || y === 18 || y === 30 || y === 31 || y === 42 || y === 43;
+    const band = y < 25 ? 0 : y < 34 ? 1 : y < 44 ? 2 : 3;
+    const edge = y === 23 || y === 24 || y === 32 || y === 33 || y === 42 || y === 43;
     px(0, y, look.sky[band], w);
     if (edge) for (let x = (y % 2) * 2; x < w; x += 4) px(x, y, look.sky[band + 1], 2);
   }
-  if (dark) for (let i = 0; i < 26; i++) if ((tick + i * 7) % 50 > 5) px(spot(i, 1) * w, spot(i, 2) * 36, i % 4 ? "#aebdf5" : "#f4ffa8");
+  // Stars, but none behind the name.
+  if (dark) for (let i = 0; i < 26; i++) if ((tick + i * 7) % 50 > 5 && (spot(i, 2) * 36 > 27 || spot(i, 1) * w > 84)) px(spot(i, 1) * w, spot(i, 2) * 36, i % 4 ? "#aebdf5" : "#f4ffa8");
 
   // The big cloud grows and moves very slowly.
   const drift = Math.sin(tick / 70) * 3;
