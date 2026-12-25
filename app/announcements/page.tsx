@@ -898,7 +898,7 @@ function TheDock() {
   return (
     <div
       lang="en"
-      className="-mx-4 -mb-[calc(2.5rem+env(safe-area-inset-bottom))] -mt-5 flex h-[100dvh] flex-col md:m-0 md:h-[100dvh] md:flex-row"
+      className="-mx-4 -mb-[calc(2.5rem+env(safe-area-inset-bottom))] -mt-5 flex h-[100dvh] flex-col overflow-clip md:m-0 md:h-[100dvh] md:flex-row"
     >
       {/* The server and its channels, like a chat app, drawn like the rest of MIMO. */}
       <aside aria-label="The Dock" className={`hidden w-[264px] shrink-0 flex-col bg-rail px-4 pb-4 md:flex ${party ? "flat:!hidden" : ""}`}>{column}</aside>

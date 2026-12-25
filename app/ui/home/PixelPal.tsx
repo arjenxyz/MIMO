@@ -67,6 +67,7 @@ export function PixelPal({ scale, mood, stay = false }: { scale: number; mood: P
   useEffect(() => {
     const el = box.current;
     const layer = el?.parentElement;
+    const page = layer?.closest("main");
     const root = layer?.offsetParent as HTMLElement | null;
     const ctx = canvas.current?.getContext("2d");
     const pad = root?.querySelector<HTMLElement>('[data-perch="pad"]');
@@ -127,6 +128,8 @@ export function PixelPal({ scale, mood, stay = false }: { scale: number; mood: P
         said.style.left = `${w / 2 - 96 + Math.min(from + root.clientWidth - 104, Math.max(104, middle)) - middle}px`;
       }
       el.style.transform = `translate(${Math.round(pos.x)}px, ${Math.round(pos.y - up * scale)}px)`;
+      // Off its leaf it may go under the end of the page, and that must not make the page longer.
+      if (page) page.style.overflowY = mode === "ground" ? "" : "clip";
     };
     /** The place of a spot in the page's box. */
     const find = (s: Spot) => {
@@ -496,6 +499,7 @@ export function PixelPal({ scale, mood, stay = false }: { scale: number; mood: P
       hand?.removeEventListener("pointerup", onUp);
       hand?.removeEventListener("pointercancel", onUp);
       if (hand) hand.style.pointerEvents = "";
+      if (page) page.style.overflowY = "";
       layer!.style.zIndex = "";
       lean(0);
       toss.current = null;
