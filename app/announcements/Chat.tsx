@@ -47,6 +47,7 @@ import { onReturn } from "@/lib/onReturn";
 import { Friends, PixelFriend } from "../ui/pond/PixelFriend";
 import { BotAvatar } from "./BotAvatar";
 import { BotNote } from "./BotNote";
+import { ChatPal } from "./ChatPal";
 import { botNote, readBlocked } from "@/lib/bot";
 import { readWatch } from "@/lib/watch";
 import { AnyEmoji, Emote, EmoteText, IN_LINE } from "./Emote";
@@ -603,6 +604,7 @@ function Composer({
   onTyping,
   onEditLast,
   onPoll,
+  pal = false,
 }: {
   placeholder: string;
   accounts: Account[];
@@ -620,7 +622,10 @@ function Composer({
   onEditLast?: () => void;
   /** Shown in a channel, not in a thread. */
   onPoll?: () => void;
+  /** Mimo stands on this box. */
+  pal?: boolean;
 }) {
+  const [sent, setSent] = useState(0);
   const [text, setText] = useState(() => readDraft(draftId).text);
   const [marks, setMarks] = useState(false);
   const [emoji, setEmoji] = useState(false);
@@ -738,6 +743,7 @@ function Composer({
     const ok = await onSend(body, mentionedIds(body, picked));
     setBusy(false);
     if (ok) {
+      setSent((n) => n + 1);
       setText("");
       setCaret(0);
       setPicked([]);
@@ -746,6 +752,7 @@ function Composer({
   }
   return (
     <div className="relative">
+      {pal && !note && <ChatPal typing={text.trim() !== ""} sent={sent} />}
       {emoji && (
         <div data-emoji role="dialog" aria-label="Emoji picker" className="absolute bottom-full right-0 z-10 mb-2 w-full max-w-[360px] rounded-xl bg-paper p-3 shadow-[0_4px_24px_rgb(var(--ink)/0.18)]">
           <EmojiPicker
@@ -1632,6 +1639,7 @@ export function ChatRoom({
             note={muteNote}
             canAll={can.moderate}
             onPoll={() => setPolling(true)}
+            pal
           />
           {channel === "general" && !muteNote && <p className="mt-1.5 text-center text-[12px] text-mute">Messages in #general are deleted after 24 hours.</p>}
           {slow > 0 && !muteNote && <p className="mt-1.5 text-center text-[13px] text-mute">Slow mode: one message every {waitText(slow).replace(/^1 /, "")}.</p>}
