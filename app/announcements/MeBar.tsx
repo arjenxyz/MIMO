@@ -3,13 +3,14 @@
 import type { ComponentProps, ReactNode } from "react";
 import type { Look } from "@/lib/market";
 import { Icon } from "../ui/Icon";
-import { NotesButton } from "./Notes";
+import { NotesTab } from "./Notes";
 import { Avatar as UserPicture } from "../ui/Avatar";
 import { BannerArt, Framed } from "./Wear";
 
 /**
  * Who you are, at the bottom of the channels and of the Market: a small profile card that wears your own banner and
  * frame. In the Market it shows at once what you put on. Without a banner it is a plain card in the colours of the Dock.
+ * Your notifications are a thin tab behind it.
  */
 export function MeBar({ known, user, name, look, state, quiet, unread, onProfile, onNotes, onSettings, onSignIn }: { /** We know if somebody is signed in. */ known: boolean; user: ComponentProps<typeof UserPicture>["user"] | null; name: string; look?: Look; /** What you do now. */ state: string; quiet: boolean; unread: number; onProfile: () => void; onNotes: () => void; onSettings: () => void; onSignIn: () => void }) {
   const banner = user ? look?.banner : undefined;
@@ -29,15 +30,14 @@ export function MeBar({ known, user, name, look, state, quiet, unread, onProfile
             </Framed>
             <span className={`absolute -bottom-0.5 -right-0.5 h-[14px] w-[14px] rounded-full border-2 ${banner ? "border-[#141a3c]" : "border-paper"} ${quiet ? "bg-co" : banner ? "bg-[#2fd07c]" : "bg-ok"}`} aria-hidden="true" />
           </span>
-          <span className="min-w-0 flex-1">
+          <span className="relative min-w-0">
+            {/* Darker behind the words, however long they are, so they are easy to read on every picture. */}
+            {banner && <span className="pointer-events-none absolute -bottom-10 -left-[62px] -right-[72px] -top-10 -z-10 mix-blend-multiply bg-[linear-gradient(90deg,rgb(90_94_132),rgb(94_98_136)_calc(100%_-_68px),#fff)]" aria-hidden="true" />}
             <span className="block truncate text-[15px] font-bold leading-tight">{name}</span>
             <span className={`mt-0.5 block truncate text-[12.5px] leading-tight ${banner ? "text-white/90" : "text-mute"}`}>{state}</span>
           </span>
         </button>
-        <span className="relative flex shrink-0 items-center gap-1 pr-2">
-          <NotesButton unread={unread} onOpen={onNotes} className={barButton(Boolean(banner))} over={Boolean(banner)} />
-          {settings}
-        </span>
+        <span className="relative shrink-0 pr-2.5">{settings}</span>
       </>
     );
   else if (known)
@@ -51,7 +51,8 @@ export function MeBar({ known, user, name, look, state, quiet, unread, onProfile
       </>
     );
   return (
-    <div className="-mx-2 -mb-2 mt-2 shrink-0">
+    <div className="-mx-2 -mb-2 mt-2 flex shrink-0 flex-col">
+      {known && user && <NotesTab unread={unread} onOpen={onNotes} />}
       <div className={`group relative isolate flex h-[58px] items-center gap-1 overflow-hidden rounded-2xl ${banner ? "bg-[#141a3c] text-white shadow-[0_6px_16px_-8px_rgb(8_16_60/0.6)]" : "bg-paper text-ink ring-1 ring-line"}`}>
         {banner && (
           <span className="absolute inset-0 -z-10 block" aria-hidden="true">
@@ -59,8 +60,6 @@ export function MeBar({ known, user, name, look, state, quiet, unread, onProfile
             <span className="absolute inset-x-0 -top-3 block h-[94px]">
               <BannerArt key={banner.id} item={banner} still="hover" />
             </span>
-            {/* Darker behind the words, so they are easy to read on every picture. */}
-            <span className="absolute inset-0 block mix-blend-multiply bg-[linear-gradient(90deg,rgb(90_94_132),rgb(96_100_138)_66%,rgb(250_250_255))]" />
           </span>
         )}
         {body}

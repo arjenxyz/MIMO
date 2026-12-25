@@ -206,6 +206,19 @@ body {
     transform-origin: center;
     animation: hop 900ms cubic-bezier(0.3, 1.6, 0.5, 1) 200ms both;
   }
+  /* A bell that rings once when something new comes. */
+  .bell-ring {
+    transform-origin: 50% 10%;
+    animation: bell-ring 0.9s ease-in-out 0.15s 1;
+  }
+  @keyframes bell-ring {
+    0%, 100% { transform: rotate(0); }
+    15% { transform: rotate(16deg); }
+    32% { transform: rotate(-13deg); }
+    50% { transform: rotate(9deg); }
+    68% { transform: rotate(-6deg); }
+    84% { transform: rotate(3deg); }
+  }
   @keyframes hop {
     0% { transform: translateY(0) scale(1); }
     35% { transform: translateY(-46px) scale(1.1); }

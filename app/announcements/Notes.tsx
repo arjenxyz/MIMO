@@ -55,20 +55,24 @@ export function useNotes(me: string | null, staff: boolean) {
 }
 
 /** The bell next to your name. */
-export function NotesButton({ unread, onOpen, className, over }: { unread: number; onOpen: () => void; className: string; /** It stands on a picture. */ over: boolean }) {
+/** The way to your notifications: a thin tab that looks out behind your card. It is blue when something new waits, and quiet when not. */
+export function NotesTab({ unread, onOpen }: { unread: number; onOpen: () => void }) {
+  const on = unread > 0;
   return (
     <button
       type="button"
       onClick={onOpen}
       aria-haspopup="dialog"
-      aria-label={unread ? `Notifications, ${unread} new` : "Notifications"}
       title="Notifications"
-      className={`relative ${className}`}
+      // Its last pixels are under the card.
+      className={`tap relative mx-3 -mb-2 flex h-10 shrink-0 items-start rounded-t-xl px-3 text-left text-[12.5px] font-semibold focus-visible:!-outline-offset-[3px] md:h-[34px] ${on ? "bg-co text-white hover:brightness-110 focus-visible:!outline-white" : "bg-ink/[0.05] text-mute hover:bg-ink/[0.08] hover:text-ink"}`}
+      style={on ? { backgroundColor: "rgb(var(--fill, var(--co)))" } : undefined}
     >
-      <Icon name="bell" size={18} />
-      {unread > 0 && (
-        <span className={`absolute -top-0.5 right-0 min-w-[18px] rounded-full bg-co px-1 text-center text-[11px] font-bold leading-[18px] text-white ring-2 md:-right-1 md:-top-1 ${over ? "ring-[#141a3c]" : "ring-paper"}`}>{unread > 9 ? "9+" : unread}</span>
-      )}
+      <span className="flex h-8 w-full items-center gap-2 md:h-[26px]">
+        <Icon name="bell" size={14} className={`shrink-0 ${on ? "bell-ring" : ""}`} key={unread} />
+        <span className="min-w-0 flex-1 truncate">{on ? (unread === 1 ? "You have a notification" : "You have notifications") : "Notifications"}</span>
+        {on && <span className="min-w-[20px] shrink-0 rounded-full bg-white px-1.5 text-center text-[12px] font-bold leading-[18px] tabular-nums text-[#1d2f9e]">{unread > 99 ? "99+" : unread}</span>}
+      </span>
     </button>
   );
 }
