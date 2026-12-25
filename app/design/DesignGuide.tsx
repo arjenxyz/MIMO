@@ -163,13 +163,37 @@ function Check({ lang }: { lang: Lang }) {
   const [bad, setBad] = useState(false);
   const [dark, setDark] = useState(false);
   const [ready, setReady] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  /** null: nothing is being made. Otherwise how much is done, 0 to 1. */
+  const [busy, setBusy] = useState<number | null>(null);
+  const [big, setBig] = useState(false);
+  /** A video that can become a GIF. */
+  const [clip, setClip] = useState<string | null>(null);
+  /** Is the picture a sheet with the steps of a movement? */
+  const [sheet, setSheet] = useState<"yes" | "maybe" | "no">("no");
   const turn = useRef(0);
   const url = d?.url;
   useEffect(() => () => void (url && URL.revokeObjectURL(url)), [url]);
+  useEffect(() => () => void (clip && URL.revokeObjectURL(clip)), [clip]);
+  useEffect(() => {
+    let on = true;
+    setSheet("no");
+    if (d) void import("@/lib/designMove").then((m) => m.sheetOf(kind, d)).then((s) => on && setSheet(s), () => {});
+    return () => {
+      on = false;
+    };
+  }, [kind, d]);
   async function pick(f: File | undefined) {
     if (!f) return;
     const now = ++turn.current;
+    setBig(false);
+    if (f.type.startsWith("video/")) {
+      setBad(false);
+      setD(null);
+      setReady(null);
+      setClip(URL.createObjectURL(f));
+      return;
+    }
+    setClip(null);
     const next = await readDesign(f);
     if (now !== turn.current) return void (next && URL.revokeObjectURL(next.url));
     setBad(!next);
@@ -178,11 +202,25 @@ function Check({ lang }: { lang: Lang }) {
     if (next?.light !== undefined) setDark(next.light < 0.45);
   }
   async function fit() {
-    if (!d || busy) return;
-    setBusy(true);
+    if (!d || busy !== null) return;
+    setBusy(0);
     const file = await fitDesign(kind, d).catch(() => null);
-    setBusy(false);
+    setBusy(null);
     if (!file) return setBad(true);
+    await pick(file);
+    setReady(file.name);
+  }
+  /** A GIF from the video or from the steps on the sheet. */
+  async function move() {
+    const from = clip ?? d;
+    if (!from || busy !== null) return;
+    setBusy(0);
+    setBig(false);
+    let wrong = false;
+    const file = await import("@/lib/designMove").then((m) => m.moveDesign(kind, from, setBusy)).catch(() => ((wrong = true), null));
+    setBusy(null);
+    if (wrong) return setBad(true);
+    if (!file) return setBig(true);
     await pick(file);
     setReady(file.name);
   }
@@ -197,6 +235,7 @@ function Check({ lang }: { lang: Lang }) {
           onPick={(k) => {
             setKind(k);
             setReady(null);
+            setBig(false);
           }}
           lang={lang}
           label={tr ? "Ne yaptın?" : "What did you make?"}
@@ -205,14 +244,15 @@ function Check({ lang }: { lang: Lang }) {
       <label className="press mt-4 flex min-h-[92px] cursor-pointer items-center gap-4 rounded-2xl border-2 border-dashed border-co/40 bg-co/[0.05] px-5 py-4 focus-within:border-co hover:border-co">
         <Icon name="palette" size={26} className="shrink-0 text-co" />
         <span className="min-w-0">
-          <span className="block text-[16.5px] font-semibold">{d ? (tr ? "Başka bir resim seç" : "Choose another picture") : tr ? "Resmini seç" : "Choose your picture"}</span>
-          <span className="block text-[14.5px] text-mute">{tr ? "Resim cihazında kalır, bize gelmez." : "It stays on your device. It isn’t sent to us."}</span>
+          <span className="block text-[16.5px] font-semibold">{d || clip ? (tr ? "Başka bir dosya seç" : "Choose another file") : tr ? "Resmini ya da videonu seç" : "Choose your picture or video"}</span>
+          <span className="block text-[14.5px] text-mute">{tr ? "Dosya cihazında kalır, bize gelmez." : "It stays on your device. It isn’t sent to us."}</span>
         </span>
-        <input type="file" accept={Object.keys(TYPES).join(",")} className="sr-only" onChange={(e) => void pick(e.target.files?.[0]).then(() => {}, () => setBad(true))} />
+        <input type="file" accept={[...Object.keys(TYPES), "video/mp4", "video/webm", "video/quicktime"].join(",")} className="sr-only" onChange={(e) => void pick(e.target.files?.[0]).then(() => {}, () => setBad(true))} />
       </label>
       <div role="status">
-        {bad && <p className="mt-4 rounded-xl bg-badbg px-4 py-3 text-[15.5px] text-bad">{tr ? "Bu resim açılmadı. PNG, WebP, GIF veya JPG dene." : "This picture can’t be opened. Try a PNG, WebP, GIF or JPG."}</p>}
-        {d && (
+        {bad && <p className="mt-4 rounded-xl bg-badbg px-4 py-3 text-[15.5px] text-bad">{tr ? "Bu dosya açılmadı. PNG, WebP, GIF veya JPG resim ya da MP4 video dene." : "This file can’t be opened. Try a PNG, WebP, GIF or JPG picture, or an MP4 video."}</p>}
+        {big && <p className="mt-4 rounded-xl bg-badbg px-4 py-3 text-[15.5px] text-bad">{tr ? "GIF 2 MB’tan büyük kaldı. Daha kısa ya da daha sakin bir video dene." : "The GIF stays bigger than 2 MB. Try a shorter or calmer video."}</p>}
+        {d && sheet !== "yes" && (
           <div className={`mt-4 rounded-2xl px-4 py-3 ${stop ? "bg-badbg text-bad" : "bg-okbg text-ok"}`}>
             <p className="text-[16px] font-bold">{stop ? (tr ? "Bunu düzeltmen gerek" : "Something to fix") : tr ? "Ölçüler tamam, gönderebilirsin" : "It fits. You can send it"}</p>
             <p className="mt-0.5 text-[14.5px] tabular-nums">
@@ -229,7 +269,26 @@ function Check({ lang }: { lang: Lang }) {
         )}
       </div>
       {/* A moving GIF would stop, so it stays as it is. */}
-      {d && off && !ready && d.type !== "image/gif" && (
+      {(clip || (d && sheet === "yes")) && (
+        <div className="mt-4 flex flex-col gap-4 rounded-2xl bg-soft p-4 sm:flex-row sm:items-center">
+          {clip && <video src={clip} muted loop autoPlay playsInline aria-label={tr ? "Seçtiğin video" : "Your video"} className="max-h-[180px] rounded-xl bg-ink/10 sm:max-w-[220px]" />}
+          <div className="min-w-0 flex-1">
+            <p className="text-[15.5px] leading-snug">
+              {clip
+                ? tr
+                  ? "Videonun ilk 5 saniyesini doğru ölçüde, kendi kendine dönen bir GIF yaparız."
+                  : "We make a GIF of the right size from its first 5 seconds. It repeats by itself."
+                : tr
+                  ? "Bu, adım adım bir hareket. Kareleri üst üste oturtup GIF yaparız."
+                  : "These are the steps of a movement. We put them on top of each other and make a GIF."}
+            </p>
+            <button type="button" onClick={() => void move()} disabled={busy !== null} className="btn btn-primary press mt-3">
+              {busy !== null ? `${tr ? "Hazırlanıyor" : "Working"}… ${Math.round(busy * 100)}%` : clip ? (tr ? "GIF’e çevir" : "Turn it into a GIF") : tr ? "Karelerden GIF yap" : "Make a GIF from the steps"}
+            </button>
+          </div>
+        </div>
+      )}
+      {d && off && !ready && sheet !== "yes" && d.type !== "image/gif" && (
         <div className="mt-4 flex flex-col gap-3 rounded-2xl bg-soft p-4 sm:flex-row sm:items-center">
           <p className="min-w-0 flex-1 text-[15px] leading-snug">
             {kind === "frame"
@@ -240,10 +299,16 @@ function Check({ lang }: { lang: Lang }) {
                 ? "Resmi biz hazırlayabiliriz: ortasından tam ölçüye göre keseriz."
                 : "We can finish it: we cut the right shape out of its middle."}
           </p>
-          <button type="button" onClick={() => void fit()} disabled={busy} className="btn btn-primary press shrink-0">
-            {busy ? (tr ? "Bir saniye…" : "One moment…") : tr ? "Hazır hale getir" : "Make it fit"}
+          <button type="button" onClick={() => void fit()} disabled={busy !== null} className="btn btn-primary press shrink-0">
+            {busy !== null ? (tr ? "Bir saniye…" : "One moment…") : tr ? "Hazır hale getir" : "Make it fit"}
           </button>
         </div>
+      )}
+      {/* The shape of a sheet, but the steps are not alike: they say what it is. */}
+      {d && !ready && sheet === "maybe" && (
+        <button type="button" onClick={() => setSheet("yes")} className="tap mt-2 min-h-[44px] rounded-xl px-2 text-[15px] font-semibold text-co hover:underline">
+          {tr ? "Bu resimde hareketin adımları var" : "This picture has the steps of a movement"}
+        </button>
       )}
       {d && ready && (
         <a href={d.url} download={ready} className="btn btn-primary press mt-4 w-full sm:w-auto">
@@ -256,7 +321,7 @@ function Check({ lang }: { lang: Lang }) {
           {tr ? "Resmim koyu, yazılar beyaz olsun" : "My picture is dark: make the words white"}
         </label>
       )}
-      {d && <Tried tr={tr} item={{ id: "design", kind, name: "", price: 0, image: d.url, dark, on_sale: true }} />}
+      {d && sheet !== "yes" && <Tried tr={tr} item={{ id: "design", kind, name: "", price: 0, image: d.url, dark, on_sale: true }} />}
     </>
   );
 }

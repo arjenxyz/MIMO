@@ -49,7 +49,8 @@ export function checkDesign(kind: ItemKind, d: Omit<Design, "url">): Note[] {
   if (d.bytes > SPEC.bytes) add(true, "The file is too big. It can have 2 MB at most.", "Dosya çok büyük. En fazla 2 MB olabilir.");
   if (d.w > DESIGN_MAX || d.h > DESIGN_MAX) add(true, `The picture is too big. ${s.w} × ${s.h} is enough.`, `Resim çok büyük. ${s.w} × ${s.h} yeter.`);
   if (d.w < s.min) add(true, `The picture is too small. Make it ${s.w} × ${s.h}.`, `Resim çok küçük. ${s.w} × ${s.h} yap.`);
-  else if (d.w < s.w) add(false, `It may look a little blurry. ${s.w} × ${s.h} is better.`, `Biraz bulanık durabilir. ${s.w} × ${s.h} daha iyi olur.`);
+  // A GIF is smaller on purpose: a big one would never fit into 2 MB.
+  else if (d.w < s.w && d.type !== "image/gif") add(false, `It may look a little blurry. ${s.w} × ${s.h} is better.`, `Biraz bulanık durabilir. ${s.w} × ${s.h} daha iyi olur.`);
   const off = Math.abs(d.w / d.h / (s.w / s.h) - 1);
   if (kind === "frame") {
     if (off > 0.01) add(true, "A frame must be square.", "Çerçeve kare olmalı.");

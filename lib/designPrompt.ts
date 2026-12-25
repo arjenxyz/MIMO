@@ -51,9 +51,99 @@ const NEVER = [
   "Nothing violent, sexual, hateful or scary. It must be fine for a 10-year-old.",
 ];
 
-export type Wish = { idea: string; style: Style; /** Only for a card: dark picture, white words. */ dark?: boolean };
+export type Wish = {
+  idea: string;
+  style: Style;
+  /** Only for a card: dark picture, white words. */
+  dark?: boolean;
+  /** `video`: the picture will be moved by a video AI. `sheet`: all the steps of the movement in one picture. */
+  way?: Way;
+  /** What moves, in their words. */
+  moves?: string;
+};
+export type Way = "still" | "video" | "sheet";
 
-function frame(style: string[]): string[] {
+/**
+ * A sheet: the same picture a few times, each a little further in its movement. Picture tools make pictures of
+ * 1536 × 1024 or 1024 × 1536, and these places have exactly the shape of a frame, a card and a banner.
+ */
+export const SHEET: Record<ItemKind, { w: number; h: number; cols: number; rows: number }> = {
+  frame: { w: 1536, h: 1024, cols: 3, rows: 2 },
+  card: { w: 1024, h: 1536, cols: 2, rows: 2 },
+  banner: { w: 1024, h: 1536, cols: 1, rows: 4 },
+};
+export const MOVES: Record<ItemKind, { tr: string; en: string }> = {
+  frame: { tr: "yapraklar hafifçe sallansın, balıkların kuyruğu oynasın", en: "the leaves swing softly and the fish move their tails" },
+  card: { tr: "ateş böcekleri yanıp sönsün, otlar rüzgârda eğilsin", en: "the fireflies glow and fade, and the grass bends in the wind" },
+  banner: { tr: "dalgalar kıpırdasın, tekne aşağı yukarı sallansın", en: "the waves move and the boat goes up and down" },
+};
+const STAYS: Record<ItemKind, string> = {
+  frame: "The ring does not turn, grow, shrink or move. The hole in the middle stays exactly the same size, in the same place, and completely empty. Only small parts of the ring move.",
+  card: "The middle of the picture stays almost still, because words stand on it. The movement is in the lowest part, on the ground, and perhaps a few tiny lights or snowflakes above it.",
+  banner: "The hills, the buildings and the ground don’t move. The movement is on the right side, with the main thing and its helpers. The lower left stays quiet, because a photo covers it.",
+};
+const wants = (kind: ItemKind, moves = "") => {
+  const mine = moves.replace(/\s+/g, " ").trim();
+  return mine ? `${mine}\n(This may be in Turkish. Understand it, but never write its words in the picture.)` : `Choose two small, natural movements that fit the picture. For example: ${MOVES[kind].en}.`;
+};
+const RULES = [
+  "Slow and calm, like breathing. Something swings, blinks, glows, floats or waves, and comes back to where it began.",
+  "Two or three things move, not everything. The rest is completely still.",
+  "Nothing new comes in and nothing goes away. Nothing changes its shape, its colour or its size.",
+  "No flashing, no fast blinking, no sudden change of light. That can hurt some people.",
+];
+const cell = (kind: ItemKind) => `${SHEET[kind].w / SHEET[kind].cols} × ${SHEET[kind].h / SHEET[kind].rows}`;
+
+/** For an AI that makes a video from a picture: they give it the picture they have and this. */
+export function motionPrompt(kind: ItemKind, { style, moves }: Pick<Wish, "style" | "moves">): string {
+  const thing = { frame: "a round frame that stands around a profile picture", card: "the background of a profile card", banner: "a wide banner at the top of a profile card" }[kind];
+  return [
+    `Bring this picture to life. It is ${thing}, and it becomes a small moving picture that repeats without an end.`,
+    `WHAT MOVES\n${wants(kind, moves)}`,
+    `HOW IT MOVES\n${list(RULES)}`,
+    `WHAT STAYS\n${list([
+      "The camera is locked. No zoom, no pan, no tilt, no shaking, no cut and no change of scene.",
+      STAYS[kind],
+      ...(kind === "frame" ? [`The flat magenta colour (${KEY}) in the middle and around the ring stays flat, clean and exactly the same in every moment. No light, no shadow, no smoke and no small parts fly over it.`] : []),
+      style === "pixel" ? "It stays pixel art: hard square pixels, the same few colours, no blur and no soft light. Things move in small whole steps." : "The drawing style, the lines and the colours stay exactly as they are in the picture.",
+    ])}`,
+    `THE LOOP\n${list(["The last moment looks exactly like the first one, so nobody sees where it begins again.", "If you can choose the last picture yourself, use the same picture for the first and the last."])}`,
+    `THE VIDEO\n${list(["The shortest length you have: 3 to 5 seconds.", kind === "frame" ? "A square video (1:1)." : kind === "card" ? "An upright video, in the shape of the picture. If you must choose, take 2:3 or 9:16." : "A wide video, in the shape of the picture. If you must choose, take 16:9.", "No sound, no words, no logo and no watermark."])}`,
+  ].join("\n\n");
+}
+
+function sheet(kind: ItemKind, moves?: string): string {
+  const s = SHEET[kind];
+  const n = s.cols * s.rows;
+  const where = s.cols === 1 ? `${n} rows, one picture in each row, from the top to the bottom` : `${s.cols} columns and ${s.rows} rows. Read them like a book: from left to right, then the next row`;
+  return `THE SHEET (read this first)
+${list([
+  `You make ONE picture of ${s.w} × ${s.h} pixels. It is a sheet with ${n} places: ${where}.`,
+  `Every place has the same size: ${cell(kind)} pixels. The places touch each other. There are no lines, no gaps, no borders, no numbers and no words between them.`,
+  `All ${n} places show THE SAME picture: the same drawing, the same size, the same position, the same colours and the same light. If I lay them on top of each other, everything that doesn’t move fits exactly.`,
+  `Only the moving parts are a little different from place to place. Together the ${n} places are one small movement, like a flip book.`,
+  `Everything that comes after “ONE PLACE” below is about ONE place of the sheet, not about the whole sheet.`,
+])}
+
+WHAT MOVES
+${wants(kind, moves)}
+
+HOW IT MOVES
+${list([
+  ...RULES,
+  `Place 1 is the beginning. In every next place the movement goes one small step further, and place ${n} is the furthest point. I play it forwards and then backwards, so it always comes back softly.`,
+  "The steps are small and even: 1% to 3% of the width of a place.",
+  STAYS[kind],
+])}
+
+ONE PLACE`;
+}
+
+/** What to give back: the page makes the rest. */
+const WHOLE = (kind: ItemKind) => `Give me the whole sheet as one PNG of ${SHEET[kind].w} × ${SHEET[kind].h} pixels, in the biggest and cleanest quality. Don’t cut it, and don’t make a GIF. I will cut it and put the movement together myself.`;
+const BIG = "Give me the whole picture in the biggest and cleanest quality you have, and don’t cut it. A video tool will make it move, so leave a little calm room around the things that will move.";
+
+function frame(style: string[], way: Way): string[] {
   const { w, h, face } = SPEC.frame;
   const band = (w - face) / 2;
   return [
@@ -61,7 +151,7 @@ function frame(style: string[]): string[] {
 A decorative ring that goes around a round profile picture in a friendly online community. It is laid over the member’s photo, and the photo is seen through the empty hole in the middle. People see it about 110 pixels wide on a profile and only about 50 pixels wide in the chat. So it must be easy to understand when it is tiny.`,
     `CANVAS AND SHAPE
 ${list([
-  `A square canvas, exactly 1:1. The final size is ${w} × ${h} pixels. If you can only make bigger pictures, make a big square, such as 1024 × 1024.`,
+  way === "sheet" ? `A place is square, exactly 1:1 (${cell("frame")} pixels). “The canvas” means one place.` : `A square canvas, exactly 1:1. The final size is ${w} × ${h} pixels. If you can only make bigger pictures, make a big square, such as 1024 × 1024.`,
   `One perfect round hole, exactly in the middle of the canvas. It is ${pct(face, w)} as wide as the canvas (${face} of ${w} pixels). The hole is completely empty.`,
   `All of the drawing is in the thin band between the hole and the edge of the canvas. That band is only about ${pct(band, w)} of the canvas width on each side (${band} pixels). So the ring is THIN and the hole is VERY BIG. Most pictures like this get a hole that is much too small: make it bigger than feels normal.`,
   "The inner side of the ring touches the hole everywhere. There is no empty gap between the ring and the hole.",
@@ -78,8 +168,16 @@ ${list([
     `STYLE\n${list(style)}`,
     `EMPTY PARTS (very important)
 ${list([
-  "Everything that is not the ring is empty: the hole in the middle AND the area outside the ring. Save it as a PNG with real transparency.",
-  `If you can’t make real transparency, fill both empty parts with one flat colour: pure magenta ${KEY}. It has no shadow, no gradient, no texture and no glow. Then don’t use magenta or hot pink anywhere in the ring.`,
+  ...(way === "still"
+    ? [
+        "Everything that is not the ring is empty: the hole in the middle AND the area outside the ring. Save it as a PNG with real transparency.",
+        `If you can’t make real transparency, fill both empty parts with one flat colour: pure magenta ${KEY}. It has no shadow, no gradient, no texture and no glow. Then don’t use magenta or hot pink anywhere in the ring.`,
+      ]
+    : [
+        // A video has no transparency, and in a sheet every place must be the same.
+        `Everything that is not the ring is one flat colour: pure magenta ${KEY}. That is the hole in the middle AND the area outside the ring. I take this colour out later.`,
+        "The magenta has no shadow, no gradient, no texture and no glow. Don’t use magenta or hot pink anywhere in the ring. Don’t use transparency.",
+      ]),
   "Never paint a grey and white checkerboard. Never put a face, a person, an avatar or a sample photo in the hole.",
 ])}`,
     `NEVER\n${list([...NEVER, "No second ring, no round button, no phone, no screen and no page around it. Show only the frame itself, from the front, not from the side."])}`,
@@ -91,11 +189,11 @@ ${steps([
   "Make it 50 pixels wide in your mind. Can you still see what it is? If not, use fewer and bigger shapes.",
 ])}`,
     `THE FILE
-If you can work on files with code, give me one PNG of exactly ${w} × ${h} pixels, with real transparency in the middle and outside, smaller than 2 MB. If you can’t, give me the biggest and cleanest picture you have. I will finish it myself.`,
+${way === "sheet" ? WHOLE("frame") : way === "video" ? BIG : `If you can work on files with code, give me one PNG of exactly ${w} × ${h} pixels, with real transparency in the middle and outside, smaller than 2 MB. If you can’t, give me the biggest and cleanest picture you have. I will finish it myself.`}`,
   ];
 }
 
-function card(style: string[], dark: boolean): string[] {
+function card(style: string[], dark: boolean, way: Way): string[] {
   const { w, h, under, edge, stage } = SPEC.card;
   const floor = pct(h - stage, h);
   return [
@@ -103,7 +201,7 @@ function card(style: string[], dark: boolean): string[] {
 The background picture of a profile card in a friendly online community. The member’s name, a round photo and a few lines of text stand on top of it. So it is a quiet background, not a poster: the words must be easy to read everywhere.`,
     `CANVAS AND SHAPE
 ${list([
-  `An upright canvas, exactly 2:3 (width to height). The final size is ${w} × ${h} pixels. If you can only make bigger pictures, 1024 × 1536 has the same shape.`,
+  way === "sheet" ? `A place is upright, exactly 2:3 (${cell("card")} pixels). “The canvas” and “the picture” mean one place.` : `An upright canvas, exactly 2:3 (width to height). The final size is ${w} × ${h} pixels. If you can only make bigger pictures, 1024 × 1536 has the same shape.`,
   `THE TOP THIRD (from 0% to ${pct(under, h)} of the height) is hidden behind another picture. Nobody sees it. Fill it with plain sky or plain colour that goes on naturally, and put nothing important there.`,
   `THE MIDDLE (from ${pct(under, h)} to ${floor}) is behind the words. Keep it calm: soft, wide shapes and small differences between light and dark. Far hills, water, mist or sky are good here.`,
   `THE BOTTOM STRIP (from ${floor} to 100%) is the only part with no words over it. It is the stage: everything important in my idea is here. It is low and wide, about ${(w / stage).toFixed(1)} times as wide as it is high. So use a clear ground line at the very bottom, and small, low things next to each other: animals, plants, stones, a boat, a fire. They stand on the ground, and they fit into the strip with their heads and tops.`,
@@ -132,20 +230,22 @@ ${steps([
   `Is the whole picture really ${dark ? "dark" : "light"}, from the top to the bottom?`,
 ])}`,
     `THE FILE
-If you can work on files with code, give me one PNG, WebP or JPG of exactly ${w} × ${h} pixels, smaller than 2 MB. If you can’t, give me the biggest and cleanest upright 2:3 picture you have. I will finish it myself.`,
+${way === "sheet" ? WHOLE("card") : way === "video" ? BIG : `If you can work on files with code, give me one PNG, WebP or JPG of exactly ${w} × ${h} pixels, smaller than 2 MB. If you can’t, give me the biggest and cleanest upright 2:3 picture you have. I will finish it myself.`}`,
   ];
 }
 
-function banner(style: string[]): string[] {
+function banner(style: string[], way: Way): string[] {
   const { w, h, edge, face, close } = SPEC.banner;
   return [
     `WHAT IT IS
 The wide picture at the top of a profile card in a friendly online community. People see it only about 320 × 120 pixels big, so it needs one clear idea and big shapes, like a small stage.`,
     `CANVAS AND SHAPE
 ${list([
+  ...(way === "sheet" ? [`A place is very wide: 8:3 (${cell("banner")} pixels). “The strip” means one place, from edge to edge.`, "The four strips lie directly under each other. Each one is a complete picture with its own sky and its own ground."] : [
   `The finished banner is very wide: 8:3 (${w} × ${h} pixels).`,
   "If you can make a picture in exactly this shape, do that. If you can’t, make the widest one you can (for example 1536 × 1024 or 16:9) and work like this: think of a STRIP across the middle of the canvas. It goes from the left edge to the right edge, and its height is 3/8 of its width. I will cut out this strip and throw away everything above and below it.",
   "So everything important is inside the strip. Above it there is only more plain sky, and below it only more plain ground or water. Don’t draw the edges of the strip.",
+  ]),
 ])}`,
     `WHERE THINGS GO, INSIDE THE STRIP
 ${list([
@@ -166,13 +266,13 @@ ${list([
     `NEVER\n${list([...NEVER, "No profile card, no round photo, no button, no border, no rounded corners, no phone and no website around it. Those are added later. Give me only the picture, and fill the canvas to all four edges."])}`,
     `CHECK IT BEFORE YOU SHOW IT
 ${steps([
-  "Look only at the middle strip (8:3). Is my whole idea inside it? Is no head, roof or treetop cut off?",
+  way === "sheet" ? "Look at one strip alone. Is my whole idea inside it? Is no head, roof or treetop cut off?" : "Look only at the middle strip (8:3). Is my whole idea inside it? Is no head, roof or treetop cut off?",
   "Put your hand on the lower left. Is nothing important hidden?",
   "Is the upper right corner of the strip only sky?",
   "Make it 320 pixels wide in your mind. Do you understand the picture in one second? If not, use fewer and bigger things.",
 ])}`,
     `THE FILE
-If you can work on files with code, cut out the strip and give me one PNG, WebP or JPG of exactly ${w} × ${h} pixels, smaller than 2 MB. If you can’t, give me the widest and cleanest picture you have. I will cut it myself.`,
+${way === "sheet" ? WHOLE("banner") : way === "video" ? BIG : `If you can work on files with code, cut out the strip and give me one PNG, WebP or JPG of exactly ${w} × ${h} pixels, smaller than 2 MB. If you can’t, give me the widest and cleanest picture you have. I will cut it myself.`}`,
   ];
 }
 
@@ -184,20 +284,37 @@ const JOB: Record<ItemKind, string> = {
 /** Pixels on the small grid. Our own drawings use the same. */
 export const GRID: Record<ItemKind, string> = { frame: "52 × 52", card: "160 × 240", banner: "160 × 60" };
 
-export function designPrompt(kind: ItemKind, { idea, style, dark = false }: Wish): string {
+export function designPrompt(kind: ItemKind, { idea, style, dark = false, way = "still", moves }: Wish): string {
   const look = LOOK[style](GRID[kind]);
-  const parts = kind === "frame" ? frame(look) : kind === "card" ? card(look, dark) : banner(look);
+  const parts = kind === "frame" ? frame(look, way) : kind === "card" ? card(look, dark, way) : banner(look, way);
   const mine = idea.replace(/\s+/g, " ").trim();
   return [
-    JOB[kind],
+    way === "sheet" ? JOB[kind].replace("Make ONE picture for me:", "Make ONE animation sheet for me, with the same picture in small steps:") : JOB[kind],
     `MY IDEA\n${mine || `[Write your idea here. For example: ${IDEAS[kind].en}]`}\n(My idea may be in Turkish. Understand it, but never write its words in the picture.)`,
+    ...(way === "sheet" ? [sheet(kind, moves)] : []),
     ...parts,
+    ...(way === "sheet" ? [`LAST LOOK AT THE SHEET\n${steps([`Are there exactly ${SHEET[kind].cols * SHEET[kind].rows} places of the same size, with no lines between them?`, "Is everything that doesn’t move in exactly the same place, in the same size and colour, everywhere? If not, draw them again from the first one.", "Can you see the movement when you look from one place to the next, and are the steps small?"])}`] : []),
     "Don’t ask me questions first. Make the picture now, and then tell me in one sentence what you would make better.",
   ].join("\n\n");
 }
 
+type Repair = { tr: string; en: string; say: string };
+/** What to write next, when the movement isn't right yet. */
+export const moveRepairs = (kind: ItemKind, way: "video" | "sheet"): Repair[] =>
+  way === "video"
+    ? [
+        { tr: "Kamera yaklaşıyor ya da kayıyor", en: "The camera moves", say: "Make it again with a locked camera: no zoom, no pan, no tilt and no shaking. The edges of the picture show exactly the same thing in every moment. Only the small parts I named move." },
+        { tr: "Resim değişiyor, şekiller bozuluyor", en: "The picture changes its shapes", say: `Make the movement much smaller and slower. Every shape keeps its size, its colour and its lines. Nothing new comes in. ${STAYS[kind]}` },
+        { tr: "Başa döndüğü belli oluyor", en: "You can see where it begins again", say: "The last moment must look exactly like the first one. Let every part swing out and come back to its first place before the end." },
+      ]
+    : [
+        { tr: "Kareler birbirinden çok farklı", en: "The places are too different", say: `All ${SHEET[kind].cols * SHEET[kind].rows} places must be copies of the first one: the same size, position, colours and light. Draw place 1 again, copy it into the other places, and change only the small moving parts.` },
+        { tr: "Araya çizgi, boşluk ya da numara koydu", en: "There are lines, gaps or numbers", say: `Take away all lines, gaps, borders and numbers. The ${SHEET[kind].cols * SHEET[kind].rows} places touch each other and fill the whole sheet of ${SHEET[kind].w} × ${SHEET[kind].h} pixels.` },
+        { tr: "Hareket hiç belli olmuyor", en: "You can’t see any movement", say: "The movement is too small. Make each step about two times bigger, but only for the moving parts. In the last place they are clearly in another position than in the first." },
+      ];
+
 /** What to write next, when the first picture isn't right yet. */
-export const REPAIRS: Record<ItemKind, { tr: string; en: string; say: string }[]> = {
+export const REPAIRS: Record<ItemKind, Repair[]> = {
   frame: [
     { tr: "Ortadaki boşluk küçük kaldı", en: "The hole is too small", say: `Keep the same drawing, but make the hole in the middle much bigger: ${pct(SPEC.frame.face, SPEC.frame.w)} of the canvas width. Make the ring thinner, so it only fills the thin band between the hole and the edge of the canvas.` },
     { tr: "Ortası ya da dışı dolu geldi", en: "The middle or the outside isn’t empty", say: `Keep the ring exactly as it is. Fill the hole in the middle and everything outside the ring with one flat colour, pure magenta ${KEY}: no checkerboard, no shadow, no gradient and no person.` },

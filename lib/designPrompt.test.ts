@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { GRID, IDEAS, REPAIRS, STYLES, designPrompt } from "./designPrompt";
+import { GRID, IDEAS, KEY, REPAIRS, SHEET, STYLES, designPrompt, motionPrompt, moveRepairs } from "./designPrompt";
 import { SPEC } from "./designSpec";
 import type { ItemKind } from "./market";
 
@@ -33,5 +33,36 @@ describe("prompts for the Market", () => {
       expect(SPEC[k].w / a).toBe(SPEC[k].h / b);
       expect(Number.isInteger(SPEC[k].w / a)).toBe(true);
     }
+  });
+  it.each(KINDS)("%s: has its own prompts for a moving picture", (kind) => {
+    for (const { id: style } of STYLES) {
+      const sheet = designPrompt(kind, { idea: "a boat", style, way: "sheet", moves: "the waves" });
+      expect(sheet).toContain(`${SHEET[kind].w} × ${SHEET[kind].h} pixels`);
+      expect(sheet).toContain(`${SHEET[kind].cols * SHEET[kind].rows} places`);
+      expect(sheet).toContain("WHAT MOVES\nthe waves\n");
+      expect(sheet).toContain("don’t make a GIF");
+      // Only the sheet has a size to give back: the size of one finished thing would confuse the tool.
+      expect(sheet).not.toContain(`exactly ${SPEC[kind].w} × ${SPEC[kind].h}`);
+      const video = designPrompt(kind, { idea: "a boat", style, way: "video", moves: "the waves" });
+      expect(video).toContain("A video tool will make it move");
+      expect(video).not.toContain("the waves");
+      const motion = motionPrompt(kind, { style, moves: "" });
+      expect(motion).toContain("The camera is locked");
+      expect(motion).toContain("No flashing");
+      for (const p of [sheet, video, motion]) {
+        expect(p).not.toMatch(/undefined|NaN|\$\{|\[object/);
+        expect(p.length).toBeLessThan(8000);
+      }
+    }
+    for (const way of ["video", "sheet"] as const) expect(moveRepairs(kind, way)).toHaveLength(3);
+  });
+  it("never asks for transparency where a video or a sheet can’t have it", () => {
+    for (const way of ["video", "sheet"] as const) {
+      const p = designPrompt("frame", { idea: "x", style: "pixel", way });
+      expect(p).toContain(KEY);
+      expect(p).not.toContain("real transparency");
+    }
+    expect(motionPrompt("frame", { style: "pixel" })).toContain(KEY);
+    expect(motionPrompt("card", { style: "pixel" })).not.toContain(KEY);
   });
 });
