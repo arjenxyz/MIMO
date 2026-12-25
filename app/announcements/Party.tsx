@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { readCode, showCode, watchError } from "@/lib/watch";
-import { usePartyChat, type Party, type PartyMessage } from "@/lib/watchParty";
+import { useInside, usePartyChat, type Party, type PartyMessage } from "@/lib/watchParty";
 import { useWatch } from "@/lib/watchRoom";
 import { emoteWords, fromBox } from "@/lib/emoteNames";
 import { EmojiButton, useEmojiInto } from "./EmojiButton";
@@ -13,7 +13,7 @@ import { EmoteBox } from "./EmoteBox";
 import { Icon } from "../ui/Icon";
 import { ConfirmModal, Modal, ModalHead } from "../ui/Modal";
 import { REASONS } from "./Chat";
-import { DoorArt } from "./Lobby";
+import { Closing, DoorArt } from "./Lobby";
 import { CategoryLabel, type Account } from "./Members";
 import { Face, WatchRoomView } from "./Watch";
 import { PondScene } from "../ui/pond/PondScene";
@@ -53,6 +53,12 @@ export function PartyNav({ shut, onShut, onMenu, name, lobby, parties, accounts,
           {p.mine === "invited" ? (
             <span className="shrink-0 rounded-full bg-co px-2 text-[12px] font-semibold leading-[20px] text-white" title={`${nameIn(accounts, p.owner_id)} invites you`}>
               invitation
+            </span>
+          ) : p.closesAt !== null ? (
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-badbg px-2 text-[12px] font-semibold leading-[20px] text-bad" title="Nobody is inside. The room closes when the time is over.">
+              <Icon name="timer" size={13} />
+              <Closing at={p.closesAt} />
+              <span className="sr-only">Nobody is inside, the room closes soon</span>
             </span>
           ) : (
             <span className="inline-flex shrink-0 items-center gap-1 text-[12.5px]" aria-label={`${p.people} inside`}>
@@ -549,6 +555,7 @@ export function PartyRoom({ party, me, accounts, mod, notice, onMenu, onLeft, on
   const joined = party.mine === "joined";
   const owner = party.owner_id === me;
   const w = useWatch(me, joined, watching, party.id);
+  useInside(joined ? party.id : null, () => void reload());
   const inside = party.members.filter((m) => m.status === "joined");
   const alone = owner && inside.length === 1;
   // The admin changed the name or the lock: the list of rooms has to know too.
@@ -624,7 +631,14 @@ export function PartyRoom({ party, me, accounts, mod, notice, onMenu, onLeft, on
             <p className="inline-flex max-w-full items-center gap-2 rounded-full bg-soft py-1 pl-1.5 pr-3.5 text-[14.5px]">
               <Face a={accounts.find((a) => a.id === party.owner_id) ?? { name: "?", avatar: null }} size={28} />
               <span className="min-w-0 truncate">
-                <strong>{nameIn(accounts, party.owner_id)}</strong> · {party.people} {party.people === 1 ? "person" : "people"} inside
+                <strong>{nameIn(accounts, party.owner_id)}</strong> ·{" "}
+                {party.closesAt !== null ? (
+                  <>
+                    nobody inside, closes in <Closing at={party.closesAt} />
+                  </>
+                ) : (
+                  `${party.people} ${party.people === 1 ? "person" : "people"} inside`
+                )}
               </span>
             </p>
             {party.mine === "invited" ? (

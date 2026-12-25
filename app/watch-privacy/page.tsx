@@ -50,7 +50,7 @@ export default function WatchPrivacyPage() {
           <li>Every member sees every room in the list: its name, its admin, if it is locked, and how many people are inside. Who is inside, the videos and the messages show only after you join.</li>
           <li>The room admin chooses: into an open room every member can come. Into a locked room people come only with an invitation or with the room’s code, so share the code only with people you trust.</li>
           <li>Moderators can close a room, but they can’t look into a locked one.</li>
-          <li>When the room admin leaves, or is away for about 3 minutes, all of this is deleted from MIMO’s database. Backups of our database service can keep it a little longer.</li>
+          <li>When the room admin closes the room, or about one minute after the last person goes, all of this is deleted from MIMO’s database. If a connection is lost, it can take a few minutes. Backups of our database service can keep it a little longer.</li>
           <li>If someone reports a message, the developer gets a copy of only that message, and the copy stays.</li>
         </ul>
       </section>

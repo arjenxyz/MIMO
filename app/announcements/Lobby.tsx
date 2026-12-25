@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { clock } from "@/lib/watch";
 import type { Party } from "@/lib/watchParty";
 import { Icon } from "../ui/Icon";
 import { Spark } from "../ui/art/Art";
@@ -36,6 +37,20 @@ function Door({ x, y, kind }: { x: number; y: number; kind: "open" | "locked" | 
         </>
       )}
     </g>
+  );
+}
+
+/** The countdown of a room with nobody inside, like 0:42. */
+export function Closing({ at }: { at: number }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = window.setInterval(() => setNow(Date.now()), 250);
+    return () => window.clearInterval(t);
+  }, []);
+  return (
+    <span className="tabular-nums" aria-hidden="true">
+      {clock(Math.max(0, Math.ceil((at - now) / 1000)))}
+    </span>
   );
 }
 
@@ -93,7 +108,6 @@ export function Lobby({
   onNew,
   onCode,
   onOpen,
-  recount,
 }: {
   name: string;
   topic: string;
@@ -103,14 +117,7 @@ export function Lobby({
   onNew: () => void;
   onCode: () => void;
   onOpen: (id: string) => void;
-  recount: () => Promise<void>;
 }) {
-  // Rooms appear in the channel list at once; how many people are in them is asked for again now and then.
-  useEffect(() => {
-    if (!me) return;
-    const t = window.setInterval(() => document.visibilityState === "visible" && void recount(), 60_000);
-    return () => window.clearInterval(t);
-  }, [me, recount]);
   const own = parties.find((p) => p.owner_id === me);
   return (
     <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-[calc(1.5rem+env(safe-area-inset-bottom))] md:px-6">
@@ -166,6 +173,12 @@ export function Lobby({
               Join with a code
             </button>
           </div>
+          {own && own.closesAt !== null && (
+            <p className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-badbg px-3 py-2 text-[14px] text-bad">
+              Nobody is in “{own.name}”. It closes in <Closing at={own.closesAt} />
+              <span className="sr-only">less than a minute</span>
+            </p>
+          )}
           {!me && <p className="mt-3 text-[14.5px] text-mute">Sign in to make a room or to see the rooms.</p>}
         </div>
       </article>

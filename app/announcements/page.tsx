@@ -400,7 +400,7 @@ function TheDock() {
   const accounts = useAccounts(user?.id ?? null);
   const devId = accounts.find((a) => a.developer)?.id ?? "";
   const roomsOpen = Boolean(user && lobbyRow);
-  const { parties, loaded: partiesLoaded, reload: reloadParties, recount: recountParties } = useParties(roomsOpen ? user!.id : null);
+  const { parties, loaded: partiesLoaded, reload: reloadParties } = useParties(roomsOpen ? user!.id : null);
   const party = parties.find((p) => p.id === room) ?? null;
   const invited = parties.filter((p) => p.mine === "invited" && p.id !== room);
   const [making, setMaking] = useState(false);
@@ -1000,7 +1000,6 @@ function TheDock() {
             onNew={() => (user ? setMaking(true) : openLogin(`/announcements?c=${WATCH_CHANNEL}`))}
             onCode={() => (user ? setJoinCode("") : openLogin(`/announcements?c=${WATCH_CHANNEL}`))}
             onOpen={openParty}
-            recount={recountParties}
           />
         ) : chat ? (
           user ? (

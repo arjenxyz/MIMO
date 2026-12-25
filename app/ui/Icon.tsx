@@ -2,7 +2,7 @@ export type IconName = Name;
 type Name =
   | "today" | "packs" | "practice" | "progress" | "search" | "sound" | "close" | "plus"
   | "check" | "arrow" | "back" | "download" | "upload" | "link" | "trash" | "flag" | "info" | "settings" | "user" | "bolt"
-  | "lock" | "eye" | "eyeOff" | "grid" | "wrench" | "refresh" | "users" | "edit" | "cards" | "pause" | "play" | "chevron" | "menu" | "help" | "mic" | "soundOff" | "megaphone" | "dock" | "hash" | "send" | "reply" | "thread" | "pin" | "smile" | "poll" | "bell" | "copy"
+  | "lock" | "eye" | "eyeOff" | "grid" | "wrench" | "refresh" | "users" | "edit" | "cards" | "pause" | "play" | "chevron" | "menu" | "help" | "mic" | "soundOff" | "megaphone" | "dock" | "hash" | "send" | "reply" | "thread" | "pin" | "smile" | "poll" | "bell" | "copy" | "timer"
   | "moon"
   | "bellOff" | "more" | "block" | "headphones" | "micOff" | "sidebar" | "userPlus" | "palette" | "store";
 
@@ -58,6 +58,7 @@ const paths: Record<Name, string> = {
   smile: "M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17ZM8.5 14a4.5 4.5 0 0 0 7 0M9 9.5h.01M15 9.5h.01",
   poll: "M6 20V11M12 20V4M18 20v-6",
   bell: "M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15L6 16.5ZM10 20.5a2.2 2.2 0 0 0 4 0",
+  timer: "M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16ZM12 9v4l2.5 2M9.5 2.5h5",
   copy: "M9.5 8h8A1.5 1.5 0 0 1 19 9.5v9a1.5 1.5 0 0 1-1.5 1.5h-8A1.5 1.5 0 0 1 8 18.5v-9A1.5 1.5 0 0 1 9.5 8ZM5 15.5v-10A1.5 1.5 0 0 1 6.5 4H15",
   moon: "M20 14.2A8 8 0 1 1 9.8 4a6.3 6.3 0 0 0 10.2 10.2Z",
   bellOff: "M8.5 6.2A6 6 0 0 1 18 11v4M6 11v5.5L4.5 18H17M10 20.5a2.2 2.2 0 0 0 4 0M4 4l16 16",
