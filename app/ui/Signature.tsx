@@ -2,18 +2,11 @@
 
 import { useRef } from "react";
 import { Icon } from "./Icon";
-import { Glyph, TINT } from "./NewsTicker";
 import { PondScene } from "./pond/PondScene";
-
-const LINKS = [
-  { href: "https://arjenofficial.com", icon: "globe", label: "Website", note: "arjenofficial.com" },
-  { href: "https://github.com/arjenxyz", icon: "github", label: "GitHub", note: "arjenxyz" },
-  { href: "https://www.linkedin.com/in/arjendev", icon: "linkedin", label: "LinkedIn", note: "arjendev" },
-] as const;
 
 /**
  * "coded with ♥ by Arjen" under the welcome screen. Arjen opens a small drawn card
- * with his name and his public pages; nothing leaves MIMO until a link is picked.
+ * with a short note to the learner.
  */
 export function Signature() {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -42,7 +35,7 @@ export function Signature() {
         aria-labelledby="arjen-title"
         // A tap on the blurred page around the card closes it.
         onClick={(e) => e.target === e.currentTarget && close()}
-        className="arjen m-auto w-[calc(100%-2rem)] max-w-[380px] overflow-hidden rounded-[28px] bg-paper p-0 text-left text-ink shadow-[0_24px_60px_-24px_rgb(0_0_0/0.45)]"
+        className="arjen m-auto w-[calc(100%-2rem)] max-w-[380px] overflow-y-auto overflow-x-hidden rounded-[28px] bg-paper p-0 text-left text-ink shadow-[0_24px_60px_-24px_rgb(0_0_0/0.45)]"
       >
         <div className="relative">
           <PondScene h={130} act="hop" friends />
@@ -72,35 +65,17 @@ export function Signature() {
             </div>
           </div>
 
-          <p className="mt-5 text-[15.5px] leading-relaxed text-ink/80">I design and code MIMO. You can find more of my work here:</p>
+          <div className="mt-5 flex flex-col gap-3 text-[16px] leading-relaxed text-ink/85">
+            <p>I make MIMO, and I&apos;m happy you are here.</p>
+            <p>A new language takes time. You will forget words and you will make mistakes. That&apos;s okay. It means you are learning.</p>
+            <p>So go slowly, come back tomorrow, and be kind to yourself. Every small step counts.</p>
+          </div>
 
-          <ul className="stagger mt-3 flex flex-col gap-2">
-            {LINKS.map((l) => (
-              <li key={l.href}>
-                <a
-                  href={l.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="tap press group flex min-h-[56px] items-center gap-3 rounded-2xl border border-line px-3 py-2 transition-colors hover:border-co hover:bg-co/5"
-                >
-                  <span
-                    className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-soft transition-transform ${TINT[l.icon]}`}
-                  >
-                    <Glyph name={l.icon} size={20} />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block font-semibold leading-tight">{l.label}</span>
-                    <span className="block truncate text-[13.5px] leading-tight text-mute">{l.note}</span>
-                  </span>
-                  <Icon name="arrow" size={18} className="shrink-0 -rotate-45 text-mute transition-transform group-hover:text-co" />
-                  <span className="sr-only">(opens in a new tab)</span>
-                </a>
-              </li>
-            ))}
-          </ul>
-
-          <p className="mt-5 text-center text-[16px] first-letter:uppercase leading-none text-mute" style={{ animationDelay: "600ms" }}>
-            Thanks for learning with MIMO <span className="mm-beat text-co">♥</span>
+          <p className="mt-5 text-[16px] font-semibold leading-snug">
+            Thank you for learning with MIMO{" "}
+            <span className="mm-beat text-co" aria-hidden="true">
+              ♥
+            </span>
           </p>
           </div>
         </div>
