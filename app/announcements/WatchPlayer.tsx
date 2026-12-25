@@ -20,29 +20,31 @@ type YTPlayer = {
 type YTApi = { Player: new (el: HTMLElement, o: Record<string, unknown>) => YTPlayer };
 type WithYT = Window & { YT?: Partial<YTApi>; onYouTubeIframeAPIReady?: () => void };
 
-let api: Promise<YTApi> | null = null;
-/** YouTube's script is only loaded once someone has pressed Watch. */
-function loadApi(): Promise<YTApi> {
-  api ??= new Promise<YTApi>((resolve, reject) => {
-    const w = window as WithYT;
+const apis = new WeakMap<Window, Promise<YTApi>>();
+/** YouTube's script is only loaded once someone has pressed Watch. The player talks to the window it is in, so the small window loads its own. */
+function loadApi(w: WithYT): Promise<YTApi> {
+  const known = apis.get(w);
+  if (known) return known;
+  const api = new Promise<YTApi>((resolve, reject) => {
     if (w.YT?.Player) return resolve(w.YT as YTApi);
     const before = w.onYouTubeIframeAPIReady;
     w.onYouTubeIframeAPIReady = () => {
       before?.();
       resolve(w.YT as YTApi);
     };
-    const s = document.createElement("script");
+    const s = w.document.createElement("script");
     s.src = "https://www.youtube.com/iframe_api";
     s.async = true;
     const fail = () => {
-      api = null;
+      apis.delete(w);
       s.remove();
       reject(new Error("no youtube"));
     };
     s.onerror = fail;
     window.setTimeout(() => !w.YT?.Player && fail(), 15_000);
-    document.head.appendChild(s);
+    w.document.head.appendChild(s);
   });
+  apis.set(w, api);
   return api;
 }
 
@@ -51,9 +53,6 @@ export type PlayerStatus = "loading" | "together" | "catching" | "paused-here" |
 const PLAYING = 1;
 const PAUSED = 2;
 const ENDED = 0;
-
-/** A phone that shows something else: its video stops. On a computer the player goes on like any YouTube video in a page, also when another window lies over it. */
-const asleep = () => document.hidden && window.matchMedia("(hover: none) and (pointer: coarse)").matches;
 
 /**
  * YouTube's player, kept at the room's place. YouTube's own buttons stay visible and work for
@@ -115,6 +114,8 @@ export function WatchPlayer({
   const sentLength = useRef<number | null>(null);
   const sentEnd = useRef<number | null>(null);
   const status = useRef<PlayerStatus | null>(null);
+  /** YouTube's rules: nothing plays in a page that nobody can see. The small window is always seen, also when the page behind it isn't. */
+  const asleep = () => holder.current?.ownerDocument.hidden ?? true;
   const say = (s: PlayerStatus) => {
     if (status.current === s) return;
     status.current = s;
@@ -135,10 +136,11 @@ export function WatchPlayer({
 
   useEffect(() => {
     let stop = false;
-    const el = document.createElement("div");
-    holder.current?.appendChild(el);
+    const view = holder.current!.ownerDocument.defaultView!;
+    const el = view.document.createElement("div");
+    holder.current!.appendChild(el);
     say("loading");
-    void loadApi()
+    void loadApi(view)
       .then((YT) => {
         if (stop) return;
         const { item: i, room: r, serverNow: n } = now.current;
@@ -148,7 +150,7 @@ export function WatchPlayer({
           width: "100%",
           height: "100%",
           videoId: i.yt_id,
-          playerVars: { autoplay: r.playing ? 1 : 0, start: Math.floor(placeNow(r, n())), playsinline: 1, rel: 0, origin: window.location.origin },
+          playerVars: { autoplay: r.playing && !asleep() ? 1 : 0, start: Math.floor(placeNow(r, n())), playsinline: 1, rel: 0, origin: window.location.origin },
           events: {
             onReady: () => {
               if (stop) return;
@@ -198,7 +200,8 @@ export function WatchPlayer({
     told.current = seeked.current = loadedAt.current = Date.now();
     const { room: r, serverNow: n } = now.current;
     const at = { videoId: item.yt_id, startSeconds: placeNow(r, n()) };
-    if (r.playing) p.loadVideoById(at);
+    // Out of sight the next video only waits; it starts when the member is back.
+    if (r.playing && !asleep()) p.loadVideoById(at);
     else p.cueVideoById(at);
     say("loading");
   }, [item.id, item.yt_id, ready]);
@@ -321,25 +324,26 @@ export function WatchPlayer({
       } else if (what === "ok" && ++calm.current > 20) tries.current = 0;
       say(what === "ok" ? "together" : "catching");
     };
-    const t = window.setInterval(step, 1000);
+    // The clock of the window with the player: the page behind it can be out of sight, and then its own clock is slow.
+    const view = holder.current!.ownerDocument.defaultView!;
+    const t = view.setInterval(step, 1000);
     const seen = () => {
       const p = player.current;
       if (!p) return;
-      if (document.hidden ? !asleep() : p.getPlayerState() === PLAYING) return;
       told.current = Date.now();
-      if (document.hidden) p.pauseVideo();
+      if (asleep()) p.pauseVideo();
       else if (now.current.room.playing && !own.current && !away.current && !blocked.current) {
         jump(p, placeNow(now.current.room, now.current.serverNow()), true);
         p.playVideo();
       }
     };
-    document.addEventListener("visibilitychange", seen);
+    view.document.addEventListener("visibilitychange", seen);
     return () => {
-      window.clearInterval(t);
-      document.removeEventListener("visibilitychange", seen);
+      view.clearInterval(t);
+      view.document.removeEventListener("visibilitychange", seen);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready]);
 
-  return <div ref={holder} className="h-full w-full [&_iframe]:h-full [&_iframe]:w-full" />;
+  return <div ref={holder} style={{ height: "100%" }} className="h-full w-full [&_iframe]:h-full [&_iframe]:w-full" />;
 }

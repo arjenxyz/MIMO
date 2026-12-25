@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { createPortal } from "react-dom";
+import { canMini, openMini } from "@/lib/miniWindow";
 import { createClient } from "@/lib/supabase/client";
 import { leaveLofi } from "@/lib/voice/lofi";
 import { RATES, byVotes, clock, placeNow, watchError, type WatchItem } from "@/lib/watch";
@@ -407,6 +409,23 @@ export function WatchRoomView({ w, me, host, accounts, watching, setWatching, pa
   const slim = useMedia(SLIM);
   const flat = useMedia(FLAT);
   const seen = !slim || onScreen;
+  /** The video in a small window on top of the others, so it stays in sight while the member does something else. */
+  const [mini, setMini] = useState<Window | null>(null);
+  async function toMini() {
+    try {
+      const w = await openMini(current?.title ?? "MIMO", () => setMini(null));
+      setStatus("loading");
+      setMini(w);
+    } catch {
+      setNote({ text: "Your browser didn’t open the small window.", bad: true });
+    }
+  }
+  // It closes with the video, and with this page.
+  const over = !live;
+  useEffect(() => {
+    if (over) mini?.close();
+  }, [over, mini]);
+  useEffect(() => () => mini?.close(), [mini]);
   useEffect(() => {
     if (!seen) setStatus("loading");
   }, [seen]);
@@ -463,6 +482,7 @@ export function WatchRoomView({ w, me, host, accounts, watching, setWatching, pa
       <p className="mt-0.5 truncate text-[13.5px] text-mute">{current.author}</p>
     </div>
   );
+  const player = live && <WatchPlayer item={current} room={room} serverNow={w.serverNow} onStatus={setStatus} onLength={onLength} onEnded={onEnded} rejoin={rejoin} place={place} onAlone={alone ? onAlone : null} />;
   const alert = status === "paused-here" || status === "away" || status === "blocked";
   // What a phone on its side shows under the video, only when there is something to do.
   const tell = alert || status === "tap" || status === "offline";
@@ -475,7 +495,20 @@ export function WatchRoomView({ w, me, host, accounts, watching, setWatching, pa
           {/* The screen. Nothing is ever drawn over YouTube's player. */}
           {live ? (
             <div className="shrink-0 bg-paper flat:grid flat:bg-black flat:flex-1 flat:place-items-center" style={{ "--used": host ? "214px" : "96px", "--flat": host || tell ? "100px" : "46px" } as React.CSSProperties}>
-              <div className="mx-auto aspect-video min-h-[200px] w-full bg-black flat:!min-h-0 wide:w-[min(100%,calc((100dvh_-_64px_-_var(--used))*1.7778))] flat:!w-[min(100%,calc((100dvh_-_var(--flat))*1.7778))]">{seen && <WatchPlayer item={current} room={room} serverNow={w.serverNow} onStatus={setStatus} onLength={onLength} onEnded={onEnded} rejoin={rejoin} place={place} onAlone={alone ? onAlone : null} />}</div>
+              <div className={`mx-auto aspect-video min-h-[200px] w-full ${mini ? "" : "bg-black"} flat:!min-h-0 wide:w-[min(100%,calc((100dvh_-_64px_-_var(--used))*1.7778))] flat:!w-[min(100%,calc((100dvh_-_var(--flat))*1.7778))]`}>
+                {mini ? (
+                  <div className="flex h-full min-h-[inherit] flex-col items-center justify-center gap-3 rounded-b-[28px] bg-soft px-4 text-center flat:rounded-none">
+                    <Friends scale={3} act="hop" className="max-[359px]:hidden" />
+                    <p className="text-[16px] font-semibold">The video is in the small window</p>
+                    <button type="button" onClick={() => mini.close()} className="press tap inline-flex h-11 items-center rounded-full bg-paper px-5 text-[14.5px] font-semibold hover:text-co">
+                      Bring it back
+                    </button>
+                    {createPortal(player, mini.document.body)}
+                  </div>
+                ) : (
+                  seen && player
+                )}
+              </div>
             </div>
           ) : (
             <div className="relative flex flex-1 shrink-0 flex-col items-center justify-center gap-3 px-5 py-8 text-center flat:gap-2 flat:py-3">
@@ -545,6 +578,11 @@ export function WatchRoomView({ w, me, host, accounts, watching, setWatching, pa
                   {/* Who watches, and the way out of it. */}
                   <div className="flex shrink-0 items-center gap-1 rounded-full bg-soft p-1 pl-1.5">
                     <Watching list={people} me={me} />
+                    {canMini() && !mini && (
+                      <button type="button" onClick={() => void toMini()} aria-label="Small window" title="Small window: it stays on top of your other windows" className="press tap ml-1 grid h-9 w-9 shrink-0 place-items-center rounded-full hover:bg-paper hover:text-co">
+                        <Icon name="mini" size={19} />
+                      </button>
+                    )}
                     <button type="button" onClick={() => setWatching(false)} aria-label="Stop watching" title="Stop watching" className="press tap ml-1 inline-flex h-9 min-w-[36px] shrink-0 items-center justify-center gap-1.5 rounded-full bg-paper text-[13.5px] font-semibold hover:text-co sm:px-3">
                       <Icon name="exit" size={17} />
                       <span className="hidden sm:inline">Stop watching</span>

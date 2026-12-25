@@ -2,7 +2,7 @@ export type IconName = Name;
 type Name =
   | "today" | "packs" | "practice" | "progress" | "search" | "sound" | "close" | "plus"
   | "check" | "arrow" | "back" | "download" | "upload" | "link" | "trash" | "flag" | "info" | "settings" | "user" | "bolt"
-  | "lock" | "eye" | "eyeOff" | "grid" | "wrench" | "refresh" | "users" | "edit" | "cards" | "pause" | "play" | "chevron" | "menu" | "help" | "mic" | "soundOff" | "megaphone" | "dock" | "hash" | "send" | "reply" | "thread" | "pin" | "smile" | "poll" | "bell" | "copy" | "timer" | "next" | "stop" | "external" | "exit"
+  | "lock" | "eye" | "eyeOff" | "grid" | "wrench" | "refresh" | "users" | "edit" | "cards" | "pause" | "play" | "chevron" | "menu" | "help" | "mic" | "soundOff" | "megaphone" | "dock" | "hash" | "send" | "reply" | "thread" | "pin" | "smile" | "poll" | "bell" | "copy" | "timer" | "next" | "stop" | "mini" | "external" | "exit"
   | "moon"
   | "bellOff" | "more" | "block" | "headphones" | "micOff" | "sidebar" | "userPlus" | "palette" | "store";
 
@@ -60,6 +60,7 @@ const paths: Record<Name, string> = {
   bell: "M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15L6 16.5ZM10 20.5a2.2 2.2 0 0 0 4 0",
   next: "M6.5 6v12l9-6-9-6ZM18 6v12",
   stop: "M7 7h10v10H7V7Z",
+  mini: "M10 18.5H5.5A1.5 1.5 0 0 1 4 17V7a1.5 1.5 0 0 1 1.5-1.5h13A1.5 1.5 0 0 1 20 7v3.5M13.5 14h6.5v4.5h-6.5V14Z",
   external: "M13.5 5H19v5.5M19 5l-8 8M10.5 6H6v12h12v-4.5",
   exit: "M14 5H6v14h8M10.5 12H20M16.5 8.5 20 12l-3.5 3.5",
   timer: "M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16ZM12 9v4l2.5 2M9.5 2.5h5",

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/client";
 import { onReturn } from "./onReturn";
+import { miniOpen } from "./miniWindow";
 import type { WatchItem, WatchRoom, WatchVote } from "./watch";
 
 type Sb = ReturnType<typeof createClient>;
@@ -123,7 +124,7 @@ export function useWatch(me: string | null, open: boolean, watching: boolean, ro
       if (now.item_id !== shownItem) return soon();
       setRoom(now);
     };
-    const every = window.setInterval(() => here.current && document.visibilityState === "visible" && void look(), 30_000);
+    const every = window.setInterval(() => here.current && (document.visibilityState === "visible" || miniOpen()) && void look(), 30_000);
     return () => {
       stop = true;
       load.current = () => {};
