@@ -137,7 +137,7 @@ export function PondPage({ title, longTitle = false, note, back, children, max =
           )}
           <div className="absolute inset-0 pl-[var(--side)]">
             <div ref={inner} className="relative h-full">
-              <div ref={head} className={wide ? "px-11 pt-[38px]" : "px-[22px] pt-[78px]"}>
+              <div ref={head} className={wide ? "px-11 pt-[38px]" : "px-[22px] pt-[var(--head,78px)]"}>
                 {back &&
                   (back.href ? (
                     <Link href={back.href} className={BACK}>

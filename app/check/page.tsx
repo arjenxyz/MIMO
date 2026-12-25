@@ -216,7 +216,7 @@ export default function CheckPage() {
           {!shown && (
             <button
               type="button"
-              className="tap press min-h-[48px] w-full rounded-2xl border border-dashed border-line text-[16px] font-medium text-mute hover:border-co/50 hover:text-ink"
+              className="tap press min-h-[48px] w-full rounded-2xl border-2 border-dashed border-line bg-paper text-[16px] font-medium text-mute hover:border-co/50 hover:text-ink"
               onClick={() => submit(true)}
             >
               I don&apos;t know

@@ -38,7 +38,7 @@ type Outcome = GradeResult & { input: string; picked?: string };
 
 /** The drawn card that holds the word or the sentence of a question. */
 const PROMPT = "mt-3 rounded-[24px] border-2 border-line bg-paper p-5 shadow-[0_16px_36px_-22px_rgb(13_36_130/0.5)]";
-const DONT_KNOW = "tap press min-h-[48px] w-full rounded-2xl border-2 border-dashed border-line text-[16px] font-semibold text-mute hover:border-co/50 hover:text-ink";
+const DONT_KNOW = "tap press min-h-[48px] w-full rounded-2xl border-2 border-dashed border-line bg-paper text-[16px] font-semibold text-mute hover:border-co/50 hover:text-ink";
 
 /** The first letter a typed question starts with, already in the answer box. Listening gives none. */
 function leadOf(q: { facet: string; expected?: string } | null | undefined): string {
@@ -379,6 +379,7 @@ function Study() {
       <div className="flex flex-1 flex-col pt-6" key={index}>
         {item?.kind === "intro" && info && (
           <div className="flex flex-1 flex-col pop">
+            <h1 className="sr-only">New word: {spell(info.entry.lemma, info.sense.tr)}</h1>
             <p className="text-[18px] first-letter:uppercase leading-none text-co">{item.fromCheck ? "let's learn this one ✦" : item.again ? "one more look ✦" : "a new word ✦"}</p>
             <div className="flex-1">
               <div className={PROMPT}>
@@ -446,7 +447,12 @@ function Study() {
                   <div className={PROMPT}>
                     <p className="font-serif text-[22px] leading-relaxed">
                       {question.before}
-                      <span className="mx-1 inline-block min-w-[88px] border-b-[3px] border-co align-baseline" aria-label="blank">&nbsp;</span>
+                      <span
+                        className={`mx-1 inline-block min-w-[88px] border-b-[3px] text-center align-baseline font-bold ${outcome ? (outcome.verdict === "correct" ? "border-ok text-ok" : "border-bad text-bad") : "border-co"}`}
+                        aria-label={outcome ? undefined : "blank"}
+                      >
+                        {outcome ? question.expected : "\u00a0"}
+                      </span>
                       {question.after}
                     </p>
                     {question.tr && outcome && <p lang="tr" className="mt-2 text-[15px] text-mute">{question.tr}</p>}

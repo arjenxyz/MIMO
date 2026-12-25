@@ -88,7 +88,7 @@ export function SayIt({ word, className = "mt-4" }: { word: string; className?: 
         type="button"
         onClick={listen}
         disabled={listening}
-        aria-label={`Say ${word}`}
+        aria-label={listening ? undefined : `Say it: ${word}`}
         className={`tap press inline-flex min-h-[44px] items-center gap-2 rounded-full border-2 px-4 text-[15px] font-semibold ${
           listening ? "border-co bg-co text-white dark:text-paper" : "border-line bg-paper hover:border-co/50"
         }`}

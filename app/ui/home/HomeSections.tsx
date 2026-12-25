@@ -92,7 +92,7 @@ export function WordList({ words, fading }: { words: HomeWord[]; fading: boolean
 export function MoreToDo({ quickHref, roundSize, showQuick, showCheck }: { quickHref: string; roundSize: number; showQuick: boolean; showCheck: boolean }) {
   const rows = [
     showCheck && { href: "/check", title: "Monthly check", note: "30 words, about 5 minutes" },
-    showQuick && { href: quickHref, tour: "quick", title: "Quick review", note: `${roundSize} of your hardest words` },
+    showQuick && { href: quickHref, tour: "quick", title: "Quick review", note: roundSize === 1 ? "The word you started" : `${roundSize} of your hardest words` },
     { href: "/taboo", title: "Taboo", note: "A word game for teams" },
   ].filter(Boolean) as { href: string; tour?: string; title: string; note: string }[];
   return (

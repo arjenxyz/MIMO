@@ -7,6 +7,7 @@ import { AppGate } from "./ui/AppGate";
 import { LoginModalProvider } from "./ui/LoginModalProvider";
 import { LearnerProvider } from "@/lib/store/LearnerProvider";
 import { SHARED } from "@/lib/metadata";
+import { startScript } from "@/lib/startScript";
 import { themeScript } from "@/lib/theme";
 
 export const metadata: Metadata = {
@@ -43,6 +44,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" translate="no" className="notranslate" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <script dangerouslySetInnerHTML={{ __html: startScript }} />
       </head>
       <body className={`${appFont.variable} ${handFont.variable} ${showFont.variable} ${showFontExt.variable} font-sans antialiased`}>
         <NoCopy />

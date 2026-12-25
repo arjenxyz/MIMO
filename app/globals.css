@@ -1306,6 +1306,7 @@ html:has(.pond-page) .app-head > * {
 /* A screen without the menus (a run, a game): the picture starts at the very edge. */
 .app-focus {
   --side: 0px;
+  --head: calc(30px + env(safe-area-inset-top));
 }
 .app-focus .pond-page {
   margin-top: 0;
@@ -1313,6 +1314,7 @@ html:has(.pond-page) .app-head > * {
 /* Setup has no menus, so its pictures start at the window's own edges. */
 html[data-bare] {
   --side: 0px;
+  --head: calc(30px + env(safe-area-inset-top));
 }
 html[data-bare] .pond-page {
   margin-top: 0;

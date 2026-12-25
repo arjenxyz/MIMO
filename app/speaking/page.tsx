@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Icon } from "../ui/Icon";
+import { RunWater } from "../ui/RunHead";
 import { Mark } from "../ui/Mark";
 import { ConfirmModal, Modal, ModalHead } from "../ui/Modal";
 import { SoundToggle } from "../live/parts";
@@ -192,7 +193,8 @@ export default function SpeakingPage() {
   if (!ready) return null;
 
   return (
-    <div lang="en" className="mx-auto flex min-h-[100dvh] max-w-[1400px] flex-col px-4 py-4 sm:px-8 sm:py-6 print:hidden">
+    <div lang="en" className="isolate mx-auto flex min-h-[100dvh] max-w-[1400px] flex-col px-4 py-4 sm:px-8 sm:py-6 print:hidden">
+      <RunWater />
       <header className="flex items-center gap-2">
         <button
           type="button"

@@ -1,5 +1,6 @@
 "use client";
 
+import { spell } from "@/lib/content/spell";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -13,6 +14,7 @@ import {
 import { DECK, DRAFT_KEY, DRAFT_NAME, TEAM_COLORS, teamName } from "@/lib/taboo/shared";
 import { playSound, setSoundOn, soundOn, unlockSound } from "@/lib/taboo/sound";
 import { Icon } from "../../ui/Icon";
+import { RunWater } from "../../ui/RunHead";
 import { Loading } from "../../ui/Loading";
 import { PondCard, PondEnd } from "@/app/ui/pond/PondScene";
 
@@ -170,7 +172,8 @@ export default function TabooPlay() {
   );
 
   return (
-    <div lang="en" className="mx-auto flex min-h-[100dvh] max-w-[640px] flex-col px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-[max(12px,env(safe-area-inset-top))]">
+    <div lang="en" className="isolate mx-auto flex min-h-[100dvh] max-w-[640px] flex-col px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-[max(12px,env(safe-area-inset-top))]">
+      <RunWater />
       {top}
       {phase === "ready" && <Ready game={game} color={color} onStart={() => { unlockSound(); setFx(null); setGame(startTurn(game)); }} />}
       {phase === "turn" && <Turn game={game} deck={deck} color={color} fx={fx} onAct={act} onPause={togglePause} onEnd={() => setGame(endTurn(game))} />}
@@ -284,13 +287,13 @@ function Turn({ game, deck, color, fx, onAct, onPause, onEnd }: {
             <span className="absolute right-4 top-4 rounded-full border border-line px-2 py-0.5 text-[12px] text-mute">{card.l}</span>
             <span className="text-[17px] first-letter:uppercase leading-none text-co">Say this</span>
             <h2 className="headword mt-2 break-words text-[44px] leading-[1.05] sm:text-[56px]" aria-live="polite">
-              {card.w}
+              {spell(card.w)}
             </h2>
             <div className="my-5 w-full border-t border-dashed border-line" aria-hidden="true" />
             <span className="text-[17px] first-letter:uppercase leading-none text-bad">Don&apos;t say</span>
             <ul className="mt-2 flex flex-col gap-1.5 text-[21px] leading-snug sm:text-[24px]">
               {card.t.map((t, i) => (
-                <li key={t} className="tb-word" style={{ animationDelay: `${60 + i * 35}ms` }}>{t}</li>
+                <li key={t} className="tb-word" style={{ animationDelay: `${60 + i * 35}ms` }}>{/* "march" under "walk" is not the month. */ t === "march" && spell(card.w) === card.w ? t : spell(t)}</li>
               ))}
             </ul>
           </div>
@@ -348,7 +351,7 @@ function Review({ game, deck, color, onSet, onDone }: {
           <ul className="flex flex-col gap-2">
             {turn.plays.map((p, i) => (
               <li key={i} className="rise tb-soft flex flex-wrap items-center gap-2 rounded-[18px] px-4 py-2.5" style={{ animationDelay: `${Math.min(i, 12) * 30}ms` }}>
-                <span className="min-w-0 flex-1 truncate font-serif text-[19px]">{deck[p.card]?.w}</span>
+                <span className="min-w-0 flex-1 truncate font-serif text-[19px]">{spell(deck[p.card]?.w ?? "")}</span>
                 <span className="flex gap-1" role="group" aria-label={`Result for ${deck[p.card]?.w}`}>
                   {(["correct", "taboo", "pass"] as TabooOutcome[]).map((o) => (
                     <button
