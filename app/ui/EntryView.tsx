@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { spell } from "@/lib/content/spell";
 import { trTip } from "@/lib/content/trTips";
 import type { ReactNode } from "react";
 import { POS_LABEL, type Entry, type Sense } from "@/lib/content/types";
@@ -81,15 +82,15 @@ export function EntryView({
         // The page's title already says the word; here is how it sounds.
         <div className="flex items-center gap-4">
           <SpeakButton text={entry.lemma} big />
-          <p className="text-[16px] text-mute">
-            Listen to the word
-            {entry.quality === "user" && <span className="chip ml-2">added by you</span>}
-          </p>
+          <div className="min-w-0">
+            <SayIt word={entry.lemma} className="" />
+            {entry.quality === "user" && <span className="chip mt-1.5 inline-block">added by you</span>}
+          </div>
         </div>
       ) : (
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
-          <Heading className={`headword break-words ${compact ? "text-[34px]" : "text-[44px]"} leading-[1.05]`}>{entry.lemma}</Heading>
+          <Heading className={`headword break-words ${compact ? "text-[34px]" : "text-[44px]"} leading-[1.05]`}>{spell(entry.lemma, entry.senses.length === 1 || focus ? main?.tr : undefined)}</Heading>
           <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[15px] text-mute">
             {entry.ipa && <span>{entry.ipa}</span>}
             {entry.ipa && entry.pos && <span aria-hidden="true">·</span>}
@@ -102,13 +103,13 @@ export function EntryView({
         <SpeakButton text={entry.lemma} />
       </div>
       )}
-      {!compact && <SayIt word={entry.lemma} />}
+      {!compact && !page && <SayIt word={entry.lemma} />}
 
       {main && (
         <section className="mt-6" aria-label="Meaning">
           {nth > 0 && <p className="label">{only ? `Meaning ${nth} of ${entry.senses.length}` : `Meaning ${nth}`}</p>}
-          <p lang="tr" className={`${nth > 0 ? "mt-1" : ""} text-[22px] font-semibold leading-snug`}>{main.tr}</p>
-          {main.en && <p className="mt-1 text-[15px] leading-relaxed text-mute">{main.en}</p>}
+          <p lang="tr" className={`${nth > 0 ? "mt-1" : ""} ${page ? "font-show text-[32px] font-bold leading-[1.15] tracking-[-0.02em]" : compact ? "text-[22px] font-semibold leading-snug" : "text-[26px] font-bold leading-snug tracking-[-0.01em]"}`}>{main.tr}</p>
+          {main.en && <p className={`mt-1 leading-relaxed text-mute ${page ? "text-[17px]" : "text-[15px]"}`}>{main.en}</p>}
 
           <Examples sense={main} lemma={entry.lemma} max={examples} />
 
@@ -168,7 +169,7 @@ export function EntryView({
                 {entry.confusables.map((c) => (
                   <span key={c.lemma}>
                     <Link href={`/w/${encodeURIComponent(c.lemma)}`} className="font-semibold text-co underline decoration-co/30 underline-offset-4 hover:decoration-co">
-                      {c.lemma}
+                      {spell(c.lemma, c.tr)}
                     </Link>{" "}
                     <span lang="tr" className="text-mute">{c.tr}</span>
                   </span>

@@ -1,3 +1,4 @@
+import { titled } from "@/lib/metadata";
 import Link from "next/link";
 import { PondPage } from "@/app/ui/pond/PondPage";
 import { LIGHTHOUSE } from "@/lib/pondSpots";
@@ -138,6 +139,8 @@ function Heading({ id, children }: { id: string; children: React.ReactNode }) {
 }
 
 const p = "mt-3 text-[16px] leading-7";
+
+export const metadata = titled("How it works", "How MIMO teaches a word and brings it back at the right time.");
 
 export default function GuidePage() {
   return (

@@ -14,6 +14,7 @@ import { RETIRED_SAMPLES, SAMPLE_PACK } from "@/lib/content/sample";
 import * as local from "./local";
 import * as remote from "./remote";
 import { firstName } from "@/lib/name";
+import { knowsMimo } from "@/lib/tours";
 import type { Backup } from "@/lib/backup";
 import { flushIrregularLearning, importIrregularLearning } from "./irregularLearning";
 
@@ -297,6 +298,10 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
       await local.markSynced(pushed);
       const since = await local.lastPulledAt();
       const pulled = await remote.pullReviews(since);
+      if (!since) {
+        const mine = new Set(outgoing.map((r) => r.id));
+        if (pulled.some((r) => !mine.has(r.id))) knowsMimo();
+      }
       if (pulled.length) {
         await local.addRemoteReviews(pulled);
         await local.setLastPulledAt(new Date().toISOString());

@@ -1,3 +1,4 @@
+import { titled } from "@/lib/metadata";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { Icon } from "@/app/ui/Icon";
@@ -8,7 +9,7 @@ import { PondCard } from "@/app/ui/pond/PondScene";
 import { CLOUD, drawBalloon, drawRidge, drawWave, type Balloon } from "@/lib/pond";
 import { BOOK, CARDS, LENS, LIGHTHOUSE, SCREEN, SPOT_BOX } from "@/lib/pondSpots";
 
-export const metadata = { title: "About · MIMO" };
+export const metadata = titled("About");
 
 const H2 = "text-balance font-show text-[30px] font-extrabold leading-[1.08] tracking-[-0.03em] sm:text-[38px]";
 const LEAD = "mt-2.5 max-w-[56ch] text-[17px] leading-relaxed text-mute";

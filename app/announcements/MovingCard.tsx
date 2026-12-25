@@ -2,13 +2,20 @@
 
 import { useEffect, useRef, useState } from "react";
 import { onStep } from "@/lib/marketFrames";
+import { isPainted } from "@/lib/painted";
 import { HILL_H } from "@/lib/pixelHill";
 import { whileHovered } from "@/lib/whileHovered";
+import { Painted } from "./Painted";
 
 type Drawings = Pick<typeof import("@/lib/marketCards"), "CARD_SCENES" | "cardPen" | "paintCardBack">;
 
 /** The moving picture of a card. It fills its box; the ground is at the bottom. `small`: the whole width in a small box of a list, where it moves only under the mouse. */
 export function MovingCard({ id, small = false }: { id: string; small?: boolean }) {
+  if (isPainted(id)) return <Painted id={id} live={small ? "hover" : true} className="pointer-events-none absolute inset-0 h-full w-full" />;
+  return <PixelCard id={id} small={small} />;
+}
+
+function PixelCard({ id, small }: { id: string; small: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const [lib, setLib] = useState<Drawings | null>(null);
   useEffect(() => {

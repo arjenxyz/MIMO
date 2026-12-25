@@ -168,9 +168,10 @@ export function MemberList({ myKey, onPick, tag }: { myKey: string | null; onPic
                   <button
                     type="button"
                     onClick={() => onPick(m)}
-                    className={`tap flex min-h-[46px] w-full items-center gap-2.5 rounded-lg px-2 py-1 text-left hover:bg-ink/[0.05] ${m.online ? "" : "opacity-60"}`}
+                    className="tap flex min-h-[46px] w-full items-center gap-2.5 rounded-lg px-2 py-1 text-left hover:bg-ink/[0.05]"
                   >
-                    <span className="relative">
+                    {/* Only the picture is pale for someone away; the name stays easy to read. */}
+                    <span className={`relative ${m.online ? "" : "opacity-60"}`}>
                       <Framed item={looks[m.role === "developer" ? dev : m.key]?.frame} size={32}>
                         <Face m={m} size={32} />
                       </Framed>
@@ -178,7 +179,7 @@ export function MemberList({ myKey, onPick, tag }: { myKey: string | null; onPic
                     </span>
                     <span className="min-w-0 flex-1">
                       <span
-                        className={`block truncate text-[14.5px] font-medium ${m.role === "developer" || m.role === "bot" ? "text-co" : m.role === "verified" && tag?.(m) ? "role-name" : ""}`}
+                        className={`block truncate text-[14.5px] ${m.online ? "font-medium" : ""} ${m.role === "developer" || m.role === "bot" ? "text-co" : m.role === "verified" && tag?.(m) ? "role-name" : ""}`}
                         style={m.role === "verified" ? roleColor(tag?.(m)) : undefined}
                       >
                         {m.name}

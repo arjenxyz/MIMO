@@ -11,6 +11,7 @@ import { playSfx, preloadSfx } from "@/lib/live/sound";
 import { NICK_MESSAGE, nickProblem } from "@/lib/live/nick";
 import { useLearner } from "@/lib/store/LearnerProvider";
 import { Icon } from "../ui/Icon";
+import { RunWater } from "../ui/RunHead";
 import { Mark } from "../ui/Mark";
 import { ConfirmModal, Modal } from "../ui/Modal";
 import { NO_FILL } from "@/lib/noFill";
@@ -74,7 +75,8 @@ function Play() {
   };
 
   return (
-    <div lang="en" className="mx-auto flex min-h-[100dvh] max-w-[520px] flex-col px-4 py-4">
+    <div lang="en" className="isolate mx-auto flex min-h-[100dvh] max-w-[520px] flex-col px-4 py-4">
+      <RunWater />
       <header className="flex items-center gap-2">
         {seat && playing ? (
           <button
@@ -277,7 +279,7 @@ function InGame({
   }
 
   return (
-    <main className="flex flex-1 flex-col pt-4">
+    <div className="flex flex-1 flex-col pt-4">
       <div className="flex items-center gap-3 rounded-[20px] border-2 border-line bg-soft/40 py-2 pl-2 pr-3">
         <span
           className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border-2 border-transparent bg-hl font-serif text-[19px] font-bold uppercase"
@@ -287,7 +289,8 @@ function InGame({
         </span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[17px] font-bold leading-tight">{me?.nick ?? seat.nick}</span>
-          {me && view.state !== "lobby" && <span className="block text-[13px] leading-tight text-mute">number {me.rank}</span>}
+          {/* Without a point everyone would be "number 1". */}
+          {me && me.score > 0 && view.state !== "lobby" && <span className="block text-[13px] leading-tight text-mute">number {me.rank}</span>}
         </span>
         <SoundToggle className="-my-1" />
         <span className="flex items-baseline gap-1">
@@ -392,7 +395,7 @@ function InGame({
               </p>
             </>
           )}
-          {me && <p className="mt-6 rounded-2xl border-2 border-transparent bg-hl px-4 py-2 text-[20px] font-bold">You are number {me.rank}</p>}
+          {me && me.score > 0 && <p className="mt-6 rounded-2xl border-2 border-transparent bg-hl px-4 py-2 text-[20px] font-bold">You are number {me.rank}</p>}
         </Middle>
       )}
 
@@ -401,7 +404,7 @@ function InGame({
       {view.state === "done" && view.ended !== "host_left" && (
         <Finish me={me} total={view.players.length} fastest={!!me && !!view.speedy?.some((p) => p.nick === me.nick)} onLeave={onLeave} />
       )}
-    </main>
+    </div>
   );
 }
 

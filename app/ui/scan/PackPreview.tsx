@@ -1,5 +1,6 @@
 "use client";
 
+import { spell } from "@/lib/content/spell";
 import type { Pack } from "@/lib/content/types";
 import { POS_LABEL } from "@/lib/content/types";
 import { oxford, LEVELS } from "@/app/drill/source";
@@ -50,7 +51,7 @@ export function PackPreview({
               {i + 1}
             </span>
             <span className="min-w-0 flex-1">
-              <b className="font-semibold">{e.lemma}</b> <span className="text-[13px] text-mute">{POS_LABEL[e.pos] ?? e.pos}</span>
+              <b className="font-semibold">{spell(e.lemma)}</b> <span className="text-[13px] text-mute">{POS_LABEL[e.pos] ?? e.pos}</span>
             </span>
             <span lang="tr" className="max-w-[52%] truncate text-right text-[15px] text-mute">
               {e.senses[0].tr}

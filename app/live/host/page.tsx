@@ -614,7 +614,7 @@ function Lobby({ view, busy, onStart, onKick }: { view: LiveView; busy: boolean;
   const [asking, setAsking] = useState<{ id: string; nick: string } | null>(null);
 
   return (
-    <main className="mt-6 grid flex-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+    <div className="mt-6 grid flex-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
       <section className="flex flex-col items-center rounded-[28px] border-2 border-line bg-paper p-6 text-center shadow-[0_16px_36px_-22px_rgb(13_36_130/0.5)]">
         <p className="text-[24px] first-letter:uppercase leading-none text-co">join on your phone</p>
         <p className="mt-2 text-[clamp(18px,2.2vw,26px)] font-semibold">{joinUrl}</p>
@@ -681,7 +681,7 @@ function Lobby({ view, busy, onStart, onKick }: { view: LiveView; busy: boolean;
           }}
         />
       )}
-    </main>
+    </div>
   );
 }
 
@@ -720,7 +720,7 @@ function QuestionBoard({
   const most = Math.max(1, ...(view.counts ?? [0]));
   const frac = view.seconds ? left / view.seconds : 0;
   return (
-    <main className="mt-4 flex flex-1 flex-col gap-4">
+    <div className="mt-4 flex flex-1 flex-col gap-4">
       <div className="flex items-center gap-3">
         <div className="flex min-w-0 flex-1 items-center gap-3">
           <span className="shrink-0 text-[15px] font-semibold tabular-nums text-mute">
@@ -853,7 +853,7 @@ function QuestionBoard({
           </>
         )}
       </div>
-    </main>
+    </div>
   );
 }
 
@@ -927,7 +927,7 @@ function Podium({ view }: { view: LiveView }) {
   const count = view.players.length;
 
   return (
-    <main className="relative mt-1 flex min-h-0 flex-1 flex-col overflow-hidden">
+    <div className="relative mt-1 flex min-h-0 flex-1 flex-col overflow-hidden">
       <div className="flex items-start justify-between gap-4">
         <div>
           <p className="font-show text-[clamp(20px,2vw,28px)] leading-none text-co">Game over</p>
@@ -1008,7 +1008,7 @@ function Podium({ view }: { view: LiveView }) {
       </div>
       {!calm && !shown(1) && <Drumroll place={waitingFor ?? 1} />}
       {shown(1) && !calm && <Confetti />}
-    </main>
+    </div>
   );
 }
 

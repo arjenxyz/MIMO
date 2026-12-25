@@ -6,8 +6,9 @@ import { friendOf } from "@/lib/cast";
 import { daysSince } from "@/lib/presence";
 import { Icon } from "../ui/Icon";
 import { DockPicture } from "./DockPicture";
-import { MOVING_CARDS, cardStyle } from "@/lib/marketArt";
+import { cardMoves, cardStyle } from "@/lib/marketArt";
 import { itemUrl, type Look } from "@/lib/market";
+import { isPainted } from "@/lib/painted";
 import { BannerArt, Framed } from "./Wear";
 import { MovingCard } from "./MovingCard";
 import { Face, ROLE, type Member } from "./Members";
@@ -33,7 +34,7 @@ export function ProfileFace({ m, roles, look, manage, corner, note, children }: 
   const on = m.online || m.you || bot !== null;
   const accounts = useAccounts();
   const id = bot ? null : dockId(accounts.find((a) => (m.role === "developer" ? a.developer : a.id === m.key)));
-  const moves = look?.card && !look.card.image && look.card.id in MOVING_CARDS ? look.card.id : null;
+  const moves = look?.card && !look.card.image && cardMoves(look.card.id) ? look.card.id : null;
   const days = daysSince(m.joined);
   const since = bot ? bot.since : m.joined && !Number.isNaN(Date.parse(m.joined)) ? fmt.format(new Date(m.joined)) : null;
   return (
@@ -80,7 +81,7 @@ export function ProfileFace({ m, roles, look, manage, corner, note, children }: 
             {m.you && " · you"}
           </p>
 
-          <div className="mt-3.5 rounded-2xl bg-soft p-3.5">
+          <div className={`mt-3.5 rounded-2xl p-3.5 ${moves && isPainted(moves) ? "bg-soft/85" : "bg-soft"}`}>
             {(bot || m.role === "developer") && (
               <Part title="About">
                 <p className="text-[15px] leading-relaxed">{bot ? bot.about : ROLE.developer.note}</p>
@@ -111,7 +112,7 @@ export function ProfileFace({ m, roles, look, manage, corner, note, children }: 
           </div>
           {children}
           {/* Here the characters live. */}
-          {moves && <div className="h-[86px]" aria-hidden="true" />}
+          {moves ? <div className={isPainted(moves) ? "h-[104px]" : "h-[86px]"} aria-hidden="true" /> : look?.card?.image && <div className="h-[100px]" aria-hidden="true" />}
           </div>
         </div>
     </div>

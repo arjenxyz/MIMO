@@ -47,6 +47,7 @@ import { onReturn } from "@/lib/onReturn";
 import { Friends, PixelFriend } from "../ui/pond/PixelFriend";
 import { BotAvatar } from "./BotAvatar";
 import { BotNote } from "./BotNote";
+import { ChatPal } from "./ChatPal";
 import { botNote, readBlocked } from "@/lib/bot";
 import { readWatch } from "@/lib/watch";
 import { AnyEmoji, Emote, EmoteText, IN_LINE } from "./Emote";
@@ -603,6 +604,7 @@ function Composer({
   onTyping,
   onEditLast,
   onPoll,
+  pal = false,
 }: {
   placeholder: string;
   accounts: Account[];
@@ -620,7 +622,10 @@ function Composer({
   onEditLast?: () => void;
   /** Shown in a channel, not in a thread. */
   onPoll?: () => void;
+  /** Mimo stands on this box. */
+  pal?: boolean;
 }) {
+  const [sent, setSent] = useState(0);
   const [text, setText] = useState(() => readDraft(draftId).text);
   const [marks, setMarks] = useState(false);
   const [emoji, setEmoji] = useState(false);
@@ -738,6 +743,7 @@ function Composer({
     const ok = await onSend(body, mentionedIds(body, picked));
     setBusy(false);
     if (ok) {
+      setSent((n) => n + 1);
       setText("");
       setCaret(0);
       setPicked([]);
@@ -746,6 +752,7 @@ function Composer({
   }
   return (
     <div className="relative">
+      {pal && !note && <ChatPal typing={text.trim() !== ""} sent={sent} />}
       {emoji && (
         <div data-emoji role="dialog" aria-label="Emoji picker" className="absolute bottom-full right-0 z-10 mb-2 w-full max-w-[360px] rounded-xl bg-paper p-3 shadow-[0_4px_24px_rgb(var(--ink)/0.18)]">
           <EmojiPicker
@@ -996,6 +1003,7 @@ export function ChatRoom({
   const end = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const threadEnd = useRef<HTMLDivElement>(null);
+  const inside = useRef<HTMLDivElement>(null);
   // Everything after this time is new: it was written since the last visit, or while this tab was away.
   const [newFrom, setNewFrom] = useState<string | null>(() => chatSeenAt(me, channel));
   /** Marked unread by hand: reading on doesn't mark it read until you come back. */
@@ -1257,7 +1265,8 @@ export function ChatRoom({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [msgs, toEnd]);
 
-  // The box grows or a phone's keyboard opens: the newest message stays above it.
+  // The box grows or a phone's keyboard opens: the newest message stays above it. The same when the
+  // last message itself grows, with a reaction, a picture or its edit box.
   useEffect(() => {
     const el = scroller.current;
     if (!el) return;
@@ -1265,6 +1274,7 @@ export function ChatRoom({
       if (opened.current && atEnd.current) el.scrollTop = el.scrollHeight;
     });
     watch.observe(el);
+    if (inside.current) watch.observe(inside.current);
     return () => watch.disconnect();
   }, []);
 
@@ -1542,6 +1552,7 @@ export function ChatRoom({
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <div className="relative flex min-h-0 flex-1 flex-col">
         <div ref={scroller} onScroll={onScroll} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-3 md:px-6 md:pb-4">
+          <div ref={inside}>
           {older ? (
             <div className="flex justify-center py-4">
               <button type="button" onClick={() => void loadOlder()} disabled={loadingOlder} className="tap min-h-[40px] rounded-full bg-soft px-4 text-[14px] font-semibold text-co hover:bg-line disabled:opacity-60">
@@ -1595,6 +1606,7 @@ export function ChatRoom({
             </ol>
           )}
           <div ref={end} />
+          </div>
         </div>
         {away !== null && msgs && msgs.length > 0 && (
           <button
@@ -1627,6 +1639,7 @@ export function ChatRoom({
             note={muteNote}
             canAll={can.moderate}
             onPoll={() => setPolling(true)}
+            pal
           />
           {channel === "general" && !muteNote && <p className="mt-1.5 text-center text-[12px] text-mute">Messages in #general are deleted after 24 hours.</p>}
           {slow > 0 && !muteNote && <p className="mt-1.5 text-center text-[13px] text-mute">Slow mode: one message every {waitText(slow).replace(/^1 /, "")}.</p>}

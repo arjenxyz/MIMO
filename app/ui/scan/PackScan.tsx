@@ -1,5 +1,6 @@
 "use client";
 
+import { spell } from "@/lib/content/spell";
 import { useEffect, useRef, useState } from "react";
 import { POS_LABEL } from "@/lib/content/types";
 import type { ScreeningChoice } from "@/lib/engine/assessment";
@@ -192,7 +193,7 @@ export function PackScan({
             I know it
           </span>
           <div>
-            <h1 className="headword break-words text-[46px] leading-tight">{cap(word.entry.lemma)}</h1>
+            <h1 className="headword break-words text-[46px] leading-tight">{cap(spell(word.entry.lemma))}</h1>
             <p className="mt-1.5 flex flex-wrap items-center justify-center gap-x-2 text-[15px] text-mute">
               {word.entry.ipa && <span>{word.entry.ipa}</span>}
               {word.entry.ipa && pos && <span aria-hidden="true">·</span>}
@@ -212,7 +213,7 @@ export function PackScan({
             style={{ "--from": `${leaving.from}px`, "--rot": `${leaving.from / 24}deg` } as React.CSSProperties}
             aria-hidden="true"
           >
-            <p className="headword break-words text-[46px] leading-tight">{cap(leaving.word.entry.lemma)}</p>
+            <p className="headword break-words text-[46px] leading-tight">{cap(spell(leaving.word.entry.lemma))}</p>
           </div>
         )}
       </div>

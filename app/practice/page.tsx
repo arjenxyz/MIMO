@@ -33,7 +33,7 @@ function useCountUp(n: number) {
     let raf = 0;
     const start = performance.now();
     const tick = (t: number) => {
-      const k = Math.min(1, (t - start) / 1100);
+      const k = Math.min(1, Math.max(0, (t - start) / 1100));
       setV(Math.round(n * (1 - Math.pow(1 - k, 3))));
       if (k < 1) raf = requestAnimationFrame(tick);
     };

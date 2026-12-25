@@ -29,7 +29,8 @@ const DATA_LINES = [
 ];
 
 /** ArjenHub signs in by email link, so an email identity in MIMO is an ArjenHub sign-in. */
-const METHOD: Record<string, string> = { google: "Google", email: "ArjenHub" };
+const METHOD: Record<string, string> = { google: "Google", email: "ArjenHub", github: "GitHub", discord: "Discord", linkedin: "LinkedIn", linkedin_oidc: "LinkedIn", apple: "Apple" };
+const methodName = (id: string) => METHOD[id] ?? id.replace(/_oidc$/, "").replace(/^./, (c) => c.toUpperCase());
 
 export default function AccountPage() {
   const { ready, authKnown, user, sync, developer, reviews, cards, senses, packs, settings } = useLearner();
@@ -66,7 +67,7 @@ export default function AccountPage() {
   if (!ready || (remote.hasBackend && !authKnown)) return <Loading />;
 
   const name = settings.name ?? userName(user)?.split(/\s+/)[0] ?? null;
-  const methods = [...new Set((user?.identities ?? []).map((i) => METHOD[i.provider] ?? i.provider))];
+  const methods = [...new Set((user?.identities ?? []).map((i) => methodName(i.provider)))];
 
   const signOut = async () => {
     setLeaving(true);

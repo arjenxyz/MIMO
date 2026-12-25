@@ -2,10 +2,10 @@
 
 import { forwardRef, useCallback, useEffect, useRef, useState } from "react";
 
-const HOLD_MS = 5000;
+const HOLD_MS = 1500;
 
 /**
- * Confirm something that can't be undone by holding for five seconds. On a phone or tablet it
+ * Confirm something that can't be undone by holding for a moment. On a phone or tablet it
  * looks like a fingerprint pad (only a picture: nothing is read); with a mouse it is a pad to
  * press and hold. Space or Enter held down does the same. Letting go early starts it over.
  */
@@ -44,7 +44,7 @@ export const HoldToConfirm = forwardRef<HTMLButtonElement, { onDone: () => void;
     started.current = performance.now();
     const tick = (now: number) => {
       if (started.current === null) return;
-      const p = Math.min(1, (now - started.current) / HOLD_MS);
+      const p = Math.min(1, Math.max(0, (now - started.current) / HOLD_MS));
       setProgress(p);
       if (p >= 1) {
         finished.current = true;
@@ -64,7 +64,6 @@ export const HoldToConfirm = forwardRef<HTMLButtonElement, { onDone: () => void;
     if (disabled) stop(false);
   }, [disabled, stop]);
 
-  const left = Math.ceil((1 - progress) * (HOLD_MS / 1000));
   const r = 46;
   const c = 2 * Math.PI * r;
   const message = disabled
@@ -72,12 +71,12 @@ export const HoldToConfirm = forwardRef<HTMLButtonElement, { onDone: () => void;
     : progress >= 1
       ? "Confirmed!"
       : holding
-        ? `Keep holding… ${left}`
+        ? "Keep holding…"
         : early
-          ? "You let go too soon. Hold for 5 seconds."
+          ? "You let go too soon. Hold it a little longer."
           : touch
-            ? "Hold your finger here for 5 seconds"
-            : "Press and hold here for 5 seconds";
+            ? "Hold your finger here"
+            : "Press and hold here";
 
   return (
     <div className="flex flex-col items-center">
@@ -85,7 +84,7 @@ export const HoldToConfirm = forwardRef<HTMLButtonElement, { onDone: () => void;
         ref={ref}
         type="button"
         disabled={disabled}
-        aria-label={`Hold for 5 seconds to confirm your ${what}`}
+        aria-label={`Press and hold to confirm your ${what}`}
         aria-describedby="hold-help"
         onPointerDown={(e) => {
           if (e.button !== 0) return;
@@ -107,7 +106,7 @@ export const HoldToConfirm = forwardRef<HTMLButtonElement, { onDone: () => void;
         onBlur={() => stop(false)}
         onContextMenu={(e) => e.preventDefault()}
         style={{ WebkitTouchCallout: "none", WebkitUserSelect: "none", touchAction: "none" }}
-        className={`group relative grid h-[124px] w-[124px] select-none place-items-center rounded-full outline-none transition-transform duration-200 focus-visible:ring-4 focus-visible:ring-co/30 disabled:cursor-not-allowed ${
+        className={`group relative grid h-[104px] w-[104px] select-none place-items-center rounded-full outline-none transition-transform duration-200 focus-visible:ring-4 focus-visible:ring-co/30 disabled:cursor-not-allowed ${
           holding ? "scale-[0.97]" : "hover:scale-[1.02]"
         }`}
       >
@@ -126,7 +125,7 @@ export const HoldToConfirm = forwardRef<HTMLButtonElement, { onDone: () => void;
           />
         </svg>
         <span
-          className={`grid h-[92px] w-[92px] place-items-center rounded-full border-2 transition-colors ${
+          className={`grid h-[76px] w-[76px] place-items-center rounded-full border-2 transition-colors ${
             disabled
               ? "border-line bg-soft text-line"
               : progress >= 1
@@ -165,7 +164,7 @@ function Fingerprint({ fill }: { fill: number }) {
     "M80 66c0 9-2 18-6 26",
   ];
   return (
-    <svg viewBox="16 20 76 80" className="h-[64px] w-[64px]">
+    <svg viewBox="16 20 76 80" className="h-[52px] w-[52px]">
       <defs>
         <linearGradient id="fp-fill" x1="0" y1="1" x2="0" y2="0">
           <stop offset={fill} stopColor="rgb(var(--co))" />
@@ -173,7 +172,7 @@ function Fingerprint({ fill }: { fill: number }) {
         </linearGradient>
       </defs>
       {ridges.map((d) => (
-        <path key={d} d={d} fill="none" stroke="url(#fp-fill)" strokeWidth="3" strokeLinecap="round" />
+        <path key={d} d={d} fill="none" stroke={fill > 0 ? "url(#fp-fill)" : "currentColor"} strokeWidth="3" strokeLinecap="round" />
       ))}
     </svg>
   );
@@ -182,7 +181,7 @@ function Fingerprint({ fill }: { fill: number }) {
 /** A mouse pointer pressing down, for screens with a mouse. */
 function PressMark() {
   return (
-    <svg viewBox="0 0 48 48" className="h-[46px] w-[46px]">
+    <svg viewBox="0 0 48 48" className="h-[38px] w-[38px]">
       <path d="M16 8l20 20-9 1 5 11-5 2-5-11-6 6Z" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinejoin="round" />
       <path d="M8 18a14 14 0 0 1 6-10M6 26a22 22 0 0 1 2-6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" opacity="0.5" />
     </svg>

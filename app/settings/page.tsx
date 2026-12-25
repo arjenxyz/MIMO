@@ -8,7 +8,7 @@ import { Loading } from "../ui/Loading";
 import { NewsTicker } from "../ui/NewsTicker";
 import { LinkRow, Section, Switch } from "../ui/SettingsParts";
 import { Icon } from "../ui/Icon";
-import { resetTour } from "../ui/tour/Tour";
+import { resetTour } from "@/lib/tours";
 import { PondPage } from "@/app/ui/pond/PondPage";
 import { BUOY } from "@/lib/pondSpots";
 
@@ -75,7 +75,7 @@ function Row({ title, hint, children }: { title: string; hint?: string; children
 }
 
 export default function SettingsPage() {
-  const { ready, settings, updateSettings, packs, reviews } = useLearner();
+  const { ready, settings, updateSettings, packs, cards, senses } = useLearner();
   const router = useRouter();
   const [sound, setSound] = useState(true);
   const [savedStudy, showStudy] = useSaved();
@@ -88,7 +88,8 @@ export default function SettingsPage() {
   if (!ready) return <Loading />;
 
   const activePacks = packs.filter((p) => settings.activePackIds.includes(p.id)).length;
-  const words = new Set(reviews.map((r) => r.senseId)).size;
+  // The same count as on Today: a word that was only said to be known isn't studied.
+  const words = new Set([...cards.values()].map((c) => senses.get(c.senseId)?.entry.lemma).filter(Boolean)).size;
 
   return (
     <PondPage title="Settings" note="Study and sound, the way you like them." spot={BUOY} max={720}>
@@ -123,7 +124,7 @@ export default function SettingsPage() {
             href="/packs"
             icon="packs"
             title="Your packs"
-            hint={`${activePacks} ${activePacks === 1 ? "pack" : "packs"} on · ${words} words studied`}
+            hint={`${activePacks} ${activePacks === 1 ? "pack" : "packs"} on · ${words} ${words === 1 ? "word" : "words"} started`}
           />
         </div>
       </Section>

@@ -82,12 +82,14 @@ export default function ProgressPage() {
       d.setDate(d.getDate() - 1);
     }
 
-    // Words waiting for review by the end of today, and tomorrow.
+    // Words waiting for review by the end of today, and tomorrow. Words of a pack that was removed
+    // rest until it comes back: they can't be studied, so they don't count.
     const endToday = new Date(now);
     endToday.setHours(23, 59, 59, 999);
     const dueWords = (until: number, from = -Infinity) => {
       const s = new Set<string>();
       for (const c of cards.values()) {
+        if (!senses.has(c.senseId)) continue;
         const t = c.card.due.getTime();
         if (t <= until && t > from) s.add(c.senseId);
       }
@@ -278,8 +280,8 @@ export default function ProgressPage() {
         <>
           <dl className="grid grid-cols-3 gap-4 sm:max-w-[760px]">
             {[
-              { n: data.streak, t: "days in a row" },
-              { n: data.dueToday, t: "reviews today" },
+              { n: data.streak, t: data.streak === 1 ? "day in a row" : "days in a row" },
+              { n: data.dueToday, t: data.dueToday === 1 ? "review today" : "reviews today" },
               { n: data.right === null ? "–" : `${data.right}%`, t: "right this month" },
             ].map((d) => (
               <div key={d.t} className="flex flex-col-reverse justify-end">

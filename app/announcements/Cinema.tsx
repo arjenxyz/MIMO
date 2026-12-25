@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { clock } from "@/lib/watch";
 import { DOCK_THEMES, themeVars } from "@/lib/dockThemes";
 import { PixelFace } from "../ui/pond/PixelFriend";
 import type { PixelName } from "@/lib/pixelFriends";
@@ -166,5 +167,19 @@ export function PixelDoor({ open, size = 40 }: { open: boolean; size?: number })
         </>
       )}
     </svg>
+  );
+}
+
+/** The countdown of a room with nobody inside, like 0:42. */
+export function Closing({ at }: { at: number }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = window.setInterval(() => setNow(Date.now()), 250);
+    return () => window.clearInterval(t);
+  }, []);
+  return (
+    <span className="tabular-nums" aria-hidden="true">
+      {clock(Math.max(0, Math.ceil((at - now) / 1000)))}
+    </span>
   );
 }

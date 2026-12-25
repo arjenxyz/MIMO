@@ -3,6 +3,8 @@
  * Everything is our own: one letter or one step is one pixel. Frames are in marketFrames.ts, banners in marketScenes.ts.
  */
 
+import { PAINTED } from "./painted";
+
 type CardColours = { paper: string; soft: string; ink: string; mute: string; line: string };
 const LIGHT: CardColours = { paper: "255 255 255", soft: "255 255 255", ink: "21 23 30", mute: "70 74 92", line: "214 218 230" };
 const DARK: CardColours = { paper: "16 20 44", soft: "30 36 72", ink: "240 243 255", mute: "186 196 230", line: "60 70 118" };
@@ -48,12 +50,15 @@ export const MOVING_CARDS: Record<string, { dark: boolean; sky: [string, string,
 };
 const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 const mix = (a: number[], b: number[], part: number) => a.map((v, i) => Math.round(v + (b[i] - v) * part)).join(" ");
-for (const [id, { dark, sky }] of Object.entries(MOVING_CARDS)) {
-  const [paper, ink] = [rgb(sky[0]), (dark ? DARK : LIGHT).ink.split(" ").map(Number)];
+/** Cards on which something moves: pixels, and the paintings of painted.ts. */
+const PAINTED_CARDS = Object.entries(PAINTED).filter(([id]) => id.startsWith("card-")).map(([id, p]) => [id, { dark: p.dark === true, sky: p.sky! }] as const);
+export const cardMoves = (id: string) => id in MOVING_CARDS || (id in PAINTED && id in CARDS);
+for (const [id, { dark, sky }] of [...Object.entries(MOVING_CARDS), ...PAINTED_CARDS]) {
+  const [paper, ink] = [rgb(PAINTED[id]?.paper ?? sky[0]), (dark ? DARK : LIGHT).ink.split(" ").map(Number)];
   CARDS[id] = {
     dark,
-    colours: { paper: paper.join(" "), soft: dark ? mix(paper, [0, 0, 0], 0.28) : "255 255 255", mute: mix(paper, ink, 0.74), line: mix(paper, ink, 0.2) },
-    back: `linear-gradient(180deg,${sky[0]} 60%,${sky[3]})`,
+    colours: { paper: paper.join(" "), soft: dark ? mix(paper, [0, 0, 0], 0.28) : "255 255 255", mute: mix(paper, ink, id in PAINTED ? 0.9 : 0.74), line: mix(paper, ink, 0.2) },
+    back: id in PAINTED ? `linear-gradient(180deg,${sky.join()})` : `linear-gradient(180deg,${sky[0]} 60%,${sky[3]})`,
   };
 }
 export const CARD_IDS = Object.keys(CARDS);
@@ -69,8 +74,9 @@ export function cardStyle(id: string, picture: string | null, dark: boolean): Re
     "--co": "52 78 222", "--coink": "40 62 190", "--onco": "255 255 255",
     color: `rgb(${c.ink})`,
     backgroundColor: `rgb(${c.paper})`,
-    backgroundImage: picture ? `linear-gradient(rgb(${c.paper} / .55), rgb(${c.paper} / .8)), url("${picture}")` : own.back,
+    // A picture is softer behind the words, and clear at the bottom, where the card leaves room for it.
+    backgroundImage: picture ? `linear-gradient(rgb(${c.paper} / .5), rgb(${c.paper} / .62) max(45%, calc(100% - 150px)), rgb(${c.paper} / 0) max(76%, calc(100% - 84px))), url("${picture}")` : own.back,
     backgroundSize: "cover",
-    backgroundPosition: "center",
+    backgroundPosition: picture ? "center bottom" : "center",
   };
 }

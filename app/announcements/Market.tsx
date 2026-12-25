@@ -1,93 +1,71 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { setLook, useLooks } from "@/lib/dockLooks";
-import { KINDS, SET, itemUrl, marketError, partsOf, readMarket, type ItemKind, type Look, type Market as State, type MarketItem, type MarketSet, type Thing } from "@/lib/market";
-import { MOVING_CARDS, cardStyle } from "@/lib/marketArt";
+import { studyDay } from "@/lib/engine/day";
+import { KINDS, marketError, partsOf, readMarket, type Market as State, type MarketSet, type Thing } from "@/lib/market";
+import { SORTS, THEMES, arrange, forSale, inWindow, shelf, themeOf, type Sort, type Theme } from "@/lib/marketShop";
 import { createClient } from "@/lib/supabase/client";
 import { Icon } from "../ui/Icon";
 import { Modal, ModalHead } from "../ui/Modal";
 import { PixelFriend } from "../ui/pond/PixelFriend";
 import { DockPicture } from "./DockPicture";
-import { Face, type Member } from "./Members";
-import { ProfileFace, type CardRole } from "./ProfileCard";
-import { MovingCard } from "./MovingCard";
-import { BannerArt, Framed } from "./Wear";
+import { Awning, Coin, Sign, ThingArt } from "./MarketArt";
+import { DEPARTMENTS, PLACES, type Place, type Stock } from "./MarketNav";
+import { ThingWindow, mimos } from "./MarketWindow";
+import type { Member } from "./Members";
+import type { CardRole } from "./ProfileCard";
 
-const COIN = ["...oooooo...", "..oyyyyyyo..", ".oyyllllyyo.", "oyylyyyyyyyo", "oylyKyyKyydo", "oylyKyyKyydo", "oylyyyyyyydo", "oyyKyyyyKydo", "oyyyKKKKyydo", ".oyyyyyyddo.", "..oyddddyo..", "...oooooo..."];
-const COIN_COLOURS: Record<string, string> = { o: "#b9781c", y: "#ffcf3c", l: "#fff0a0", d: "#f0ac2e", K: "#7a4a12" };
-/** One mimo: a gold coin with a smile. */
-export function Coin({ size = 16, className = "" }: { size?: number; className?: string }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 12 12" shapeRendering="crispEdges" aria-hidden="true" className={`shrink-0 ${className}`}>
-      {COIN.flatMap((row, y) => [...row].map((l, x) => l !== "." && <rect key={`${x}.${y}`} x={x} y={y} width={1.02} height={1.02} fill={COIN_COLOURS[l]} />))}
-    </svg>
-  );
-}
-const mimos = (n: number) => `${n.toLocaleString("en-GB")} ${n === 1 ? "mimo" : "mimos"}`;
+/** Every shelf has the same places, so everything stands in line. */
+const GRID = "grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 sm:gap-x-4 sm:gap-y-7 lg:grid-cols-4 lg:gap-x-5";
+/** So many things stand in a department at first: whole rows with two, three and four places. */
+const FIRST = 12;
 
-/** What an item looks like, on its card in the Market. */
-export function ItemArt({ item, me }: { item: MarketItem; me: Member }) {
-  if (item.kind === "banner")
-    return (
-      <span className="relative block h-full w-full overflow-hidden">
-        <BannerArt item={item} still="hover" />
-      </span>
-    );
-  if (item.kind === "frame")
-    return (
-      <span className="grid h-full w-full place-items-center bg-co/[0.09]">
-        <Framed item={item} size={78}>
-          <Face m={me} size={78} />
-        </Framed>
-      </span>
-    );
-  if (!item.image && item.id in MOVING_CARDS)
-    return (
-      <span className="relative block h-full w-full overflow-hidden">
-        <MovingCard id={item.id} small />
-      </span>
-    );
-  // A small card in its colours.
+/** One thing on a shelf. */
+function Tile({ thing, has, wears, onOpen, label }: { thing: Thing; has: boolean; wears: boolean; onOpen: (t: Thing) => void; /** What it is, where things of every kind stand together. */ label?: string }) {
   return (
-    <span className="grid h-full w-full place-items-center bg-co/[0.09]">
-      <span className="block h-[104px] w-[92px] overflow-hidden rounded-xl shadow-[0_6px_16px_-6px_rgb(8_16_60/0.5)]" style={cardStyle(item.id, itemUrl(item), item.dark) ?? undefined}>
-        <span className="block h-7 bg-ink/20" />
-        <span className="-mt-3.5 ml-2 block h-7 w-7 rounded-full bg-ink/70 ring-[3px] ring-paper" />
-        <span className="ml-2 mt-1.5 block h-1.5 w-12 rounded-full bg-ink/80" />
-        <span className="ml-2 mt-1 block h-1.5 w-8 rounded-full bg-mute/70" />
-        <span className="mx-2 mt-2 block h-6 rounded-md bg-soft/80" />
+    <button type="button" onClick={() => onOpen(thing)} className="press tap group block w-full rounded-[18px] text-left">
+      <span className="relative block aspect-[5/4] overflow-hidden rounded-[18px]">
+        <ThingArt thing={thing} small={label !== undefined} />
+        <span className="pointer-events-none absolute inset-0 rounded-[18px] ring-1 ring-inset ring-ink/[0.07] group-hover:ring-[3px] group-hover:ring-co" />
+        {wears && (
+          <span className="absolute right-2 top-2 grid h-7 w-7 place-items-center rounded-full bg-ok text-white ring-2 ring-white">
+            <Icon name="check" size={16} />
+          </span>
+        )}
       </span>
-    </span>
-  );
-}
-
-/** A whole set at once: the banner over the card, and the frame where they meet. */
-export function SetArt({ set, me }: { set: MarketSet; me: Member }) {
-  const look: Look = Object.fromEntries(set.parts.map((p) => [p.kind, p]));
-  return (
-    <span className="relative block h-full w-full overflow-hidden" style={look.card ? (cardStyle(look.card.id, itemUrl(look.card), look.card.dark) ?? undefined) : undefined}>
-      <span className="relative block h-[120px] overflow-hidden">{look.banner && <BannerArt item={look.banner} still="hover" />}</span>
-      <span className="absolute inset-x-0 bottom-0 top-[120px]">{look.card && !look.card.image && look.card.id in MOVING_CARDS && <MovingCard id={look.card.id} small />}</span>
-      <span className="absolute left-5 top-[76px] rounded-full bg-paper p-1">
-        <Framed item={look.frame} size={68}>
-          <Face m={me} size={68} />
-        </Framed>
+      <span className="mt-2.5 block truncate px-0.5 text-[15.5px] font-semibold leading-tight">{label ?? thing.name}</span>
+      <span className="mt-1.5 flex min-h-[20px] items-center gap-1.5 truncate px-0.5 text-[14.5px]">
+        {label ? (
+          <span className="truncate text-mute">{thing.name.replace(/ (frame|card|banner)$/, "")}</span>
+        ) : wears ? (
+          <span className="font-semibold text-ok">On now</span>
+        ) : has ? (
+          <span className="text-mute">Yours</span>
+        ) : (
+          <>
+            <Coin size={16} />
+            <span className="font-semibold tabular-nums">{thing.price ? thing.price.toLocaleString("en-GB") : "Free"}</span>
+          </>
+        )}
       </span>
-    </span>
+    </button>
   );
 }
 
 /** The Market of The Dock: things for your profile, paid with the mimos you earn by writing. */
-export function Market({ me, roles, onMenu, onManage, stale }: { me: Member; roles: CardRole[]; onMenu: () => void; /** For the developer. */ onManage?: () => void; /** The settings are open: when they close, the list is read again. */ stale: boolean }) {
+export function Market({ me, roles, place, onPlace: go, rules, onRules: setRules, onBack, onStock, onManage, stale }: { me: Member; roles: CardRole[]; /** Where they are in it. On a big screen the menu for it stands in the place of the channels (MarketNav). */ place: Place; onPlace: (p: Place) => void; /** The window about earning mimos is open. */ rules: boolean; onRules: (open: boolean) => void; onBack: () => void; /** How much there is, for the menu. */ onStock: (s: Stock) => void; /** For the developer. */ onManage?: () => void; /** The settings are open: when they close, the list is read again. */ stale: boolean }) {
   const [state, setState] = useState<State | null>(null);
   const [bad, setBad] = useState(false);
-  const [tab, setTab] = useState<ItemKind | "set" | "all" | "mine">("all");
+  const [theme, setTheme] = useState<Theme | null>(null);
+  const [sort, setSort] = useState<Sort>("low");
+  const [all, setAll] = useState(false);
   const [open, setOpen] = useState<Thing | null>(null);
-  const [rules, setRules] = useState(false);
+  const [fresh, setFresh] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  const page = useRef<HTMLDivElement>(null);
   const look = useLooks()[me.key];
   const load = useCallback(async () => {
     const next = await createClient()
@@ -95,17 +73,37 @@ export function Market({ me, roles, onMenu, onManage, stale }: { me: Member; rol
       .then(({ data, error }) => (error ? null : readMarket(data)), () => null);
     setBad(!next);
     if (next) setState(next);
+    return next;
   }, []);
   useEffect(() => {
     if (!stale) void load();
   }, [load, stale]);
 
-  const has = (i: Thing) => state?.owned.includes(i.id) ?? false;
-  const wears = (i: Thing) => partsOf(i).every((p) => look?.[p.kind]?.id === p.id);
-  const shown = [...(state?.sets ?? []), ...(state?.items ?? [])].filter((i) => (tab === "mine" ? has(i) : (i.on_sale || has(i)) && (tab === "all" || i.kind === tab)));
-  const groups = [SET, ...KINDS].map((k) => ({ ...k, items: shown.filter((i) => i.kind === k.id) })).filter((g) => g.items.length);
-  const full = state ? state.today >= state.cap : false;
+  // The menu beside it says how much there is.
+  useEffect(() => {
+    if (!state) return;
+    const many = (kind: Thing["kind"]) => forSale(state.items.filter((i) => i.kind === kind)).length;
+    onStock({ set: forSale(state.sets).length, frame: many("frame"), card: many("card"), banner: many("banner"), mine: state.owned.filter((id) => [...state.items, ...state.sets].some((i) => i.id === id)).length, today: Math.min(state.today, state.cap), cap: state.cap });
+  }, [state, onStock]);
 
+  // Another place begins at its top, with everything in it.
+  useLayoutEffect(() => {
+    setTheme(null);
+    setAll(false);
+    page.current?.scrollTo({ top: 0 });
+  }, [place]);
+
+  const day = Math.floor(Date.parse(studyDay(new Date())) / 86_400_000);
+  const owned = state?.owned ?? [];
+  const has = (i: Thing) => owned.includes(i.id);
+  const wears = (i: Thing) => partsOf(i).every((p) => look?.[p.kind]?.id === p.id);
+  const stock = (kind: Thing["kind"]): Thing[] => (state ? (kind === "set" ? state.sets : state.items.filter((i) => i.kind === kind)) : []);
+
+  function openThing(i: Thing) {
+    setProblem(null);
+    setFresh(null);
+    setOpen(i);
+  }
   async function buy(i: Thing) {
     if (busy) return;
     setBusy(true);
@@ -116,9 +114,14 @@ export function Market({ me, roles, onMenu, onManage, stale }: { me: Member; rol
     setBusy(false);
     if (error) {
       setProblem(marketError(error.message));
-      if (/price|sale/.test(error.message)) void load().then(() => setOpen(null));
+      // The window stays open with the new price, so they see what happened.
+      if (/price|sale/.test(error.message)) {
+        const next = await load();
+        setOpen((o) => (next && o?.id === i.id ? ([...next.sets, ...next.items].find((x) => x.id === i.id) ?? null) : o));
+      }
       return;
     }
+    setFresh(i.id);
     setState((s) => s && { ...s, mimos: Number(data), owned: [...s.owned, i.id, ...partsOf(i).map((p) => p.id)] });
   }
   async function wear(i: Thing, on: boolean) {
@@ -127,6 +130,7 @@ export function Market({ me, roles, onMenu, onManage, stale }: { me: Member; rol
     const before = Object.fromEntries(parts.map((p) => [p.kind, look?.[p.kind]]));
     setBusy(true);
     setProblem(null);
+    setFresh(null);
     setLook(me.key, Object.fromEntries(parts.map((p) => [p.kind, on ? p : undefined])));
     const { error } = await createClient()
       .rpc("dock_wear", { p_kind: i.kind, p_item: on ? i.id : null })
@@ -137,163 +141,269 @@ export function Market({ me, roles, onMenu, onManage, stale }: { me: Member; rol
       setProblem(marketError(error.message));
     }
   }
-  const missing = open && state ? open.price - state.mimos : 0;
+  /** `one`: a single row where there is room for it, never a row with one thing alone. */
+  const row = (things: Thing[], one = false) => (
+    <ul className={`${GRID} ${one ? "[&>:nth-child(4)]:sm:max-lg:hidden" : ""}`}>
+      {things.map((t) => (
+        <li key={t.id} className="min-w-0">
+          <Tile thing={t} has={has(t)} wears={wears(t)} onOpen={openThing} />
+        </li>
+      ))}
+    </ul>
+  );
+
+  const today = state ? Math.min(state.today, state.cap) : 0;
+  const bar = state && (
+    <span role="progressbar" aria-label="Mimos today" aria-valuenow={today} aria-valuemin={0} aria-valuemax={state.cap} className="block h-2 w-full overflow-hidden rounded-full bg-ink/[0.09]">
+      <span className="block h-full rounded-full bg-[#f5bd34]" style={{ width: `${state.cap ? (today / state.cap) * 100 : 0}%` }} />
+    </span>
+  );
+
+  let body: ReactNode;
+  if (!state)
+    body = bad ? (
+      <div role="status" className="flex flex-col items-center gap-3 py-20 text-center text-[15.5px] text-mute">
+        The Market can’t be opened right now.
+        <button type="button" onClick={() => void load()} className="btn btn-ghost">
+          Try again
+        </button>
+      </div>
+    ) : (
+      <div role="status">
+        <span className="sr-only">Loading…</span>
+        <span className="block h-[300px] animate-pulse rounded-[24px] bg-soft" />
+        <span className={`${GRID} mt-10`}>
+          {[0, 1, 2, 3].map((i) => (
+            <span key={i} className="block aspect-[5/4] animate-pulse rounded-[18px] bg-soft" />
+          ))}
+        </span>
+      </div>
+    );
+  else if (place === "front") {
+    const star = inWindow(forSale(state.sets), owned, day);
+    body = (
+      <>
+        {star && <ShopWindow set={star} has={has(star)} onOpen={() => openThing(star)} />}
+        {DEPARTMENTS.map((d) => {
+          const things = forSale(stock(d.id));
+          if (!things.length) return null;
+          return (
+            <section key={d.id} aria-label={d.many} className="mt-11 md:mt-14">
+              <div className="mb-4 flex items-end gap-3">
+                <Sign name={d.id} />
+                <h2 className="headword min-w-0 flex-1 truncate text-[22px] leading-none md:text-[24px]">{d.many}</h2>
+                <button type="button" onClick={() => go(d.id)} aria-label={`See all ${things.length} ${d.many.toLowerCase()}`} className="tap -my-3 -mr-2 inline-flex min-h-[44px] items-center gap-1 rounded-xl px-2 text-[15px] font-semibold text-co hover:underline">
+                  See all {things.length} <Icon name="chevron" size={15} />
+                </button>
+              </div>
+              {row(shelf(things.filter((t) => t.id !== star?.id), owned, day), true)}
+            </section>
+          );
+        })}
+        <section aria-label="Mimos" className="mt-12 overflow-hidden rounded-[24px] bg-rail md:mt-16 md:grid md:grid-cols-2">
+          <div className="relative h-[142px] md:h-auto md:min-h-[176px] md:bg-[#0b1650]">
+            <DockPicture id="market" still />
+          </div>
+          <div className="px-5 md:px-7">
+            <button type="button" onClick={() => setRules(true)} className="tap group flex w-full items-center gap-4 rounded-xl py-5 text-left">
+              <span className="min-w-0 flex-1">
+                <b className="block font-show text-[19px] leading-tight group-hover:underline">How to earn mimos</b>
+                <span className="mt-1 block text-[15px] text-mute">
+                  Today: {today} of {state.cap}
+                </span>
+                <span className="mt-2.5 block max-w-[240px]">{bar}</span>
+              </span>
+              <Icon name="chevron" size={18} className="shrink-0 text-mute" />
+            </button>
+            <hr className="border-line" />
+            <Link href="/design" className="tap group flex items-center gap-4 rounded-xl py-5">
+              <span className="min-w-0 flex-1">
+                <b className="block font-show text-[19px] leading-tight group-hover:underline">Make your own</b>
+                <span className="mt-1 block text-[15px] text-mute">Draw it, or make it with AI.</span>
+              </span>
+              <Icon name="chevron" size={18} className="shrink-0 text-mute" />
+            </Link>
+          </div>
+        </section>
+        <p className="mt-6 text-[14px] leading-relaxed text-mute">Mimos are only for The Dock. You can’t buy them with money, and you can’t sell or send them.</p>
+      </>
+    );
+  } else if (place === "mine") {
+    const mine = DEPARTMENTS.map((d) => ({ ...d, things: arrange(stock(d.id).filter(has), "name", []).sort((a, b) => Number(wears(b)) - Number(wears(a))) })).filter((d) => d.things.length);
+    body = (
+      <>
+        <div className="flex items-center gap-4">
+          <Sign name="mine" size={42} tile />
+          <h2 className="headword text-[28px] leading-tight md:text-[34px]">My things</h2>
+        </div>
+        <section aria-label="On now" className="mt-6">
+          <h3 className="font-show text-[19px] font-bold">You wear now</h3>
+          <ul className="mt-3 grid max-w-[520px] grid-cols-3 gap-3 sm:gap-4">
+            {KINDS.map((k) => {
+              const on = look?.[k.id];
+              return (
+                <li key={k.id} className="min-w-0">
+                  {on ? (
+                    <Tile thing={on} has wears onOpen={openThing} label={k.one} />
+                  ) : (
+                    <button type="button" onClick={() => go(k.id)} className="press tap group block w-full rounded-[18px] text-left">
+                      <span className="grid aspect-[5/4] place-items-center rounded-[18px] border-2 border-dashed border-line text-mute group-hover:border-co group-hover:text-co">
+                        <Icon name="plus" size={24} />
+                      </span>
+                      <span className="mt-2.5 block truncate px-0.5 text-[15.5px] font-semibold leading-tight">{k.one}</span>
+                      <span className="mt-1.5 block truncate px-0.5 text-[14.5px] text-mute">Nothing yet</span>
+                    </button>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+        {mine.length ? (
+          mine.map((d) => (
+            <section key={d.id} aria-label={d.many} className="mt-11">
+              <h3 className="mb-3 font-show text-[19px] font-bold">
+                {d.many} <span className="font-sans text-[15px] font-medium text-mute">{d.things.length}</span>
+              </h3>
+              {row(d.things)}
+            </section>
+          ))
+        ) : (
+          <div className="mt-12 flex flex-col items-center gap-4 text-center">
+            <PixelFriend who="snail" scale={4} />
+            <p className="max-w-[320px] text-[16px] text-mute">You don’t have anything yet. What you get in the shop comes here.</p>
+            <button type="button" onClick={() => go("front")} className="btn btn-primary press">
+              Go to the shop
+            </button>
+          </div>
+        )}
+      </>
+    );
+  } else {
+    const d = DEPARTMENTS.find((x) => x.id === place)!;
+    const stand = forSale(stock(place));
+    const found = arrange(stand, sort, owned, theme);
+    const themes = stand.length > FIRST ? THEMES.filter((t) => stand.some((i) => themeOf(i.id) === t.id)) : [];
+    const chip = (on: boolean) => `tap min-h-[40px] shrink-0 rounded-full px-3.5 text-[15px] font-semibold ${on ? "bg-ink text-paper" : "bg-soft hover:bg-line"}`;
+    body = (
+      <>
+        <div className="flex items-start gap-4">
+          <Sign name={d.id} size={42} tile />
+          <div className="min-w-0">
+            <h2 className="headword text-[28px] leading-tight md:text-[34px]">{d.many}</h2>
+            <p className="mt-0.5 max-w-[520px] text-[15.5px] leading-snug text-mute">{d.note}</p>
+          </div>
+        </div>
+        <div className="mb-5 mt-6 flex flex-col gap-3 xl:flex-row xl:items-center">
+          {themes.length > 1 && (
+            <div key={place} role="group" aria-label="Themes" className="-mx-4 flex min-w-0 gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] md:mx-0 md:flex-wrap md:px-0">
+              <button type="button" aria-pressed={!theme} onClick={() => setTheme(null)} className={chip(!theme)}>
+                All
+              </button>
+              {themes.map((t) => (
+                <button key={t.id} type="button" aria-pressed={theme === t.id} onClick={() => setTheme(t.id)} className={chip(theme === t.id)}>
+                  {t.name}
+                </button>
+              ))}
+            </div>
+          )}
+          <div className={`flex shrink-0 items-center gap-3 ${themes.length > 1 ? "xl:ml-auto" : "w-full"}`}>
+            <p role="status" className="flex-1 whitespace-nowrap text-[15px] text-mute">
+              {found.length} {(found.length === 1 ? d.one : d.many).toLowerCase()}
+            </p>
+            <label className="relative inline-flex min-h-[44px] items-center rounded-xl bg-soft pl-3.5 text-[15px] font-semibold focus-within:ring-2 focus-within:ring-co hover:bg-line">
+              <span className="sr-only">Order</span>
+              <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} className="h-11 cursor-pointer appearance-none bg-transparent pr-9 text-[16px] font-semibold outline-none">
+                {SORTS.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+              <Icon name="chevron" size={15} className="pointer-events-none absolute right-3.5 rotate-90" />
+            </label>
+          </div>
+        </div>
+        {row(all ? found : found.slice(0, FIRST))}
+        {!all && found.length > FIRST && (
+          <button type="button" onClick={() => setAll(true)} className="btn btn-ghost press mx-auto mt-8 flex">
+            Show all {found.length}
+          </button>
+        )}
+        {found.length === 0 && <p className="py-14 text-center text-[16px] text-mute">Nothing here yet. Come back soon!</p>}
+      </>
+    );
+  }
 
   return (
     <section aria-label="Market" className="flex min-h-0 min-w-0 flex-1 flex-col bg-paper">
-      <header className="relative z-[1] flex h-14 shrink-0 items-center gap-1 bg-paper/95 px-2 pt-[env(safe-area-inset-top)] shadow-[0_1px_0_rgb(var(--ink)/0.06),0_2px_6px_rgb(var(--ink)/0.03)] md:h-[64px] md:gap-2 md:px-6 md:pt-0">
-        <button type="button" onClick={onMenu} aria-label="Channels" className="tap grid h-11 w-11 place-items-center rounded-full hover:bg-soft md:hidden">
-          <Icon name="menu" />
-        </button>
-        <Icon name="store" size={21} className="shrink-0 text-co" />
-        <h1 className="min-w-0 truncate text-[16px] font-bold">Market</h1>
-        <span className="ml-auto" />
-        {onManage && (
-          <button type="button" onClick={onManage} aria-label="Market settings" title="Market settings" className="tap grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-soft">
-            <Icon name="settings" size={20} />
+      <header className="relative z-[1] shrink-0 bg-paper px-2 pt-[env(safe-area-inset-top)] shadow-[0_1px_0_rgb(var(--ink)/0.08)] md:px-6 md:pt-0">
+        <div className="mx-auto flex max-w-[1032px] flex-wrap items-center gap-x-1">
+          <button type="button" onClick={onBack} aria-label="Back to channels" className="tap grid h-14 w-11 place-items-center rounded-full md:hidden">
+            <Icon name="back" />
           </button>
-        )}
-        {state && (
-          <p className="mr-1 flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-full bg-soft pl-2.5 pr-3.5 text-[15px] font-bold tabular-nums md:mr-0" aria-label={`You have ${mimos(state.mimos)}`}>
-            <Coin size={18} />
-            {state.mimos.toLocaleString("en-GB")}
-          </p>
-        )}
-      </header>
-
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-        <div className="mx-auto max-w-[1080px] px-3 pb-[calc(2rem+env(safe-area-inset-bottom))] pt-3 md:px-6 md:pt-6">
-          <div className="relative overflow-hidden rounded-[22px]">
-            <div className="relative h-[142px] md:h-[184px]">
-              <DockPicture id="market" still />
-              <div className="absolute inset-0 bg-gradient-to-r from-[#0b1650] via-[#0b1650]/75 to-transparent" aria-hidden="true" />
-            </div>
-            <div className="absolute inset-0 flex max-w-[212px] flex-col justify-center pl-5 pr-2 md:max-w-[500px] text-white md:px-7">
-              <h2 className="headword !text-white text-[23px] leading-[1.1] md:text-[30px]">Dress up your profile</h2>
-              <p className="mt-1.5 text-[14px] leading-snug text-white/90 md:text-[15.5px]">Write in The Dock, earn mimos and get something nice.</p>
-              <div className="mt-3.5 hidden gap-2 md:flex">
-                <button type="button" onClick={() => setRules(true)} className="press tap inline-flex min-h-[42px] items-center gap-2 whitespace-nowrap rounded-xl bg-hl px-4 text-[14.5px] font-bold text-[#15171e]">
-                  <Coin size={17} /> How to earn mimos
-                </button>
-                <Link href="/design" className="press tap inline-flex min-h-[42px] items-center gap-2 whitespace-nowrap rounded-xl bg-white/15 px-4 text-[14.5px] font-bold hover:bg-white/25">
-                  <Icon name="palette" size={18} /> Make your own
-                </Link>
-              </div>
-            </div>
-          </div>
-          {/* On a phone they stand under the picture, so it stays free. */}
-          <div className="mt-2.5 grid grid-cols-2 gap-2 md:hidden">
-            <button type="button" onClick={() => setRules(true)} className="press tap flex min-h-[46px] items-center justify-center gap-1.5 rounded-xl bg-hl px-2 text-[14px] font-bold text-[#15171e]">
-              <Coin size={17} /> Earn mimos
-            </button>
-            <Link href="/design" className="press tap flex min-h-[46px] items-center justify-center gap-1.5 rounded-xl bg-soft px-2 text-[14px] font-bold">
-              <Icon name="palette" size={18} /> Make your own
-            </Link>
-          </div>
-
-          {state && (
-            <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 px-1">
-              <p className="text-[15px]">
-                <strong className="tabular-nums">
-                  {Math.min(state.today, state.cap)} of {state.cap}
-                </strong>{" "}
-                mimos today
-              </p>
-              <span role="progressbar" aria-label="Mimos today" aria-valuenow={Math.min(state.today, state.cap)} aria-valuemin={0} aria-valuemax={state.cap} className="h-2 min-w-[120px] flex-1 overflow-hidden rounded-full bg-ink/[0.08] sm:max-w-[260px]">
-                <span className="block h-full rounded-full bg-[#f5bd34]" style={{ width: `${state.cap ? Math.min(100, (state.today / state.cap) * 100) : 0}%` }} />
-              </span>
-              {full && <p className="text-[14px] text-mute">That’s all for today. More tomorrow!</p>}
-            </div>
-          )}
-
-          <div role="tablist" aria-label="Market" className="-mx-3 mt-5 flex gap-2 overflow-x-auto px-3 pb-1 [scrollbar-width:none] md:mx-0 md:px-0">
-            {([{ id: "all", many: "All" }, SET, ...KINDS, { id: "mine", many: "My things" }] as const).map((k) => (
+          <h1 className="mr-auto flex h-14 items-center gap-2 text-[17px] font-bold md:h-[64px]">
+            <Icon name="store" size={22} className="shrink-0 text-co" /> Market
+          </h1>
+          <nav aria-label="Departments" className="order-last grid w-full grid-cols-5 md:hidden">
+            {PLACES.map((p) => (
               <button
-                key={k.id}
+                key={p.id}
                 type="button"
-                role="tab"
-                aria-selected={tab === k.id}
-                onClick={() => setTab(k.id)}
-                className={`tap min-h-[40px] shrink-0 rounded-full px-4 text-[14.5px] font-semibold ${tab === k.id ? "bg-ink text-paper" : "bg-soft text-ink hover:bg-line"}`}
+                aria-current={place === p.id ? "page" : undefined}
+                onClick={() => go(p.id)}
+                className={`tap relative min-h-[46px] rounded-lg px-1 text-[15px] font-semibold ${place === p.id ? "text-ink after:absolute after:inset-x-2 after:bottom-0 after:h-[3px] after:rounded-full after:bg-co" : "text-mute"}`}
               >
-                {k.many}
+                {p.name}
               </button>
             ))}
-          </div>
-
-          {!state ? (
-            <div role="status" className="flex flex-col items-center gap-3 py-14 text-center text-[15px] text-mute">
-              {bad ? (
-                <>
-                  The Market can’t be opened right now.
-                  <button type="button" onClick={() => void load()} className="btn btn-ghost min-h-[44px] px-5">
-                    Try again
-                  </button>
-                </>
-              ) : (
-                "Loading…"
-              )}
-            </div>
-          ) : groups.length === 0 ? (
-            <div className="flex flex-col items-center gap-3 py-14 text-center">
-              <PixelFriend who="snail" scale={4} />
-              <p className="text-[15px] text-mute">{tab === "mine" ? "You don’t have anything yet. What you get stands here." : "Nothing here yet. Come back soon!"}</p>
-            </div>
-          ) : (
-            groups.map((g) => (
-              <section key={g.id} aria-label={g.many} className="mt-6">
-                <h3 className="font-show text-[19px] font-bold leading-tight">{g.many}</h3>
-                <p className="text-[14px] text-mute">{g.note}</p>
-                <ul className={`mt-3 grid gap-3 ${g.id === "banner" || g.id === "set" ? "grid-cols-1 min-[480px]:grid-cols-2 xl:grid-cols-3" : "grid-cols-2 sm:grid-cols-3 lg:grid-cols-4"}`}>
-                  {g.items.map((i) => (
-                    <li key={i.id} className="min-w-0">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setProblem(null);
-                          setOpen(i);
-                        }}
-                        className="press tap group block w-full overflow-hidden rounded-[18px] bg-rail text-left ring-1 ring-line hover:ring-2 hover:ring-co"
-                      >
-                        <span className={`block ${i.kind === "set" ? "h-[248px]" : "h-[136px]"}`}>{i.kind === "set" ? <SetArt set={i} me={me} /> : <ItemArt item={i} me={me} />}</span>
-                        <span className="block px-3.5 pb-3 pt-2.5">
-                          <span className="block truncate text-[15px] font-semibold leading-tight">{i.name}</span>
-                          <span className="mt-1 flex min-h-[20px] items-center gap-1.5 text-[14px] font-semibold">
-                            {wears(i) ? (
-                              <span className="inline-flex items-center gap-1 text-ok">
-                                <Icon name="check" size={15} /> On now
-                              </span>
-                            ) : has(i) ? (
-                              <span className="text-mute">Yours</span>
-                            ) : (
-                              <>
-                                <Coin size={16} />
-                                <span className="tabular-nums">{i.price ? i.price.toLocaleString("en-GB") : "Free"}</span>
-                              </>
-                            )}
-                          </span>
-                        </span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            ))
+          </nav>
+          {onManage && (
+            <button type="button" onClick={onManage} aria-label="Market settings" title="Market settings" className="tap grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-soft">
+              <Icon name="settings" size={20} />
+            </button>
           )}
-          <p className="mt-9 px-1 text-[13.5px] leading-relaxed text-mute">Mimos are only for The Dock. You can’t buy them with money, and you can’t sell or send them.</p>
+          <button type="button" onClick={() => go("mine")} aria-label="My things" aria-current={place === "mine" ? "page" : undefined} className={`tap grid h-10 w-10 shrink-0 place-items-center rounded-full md:hidden ${place === "mine" ? "bg-soft ring-2 ring-co" : ""}`}>
+            <Sign name="mine" />
+          </button>
+          {state && (
+            <button type="button" onClick={() => setRules(true)} aria-label={`You have ${mimos(state.mimos)}. How to earn mimos`} className="tap ml-1 mr-1 flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-full bg-soft pl-2.5 pr-3.5 text-[15.5px] font-bold tabular-nums hover:bg-line md:mr-0">
+              <Coin size={19} />
+              {state.mimos.toLocaleString("en-GB")}
+            </button>
+          )}
         </div>
+      </header>
+
+      <div ref={page} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        <div className="mx-auto max-w-[1080px] px-4 pb-[calc(2.5rem+env(safe-area-inset-bottom))] pt-4 md:px-6 md:pt-7">{body}</div>
       </div>
 
       {rules && (
         <Modal onClose={() => setRules(false)} labelledBy="earn-title" width={440}>
           <ModalHead id="earn-title" title="How to earn mimos" onClose={() => setRules(false)} />
           {state && (
-            <p className="flex items-center gap-3 rounded-2xl bg-soft p-4 text-[16px] leading-snug">
-              <Coin size={34} />
-              <span>
-                <strong>{mimos(state.per)}</strong> for each message, up to <strong>{state.cap}</strong> a day.
-              </span>
-            </p>
+            <div className="rounded-2xl bg-soft p-4">
+              <p className="flex items-center gap-3 text-[16px] leading-snug">
+                <Coin size={34} />
+                <span>
+                  <strong>{mimos(state.per)}</strong> for each message, up to <strong>{state.cap}</strong> a day.
+                </span>
+              </p>
+              <p className="mb-2 mt-4 text-[15px]">
+                {today >= state.cap ? (
+                  "That’s all for today. More tomorrow!"
+                ) : (
+                  <>
+                    Today:{" "}
+                    <strong className="tabular-nums">
+                      {today} of {state.cap}
+                    </strong>
+                  </>
+                )}
+              </p>
+              {bar}
+            </div>
           )}
           <h3 className="mt-5 text-[15px] font-bold">These messages count</h3>
           <ul className="mt-1.5 list-disc space-y-1.5 pl-5 text-[15px] leading-snug marker:text-ok">
@@ -311,38 +421,41 @@ export function Market({ me, roles, onMenu, onManage, stale }: { me: Member; rol
         </Modal>
       )}
 
-      {open && state && (
-        <Modal onClose={() => setOpen(null)} labelledBy="item-title" width={400}>
-          <ModalHead id="item-title" title={open.name} onClose={() => setOpen(null)} note={[SET, ...KINDS].find((k) => k.id === open.kind)!.note} />
-          <div className="mx-auto max-w-[320px] overflow-hidden rounded-[22px] bg-paper ring-1 ring-line" aria-label="How your card looks with it">
-            <ProfileFace m={me} roles={roles.slice(0, 3)} look={{ ...look, ...Object.fromEntries(partsOf(open).map((p) => [p.kind, p])) }} />
-          </div>
-          <div className="sticky -bottom-5 -mx-5 -mb-5 mt-3 bg-paper px-5 pb-5 pt-2 sm:-bottom-6 sm:-mx-6 sm:-mb-6 sm:px-6 sm:pb-6">
-            <p role="status" className={problem ? "mb-2.5 rounded-xl bg-badbg px-3.5 py-2.5 text-[14.5px] text-bad" : "sr-only"}>
-              {problem}
-            </p>
-            {has(open) ? (
-              wears(open) ? (
-                <button type="button" disabled={busy} onClick={() => void wear(open, false)} className="btn btn-ghost press min-h-[48px] w-full">
-                  {open.kind === "set" ? "Take it all off" : "Take it off"}
-                </button>
+      {open && state && <ThingWindow thing={open} state={state} me={me} roles={roles} look={look} has={has(open)} wears={wears(open)} fresh={fresh === open.id} busy={busy} problem={problem} onBuy={() => void buy(open)} onWear={(on) => void wear(open, on)} onEarn={() => setRules(true)} onClose={() => setOpen(null)} />}
+    </section>
+  );
+}
+
+/** The window of the shop: one set, another every day. */
+function ShopWindow({ set, has, onOpen }: { set: MarketSet; has: boolean; onOpen: () => void }) {
+  return (
+    <section aria-label="In the window today" className="relative overflow-hidden rounded-[24px] bg-[#0f1f6b] text-white">
+      <Awning px={2} className="md:hidden" />
+      <Awning px={3} className="max-md:hidden" />
+      <div className="flex flex-col gap-5 px-5 pb-6 pt-5 sm:flex-row-reverse sm:items-center sm:gap-6 md:px-6 md:pb-7 lg:gap-8 lg:px-9 lg:pb-8 lg:pt-6">
+        <button type="button" onClick={onOpen} tabIndex={-1} aria-hidden="true" className="press block aspect-[4/3] w-full shrink-0 overflow-hidden rounded-[18px] border-[5px] border-white sm:w-[54%] md:max-lg:aspect-auto md:max-lg:min-h-[230px] md:max-lg:self-stretch lg:max-w-[372px]">
+          <ThingArt thing={set} big />
+        </button>
+        <div className="min-w-0 flex-1">
+          <p className="text-[15.5px] text-white/85">In the window today</p>
+          <h2 className="headword mt-1 !text-white text-[32px] leading-[1.05] md:text-[30px] lg:text-[42px]">{set.name}</h2>
+          <p className="mt-2.5 max-w-[320px] text-[16px] leading-relaxed text-white/85">A frame, a card and a banner that make one big picture.</p>
+          <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
+            <button type="button" onClick={onOpen} className="btn btn-hl press">
+              {has ? "Look at it" : "Try it on"}
+            </button>
+            <span className="flex items-center gap-2 font-show text-[21px] font-bold tabular-nums">
+              {has ? (
+                "Yours"
               ) : (
-                <button type="button" disabled={busy} onClick={() => void wear(open, true)} className="btn btn-primary press min-h-[48px] w-full">
-                  {open.kind === "set" ? "Put it all on" : "Put it on"}
-                </button>
-              )
-            ) : missing > 0 ? (
-              <p className="flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl bg-soft px-4 text-center text-[15px] font-semibold">
-                <Coin size={17} /> You need {missing.toLocaleString("en-GB")} more {missing === 1 ? "mimo" : "mimos"}
-              </p>
-            ) : (
-              <button type="button" disabled={busy} onClick={() => void buy(open)} className="btn btn-primary press min-h-[48px] w-full gap-2">
-                {busy ? "One moment…" : open.price ? <>Get it for {open.price.toLocaleString("en-GB")} <Coin size={18} /></> : "Get it for free"}
-              </button>
-            )}
+                <>
+                  <Coin size={21} /> {set.price.toLocaleString("en-GB")}
+                </>
+              )}
+            </span>
           </div>
-        </Modal>
-      )}
+        </div>
+      </div>
     </section>
   );
 }

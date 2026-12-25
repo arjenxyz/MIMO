@@ -1,3 +1,4 @@
+import { spell } from "@/lib/content/spell";
 import type { Entry, Pack } from "@/lib/content/types";
 
 /** A question as the live game stores it: the English word, Turkish options and the right one. */
@@ -64,7 +65,7 @@ function toWord(e: Entry, from: number): Word {
     .split(/[^a-z]+/)
     .filter((w) => w.length > 2 && !STOP.has(w));
   return {
-    en: e.lemma,
+    en: spell(e.lemma, tr),
     key: e.lemma.toLowerCase(),
     tr,
     pos: e.pos ?? "",

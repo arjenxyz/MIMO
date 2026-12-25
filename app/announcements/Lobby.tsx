@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { watchError } from "@/lib/watch";
 import type { Party } from "@/lib/watchParty";
 import { Icon } from "../ui/Icon";
-import { Cinema, FrontRow } from "./Cinema";
+import { Cinema, Closing, FrontRow } from "./Cinema";
 import { CodeForm, Doors, Problem, nameField } from "./Party";
 
 /** #make-a-room: the cinema itself. A name and a door make a room, right here; the rooms are in the channel list. */
@@ -15,7 +15,6 @@ export function Lobby({
   onSignIn,
   onOpen,
   onIn,
-  recount,
 }: {
   /** Null: not signed in. The button then asks for that. */
   me: string | null;
@@ -24,18 +23,11 @@ export function Lobby({
   onOpen: (id: string) => void;
   /** A new room, or one you came into with a code. */
   onIn: (id: string) => void;
-  recount: () => Promise<void>;
 }) {
   const [name, setName] = useState("");
   const [open, setOpen] = useState(true);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  // Rooms appear in the channel list at once; how many people are in them is asked for again now and then.
-  useEffect(() => {
-    if (!me) return;
-    const t = window.setInterval(() => document.visibilityState === "visible" && void recount(), 60_000);
-    return () => window.clearInterval(t);
-  }, [me, recount]);
   const own = parties.find((p) => p.owner_id === me);
   async function make(e: React.FormEvent) {
     e.preventDefault();
@@ -59,6 +51,11 @@ export function Lobby({
               <div className="mt-6">
                 <p className="text-[14.5px] text-mute">Your room is open</p>
                 <p className="headword mt-0.5 break-words text-[22px] leading-tight">{own.name}</p>
+                {own.closesAt !== null && (
+                  <p className="mt-1 text-[14px] font-semibold text-bad">
+                    Nobody is inside. It closes in <Closing at={own.closesAt} />
+                  </p>
+                )}
                 <button type="button" onClick={() => onOpen(own.id)} className="btn btn-hl press mt-4 min-h-[50px] w-full">
                   Go to your room
                   <Icon name="arrow" size={18} />

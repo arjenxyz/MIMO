@@ -1,5 +1,6 @@
 "use client";
 
+import { spell } from "@/lib/content/spell";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -145,7 +146,7 @@ export default function PackPage({ params }: { params: { id: string } }) {
                 <Link href={`/w/${encodeURIComponent(e.lemma)}`} className="tap group flex items-center gap-3 px-4 py-3 hover:bg-soft">
                   <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${LEVEL[lv].dot}`} role="img" aria-label={LEVEL[lv].label} />
                   <span className="min-w-0 flex-1 truncate">
-                    <b>{e.lemma}</b> <span lang="tr" className="text-mute">· {s.tr}</span>
+                    <b>{spell(e.lemma, s.tr)}</b> <span lang="tr" className="text-mute">· {s.tr}</span>
                   </span>
                   <span className="text-mute transition-transform group-hover:translate-x-0.5" aria-hidden="true">
                     <Icon name="arrow" size={16} />

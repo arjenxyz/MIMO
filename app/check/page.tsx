@@ -1,5 +1,6 @@
 "use client";
 
+import { spell } from "@/lib/content/spell";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { POS_LABEL } from "@/lib/content/types";
@@ -9,9 +10,9 @@ import { cardKey } from "@/lib/engine/types";
 import { useLearner } from "@/lib/store/LearnerProvider";
 import { CHECK_MIN_WORDS, CHECK_SIZE, saveCheck, type CheckResult } from "@/lib/store/checks";
 import { NO_FILL } from "@/lib/noFill";
-import { Icon } from "../ui/Icon";
 import { Loading } from "../ui/Loading";
 import { PondEnd } from "@/app/ui/pond/PondScene";
+import { RunHead, RunWater } from "../ui/RunHead";
 
 const PROMPT = "mt-3 rounded-[24px] border-2 border-line bg-paper p-5 shadow-[0_16px_36px_-22px_rgb(13_36_130/0.5)]";
 
@@ -115,7 +116,7 @@ export default function CheckPage() {
               <span className={answers[i]?.correct ? "text-ok" : "text-bad"} aria-label={answers[i]?.correct ? "right" : "wrong"}>
                 {answers[i]?.correct ? "✓" : "✕"}
               </span>
-              <span className="font-semibold">{it.lemma}</span>
+              <span className="font-semibold">{spell(it.lemma)}</span>
               <span lang="tr" className="text-mute">
                 {it.tr}
               </span>
@@ -163,17 +164,8 @@ export default function CheckPage() {
 
   return (
     <Frame>
-      <div className="flex items-center gap-3">
-        <Link href="/" aria-label="Stop the check" className="tap grid h-11 w-11 shrink-0 place-items-center rounded-full border-2 border-line bg-paper hover:border-co/50">
-          <Icon name="close" />
-        </Link>
-        <div className="h-3 flex-1 overflow-hidden rounded-full border border-line bg-paper" role="progressbar" aria-valuemin={0} aria-valuemax={items.length} aria-valuenow={index}>
-          <div className="h-full rounded-full bg-co transition-[width] duration-300" style={{ width: `${(index / items.length) * 100}%` }} />
-        </div>
-        <span className="text-[14px] tabular-nums text-mute">
-          {index + 1} / {items.length}
-        </span>
-      </div>
+      <RunWater />
+      <RunHead href="/" leave="Stop the check" share={index / items.length} count={`${index + 1} / ${items.length}`} happy={shown?.correct} />
       <form
         autoComplete="off"
         className="mt-6 flex flex-1 flex-col"
@@ -196,8 +188,8 @@ export default function CheckPage() {
           {...NO_FILL}
           ref={box}
           id="check-answer"
-          className={`mt-3 min-h-[58px] w-full rounded-[18px] border-2 bg-paper px-4 text-[20px] outline-none focus:ring-4 focus:ring-co/20 ${
-            shown ? (shown.correct ? "border-ok bg-okbg" : "border-bad bg-badbg") : "border-transparent"
+          className={`mt-3 min-h-[58px] w-full rounded-[18px] border-2 px-4 text-[20px] outline-none focus:ring-4 focus:ring-co/20 ${
+            shown ? (shown.correct ? "border-ok bg-okbg" : "border-bad bg-badbg") : "border-line bg-paper"
           }`}
           value={input}
           onChange={(e) => {
@@ -214,17 +206,17 @@ export default function CheckPage() {
         {shown && (
           <p className={`mt-3 text-[16px] ${shown.correct ? "text-ok" : "text-bad"}`} role="status">
             {shown.correct ? "Right: " : "The word: "}
-            <b>{it.lemma}</b>
+            <b>{spell(it.lemma)}</b>
           </p>
         )}
-        <div className="mt-auto flex flex-col gap-2 pt-6">
+        <div className="mt-auto flex flex-col gap-2 pt-6 md:mt-0 md:pt-8">
           <button type="submit" className="btn btn-primary press w-full" disabled={!shown && input.trim().length <= lead.length}>
             {shown ? (index + 1 >= items.length ? "See the result" : "Next") : "Check"}
           </button>
           {!shown && (
             <button
               type="button"
-              className="tap press min-h-[48px] w-full rounded-2xl border border-dashed border-line text-[16px] font-medium text-mute hover:border-co/50 hover:text-ink"
+              className="tap press min-h-[48px] w-full rounded-2xl border-2 border-dashed border-line bg-paper text-[16px] font-medium text-mute hover:border-co/50 hover:text-ink"
               onClick={() => submit(true)}
             >
               I don&apos;t know
@@ -244,5 +236,5 @@ function fixDoubled(typed: string, word: string): string {
 }
 
 function Frame({ children }: { children: React.ReactNode }) {
-  return <div className="mx-auto flex min-h-[100dvh] max-w-[640px] flex-col px-4 pb-6 pt-4 md:pt-8">{children}</div>;
+  return <div className="isolate mx-auto flex min-h-[100dvh] max-w-[640px] flex-col px-4 pb-6 pt-4 md:pt-[max(2rem,7vh)]">{children}</div>;
 }

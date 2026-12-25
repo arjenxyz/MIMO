@@ -1,5 +1,6 @@
 "use client";
 
+import { spell } from "@/lib/content/spell";
 import { useRouter } from "next/navigation";
 import { checkDue } from "@/lib/store/checks";
 import { useEffect, useMemo, useState } from "react";
@@ -24,6 +25,9 @@ function count(n: number, one: string, many = `${one}s`) {
   return `${n} ${n === 1 ? one : many}`;
 }
 
+/** The day the name window was closed without a name (local storage). */
+const NAME_LATER = "mimo.nameLater";
+
 function dayKey(d: Date) {
   return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
 }
@@ -36,7 +40,15 @@ export default function TodayPage() {
     const started = new Set([...cards.values()].map((c) => c.senseId)).size;
     setShowCheck(checkDue(started));
   }, [cards]);
-  const [askLater, setAskLater] = useState(false);
+  // Closed without an answer: it asks again another day, not on every visit to this page.
+  const [askLater, setAskLater] = useState(true);
+  useEffect(() => {
+    try {
+      setAskLater(localStorage.getItem(NAME_LATER) === dayKey(new Date()));
+    } catch {
+      setAskLater(false);
+    }
+  }, []);
   const router = useRouter();
   const now = useSky();
   const [going, setGoing] = useState(false);
@@ -64,18 +76,18 @@ export default function TodayPage() {
 
   // The words of today's reviews, the closest to being forgotten first; with none, the newest words.
   const words = useMemo(() => {
-    const learned = new Set<string>();
+    const started = new Set<string>();
     for (const { senseId } of cards.values()) {
       const info = senses.get(senseId);
-      if (info) learned.add(info.entry.lemma);
+      if (info) started.add(info.entry.lemma);
     }
     // When each word was first answered, to find the ones learned last.
     const first = new Map<string, HomeWord & { at: string }>();
     for (const x of reviews) {
       const info = senses.get(x.senseId);
-      if (!info || isScreeningReview(x) || !learned.has(info.entry.lemma)) continue;
+      if (!info || isScreeningReview(x) || !started.has(info.entry.lemma)) continue;
       const had = first.get(info.entry.lemma);
-      if (!had || x.reviewedAt < had.at) first.set(info.entry.lemma, { id: x.senseId, word: info.entry.lemma, tr: info.sense.tr, memory: null, at: x.reviewedAt });
+      if (!had || x.reviewedAt < had.at) first.set(info.entry.lemma, { id: x.senseId, word: spell(info.entry.lemma, info.sense.tr), tr: info.sense.tr, memory: null, at: x.reviewedAt });
     }
     const scheduler = createScheduler();
     const now = new Date();
@@ -90,17 +102,25 @@ export default function TodayPage() {
       // Answered a moment ago and asked again soon: that word is fresh.
       if (memory > 0.95) continue;
       const had = weak.get(info.entry.lemma);
-      if (!had || memory < had.memory) weak.set(info.entry.lemma, { id: i.senseId, word: info.entry.lemma, tr: info.sense.tr, memory });
+      if (!had || memory < had.memory) weak.set(info.entry.lemma, { id: i.senseId, word: spell(info.entry.lemma, info.sense.tr), tr: info.sense.tr, memory });
     }
     const fading = [...weak.values()].sort((a, b) => a.memory - b.memory).slice(0, 3);
-    return { learned: learned.size, weak: weak.size, fading, newest: [...first.values()].sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, 3) };
+    return { started: started.size, weak: weak.size, fading, newest: [...first.values()].sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, 3) };
   }, [cards, senses, full, reviews]);
 
   if (!ready) return <Loading label="Loading" />;
   if (error) return <p className="text-bad">{error}</p>;
   if (!settings.onboarded) return setupChecked ? <Onboarding /> : <Loading label="Loading" />;
   // Someone set up before names were asked, or an account without a name: ask once.
-  const ask = nameChecked && !settings.name && !askLater ? <NameModal onSave={(n) => void saveName(n)} onClose={() => setAskLater(true)} /> : null;
+  const ask = nameChecked && !settings.name && !askLater ? <NameModal onSave={(n) => void saveName(n)} onClose={() => {
+        setAskLater(true);
+        try {
+          localStorage.setItem(NAME_LATER, dayKey(new Date()));
+        } catch {
+          // Private mode: it asks again on the next visit.
+        }
+      }}
+    /> : null;
   if (!full) return ask;
 
   const total = full.items.filter((i) => i.kind === "question" || i.kind === "verification").length;
@@ -145,7 +165,7 @@ export default function TodayPage() {
         weak={words.weak}
         reviewsLeft={reviewsLeft}
         newLeft={newLeft}
-        learned={words.learned}
+        started={words.started}
         action={total > 0 ? "start" : full.limitReached ? "more" : "practice"}
         going={going}
         onKeepGoing={async () => {
@@ -165,7 +185,7 @@ export default function TodayPage() {
         <div className="grid gap-x-12 gap-y-9 px-[22px] pb-9 pt-11 md:grid-cols-2 md:px-8 md:pt-14 lg:px-11 xl:grid-cols-[1fr_1.1fr_1fr]">
           <WeekRow streak={week.streak} days={week.days} />
           <WordList words={words.fading.length ? words.fading : words.newest} fading={words.fading.length > 0} />
-          <MoreToDo quickHref={quickReviewHref()} roundSize={roundSize} showQuick={packs.length > 0 && reviews.some((r) => !isScreeningReview(r))} showCheck={showCheck} />
+          <MoreToDo quickHref={quickReviewHref()} roundSize={Math.min(roundSize, words.started)} showQuick={packs.length > 0 && reviews.some((r) => !isScreeningReview(r))} showCheck={showCheck} />
         </div>
       </PondHome>
       <HomeTour />

@@ -17,10 +17,13 @@ type Size = { w: number; side: number; line: number };
 /** The right and lower end of the greeting, from the corner of the window. */
 type Text = { right: number; bottom: number };
 
+/** The wide picture needs its room, and a window without the phone's top bar (768 px and up). */
+const isWide = (room: number, w: number) => room >= 680 && w >= 768;
+
 /** The water line leaves the numbers and the button on the first screen, also on a small phone. */
-function lineFor(room: number, screen: number) {
+function lineFor(room: number, w: number, screen: number) {
   const fit = (low: number, high: number, v: number) => Math.round(Math.min(high, Math.max(low, v)));
-  return room >= 680 ? fit(440, 620, screen - 200) : fit(352, 540, screen - 208);
+  return isWide(room, w) ? fit(440, 620, screen - 200) : fit(352, 540, screen - 208);
 }
 
 const GO =
@@ -43,7 +46,7 @@ export function PondHome({
   weak,
   reviewsLeft,
   newLeft,
-  learned,
+  started,
   action,
   going,
   onKeepGoing,
@@ -59,7 +62,7 @@ export function PondHome({
   weak: number;
   reviewsLeft: number;
   newLeft: number;
-  learned: number;
+  started: number;
   action: "start" | "more" | "practice";
   going: boolean;
   onKeepGoing: () => void;
@@ -80,7 +83,7 @@ export function PondHome({
     const measure = () => {
       const w = Math.round(el.clientWidth);
       const room = Math.round(box.clientWidth);
-      if (w) setSize((s) => (s?.w === w && s.side === w - room ? s : { w, side: w - room, line: lineFor(room, window.innerHeight) }));
+      if (w) setSize((s) => (s?.w === w && s.side === w - room ? s : { w, side: w - room, line: lineFor(room, w, window.innerHeight) }));
     };
     measure();
     const watch = new ResizeObserver(measure);
@@ -124,7 +127,7 @@ export function PondHome({
   }, [drawn]);
 
   const room = size ? size.w - size.side : 0;
-  const wide = room >= 680;
+  const wide = isWide(room, size?.w ?? 0);
   const hanging = Math.min(3, fading.length);
   const mood: PalMood = hanging > 0 ? "help" : action === "start" ? "walk" : sky === "night" ? "sleep" : "happy";
   const pal = wide ? 4 : 3;
@@ -134,7 +137,7 @@ export function PondHome({
       <div ref={ref} className="pond-page relative overflow-hidden text-white" style={{ background: look.floor }}>
         {size && (
           <>
-            <SkyScene sky={sky} size={size} wide={wide} text={text} fading={fading} bloom={Math.max(0, learned - weak)} />
+            <SkyScene sky={sky} size={size} wide={wide} text={text} fading={fading} bloom={Math.max(0, started - weak)} />
             <Water sky={sky} size={size} wide={wide} pal={pal} />
           </>
         )}
@@ -156,7 +159,7 @@ export function PondHome({
                   {[
                     { n: reviewsLeft, label: "to review" },
                     { n: newLeft, label: newLeft === 1 ? "new word" : "new words" },
-                    { n: learned, label: "learned" },
+                    { n: started, label: "started" },
                   ].map((x) => (
                     <div key={x.label} className="flex flex-col-reverse">
                       <dt className="mt-0.5 whitespace-nowrap text-[15px] text-[#e0eaff]">{x.label}</dt>

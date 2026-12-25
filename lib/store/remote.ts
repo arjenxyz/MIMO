@@ -3,6 +3,7 @@
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/client";
 import { SAMPLE_DET, SAMPLE_PACK, type DetItem } from "@/lib/content/sample";
+import { closest, readTerm, sortFound, trPattern, type Found } from "@/lib/content/find";
 import type { Entry, Pack, PackMeta } from "@/lib/content/types";
 import type { ReviewEntry } from "@/lib/engine/types";
 import type { IrregularAttempt, IrregularFormProgress, IrregularSession } from "@/lib/engine/irregularLearning";
@@ -96,76 +97,72 @@ export async function lookupWord(lemma: string): Promise<Entry | null> {
   const sb = supabase();
   const key = lemma.trim().toLowerCase();
   if (!sb) return SAMPLE_PACK.entries.find((e) => e.lemma === key) ?? null;
-  const { data } = await sb.from("lexemes").select("id").eq("lemma", key).limit(1).maybeSingle();
+  const { data, error } = await sb.from("lexemes").select("id").eq("lemma", key).limit(1).maybeSingle();
+  if (error) throw error;
   if (!data) return null;
-  const { data: res } = await sb.rpc("entry_by_id", { p_id: data.id });
+  const { data: res, error: failed } = await sb.rpc("entry_by_id", { p_id: data.id });
+  if (failed) throw failed;
   const entry = res as Entry | null;
   return entry && Array.isArray(entry.senses) && entry.senses.length > 0 ? entry : null;
 }
 
-export type WordHit = { lemma: string; tr: string; cefr: string | null };
+export type WordHit = Found;
 
 /**
- * Searches the whole live dictionary, not just the packs on this device.
- * English matches the start of the word; Turkish matches anywhere in the first meaning list.
- * Never throws: an empty list means "nothing found or offline".
+ * Searches the whole live dictionary, not just the packs on this device: English words that start
+ * with the term, words it is a form of ("went" is go), and Turkish meanings.
+ * Throws when the dictionary can't be reached, so an empty list means "nothing found".
  */
 export async function searchWords(raw: string): Promise<WordHit[]> {
   const sb = supabase();
-  const trTerm = raw.trim().toLocaleLowerCase("tr").replace(/[^a-zçğıöşüâîû' -]/g, "");
-  // Turkish letters mean a Turkish search; otherwise the word is tried as English too.
-  const term = /[çğıöşüâîû]/i.test(raw) ? "" : raw.trim().toLowerCase().replace(/[^a-z' -]/g, "");
-  if (!sb || !trTerm) return [];
-  // A Turkish match counts only at the start of a word, so "run" doesn't find "sorun".
-  const wordStart = new RegExp(`(^|[\\s(,;/-])${trTerm.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`);
-  try {
-    const [en, tr] = await Promise.all([
-      term.length >= 1
-        ? sb.from("lexemes").select("id,lemma,cefr").eq("status", "live").ilike("lemma", `${term}%`).order("lemma").limit(12)
-        : Promise.resolve({ data: [] }),
-      trTerm.length >= 2
-        ? sb.from("senses").select("lexeme_id,tr,position").ilike("tr", `%${trTerm}%`).limit(60)
-        : Promise.resolve({ data: [] }),
-    ]);
-    const lex = new Map<string, { lemma: string; cefr: string | null }>();
-    for (const r of (en.data ?? []) as { id: string; lemma: string; cefr: string | null }[]) lex.set(r.id, r);
-    const trHit = new Map<string, string>();
-    for (const r of (tr.data ?? []) as { lexeme_id: string; tr: string }[]) {
-      if (!trHit.has(r.lexeme_id) && wordStart.test(r.tr.toLocaleLowerCase("tr"))) trHit.set(r.lexeme_id, r.tr);
-    }
-    const missing = [...trHit.keys()].filter((id) => !lex.has(id));
-    if (missing.length) {
-      const { data } = await sb.from("lexemes").select("id,lemma,cefr").eq("status", "live").in("id", missing);
-      for (const r of (data ?? []) as { id: string; lemma: string; cefr: string | null }[]) lex.set(r.id, r);
-    }
-    const needTr = [...lex.keys()].filter((id) => !trHit.has(id));
-    if (needTr.length) {
-      const { data } = await sb.from("senses").select("lexeme_id,tr,position").in("lexeme_id", needTr).eq("position", 1);
-      for (const r of (data ?? []) as { lexeme_id: string; tr: string }[]) trHit.set(r.lexeme_id, r.tr);
-    }
-    const out: WordHit[] = [];
-    const seen = new Set<string>();
-    for (const [id, l] of lex) {
-      if (seen.has(l.lemma) || !trHit.has(id)) continue;
-      seen.add(l.lemma);
-      out.push({ lemma: l.lemma, tr: trHit.get(id)!, cefr: l.cefr });
-    }
-    // Exact words first (English or Turkish), then English words that start with the term, then the rest.
-    const rank = (h: WordHit) => {
-      if (term && h.lemma === term) return 0;
-      const items = h.tr.toLocaleLowerCase("tr").split(/[,;()]/).map((w) => w.trim());
-      if (items[0] === trTerm) return 1;
-      if (items.some((w) => w === trTerm)) return 2;
-      if (term && h.lemma.startsWith(term)) return 3;
-      if (items.some((w) => w.startsWith(trTerm))) return 4;
-      return 5;
-    };
-    // Ties: easier words first, then alphabetical.
-    const lvl = (h: WordHit) => (h.cefr ? "A1A2B1B2C1C2".indexOf(h.cefr) : 99);
-    return out.sort((a, b) => rank(a) - rank(b) || lvl(a) - lvl(b) || a.lemma.localeCompare(b.lemma));
-  } catch {
-    return [];
+  const term = readTerm(raw);
+  if (!sb || !term.tr) return [];
+  type Lex = { id: string; lemma: string; cefr: string | null };
+  type Meaning = { lexeme_id: string; tr: string; position: number };
+  const [en, forms, tr] = await Promise.all([
+    term.en ? sb.from("lexemes").select("id,lemma,cefr").eq("status", "live").ilike("lemma", `${term.en}%`).order("lemma").limit(12) : null,
+    term.en.length >= 2 ? sb.from("senses").select("lexeme_id,tr,position").overlaps("forms", [term.en]).order("position").limit(12) : null,
+    term.tr.length >= 2 ? sb.from("senses").select("lexeme_id,tr,position").filter("tr", "imatch", trPattern(term.tr, term.marked)).order("position").limit(150) : null,
+  ]);
+  const failed = en?.error ?? forms?.error ?? tr?.error;
+  if (failed) throw failed;
+  const lex = new Map<string, Lex>();
+  for (const r of (en?.data ?? []) as Lex[]) lex.set(r.id, r);
+  // The first meaning of a word that fits stands beside it in the list.
+  const meaning = new Map<string, string>();
+  for (const r of (tr?.data ?? []) as Meaning[]) if (!meaning.has(r.lexeme_id)) meaning.set(r.lexeme_id, r.tr);
+  const formOf = new Map<string, string>();
+  for (const r of (forms?.data ?? []) as Meaning[]) if (!formOf.has(r.lexeme_id)) formOf.set(r.lexeme_id, r.tr);
+
+  const missing = [...new Set([...meaning.keys(), ...formOf.keys()])].filter((id) => !lex.has(id));
+  if (missing.length) {
+    const { data, error } = await sb.from("lexemes").select("id,lemma,cefr").eq("status", "live").in("id", missing);
+    if (error) throw error;
+    for (const r of (data ?? []) as Lex[]) lex.set(r.id, r);
   }
+  const needTr = [...lex.keys()].filter((id) => !meaning.has(id) && !formOf.has(id));
+  if (needTr.length) {
+    const { data, error } = await sb.from("senses").select("lexeme_id,tr").in("lexeme_id", needTr).eq("position", 1);
+    if (error) throw error;
+    for (const r of (data ?? []) as Meaning[]) meaning.set(r.lexeme_id, r.tr);
+  }
+  const out = new Map<string, WordHit>();
+  for (const [id, l] of lex) {
+    const text = meaning.get(id) ?? formOf.get(id);
+    if (!text || out.has(l.lemma)) continue;
+    out.set(l.lemma, { lemma: l.lemma, tr: text, cefr: l.cefr, ...(formOf.has(id) && l.lemma !== term.en ? { form: term.en } : {}) });
+  }
+  return sortFound([...out.values()], raw);
+}
+
+/** Words that look like a spelling mistake. Empty when nothing is close, or offline. */
+export async function nearWords(raw: string): Promise<string[]> {
+  const sb = supabase();
+  const { en } = readTerm(raw);
+  if (!sb || en.length < 4) return [];
+  // The first letter is almost always right; the second pair of letters catches most of the others.
+  const { data } = await sb.from("lexemes").select("lemma").eq("status", "live").or(`lemma.ilike.${en[0]}%,lemma.ilike._${en.slice(1, 3).replace(/[^a-z]/g, "_")}%`).limit(900);
+  return closest(en, (data ?? []).map((r) => r.lemma as string));
 }
 
 /**

@@ -7,7 +7,8 @@ import { onReturn } from "./onReturn";
 /**
  * Members' own watch rooms, open and locked, and the chat inside one. Everyone sees the list; who is
  * inside shows only to the people in the room.
- * The owner's page says "still here" now and then; when it stops, the server deletes the room.
+ * A page with the room open says "I am here" now and then. When nobody is inside, a countdown of one minute starts and
+ * shows in the list; then the room is deleted.
  */
 type Sb = ReturnType<typeof createClient>;
 const client = (): Sb | null => {
@@ -17,12 +18,19 @@ const client = (): Sb | null => {
     return null;
   }
 };
-/** The server waits 3 minutes. A page in the background may only run its timers once a minute. */
-const PING_MS = 45_000;
+/** The server waits 90 seconds for the next word. A page in the background may only run its timers once a minute. */
+const HERE_MS = 20_000;
 
 export type PartyMember = { id: number; user_id: string; status: "invited" | "joined" | "declined" | "removed" };
-export type Party = { id: string; name: string; owner_id: string; shared: boolean; open: boolean; /** Null: this member isn't in it. */ mine: "invited" | "joined" | null; people: number; members: PartyMember[] };
+export type Party = { id: string; name: string; owner_id: string; shared: boolean; open: boolean; /** Null: this member isn't in it. */ mine: "invited" | "joined" | null; people: number; /** Nobody is inside: when the room is deleted, on this device's clock. */ closesAt: number | null; members: PartyMember[] };
 type Row = PartyMember & { room_id: string };
+type Count = { room_id: string; people: number; closes_in: number | null };
+/** Whole seconds come from the server; a countdown that already runs must not jump because of that. */
+const closing = (c: Count | undefined, was: number | null = null) => {
+  if (typeof c?.closes_in !== "number") return null;
+  const at = Date.now() + c.closes_in * 1000;
+  return was !== null && Math.abs(was - at) < 2000 ? was : at;
+};
 
 export function useParties(me: string | null): { parties: Party[]; loaded: boolean; reload: () => Promise<void>; recount: () => Promise<void> } {
   const [parties, setParties] = useState<Party[]>([]);
@@ -44,16 +52,16 @@ export function useParties(me: string | null): { parties: Party[]; loaded: boole
     if (n !== asked.current || m.error || r.error) return;
     const rows = (m.data as Row[] | null) ?? [];
     known.current = new Set(rows.map((x) => x.id));
-    const found = (r.data as Omit<Party, "mine" | "members" | "people">[] | null) ?? [];
-    const counts = (c.data as { room_id: string; people: number }[] | null) ?? [];
+    const found = (r.data as Omit<Party, "mine" | "members" | "people" | "closesAt">[] | null) ?? [];
+    const counts = (c.data as Count[] | null) ?? [];
     rooms.current = new Set(found.map((x) => x.id));
-    setParties(
+    setParties((l) =>
       found.map((x) => {
         const members = rows.filter((y) => y.room_id === x.id);
         const status = members.find((y) => y.user_id === me)?.status;
         const mine = status === "joined" || status === "invited" ? status : null;
-        const people = counts.find((y) => y.room_id === x.id)?.people ?? members.filter((y) => y.status === "joined").length;
-        return { ...x, mine, people, members };
+        const count = counts.find((y) => y.room_id === x.id);
+        return { ...x, mine, people: count?.people ?? members.filter((y) => y.status === "joined").length, closesAt: closing(count, l.find((y) => y.id === x.id)?.closesAt), members };
       }),
     );
     setLoaded(true);
@@ -63,8 +71,13 @@ export function useParties(me: string | null): { parties: Party[]; loaded: boole
   const recount = useCallback(async () => {
     const { data } = (await client()?.rpc("watch_counts")) ?? { data: null };
     if (!Array.isArray(data)) return;
-    const counts = data as { room_id: string; people: number }[];
-    setParties((l) => l.map((p) => ({ ...p, people: counts.find((c) => c.room_id === p.id)?.people ?? p.people })));
+    const counts = data as Count[];
+    setParties((l) =>
+      l.map((p) => {
+        const c = counts.find((x) => x.room_id === p.id);
+        return c ? { ...p, people: c.people, closesAt: closing(c, p.closesAt) } : p;
+      }),
+    );
   }, []);
 
   useEffect(() => {
@@ -79,6 +92,11 @@ export function useParties(me: string | null): { parties: Party[]; loaded: boole
       window.clearTimeout(t);
       t = window.setTimeout(() => void reload(), 80);
     };
+    let u = 0;
+    const count = () => {
+      window.clearTimeout(u);
+      u = window.setTimeout(() => void recount(), 80);
+    };
     const live = sb
       .channel(`parties-${Math.random().toString(36).slice(2)}`)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "watch_members" }, soon)
@@ -88,31 +106,83 @@ export function useParties(me: string | null): { parties: Party[]; loaded: boole
       // Rooms come and go. (Not UPDATE: every pause in every room would reach every member.)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "watch_room" }, soon)
       .on("postgres_changes", { event: "DELETE", schema: "public", table: "watch_room" }, (p) => rooms.current.has((p.old as { id?: string }).id ?? "") && soon())
+      // Nobody is inside any more, or someone came back.
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "watch_empty" }, count)
+      .on("postgres_changes", { event: "DELETE", schema: "public", table: "watch_empty" }, (p) => rooms.current.has((p.old as { room_id?: string }).room_id ?? "") && count())
       .subscribe();
+    // How many people are inside changes without a word from the server.
+    const every = window.setInterval(() => rooms.current.size > 0 && document.visibilityState === "visible" && void recount(), 45_000);
     const stopReturn = onReturn(soon);
     return () => {
       // An answer that is still on its way is for the old account.
       counter.current++;
       window.clearTimeout(t);
+      window.clearTimeout(u);
+      window.clearInterval(every);
       stopReturn();
       void sb.removeChannel(live);
     };
-  }, [me, reload]);
+  }, [me, reload, recount]);
 
-  const own = parties.find((p) => p.owner_id === me)?.id ?? null;
+  // The minute is over: ask the server to look. It deletes the room only if nobody is inside.
+  const over = parties.filter((p) => p.closesAt !== null).map((p) => `${p.id}:${p.closesAt}`).join(" ");
   useEffect(() => {
-    if (!own) return;
-    const ping = async () => {
-      const { data, error } = (await client()?.rpc("watch_ping", { p_room: own })) ?? { data: null, error: true };
-      // Closed in another tab, or away for too long.
-      if (!error && data === false) void reload();
-    };
-    void ping();
-    const t = window.setInterval(() => void ping(), PING_MS);
-    return () => window.clearInterval(t);
-  }, [own, reload]);
+    if (!over) return;
+    const timers = over.split(" ").map((x) => {
+      const [id, at] = x.split(":");
+      // Not every page in the same moment.
+      return window.setTimeout(() => {
+        void client()
+          ?.rpc("watch_expire", { p_room: id })
+          .then(() => void reload());
+      }, Math.max(0, Number(at) - Date.now()) + 300 + Math.random() * 900);
+    });
+    return () => timers.forEach((t) => window.clearTimeout(t));
+  }, [over, reload]);
 
   return { parties, loaded, reload, recount };
+}
+
+/** Tells the server that this page has the room open, and says goodbye when it goes. `gone` runs when the room is closed. */
+export function useInside(room: string | null, gone: () => void) {
+  const closed = useRef(gone);
+  closed.current = gone;
+  useEffect(() => {
+    const sb = room ? client() : null;
+    if (!room || !sb) return;
+    const page = Math.random().toString(36).slice(2, 12).padEnd(6, "0");
+    let token = "";
+    let stop = false;
+    const here = async () => {
+      const [{ data, error }, s] = await Promise.all([sb.rpc("watch_here", { p_room: room, p_page: page, p_in: true }), sb.auth.getSession()]);
+      token = s.data.session?.access_token ?? token;
+      // A database that doesn't know this yet: there, the admin's word keeps the room open.
+      if (error?.code === "PGRST202") return void (await sb.rpc("watch_ping", { p_room: room }));
+      if (!stop && !error && data === false) closed.current();
+    };
+    void here();
+    const t = window.setInterval(() => void here(), HERE_MS);
+    // The tab closes: a normal question would be cut off.
+    const bye = () => {
+      const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+      const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+      if (!url || !key || !token) return;
+      void fetch(`${url}/rest/v1/rpc/watch_here`, { method: "POST", keepalive: true, headers: { apikey: key, Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify({ p_room: room, p_page: page, p_in: false }) }).catch(() => {});
+    };
+    const back = (e: PageTransitionEvent) => e.persisted && void here();
+    const seen = () => document.visibilityState === "visible" && void here();
+    window.addEventListener("pagehide", bye);
+    window.addEventListener("pageshow", back);
+    document.addEventListener("visibilitychange", seen);
+    return () => {
+      stop = true;
+      window.clearInterval(t);
+      window.removeEventListener("pagehide", bye);
+      window.removeEventListener("pageshow", back);
+      document.removeEventListener("visibilitychange", seen);
+      void sb.rpc("watch_here", { p_room: room, p_page: page, p_in: false }).then(() => {});
+    };
+  }, [room]);
 }
 
 export type PartyMessage = { id: number; author_id: string | null; author_name: string; body: string; created_at: string };

@@ -1,6 +1,7 @@
 "use client";
 
 import { type FormEvent, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { RunHead, RunWater } from "../../ui/RunHead";
 import { Icon } from "@/app/ui/Icon";
 import { Loading } from "@/app/ui/Loading";
 import { SpeakButton } from "@/app/ui/SpeakButton";
@@ -523,13 +524,14 @@ export default function IrregularVerbsClient() {
   const total = questions.length;
   const passageChecked = stage === "master" && questions.length > 0 && questions.every((q) => checked[q.id] !== undefined);
   return (
-    <div className="mx-auto flex min-h-[100dvh] max-w-[640px] flex-col px-4 pb-6 pt-3 md:pt-8">
-      <TopBar
-        onClose={() => show("verb")}
-        closeLabel={`Leave and go back to ${verb.base}`}
-        index={stage === "master" ? (passageChecked ? total : 0) : index + (answered ? 1 : 0)}
-        total={total}
-        count={stage === "master" || intro ? undefined : `${Math.min(index + 1, total)}/${total}`}
+    <div className="isolate mx-auto flex min-h-[100dvh] max-w-[640px] flex-col px-4 pb-6 pt-3 md:pt-[max(2rem,7vh)]">
+      <RunWater />
+      <RunHead
+        onLeave={() => show("verb")}
+        leave={`Leave and go back to ${verb.base}`}
+        share={(stage === "master" ? (passageChecked ? total : 0) : index + (answered ? 1 : 0)) / Math.max(1, total)}
+        count={stage === "master" || intro ? undefined : `${Math.min(index + 1, total)} / ${total}`}
+        happy={!!current && checked[current.id] === true}
       />
 
       <div className="flex flex-1 flex-col pt-6" key={`${stage}-${intro}-${index}`}>
@@ -540,7 +542,7 @@ export default function IrregularVerbsClient() {
         {total === 0 && (
           <div className="flex flex-1 flex-col pop">
             <p className="mt-4 text-[16px]">Every form has already passed this step.</p>
-            <button type="button" className="btn btn-primary mt-auto w-full" onClick={() => show("verb")}>
+            <button type="button" className="btn btn-primary mt-auto w-full md:mt-8" onClick={() => show("verb")}>
               Back to {verb.base}
             </button>
           </div>
@@ -985,24 +987,6 @@ function VerbSheet({
 // ---------------------------------------------------------------------------
 // Lesson parts
 
-function TopBar({ onClose, closeLabel, index, total, count }: { onClose: () => void; closeLabel: string; index?: number; total?: number; count?: string }) {
-  return (
-    <header className="flex items-center gap-3">
-      <button type="button" onClick={onClose} aria-label={closeLabel} className="tap grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-soft">
-        <Icon name="close" />
-      </button>
-      {total !== undefined && index !== undefined ? (
-        <div className="h-2 flex-1 overflow-hidden rounded-full bg-soft" role="progressbar" aria-label="Progress" aria-valuemin={0} aria-valuemax={total} aria-valuenow={index}>
-          <div className="h-full rounded-full bg-co transition-[width] duration-300" style={{ width: `${total ? (index / total) * 100 : 0}%` }} />
-        </div>
-      ) : (
-        <span className="flex-1" />
-      )}
-      {count && <span className="w-12 text-right text-[14px] tabular-nums text-mute">{count}</span>}
-    </header>
-  );
-}
-
 function UnderstandIntro({ verb, onStart }: { verb: IrregularVerb; onStart: () => void }) {
   const rows: { form: VerbForm; use: string; example: ReactNode }[] = [
     { form: "v1", use: "After can, will and to, and for habits.", example: <>I can <b className="text-co">{verb.base}</b>.</> },
@@ -1026,7 +1010,7 @@ function UnderstandIntro({ verb, onStart }: { verb: IrregularVerb; onStart: () =
       <p className="mt-4 text-[15px] text-mute">
         Regular verbs add -ed: play, played, played. Irregular verbs change in their own way: {verb.base}, {verb.past[0]}, {verb.participle[0]}.
       </p>
-      <button type="button" autoFocus className="btn btn-primary mt-auto w-full" onClick={onStart}>
+      <button type="button" autoFocus className="btn btn-primary mt-auto w-full md:mt-8" onClick={onStart}>
         Start the questions
       </button>
     </div>
@@ -1099,7 +1083,7 @@ function Question({
             );
           })}
         </div>
-        <div className="mt-auto pt-6">
+        <div className="mt-auto pt-6 md:mt-0 md:pt-8">
           {answered ? (
             <>
               <Feedback correct={!!correct} answer={q.answer} explanation={q.explanation} showAnswer={!correct} />
@@ -1161,7 +1145,7 @@ function Question({
           );
         })}
       </div>
-      <div className="mt-auto pt-6">
+      <div className="mt-auto pt-6 md:mt-0 md:pt-8">
         {answered ? (
           <>
             <Feedback correct={!!correct} answer="" explanation={`${verb.base}, ${verb.past.join(" / ")}, ${verb.participle.join(" / ")}`} showAnswer={false} />
@@ -1299,7 +1283,7 @@ function Passage({
           />
         </div>
       )}
-      <div className="mt-auto pt-6">
+      <div className="mt-auto pt-6 md:mt-0 md:pt-8">
         <button type="submit" autoFocus={done} disabled={(!done && !ready) || saving} className="btn btn-primary w-full">
           {done ? "See the result" : "Check"}
         </button>
