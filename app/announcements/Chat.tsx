@@ -201,6 +201,43 @@ function Parts({ parts, size = 32 }: { parts: RichPart[]; size?: number }) {
   );
 }
 
+export type Film = { title: string; words: string[]; author?: string; length?: string | null; /** The picture; null: only a sign. */ src?: string | null; /** It ended, or another video came. */ over?: boolean };
+
+/** The bot says which video starts. */
+function FilmCard({ film, onWord }: { film: Film; onWord: (w: string) => void }) {
+  const [broken, setBroken] = useState(false);
+  return (
+    <div className={`mt-1.5 flex max-w-[480px] gap-3 rounded-2xl p-2 pr-3 ${film.over ? "bg-soft" : "bg-co/[0.08]"}`}>
+      <span className={`relative grid h-[58px] w-[92px] shrink-0 max-[359px]:h-[46px] max-[359px]:w-[64px] place-items-center overflow-hidden rounded-xl bg-paper ${film.over ? "text-mute" : "text-co"}`}>
+        {film.src && !broken ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={film.src} alt="" loading="lazy" onError={() => setBroken(true)} className="absolute inset-0 h-full w-full object-cover" />
+        ) : (
+          <Icon name="play" size={22} />
+        )}
+        {film.length && <span className="absolute bottom-1 right-1 rounded-md bg-black/75 px-1 text-[11px] font-semibold leading-[16px] tabular-nums text-white">{film.length}</span>}
+      </span>
+      <div className="min-w-0 flex-1 self-center">
+        <p className={`truncate text-[12.5px] font-semibold leading-tight ${film.over ? "text-mute" : "text-co"}`}>{film.over ? "Played" : "Now playing"}</p>
+        <p className="mt-0.5 line-clamp-2 break-words text-[15px] font-semibold leading-snug" title={film.title}>
+          {film.title}
+        </p>
+        {film.author && <p className="truncate text-[13px] text-mute">{film.author}</p>}
+        {film.words.length > 0 && (
+          <p className="mt-1 flex flex-wrap items-baseline gap-x-2 text-[14.5px] text-mute">
+            Listen for:
+            {film.words.map((x) => (
+              <button key={x} type="button" onClick={() => onWord(x)} className="tap font-semibold text-co hover:underline">
+                {x}
+              </button>
+            ))}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
 /** Message text. A tap on an English word opens its dictionary card; "Look up a word" in the menu does the same from the keyboard. */
 function Text({ text, onWord }: { text: string; onWord: (word: string) => void }) {
   return (
@@ -309,6 +346,8 @@ export type Actions = {
   frameOf: (m: ChatMessage) => MarketItem | undefined;
   /** A word after the name, like "room admin". */
   tagOf?: (id: string) => string | null;
+  /** In a watch room: the video that a bot's message is about. */
+  filmOf?: (m: ChatMessage) => Film | null;
 };
 
 /** "You are muted until 18:23.", with the day when it is not today. */
@@ -360,7 +399,7 @@ export function Line({ m, prev, a, inThread = false, firstNew = false }: { m: Ch
   const fix = readCorrection(m.embed);
   const question = readQuestion(m.embed);
   const poll = readPoll(m.embed);
-  const film = readWatch(m.embed);
+  const film = readWatch(m.embed) ?? a.filmOf?.(m) ?? null;
   return (
     <li id={`chat-${m.id}`}>
       {newDay && (
@@ -480,23 +519,7 @@ export function Line({ m, prev, a, inThread = false, firstNew = false }: { m: Ch
                 ) : question ? (
                   <QuestionCard q={question} answers={replies} onWord={a.word} onAnswer={inThread ? undefined : () => a.openThread(m)} />
                 ) : film ? (
-                  <div className="mt-1 max-w-[480px] rounded-xl bg-soft px-3.5 py-2.5">
-                    <p className="flex items-center gap-1.5 text-[14px] first-letter:uppercase leading-none text-co">
-                      <Icon name="play" size={14} />
-                      now playing
-                    </p>
-                    <p className="mt-1.5 break-words text-[15.5px] font-semibold leading-snug">{film.title}</p>
-                    {film.words.length > 0 && (
-                      <p className="mt-1.5 flex flex-wrap items-baseline gap-x-2 text-[14.5px] text-mute">
-                        Listen for:
-                        {film.words.map((x) => (
-                          <button key={x} type="button" onClick={() => a.word(x)} className="tap font-semibold text-co hover:underline">
-                            {x}
-                          </button>
-                        ))}
-                      </p>
-                    )}
-                  </div>
+                  <FilmCard film={film} onWord={a.word} />
                 ) : poll ? (
                   <PollCard
                     question={m.body}

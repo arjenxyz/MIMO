@@ -52,6 +52,9 @@ const PLAYING = 1;
 const PAUSED = 2;
 const ENDED = 0;
 
+/** A phone that shows something else: its video stops. On a computer the player goes on like any YouTube video in a page, also when another window lies over it. */
+const asleep = () => document.hidden && window.matchMedia("(hover: none) and (pointer: coarse)").matches;
+
 /**
  * YouTube's player, kept at the room's place. YouTube's own buttons stay visible and work for
  * this member only: who moves YouTube's time bar stays there until they join the others again. It never plays while the page can't be seen: YouTube doesn't allow that.
@@ -157,7 +160,7 @@ export function WatchPlayer({
                 own.current = false;
                 blocked.current = false;
               }
-              if (data === PAUSED && now.current.room.playing && !document.hidden && Date.now() - told.current > 1200) own.current = true;
+              if (data === PAUSED && now.current.room.playing && !asleep() && Date.now() - told.current > 1200) own.current = true;
             },
             onError: () => {
               blocked.current = true;
@@ -207,7 +210,7 @@ export function WatchPlayer({
     const p = player.current;
     const was = last.current;
     last.current = room;
-    if (!ready || !p || shownItem.current !== now.current.item.id || document.hidden || blocked.current) return;
+    if (!ready || !p || shownItem.current !== now.current.item.id || asleep() || blocked.current) return;
     if ((own.current || away.current) && room.playing) return;
     told.current = Date.now();
     tries.current = 0;
@@ -242,7 +245,7 @@ export function WatchPlayer({
     const step = () => {
       const p = player.current;
       const { item: i, room: r, serverNow: n } = now.current;
-      if (!p || document.hidden || shownItem.current !== i.id) return;
+      if (!p || asleep() || shownItem.current !== i.id) return;
       const state = p.getPlayerState();
       const current = p.getCurrentTime() || 0;
       const length = p.getDuration() || 0;
@@ -322,6 +325,7 @@ export function WatchPlayer({
     const seen = () => {
       const p = player.current;
       if (!p) return;
+      if (document.hidden ? !asleep() : p.getPlayerState() === PLAYING) return;
       told.current = Date.now();
       if (document.hidden) p.pauseVideo();
       else if (now.current.room.playing && !own.current && !away.current && !blocked.current) {

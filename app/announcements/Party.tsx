@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { clock, readCode, showCode, watchError } from "@/lib/watch";
+import { clock, readCode, showCode, watchError, type WatchItem } from "@/lib/watch";
 import { useInside, usePartyChat, type Party } from "@/lib/watchParty";
 import { useWatch } from "@/lib/watchRoom";
 import { useTyping } from "@/lib/chatTyping";
@@ -364,7 +364,7 @@ function SettingsModal({ party, me, accounts, onClose, reload }: { party: Party;
 }
 
 /** The chat of the room, made of the same lines, menu and message box as #general. */
-function PartyChat({ duck, party, me, accounts, looks, roleOf, onProfile, onLast }: { /** The duck has no dock on this page: it comes to visit from outside. */ duck: boolean; party: Party; me: string; accounts: Account[]; onLast: (id: number) => void } & Dressed) {
+function PartyChat({ items, current, pictures, duck, party, me, accounts, looks, roleOf, onProfile, onLast }: { /** The duck has no dock on this page: it comes to visit from outside. */ duck: boolean; items: WatchItem[]; /** The video on the screen. */ current: WatchItem | null; /** This page already asks YouTube for things. */ pictures: boolean; party: Party; me: string; accounts: Account[]; onLast: (id: number) => void } & Dressed) {
   const { messages, reactions, mark, reload } = usePartyChat(party.id);
   const [note, setNote] = useState<{ text: string; bad: boolean } | null>(null);
   const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
@@ -467,6 +467,8 @@ function PartyChat({ duck, party, me, accounts, looks, roleOf, onProfile, onLast
     }
   }
 
+  const titleOf = (m: ChatMessage) => (m.author_id === null ? /^Now playing: (.+)$/s.exec(m.body)?.[1] : undefined);
+  const newest = lines.findLast((m) => titleOf(m))?.id;
   const actions: Actions = {
     me,
     roleOf,
@@ -509,6 +511,13 @@ function PartyChat({ duck, party, me, accounts, looks, roleOf, onProfile, onLast
             : null,
     picOf: (m) => accounts.find((a) => a.id === m.author_id)?.avatar ?? null,
     frameOf: (m) => looks[m.author_id ?? ""]?.frame,
+    filmOf: (m) => {
+      const title = titleOf(m);
+      if (!title) return null;
+      const on = m.id === newest && current?.title.startsWith(title);
+      const i = on ? current : items.find((x) => x.title.startsWith(title));
+      return { title, words: [], author: i?.author, length: i?.duration ? clock(i.duration) : null, src: pictures && i ? `https://i.ytimg.com/vi/${i.yt_id}/mqdefault.jpg` : null, over: !on };
+    },
     tagOf: (id) => (id === party.owner_id ? "room admin" : null),
   };
   const mineIs = (m: ChatMessage) => m.author_id === me;
@@ -537,7 +546,6 @@ function PartyChat({ duck, party, me, accounts, looks, roleOf, onProfile, onLast
               ))}
             </ol>
           )}
-          {messages && !messages.some((m) => m.author_id) && <p className="py-4 text-[16px] text-mute">No messages yet. Say hello!</p>}
         </div>
       </div>
       <div className="shrink-0 bg-paper px-3 pb-[calc(0.6rem+env(safe-area-inset-bottom))] pt-1 flat:pb-[calc(0.35rem+env(safe-area-inset-bottom))]">
@@ -650,6 +658,9 @@ function PartyChat({ duck, party, me, accounts, looks, roleOf, onProfile, onLast
 /** What members wear, and their roles: the same as in the channels. */
 type Dressed = { onProfile: (id: string) => void; looks: ReturnType<typeof useLooks>; roleOf: (id: string) => Role | null };
 
+/** A round button in the pill at the top of a room. */
+const KEY = "tap inline-flex h-10 min-w-[40px] shrink-0 items-center justify-center gap-1.5 rounded-full text-[14.5px] font-semibold flat:h-9";
+
 /** One watch room, in place of a channel. */
 export function PartyRoom({ party, me, accounts, looks, roleOf, onProfile, mod, notice, onMenu, onLeft, onJoined, reload }: { party: Party; me: string; accounts: Account[]; mod: boolean; notice: string | null; onMenu: () => void; onLeft: () => void; /** The code opened this room, or another one. */ onJoined: (id: string) => void; reload: () => Promise<void> } & Dressed) {
   const [watching, setWatching] = useState(false);
@@ -692,38 +703,47 @@ export function PartyRoom({ party, me, accounts, looks, roleOf, onProfile, mod, 
         <button type="button" onClick={onMenu} aria-label="Channels" className="tap grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-soft md:hidden flat:!grid">
           <Icon name="menu" />
         </button>
-        <h1 className="flex min-w-0 items-center gap-1 text-[16px] font-bold md:gap-2">
-          <Icon name={party.open ? "play" : "lock"} size={19} className="shrink-0 text-co" />
-          <span className="sr-only">{party.open ? "Open room" : "Locked room"}</span>
-          <span className="truncate">{party.name}</span>
-        </h1>
-        <span className="ml-auto" />
+        <span aria-hidden="true" className="hidden h-11 w-11 shrink-0 place-items-center rounded-full bg-soft text-co md:grid flat:!hidden">
+          <Icon name={party.open ? "play" : "lock"} size={20} />
+        </span>
+        <div className="min-w-0 flex-1 pl-0.5 leading-tight md:pl-1">
+          <h1 className="truncate text-[16px] font-bold md:text-[17px]">{party.name}</h1>
+          <p className="flex min-w-0 items-center gap-1 text-[13px] text-mute flat:sr-only">
+            <Icon name={party.open ? "play" : "lock"} size={13} className="shrink-0 text-co md:hidden" />
+            <span className="truncate">
+              {party.open ? "Open room" : "Locked room"}
+              {joined && inside.length > 0 && <span className="max-sm:hidden"> · {inside.length === 1 ? "only you here" : `${inside.length} people here`}</span>}
+            </span>
+          </p>
+        </div>
         {mod && !owner && (
           <button type="button" onClick={() => setClosing(true)} className="tap h-11 shrink-0 rounded-full px-3 text-[14.5px] font-semibold text-mute hover:bg-soft hover:text-ink">
             Close room
           </button>
         )}
         {joined && (
-          <>
+          // One soft pill, like the one under the video.
+          <div className="flex shrink-0 items-center gap-0.5 rounded-full bg-soft p-1 flat:p-0.5">
             {owner ? (
               <>
-                <button type="button" onClick={() => setPanel("invite")} aria-label="Invite friends" title="Invite friends" className={`tap grid h-10 w-10 shrink-0 place-items-center rounded-full ${alone ? "bg-co text-white" : "hover:bg-soft"}`}>
-                  <Icon name="userPlus" size={20} />
+                <button type="button" onClick={() => setPanel("invite")} aria-label="Invite friends" title="Invite friends" className={`${KEY} ${alone ? "bg-co text-white hover:brightness-110 md:px-4" : "hover:bg-paper"}`}>
+                  <Icon name="userPlus" size={19} />
+                  {alone && <span className="hidden md:inline">Invite friends</span>}
                 </button>
-                <button type="button" onClick={() => setPanel("settings")} aria-label="Room settings" title="Room settings" className="tap grid h-10 w-10 shrink-0 place-items-center rounded-full hover:bg-soft">
-                  <Icon name="settings" size={20} />
+                <button type="button" onClick={() => setPanel("settings")} aria-label="Room settings" title="Room settings" className={`${KEY} hover:bg-paper`}>
+                  <Icon name="settings" size={19} />
                 </button>
               </>
             ) : (
-              <button type="button" onClick={() => setPanel("people")} aria-label={`People in the room, ${inside.length}`} className="tap inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full px-3 text-[14.5px] font-semibold hover:bg-soft">
+              <button type="button" onClick={() => setPanel("people")} aria-label={`People in the room, ${inside.length}`} title="People in the room" className={`${KEY} px-3 tabular-nums hover:bg-paper`}>
                 <Icon name="users" size={19} />
                 {inside.length}
               </button>
             )}
-            <button type="button" onClick={() => setLeaving(true)} className="tap h-11 shrink-0 rounded-full px-3 text-[14.5px] font-semibold text-bad hover:bg-badbg">
+            <button type="button" onClick={() => setLeaving(true)} className={`${KEY} bg-paper px-3 text-bad hover:bg-badbg sm:px-4`}>
               Leave
             </button>
-          </>
+          </div>
         )}
       </header>
       {note && (
@@ -733,7 +753,7 @@ export function PartyRoom({ party, me, accounts, looks, roleOf, onProfile, mod, 
       )}
       {joined ? (
         <WatchRoomView w={w} me={me} host={host} accounts={accounts} watching={watching} setWatching={setWatching} party={party.id} last={last}>
-          <PartyChat duck={!(desk && host && watching && w.room?.item_id != null)} party={party} me={me} accounts={accounts} looks={looks} roleOf={roleOf} onProfile={onProfile} onLast={setLast} />
+          <PartyChat items={w.items} current={w.current} pictures={watching} duck={!(desk && host && watching && w.room?.item_id != null)} party={party} me={me} accounts={accounts} looks={looks} roleOf={roleOf} onProfile={onProfile} onLast={setLast} />
         </WatchRoomView>
       ) : (
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-8 text-center">
