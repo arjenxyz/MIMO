@@ -1,0 +1,170 @@
+"use client";
+
+import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
+import { DOCK_THEMES, themeVars } from "@/lib/dockThemes";
+import { PixelFace } from "../ui/pond/PixelFriend";
+import type { PixelName } from "@/lib/pixelFriends";
+
+/** It is dark in a cinema, whatever colours The Dock has. */
+const DARK = {
+  ...themeVars(DOCK_THEMES.find((t) => t.id === "midnight")!),
+  "--paper": "26 17 30",
+  "--soft": "62 44 70",
+  "--line": "84 62 94",
+  "--mute": "196 176 202",
+  "--ink": "250 242 250",
+  colorScheme: "dark",
+} as CSSProperties;
+
+/** One pixel of the curtain, on the screen. */
+const PX = 4;
+const FOLDS = ["#8f1a30", "#b8243c", "#d63a50", "#c93048", "#b8243c", "#8f1a30", "#6f1226"];
+
+/** The curtains, the gold line and a soft light on the wall. */
+function paint(c: CanvasRenderingContext2D, w: number, h: number, t: number) {
+  const p = (x: number, y: number, a: number, b: number, colour: string) => {
+    c.fillStyle = colour;
+    c.fillRect(Math.round(x), Math.round(y), Math.round(a), Math.round(b));
+  };
+  p(0, 0, w, h, "#1a111e");
+  // Light in the middle, in three steps.
+  ["#21162a", "#291b33", "#31203c"].forEach((colour, i) => {
+    const [a, b] = [w * (0.44 - i * 0.1), h * (0.5 - i * 0.11)];
+    for (let y = -Math.floor(b); y <= b; y++) {
+      const half = Math.round(a * Math.sqrt(Math.max(0, 1 - (y / b) ** 2)));
+      p(w / 2 - half, h * 0.46 + y, half * 2, 1, colour);
+    }
+  });
+  p(0, h - 5, w, 5, "#4a2a26");
+  p(0, h - 5, w, 1, "#7a4838");
+  // Two curtains, tied back with gold.
+  const wide = Math.max(8, Math.min(34, w * (w < 130 ? 0.1 : 0.13)));
+  const knot = Math.round(h * 0.66);
+  for (let y = 0; y < h - 2; y++) {
+    const near = Math.max(0, 1 - Math.abs(y - knot) / (h * 0.42));
+    const edge = Math.round(wide * (1 - 0.42 * near * near) + Math.sin(y / 9 + t / 3) * (y < knot ? 0.6 : 1.1));
+    for (let x = 0; x < edge; x++) {
+      const colour = x === edge - 1 ? "#6f1226" : FOLDS[Math.floor((x / edge) * wide * 0.8) % FOLDS.length];
+      p(x, y, 1, 1, colour);
+      p(w - 1 - x, y, 1, 1, colour);
+    }
+    if (Math.abs(y - knot) < 2) {
+      p(0, y, edge + 1, 1, y < knot ? "#ffe08a" : "#e0a52c");
+      p(w - edge - 1, y, edge + 1, 1, y < knot ? "#ffe08a" : "#e0a52c");
+    }
+  }
+  // The short curtain over the whole width.
+  for (let x = 0; x < w; x++) {
+    const down = 5 + Math.round(Math.abs(Math.sin(((x - w / 2) / 14) * Math.PI)) * 3);
+    p(x, 0, 1, down, FOLDS[Math.abs(Math.floor(x - w / 2)) % FOLDS.length]);
+    p(x, down, 1, 1, "#ffcf6e");
+  }
+}
+
+function Curtains() {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    const box = el?.parentElement;
+    const c = el?.getContext("2d");
+    if (!el || !box || !c) return;
+    let t = 0;
+    let timer: number | undefined;
+    const draw = () => el.width > 0 && paint(c, el.width, el.height, t);
+    const size = new ResizeObserver(() => {
+      const [w, h] = [Math.ceil(box.clientWidth / PX), Math.ceil(box.clientHeight / PX)];
+      if (el.width === w && el.height === h) return;
+      el.width = w;
+      el.height = h;
+      el.style.width = `${w * PX}px`;
+      el.style.height = `${h * PX}px`;
+      draw();
+    });
+    size.observe(box);
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const seen = new IntersectionObserver(([e]) => {
+      window.clearInterval(timer);
+      if (e.isIntersecting && !calm)
+        timer = window.setInterval(() => {
+          t++;
+          draw();
+        }, 450);
+    });
+    seen.observe(el);
+    return () => {
+      window.clearInterval(timer);
+      size.disconnect();
+      seen.disconnect();
+    };
+  }, []);
+  return <canvas ref={ref} width={0} height={0} aria-hidden="true" className="pointer-events-none absolute left-0 top-0 max-w-none [image-rendering:pixelated]" />;
+}
+
+/** The dark hall. `curtains`: when no video is on the screen. */
+export function Cinema({ curtains = false, className = "", children }: { curtains?: boolean; className?: string; children: ReactNode }) {
+  return (
+    <div data-dock="midnight" style={DARK} className={`relative overflow-hidden bg-paper text-ink ${className}`}>
+      {curtains && <Curtains />}
+      {children}
+    </div>
+  );
+}
+
+/** A red seat from behind; who sits in it looks over the back. */
+export function Seat({ children, title }: { children?: ReactNode; title?: string }) {
+  return (
+    <span className={`relative block h-[52px] w-[44px] shrink-0 ${children ? "" : "opacity-40"}`} title={title}>
+      <span className="absolute inset-x-0 top-0 flex justify-center">{children}</span>
+      <svg viewBox="0 0 22 13" className="absolute bottom-0 left-0 h-[26px] w-[44px]" shapeRendering="crispEdges" aria-hidden="true">
+        <path d="M4 0h14v1h1v12H3V1h1Z" fill="#c93048" />
+        <path d="M5 0h12v1H5ZM4 1h1v2H4Z" fill="#f0697c" />
+        <path d="M5 9h12v4H5Z" fill="#8f1a30" />
+        <path d="M0 5h3v8H0ZM19 5h3v8h-3Z" fill="#a82038" />
+        <path d="M0 5h3v1H0ZM19 5h3v1h-3Z" fill="#f0697c" />
+      </svg>
+    </span>
+  );
+}
+
+const CAST: PixelName[] = ["frog", "mimo", "duck", "snail", "badger"];
+/** Mimo and its friends in the front row. */
+export function FrontRow() {
+  return (
+    <div className="flex justify-center gap-1.5" aria-hidden="true">
+      {CAST.map((who) => (
+        <Seat key={who}>
+          <PixelFace who={who} className="h-[32px] w-auto" />
+        </Seat>
+      ))}
+    </div>
+  );
+}
+
+/** The door of a room: open with light behind it, or shut with a lock. */
+export function PixelDoor({ open, size = 40 }: { open: boolean; size?: number }) {
+  return (
+    <svg viewBox="0 0 14 16" width={(size * 14) / 16} height={size} shapeRendering="crispEdges" aria-hidden="true" className="shrink-0">
+      <path d="M0 0h14v16H0Z" fill="#7a4838" />
+      <path d="M0 0h14v1H0Z" fill="#b07a5c" />
+      {open ? (
+        <>
+          <path d="M2 2h10v14H2Z" fill="#ffe08a" />
+          <path d="M6 5h6v11H6Z" fill="#fff6cf" />
+          <path d="M2 2h4v14H2Z" fill="#c93048" />
+          <path d="M5 2h1v14H5Z" fill="#8f1a30" />
+          <path d="M4 9h1v2H4Z" fill="#ffcf6e" />
+        </>
+      ) : (
+        <>
+          <path d="M2 2h10v14H2Z" fill="#c93048" />
+          <path d="M3 3h8v3H3Z" fill="#a82038" />
+          <path d="M5 7h4v1h1v2H4V8h1Z" fill="#6f1226" />
+          <path d="M6 8h2v2H6Z" fill="#c93048" />
+          <path d="M4 10h6v4H4Z" fill="#ffcf6e" />
+          <path d="M4 13h6v1H4Z" fill="#e0a52c" />
+          <path d="M6 11h2v2H6Z" fill="#6f1226" />
+        </>
+      )}
+    </svg>
+  );
+}

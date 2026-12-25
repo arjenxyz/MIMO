@@ -13,10 +13,9 @@ import { EmoteBox } from "./EmoteBox";
 import { Icon } from "../ui/Icon";
 import { ConfirmModal, Modal, ModalHead } from "../ui/Modal";
 import { REASONS } from "./Chat";
-import { DoorArt } from "./Lobby";
+import { Cinema, PixelDoor } from "./Cinema";
 import { CategoryLabel, type Account } from "./Members";
 import { Face, WatchRoomView } from "./Watch";
-import { PondScene } from "../ui/pond/PondScene";
 
 /** How many people the server lets in, with the room admin. */
 const maxIn = (open: boolean) => (open ? 30 : 10);
@@ -28,8 +27,7 @@ async function ask(fn: string, args: Record<string, unknown>): Promise<string | 
 
 const nameIn = (accounts: Account[], id: string | null) => accounts.find((a) => a.id === id)?.name ?? "A member";
 
-/** Watch rooms in the channel list: the channel where they are made, then every room. A lock means it needs a code. */
-/** The category of the watch rooms. When it is closed, only the open place and invitations show, like in the other categories. */
+/** The category of the watch rooms: the channel where they are made, then every room. A lock means it needs a code. When it is closed, only the open place and invitations show, like in the other categories. */
 export function PartyNav({ shut, onShut, onMenu, name, lobby, parties, accounts, open, guest, onLobby, onOpen }: { shut: boolean; onShut: () => void; onMenu: (e: React.MouseEvent) => void; name: string; lobby: boolean; parties: Party[]; accounts: Account[]; open: string | null; guest: boolean; onLobby: () => void; onOpen: (id: string) => void }) {
   const list = parties.filter((p) => !shut || p.id === open || p.mine === "invited").sort((a, b) => Number(!a.mine) - Number(!b.mine));
   const look = (on: boolean) => `tap flex min-h-[44px] w-full items-center gap-1.5 rounded-xl px-3 text-left text-[15px] ${on ? "bg-ink/[0.07] font-semibold text-ink" : "text-mute hover:bg-ink/[0.04] hover:text-ink"}`;
@@ -67,7 +65,7 @@ export function PartyNav({ shut, onShut, onMenu, name, lobby, parties, accounts,
 }
 
 /** The box for a room code. An invite link works too. */
-function CodeForm({ code = "", focus, onJoined }: { code?: string; focus?: boolean; onJoined: (id: string) => void }) {
+export function CodeForm({ code = "", focus, onJoined }: { code?: string; focus?: boolean; onJoined: (id: string) => void }) {
   const [text, setText] = useState(code);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -83,27 +81,14 @@ function CodeForm({ code = "", focus, onJoined }: { code?: string; focus?: boole
     setBusy(false);
   }
   return (
-    <form onSubmit={(e) => void join(e)} className="flex w-full flex-col gap-3">
-      <input
-        autoFocus={focus}
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        maxLength={200}
-        autoComplete="off"
-        autoCapitalize="characters"
-        spellCheck={false}
-        placeholder="ABCD-2345"
-        aria-label="Room code"
-        className="min-h-[54px] rounded-xl border-2 border-line bg-paper px-3 text-center text-[22px] font-bold uppercase tracking-[0.12em] outline-none placeholder:font-normal placeholder:text-mute focus:border-co"
-      />
-      {err && (
-        <p role="alert" className="rounded-xl bg-badbg px-3 py-2 text-[14px] text-bad">
-          {err}
-        </p>
-      )}
-      <button type="submit" disabled={busy || !text.trim()} className="press tap min-h-[48px] rounded-xl bg-co px-5 font-semibold text-white disabled:opacity-50">
-        {busy ? "Joining…" : "Join the room"}
-      </button>
+    <form onSubmit={(e) => void join(e)} className="flex w-full flex-col gap-2 text-left">
+      <span className="flex items-center gap-1.5 rounded-2xl bg-soft p-1.5 ring-co/50 focus-within:ring-2">
+        <input autoFocus={focus} value={text} onChange={(e) => setText(e.target.value)} maxLength={200} autoComplete="off" autoCapitalize="characters" spellCheck={false} placeholder="ABCD-2345" aria-label="Room code" className="min-h-[44px] min-w-0 flex-1 bg-transparent pl-2.5 text-[17px] font-bold uppercase tracking-[0.08em] outline-none placeholder:font-normal placeholder:text-mute" />
+        <button type="submit" disabled={busy || !text.trim()} className="press tap min-h-[44px] shrink-0 rounded-xl bg-co px-5 text-[15px] font-semibold text-white disabled:opacity-50">
+          {busy ? "…" : "Join"}
+        </button>
+      </span>
+      <Problem text={err} />
     </form>
   );
 }
@@ -111,7 +96,7 @@ function CodeForm({ code = "", focus, onJoined }: { code?: string; focus?: boole
 /** Come in with a code or an invite link. */
 export function JoinPartyModal({ code, onClose, onJoined }: { code: string; onClose: () => void; onJoined: (id: string) => void }) {
   return (
-    <Modal onClose={onClose} labelledBy="party-join" width={400} top={<PondScene h={118} friends />}>
+    <Modal onClose={onClose} labelledBy="party-join" width={400}>
       <ModalHead id="party-join" title="Join with a code" onClose={onClose} note="Ask the room admin for the code. The people in the room will see your name." />
       <CodeForm code={code} focus onJoined={onJoined} />
     </Modal>
@@ -141,7 +126,7 @@ function CodeBox({ party }: { party: Party }) {
       setCopied("no");
     }
   };
-  const act = "press tap inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl bg-soft px-3 text-[15px] font-semibold hover:bg-line";
+  const act = "press tap inline-flex min-h-[46px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-soft px-2 text-[15px] font-semibold hover:bg-line";
   return (
     <div>
       <strong className="block select-all rounded-2xl bg-hl/60 py-3 text-center text-[28px] leading-none tracking-[0.1em]">{showCode(code)}</strong>
@@ -197,20 +182,22 @@ async function inviteAll(room: string, ids: string[], accounts: Account[]): Prom
 const toggle = (list: string[], id: string) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
 
 /** The two kinds of room, as two doors. */
-function Doors({ open, onPick }: { open: boolean; onPick: (open: boolean) => void }) {
+export function Doors({ open, onPick }: { open: boolean; onPick: (open: boolean) => void }) {
   return (
     <fieldset>
       <legend className="sr-only">Who can come in?</legend>
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-2 gap-1 rounded-2xl bg-soft p-1">
         {[
-          { v: true, t: "Open", d: "Everyone can come in" },
-          { v: false, t: "Locked", d: "Code or invitation" },
+          { v: true, t: "Open", d: "For everyone" },
+          { v: false, t: "Locked", d: "With a code" },
         ].map((o) => (
-          <label key={o.t} className={`flex cursor-pointer flex-col items-center rounded-2xl border-2 px-2 pb-2.5 pt-2 text-center focus-within:ring-2 focus-within:ring-co/40 ${open === o.v ? "border-co bg-co/[0.05]" : "border-line hover:bg-soft"}`}>
+          <label key={o.t} className={`relative flex cursor-pointer items-center justify-center gap-2 rounded-xl px-1 py-2 text-left focus-within:ring-2 focus-within:ring-co/60 ${open === o.v ? "bg-paper shadow-[0_1px_4px_rgb(0_0_0/0.18)]" : "opacity-60 hover:opacity-100"}`}>
             <input type="radio" name="party-open" checked={open === o.v} onChange={() => onPick(o.v)} className="sr-only" />
-            <DoorArt open={o.v} className="w-[84px]" />
-            <span className="mt-1 text-[15px] font-semibold leading-tight">{o.t}</span>
-            <span className="text-[13px] leading-snug text-mute">{o.d}</span>
+            <PixelDoor open={o.v} size={34} />
+            <span className="min-w-0">
+              <span className="block text-[15px] font-semibold leading-tight">{o.t}</span>
+              <span className="block text-[12.5px] leading-tight text-mute">{o.d}</span>
+            </span>
           </label>
         ))}
       </div>
@@ -218,46 +205,14 @@ function Doors({ open, onPick }: { open: boolean; onPick: (open: boolean) => voi
   );
 }
 
-const nameField = "min-h-[48px] w-full rounded-xl border-2 border-line bg-paper px-3 text-[16px] outline-none placeholder:text-mute focus:border-co";
+export const nameField = "min-h-[50px] w-full rounded-2xl bg-soft px-4 text-[16px] outline-none ring-co/50 placeholder:text-mute focus:ring-2";
 
-function Problem({ text }: { text: string | null }) {
+export function Problem({ text }: { text: string | null }) {
   return text ? (
     <p role="alert" className="rounded-xl bg-badbg px-3 py-2 text-[14px] text-bad">
       {text}
     </p>
   ) : null;
-}
-
-/** A name and a door. Everything else can wait until the room is there. */
-export function NewPartyModal({ onClose, onMade }: { onClose: () => void; onMade: (id: string) => void }) {
-  const [name, setName] = useState("");
-  const [open, setOpen] = useState(true);
-  const [err, setErr] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  async function make(e: React.FormEvent) {
-    e.preventDefault();
-    if (busy) return;
-    setBusy(true);
-    // Friends share the controls; a room full of strangers better not. The settings can change it.
-    const { data, error } = await createClient().rpc("watch_create", { p_name: name, p_shared: !open, p_open: open });
-    if (!error && typeof data === "string") return onMade(data);
-    setErr(watchError(error?.message));
-    setBusy(false);
-  }
-  return (
-    <Modal onClose={onClose} labelledBy="party-new" width={400} top={<PondScene h={118} act="hop" friends />}>
-      <ModalHead id="party-new" title="Create a room" onClose={onClose} />
-      <form onSubmit={(e) => void make(e)} className="flex flex-col gap-3.5">
-        <input autoFocus required minLength={2} maxLength={40} value={name} onChange={(e) => setName(e.target.value)} placeholder="Name of the room" aria-label="Name of the room" className={nameField} />
-        <Doors open={open} onPick={setOpen} />
-        <p className="text-center text-[13.5px] text-mute">Every member sees the room’s name.</p>
-        <Problem text={err} />
-        <button type="submit" disabled={busy || name.trim().length < 2} className="btn btn-primary press min-h-[50px] w-full disabled:opacity-50">
-          {busy ? "Creating…" : "Create the room"}
-        </button>
-      </form>
-    </Modal>
-  );
 }
 
 /** The code, and the member list to invite from. */
@@ -387,7 +342,10 @@ function SettingsModal({ party, me, accounts, onClose, reload }: { party: Party;
   );
 }
 
-function PartyChat({ party, me }: { party: Party; me: string }) {
+/** The same person writes on, soon after: no second picture and name. */
+const follows = (a: PartyMessage | undefined, b: PartyMessage) => a !== undefined && a.author_id === b.author_id && Date.parse(b.created_at) - Date.parse(a.created_at) < 300_000;
+
+function PartyChat({ party, me, accounts }: { party: Party; me: string; accounts: Account[] }) {
   const { messages, reload } = usePartyChat(party.id);
   const [text, setText] = useState("");
   const { box, put } = useEmojiInto(text, setText, 500);
@@ -415,53 +373,58 @@ function PartyChat({ party, me }: { party: Party; me: string }) {
   const act = "tap min-h-[36px] rounded-lg bg-soft px-3 text-[13.5px] font-semibold hover:bg-line";
   return (
     <>
-      <div ref={list} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3" aria-live="polite">
+      <div ref={list} className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3" aria-live="polite">
         <p className="mx-auto mb-3 max-w-[340px] text-center text-[13px] leading-snug text-mute">
           {party.open ? "Every member can come in and read this." : "Only the people in this room read this."} It is deleted when the room closes.{" "}
           <Link href="/rules" className="underline underline-offset-2 hover:text-ink">
             Rules
           </Link>
         </p>
-        {messages?.map((m) =>
+        {messages?.map((m, n) =>
           m.author_id === null ? (
             <p key={m.id} className="my-2 text-center text-[13.5px] text-mute">
               {m.body}
             </p>
           ) : (
-            <div key={m.id} className="mb-2">
-              <p className="flex items-center gap-2 text-[13px] text-mute">
-                <span className="font-semibold text-ink">{m.author_id === me ? "You" : m.author_name}</span>
-                {new Date(m.created_at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}
-                <button type="button" onClick={() => setMore((x) => (x === m.id ? null : m.id))} aria-expanded={more === m.id} aria-label={`More for this message: ${emoteWords(m.body).slice(0, 40)}`} className="tap -my-1.5 ml-auto grid h-9 w-9 shrink-0 place-items-center rounded-full text-mute hover:bg-soft hover:text-ink">
+            <div key={m.id} className={`group relative flex gap-2.5 ${follows(messages[n - 1], m) ? "mt-0.5" : "mt-3"}`}>
+              <span className="w-8 shrink-0">{!follows(messages[n - 1], m) && <Face a={accounts.find((a) => a.id === m.author_id) ?? { name: m.author_name, avatar: null }} size={32} />}</span>
+              <div className="min-w-0 flex-1 pr-7">
+                {!follows(messages[n - 1], m) && (
+                  <p className="flex items-baseline gap-2 text-[12.5px] text-mute">
+                    <span className="truncate text-[14.5px] font-semibold text-ink">{m.author_id === me ? "You" : m.author_name}</span>
+                    {new Date(m.created_at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}
+                  </p>
+                )}
+                <button type="button" onClick={() => setMore((x) => (x === m.id ? null : m.id))} aria-expanded={more === m.id} aria-label={`More for this message: ${emoteWords(m.body).slice(0, 40)}`} className="tap absolute -right-1.5 -top-1 grid h-9 w-9 place-items-center rounded-full text-mute hover:bg-soft hover:text-ink focus-visible:opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100">
                   <Icon name="more" size={17} />
                 </button>
-              </p>
-              <p className="whitespace-pre-wrap break-words text-[15.5px] leading-relaxed">
-                <EmoteText text={m.body} />
-              </p>
-              {more === m.id && (
-                <span className="mt-1 flex gap-1.5">
-                  {m.author_id !== me && (
-                    <button type="button" onClick={() => (setMore(null), setReason(REASONS[0]), setReporting(m))} className={act}>
-                      Report
-                    </button>
-                  )}
-                  {(m.author_id === me || party.owner_id === me) && (
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        setMore(null);
-                        const p = await ask("watch_unsay", { p_id: m.id });
-                        if (p) setNote({ text: p, bad: true });
-                        reload();
-                      }}
-                      className={`${act} text-bad`}
-                    >
-                      Delete
-                    </button>
-                  )}
-                </span>
-              )}
+                <p className="whitespace-pre-wrap break-words text-[15.5px] leading-snug">
+                  <EmoteText text={m.body} />
+                </p>
+                {more === m.id && (
+                  <span className="mt-1 flex gap-1.5">
+                    {m.author_id !== me && (
+                      <button type="button" onClick={() => (setMore(null), setReason(REASONS[0]), setReporting(m))} className={act}>
+                        Report
+                      </button>
+                    )}
+                    {(m.author_id === me || party.owner_id === me) && (
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          setMore(null);
+                          const p = await ask("watch_unsay", { p_id: m.id });
+                          if (p) setNote({ text: p, bad: true });
+                          reload();
+                        }}
+                        className={`${act} text-bad`}
+                      >
+                        Delete
+                      </button>
+                    )}
+                  </span>
+                )}
+              </div>
             </div>
           ),
         )}
@@ -570,7 +533,8 @@ export function PartyRoom({ party, me, accounts, mod, notice, onMenu, onLeft, on
         <button type="button" onClick={onMenu} aria-label="Channels" className="tap grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-soft md:hidden">
           <Icon name="menu" />
         </button>
-        <Icon name={party.open ? "play" : "lock"} size={19} className="shrink-0 text-co" />
+        <PixelDoor open={party.open} size={26} />
+        <span className="sr-only">{party.open ? "Open room" : "Locked room"}</span>
         <h1 className="min-w-0 truncate text-[16px] font-bold">{party.name}</h1>
         <span className="ml-auto" />
         {mod && !owner && (
@@ -608,76 +572,56 @@ export function PartyRoom({ party, me, accounts, mod, notice, onMenu, onLeft, on
       )}
       {joined ? (
         <WatchRoomView w={w} me={me} host={owner || (w.room?.shared ?? party.shared)} accounts={accounts} watching={watching} setWatching={setWatching} party={party.id}>
-          <PartyChat party={party} me={me} />
+          <PartyChat party={party} me={me} accounts={accounts} />
         </WatchRoomView>
       ) : (
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-6 text-center">
-          <div className="mx-auto flex min-h-full max-w-[440px] flex-col items-center justify-center gap-3">
-            <DoorArt open={party.open || party.mine === "invited"} className="w-[190px] md:w-[230px]" />
-            <h2 className="headword max-w-full break-words text-[27px] leading-tight">{party.name}</h2>
-            <p className="inline-flex max-w-full items-center gap-2 rounded-full bg-soft py-1 pl-1.5 pr-3.5 text-[14.5px]">
-              <Face a={accounts.find((a) => a.id === party.owner_id) ?? { name: "?", avatar: null }} size={28} />
-              <span className="min-w-0 truncate">
-                <strong>{nameIn(accounts, party.owner_id)}</strong> · {party.people} {party.people === 1 ? "person" : "people"} inside
-              </span>
-            </p>
-            {party.mine === "invited" ? (
-              <>
-                <p className="text-[15.5px] leading-relaxed text-mute">{nameIn(accounts, party.owner_id)} invites you to watch together. If you join, the people in the room see your name.</p>
-                <div className="mt-1 flex flex-wrap justify-center gap-2">
-                  <button type="button" disabled={busy} onClick={() => void go("watch_answer", { p_room: party.id, p_yes: true })} className="btn btn-primary press min-h-[50px] px-6">
+        <Cinema curtains className="flex min-h-0 flex-1 flex-col">
+          <div className="relative min-h-0 flex-1 overflow-y-auto px-12 py-14 text-center">
+            <div className="mx-auto flex min-h-full max-w-[400px] flex-col items-center justify-center gap-3">
+              <PixelDoor open={party.open || party.mine === "invited"} size={112} />
+              <h2 className="headword mt-1 max-w-full break-words text-[27px] leading-tight md:text-[32px]">{party.name}</h2>
+              <p className="inline-flex max-w-full items-center gap-2 text-[14.5px] text-mute">
+                <Face a={accounts.find((a) => a.id === party.owner_id) ?? { name: "?", avatar: null }} size={26} />
+                <span className="min-w-0 truncate">
+                  <strong className="text-ink">{nameIn(accounts, party.owner_id)}</strong> · {party.people} {party.people === 1 ? "person" : "people"} inside
+                </span>
+              </p>
+              {party.mine === "invited" ? (
+                <>
+                  <p className="text-[15.5px] leading-relaxed text-mute">{nameIn(accounts, party.owner_id)} invites you to watch together. If you join, the people in the room see your name.</p>
+                  <div className="mt-1 flex flex-wrap justify-center gap-2">
+                    <button type="button" disabled={busy} onClick={() => void go("watch_answer", { p_room: party.id, p_yes: true })} className="btn btn-hl press min-h-[50px] px-6">
+                      Join the room
+                    </button>
+                    <button type="button" disabled={busy} onClick={() => void go("watch_answer", { p_room: party.id, p_yes: false }, onLeft)} className="tap min-h-[50px] rounded-2xl bg-soft px-5 font-semibold hover:bg-line">
+                      No, thanks
+                    </button>
+                  </div>
+                </>
+              ) : party.open && !out ? (
+                <>
+                  <p className="text-[15.5px] leading-relaxed text-mute">This room is open. If you join, the people in the room see your name.</p>
+                  <button type="button" disabled={busy} onClick={() => void go("watch_enter", { p_room: party.id })} className="btn btn-hl press mt-1 min-h-[50px] px-6">
                     Join the room
                   </button>
-                  <button type="button" disabled={busy} onClick={() => void go("watch_answer", { p_room: party.id, p_yes: false }, onLeft)} className="tap min-h-[50px] rounded-2xl bg-soft px-5 font-semibold hover:bg-line">
-                    No, thanks
-                  </button>
-                </div>
-              </>
-            ) : party.open && !out ? (
-              <>
-                <p className="text-[15.5px] leading-relaxed text-mute">This room is open. If you join, the people in the room see your name.</p>
-                <button type="button" disabled={busy} onClick={() => void go("watch_enter", { p_room: party.id })} className="btn btn-primary press mt-1 min-h-[50px] px-6">
-                  Join the room
-                </button>
-              </>
-            ) : (
-              <>
-                <p className="text-[15.5px] leading-relaxed text-mute">
-                  {out ? "The room admin took you out. To come back, you need the new code." : "This room is locked. Ask the room admin for the code."} If you join, the people in the room see your name.
-                </p>
-                <div className="mt-1 w-full max-w-[320px]">
-                  <CodeForm onJoined={onJoined} />
-                </div>
-              </>
-            )}
+                </>
+              ) : (
+                <>
+                  <p className="text-[15.5px] leading-relaxed text-mute">{out ? "The room admin took you out. To come back, you need the new code." : "This room is locked. Ask the room admin for the code."} If you join, the people in the room see your name.</p>
+                  <div className="mt-1 w-full max-w-[320px]">
+                    <CodeForm onJoined={onJoined} />
+                  </div>
+                </>
+              )}
+            </div>
           </div>
-        </div>
+        </Cinema>
       )}
       {panel === "people" && <PeopleModal party={party} me={me} accounts={accounts} onClose={() => setPanel(null)} reload={reload} />}
       {panel === "invite" && <InviteModal party={party} accounts={accounts} onClose={() => setPanel(null)} reload={reload} />}
       {panel === "settings" && <SettingsModal party={party} me={me} accounts={accounts} onClose={() => setPanel(null)} reload={reload} />}
-      {closing && (
-        <ConfirmModal
-          title="Close this room for everyone?"
-          text="As a moderator you can close rooms that break the rules. Its videos and messages are deleted."
-          confirm="Close and delete"
-          busy={busy}
-          busyLabel="Closing…"
-          onCancel={() => setClosing(false)}
-          onConfirm={() => void go("watch_close", { p_room: party.id }, onLeft).then(() => setClosing(false))}
-        />
-      )}
-      {leaving && (
-        <ConfirmModal
-          title={owner ? "Close this room?" : "Leave this room?"}
-          text={owner ? "You are the room admin. If you leave, the room closes for everyone, and its videos and messages are deleted. They can’t be brought back." : party.open ? "You can come back while the room is open." : "To come back you need a new invitation or the code."}
-          confirm={owner ? "Close and delete" : "Leave"}
-          busy={busy}
-          busyLabel={owner ? "Closing…" : "Leaving…"}
-          onCancel={() => setLeaving(false)}
-          onConfirm={() => void go("watch_leave", { p_room: party.id }, onLeft).then(() => setLeaving(false))}
-        />
-      )}
+      {closing && <ConfirmModal title="Close this room for everyone?" text="As a moderator you can close rooms that break the rules. Its videos and messages are deleted." confirm="Close and delete" busy={busy} busyLabel="Closing…" onCancel={() => setClosing(false)} onConfirm={() => void go("watch_close", { p_room: party.id }, onLeft).then(() => setClosing(false))} />}
+      {leaving && <ConfirmModal title={owner ? "Close this room?" : "Leave this room?"} text={owner ? "You are the room admin. If you leave, the room closes for everyone, and its videos and messages are deleted. They can’t be brought back." : party.open ? "You can come back while the room is open." : "To come back you need a new invitation or the code."} confirm={owner ? "Close and delete" : "Leave"} busy={busy} busyLabel={owner ? "Closing…" : "Leaving…"} onCancel={() => setLeaving(false)} onConfirm={() => void go("watch_leave", { p_room: party.id }, onLeft).then(() => setLeaving(false))} />}
     </section>
   );
 }
