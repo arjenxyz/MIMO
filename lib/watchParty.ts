@@ -156,6 +156,8 @@ export function useInside(room: string | null, gone: () => void) {
     const here = async () => {
       const [{ data, error }, s] = await Promise.all([sb.rpc("watch_here", { p_room: room, p_page: page, p_in: true }), sb.auth.getSession()]);
       token = s.data.session?.access_token ?? token;
+      // A database that doesn't know this yet: there, the admin's word keeps the room open.
+      if (error?.code === "PGRST202") return void (await sb.rpc("watch_ping", { p_room: room }));
       if (!stop && !error && data === false) closed.current();
     };
     void here();
