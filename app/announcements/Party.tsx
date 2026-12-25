@@ -372,8 +372,17 @@ function PartyChat({ party, me, accounts, looks, roleOf }: { party: Party; me: s
   }, [more]);
   const list = useRef<HTMLDivElement>(null);
   const last = messages?.at(-1)?.id;
+  /** The newest message is in view. It stays there when the video opens and the chat gets less room. */
+  const low = useRef(true);
   useEffect(() => {
-    list.current?.scrollTo({ top: list.current.scrollHeight });
+    const el = list.current;
+    if (!el) return;
+    const down = () => el.scrollTo({ top: el.scrollHeight });
+    low.current = true;
+    down();
+    const size = new ResizeObserver(() => low.current && down());
+    size.observe(el);
+    return () => size.disconnect();
   }, [last]);
   async function send(e: React.FormEvent) {
     e.preventDefault();
@@ -389,10 +398,18 @@ function PartyChat({ party, me, accounts, looks, roleOf }: { party: Party; me: s
   const act = "tap min-h-[36px] rounded-lg bg-soft px-3 text-[13.5px] font-semibold hover:bg-line";
   return (
     <>
-      <div ref={list} className="relative flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-2 py-3" aria-live="polite">
+      <div
+        ref={list}
+        onScroll={(e) => {
+          const el = e.currentTarget;
+          if (el.clientHeight) low.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
+        }}
+        className="relative flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-2 py-2 lg:py-3"
+        aria-live="polite"
+      >
         <div className="mb-1 flex items-center gap-1 px-1">
           <Lamp />
-          <p className="min-w-0 flex-1 text-center text-[13px] leading-snug text-mute">
+          <p className="min-w-0 flex-1 text-center text-[12.5px] lg:text-[13px] leading-snug text-mute">
             {party.open ? "Every member can come in and read this." : "Only the people in this room read this."} It is deleted when the room closes.{" "}
             <Link href="/rules" className="underline underline-offset-2 hover:text-ink">
               Rules
@@ -429,7 +446,7 @@ function PartyChat({ party, me, accounts, looks, roleOf }: { party: Party; me: s
           const canDelete = mine || party.owner_id === me;
           return (
             // The same lines as in a channel of The Dock.
-            <article key={m.id} className={`group relative rounded-md px-2 py-1 hover:bg-ink/[0.04] ${grouped ? "" : "mt-2"}`}>
+            <article key={m.id} className={`group relative rounded-md px-2 py-0.5 hover:bg-ink/[0.04] lg:py-1 ${grouped ? "" : "mt-1.5 lg:mt-2"}`}>
               <div className="flex gap-3">
                 {grouped ? (
                   <span className="w-[38px] shrink-0 pt-1 text-right text-[11px] tabular-nums text-mute opacity-0 group-hover:opacity-100">{at}</span>
@@ -450,7 +467,7 @@ function PartyChat({ party, me, accounts, looks, roleOf }: { party: Party; me: s
                       </time>
                     </p>
                   )}
-                  <p className="whitespace-pre-wrap break-words text-[16px] leading-relaxed">
+                  <p className="whitespace-pre-wrap break-words text-[15.5px] leading-normal lg:text-[16px] lg:leading-relaxed">
                     <EmoteText text={m.body} />
                   </p>
                   {more === m.id && (
@@ -469,7 +486,7 @@ function PartyChat({ party, me, accounts, looks, roleOf }: { party: Party; me: s
                   )}
                 </div>
                 {/* A phone has no hover, so its menu button is always there. */}
-                <button type="button" onClick={() => setMore((x) => (x === m.id ? null : m.id))} aria-expanded={more === m.id} aria-label={`More for this message: ${says}`} className="tap -mr-1 grid h-9 w-9 shrink-0 place-items-center rounded-full text-mute hover:bg-soft md:hidden">
+                <button type="button" onClick={() => setMore((x) => (x === m.id ? null : m.id))} aria-expanded={more === m.id} aria-label={`More for this message: ${says}`} className="tap -mr-1 grid h-7 w-9 shrink-0 place-items-center rounded-full text-mute hover:bg-soft md:hidden">
                   <Icon name="more" size={22} />
                 </button>
               </div>
@@ -490,7 +507,7 @@ function PartyChat({ party, me, accounts, looks, roleOf }: { party: Party; me: s
         })}
         {messages && !messages.some((m) => m.author_id) && <QuietRoom onPick={put} />}
       </div>
-      <div className="shrink-0 border-t-4 border-[#8a5641] bg-[#4a2a26] px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-2.5 shadow-[inset_0_4px_0_#5f3830] [@media(max-height:640px)]:max-lg:pb-1.5 [@media(max-height:640px)]:max-lg:pt-1.5">
+      <div className="shrink-0 border-t-4 border-[#8a5641] bg-[#4a2a26] px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-2.5 shadow-[inset_0_4px_0_#5f3830] max-lg:px-2 max-lg:pb-[calc(0.4rem+env(safe-area-inset-bottom))] max-lg:pt-2.5">
         {note && (
           <p role="status" className={`mb-2 rounded-xl px-3 py-2 text-[14px] ${note.bad ? "bg-badbg text-bad" : "bg-okbg text-ok"}`}>
             {note.text}

@@ -219,6 +219,7 @@ const ICONS = {
   pause: ["aa...aa", "aa...aa", "aa...aa", "aa...aa", "aa...aa", "aa...aa", "aa...aa"],
   next: ["a...aa", "aa..aa", "aaa.aa", "aaaaaa", "aaa.aa", "aa..aa", "a...aa"],
   send: ["aa.....", "aaaa...", ".aaaaa.", "..aaaaa", ".aaaaa.", "aaaa...", "aa....."],
+  more: ["aa.aa.aa", "aa.aa.aa"],
   chat: ["aaaaaaaa", "aaaaaaaa", "a.a..a.a", "aaaaaaaa", "aaaaaaaa", ".aa.....", ".a......"],
   film: ["a.aaaa.a", "aaa..aaa", "a.a..a.a", "aaaaaaaa", "a.a..a.a", "aaa..aaa", "a.aaaa.a"],
   bin: ["..aaa..", "aaaaaaa", ".......", ".aaaaa.", ".a.a.a.", ".a.a.a.", ".aaaaa."],
@@ -228,7 +229,7 @@ const ICONS = {
 
 export function PixelIcon({ name, height }: { name: keyof typeof ICONS; height: number }) {
   return (
-    <svg viewBox={`0 0 ${ICONS[name][0].length} 7`} height={height} shapeRendering="crispEdges" aria-hidden="true">
+    <svg viewBox={`0 0 ${ICONS[name][0].length} ${ICONS[name].length}`} height={(height * ICONS[name].length) / 7} shapeRendering="crispEdges" aria-hidden="true">
       {ICONS[name].flatMap((row, y) => [...row].map((c, x) => c === "a" && <rect key={`${x}.${y}`} x={x} y={y} width={1.02} height={1.02} fill="currentColor" />))}
     </svg>
   );
@@ -238,9 +239,9 @@ export function PixelIcon({ name, height }: { name: keyof typeof ICONS; height: 
 const STEPS = "polygon(0 6px,3px 6px,3px 3px,6px 3px,6px 0,calc(100% - 6px) 0,calc(100% - 6px) 3px,calc(100% - 3px) 3px,calc(100% - 3px) 6px,100% 6px,100% calc(100% - 6px),calc(100% - 3px) calc(100% - 6px),calc(100% - 3px) calc(100% - 3px),calc(100% - 6px) calc(100% - 3px),calc(100% - 6px) 100%,6px 100%,6px calc(100% - 3px),3px calc(100% - 3px),3px calc(100% - 6px),0 calc(100% - 6px))";
 
 /** One key of the projector. It has a lower edge, and goes down when it is pressed. */
-export function PixelKey({ icon, label, gold = false, onClick, children }: { icon?: keyof typeof ICONS; label: string; gold?: boolean; onClick: () => void; children?: ReactNode }) {
+export function PixelKey({ icon, label, gold = false, className = "", expanded, onClick, children }: { icon?: keyof typeof ICONS; label: string; gold?: boolean; className?: string; /** It opens something. */ expanded?: boolean; onClick: () => void; children?: ReactNode }) {
   return (
-    <button type="button" onClick={onClick} aria-label={label} title={label} className={`tap group shrink-0 rounded-md ${gold ? "h-11 w-[52px]" : "h-10 w-[42px] max-[370px]:w-[37px]"}`}>
+    <button type="button" onClick={onClick} aria-label={label} title={label} aria-expanded={expanded} className={`tap group shrink-0 rounded-md ${className} ${gold ? "h-11 w-[52px]" : "h-10 w-[42px] max-[370px]:w-[37px]"}`}>
       <span className={`grid h-full w-full place-items-center pb-[3px] text-[13.5px] font-bold tabular-nums group-active:pb-0 group-active:shadow-none ${gold ? "bg-[#ffcf6e] text-[#3a1a12] shadow-[inset_0_-4px_0_#d08a2c] group-hover:bg-[#ffe08a]" : "bg-soft text-ink shadow-[inset_0_-4px_0_#2a1c32] group-hover:bg-line"}`} style={{ clipPath: STEPS }}>
         {icon ? <PixelIcon name={icon} height={gold ? 17 : 14} /> : children}
       </span>
@@ -249,7 +250,7 @@ export function PixelKey({ icon, label, gold = false, onClick, children }: { ico
 }
 
 /** The speed: a key, and a small list above it. */
-export function PixelSpeed({ value, rates, onPick }: { value: number; rates: readonly number[]; onPick: (rate: number) => void }) {
+export function PixelSpeed({ value, rates, className = "", onPick }: { className?: string; value: number; rates: readonly number[]; onPick: (rate: number) => void }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLSpanElement>(null);
   const key = useRef<HTMLButtonElement>(null);
@@ -284,7 +285,7 @@ export function PixelSpeed({ value, rates, onPick }: { value: number; rates: rea
     }
   };
   return (
-    <span ref={box} onKeyDown={onKey} className="relative block h-10 w-[56px] shrink-0 max-[370px]:w-[46px]">
+    <span ref={box} onKeyDown={onKey} className={`relative block h-10 w-[56px] shrink-0 max-[370px]:w-[46px] ${className}`}>
       <button ref={key} type="button" onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open} aria-label={`Speed for everyone: ${value}×`} title="Speed for everyone" className="tap group h-full w-full rounded-md">
         <span className={`grid h-full w-full place-items-center pb-[3px] text-[13.5px] font-bold tabular-nums shadow-[inset_0_-4px_0_#2a1c32] ${open ? "bg-line" : "bg-soft group-hover:bg-line"}`} style={{ clipPath: STEPS }}>
           {value}×
@@ -377,21 +378,24 @@ const LIT = "polygon(0 4px,4px 4px,4px 0,calc(100% - 4px) 0,calc(100% - 4px) 4px
 const BULBS = "linear-gradient(90deg,#ffe9a8 0 4px,transparent 4px 12px,#d08a2c 12px 16px,transparent 16px)";
 
 /** The red sign over the foyer, with a row of bulbs. The part you are in is lit. */
-export function Sign<T extends string>({ label, parts, on, onPick }: { label: string; parts: readonly { id: T; text: string; icon: "chat" | "film"; count?: number }[]; on: T; onPick: (id: T) => void }) {
+export function Sign<T extends string>({ label, parts, on, onPick, side }: { /** At the end of it on a phone. */ side?: ReactNode; label: string; parts: readonly { id: T; text: string; icon: "chat" | "film"; count?: number }[]; on: T; onPick: (id: T) => void }) {
   return (
-    <div className="relative shrink-0 bg-[#8f1a30] px-3 pb-[12px] pt-2 shadow-[inset_0_-12px_0_#6f1226] [@media(max-height:640px)]:max-lg:pb-0 [@media(max-height:640px)]:max-lg:pt-1 [@media(max-height:640px)]:max-lg:shadow-none">
-      <div role="tablist" aria-label={label} className="flex gap-1.5">
+    <div className="relative shrink-0 bg-[#8f1a30] max-lg:flex max-lg:items-center max-lg:gap-2.5 px-3 pb-[12px] pt-2 shadow-[inset_0_-12px_0_#6f1226] max-lg:pb-0 max-lg:pt-1 max-lg:shadow-none">
+      <div role="tablist" aria-label={label} className="flex min-w-0 flex-1 gap-1.5">
         {parts.map((p) => (
-          <button key={p.id} type="button" role="tab" aria-selected={on === p.id} onClick={() => onPick(p.id)} className="tap group min-h-[42px] min-w-0 flex-1 [@media(max-height:640px)]:max-lg:min-h-[38px]">
-            <span className={`flex h-[42px] w-full items-center justify-center gap-2.5 [@media(max-height:640px)]:max-lg:h-[38px] font-show text-[16px] font-bold ${on === p.id ? "bg-[#fff3d6] text-[#8f1a30]" : "bg-[#7a1529] text-[#ffc9cf] group-hover:bg-[#a82038] group-hover:text-white"}`} style={{ clipPath: LIT }}>
-              <PixelIcon name={p.icon} height={14} />
+          <button key={p.id} type="button" role="tab" aria-selected={on === p.id} onClick={() => onPick(p.id)} className="tap group min-h-[42px] min-w-0 flex-1 max-lg:min-h-[38px]">
+            <span className={`flex h-[42px] w-full items-center justify-center gap-2.5 max-lg:h-[38px] max-lg:gap-1.5 font-show text-[16px] font-bold ${on === p.id ? "bg-[#fff3d6] text-[#8f1a30]" : "bg-[#7a1529] text-[#ffc9cf] group-hover:bg-[#a82038] group-hover:text-white"}`} style={{ clipPath: LIT }}>
+              <span className="max-[350px]:hidden">
+                <PixelIcon name={p.icon} height={14} />
+              </span>
               {p.text}
               {p.count ? <span className={`px-1.5 text-[13px] leading-[20px] tabular-nums ${on === p.id ? "bg-[#8f1a30] text-[#fff3d6]" : "bg-[#ffcf6e] text-[#3a1a12]"}`}>{p.count}</span> : null}
             </span>
           </button>
         ))}
       </div>
-      <span aria-hidden="true" className="absolute inset-x-3 bottom-1 h-1 [@media(max-height:640px)]:max-lg:hidden" style={{ backgroundImage: BULBS, backgroundSize: "24px 4px" }} />
+      {side}
+      <span aria-hidden="true" className="absolute inset-x-3 bottom-1 h-1 max-lg:hidden" style={{ backgroundImage: BULBS, backgroundSize: "24px 4px" }} />
     </div>
   );
 }
@@ -399,7 +403,7 @@ export function Sign<T extends string>({ label, parts, on, onPick }: { label: st
 /** A lamp on the wall, with its light in steps. */
 export function Lamp() {
   return (
-    <svg viewBox="0 0 16 16" className="h-12 w-12 shrink-0" shapeRendering="crispEdges" aria-hidden="true">
+    <svg viewBox="0 0 16 16" className="h-12 w-12 shrink-0 max-lg:hidden" shapeRendering="crispEdges" aria-hidden="true">
       <path d="M4 0h8v1h2v2h1v7h-1v2h-2v1H4v-1H2v-2H1V3h1V1h2Z" fill="#3d2a38" />
       <path d="M5 2h6v1h2v6h-2v2H5V9H3V3h2Z" fill="#573a3c" />
       <path d="M6 3h4v1h1v4H5V4h1Z" fill="#ffe9a8" />
@@ -413,13 +417,13 @@ export function Lamp() {
 /** A small ticket in the chat: another video came on the screen. */
 export function Stub({ label, title }: { label: string; title: string }) {
   return (
-    <div className="mx-2 my-2.5 flex items-stretch bg-[#fff3d6] text-[#3a1a12]" style={{ clipPath: TICKET }}>
+    <div className="mx-2 my-1.5 flex shrink-0 items-stretch lg:my-2.5 bg-[#fff3d6] text-[#3a1a12]" style={{ clipPath: TICKET }}>
       <span className="grid w-[46px] shrink-0 place-items-center border-r-4 border-dotted border-[#c93048]/60 pl-1.5 text-[#c93048]">
         <PixelIcon name="film" height={16} />
       </span>
-      <p className="min-w-0 flex-1 py-2 pl-3 pr-5 leading-snug">
+      <p className="min-w-0 flex-1 py-1.5 pl-3 pr-5 leading-snug lg:py-2">
         <span className="block text-[12px] font-bold text-[#a8223a]">{label}</span>
-        <span className="line-clamp-2 break-words text-[14.5px] font-bold">{title}</span>
+        <span className="line-clamp-1 break-all text-[14.5px] font-bold lg:line-clamp-2 lg:break-words">{title}</span>
       </p>
     </div>
   );
@@ -430,22 +434,22 @@ const HELLOS = ["Hi everyone!", "What are we watching?", "I love this video!"];
 /** Nobody has written yet: Mimo and Duko wait in the front row, with ideas for a first message. */
 export function QuietRoom({ onPick }: { onPick: (text: string) => void }) {
   return (
-    <div className="m-auto flex w-full max-w-[300px] flex-col items-center py-4 text-center">
+    <div className="m-auto flex w-full flex-col items-center py-2 text-center lg:max-w-[300px] lg:py-4">
       <span className="relative bg-[#fff3d6] px-4 py-2 text-[15px] font-bold text-[#3a1a12]" style={{ clipPath: STEPS }}>
         No messages yet. Say hello!
       </span>
-      <span aria-hidden="true" className="mb-1 h-2 w-2 translate-x-[-26px] bg-[#fff3d6] shadow-[-4px_4px_0_-2px_#fff3d6]" />
-      <span className="flex gap-1.5" aria-hidden="true">
+      <span aria-hidden="true" className="mb-1 h-2 w-2 translate-x-[-26px] bg-[#fff3d6] [@media(max-height:760px)]:max-lg:hidden shadow-[-4px_4px_0_-2px_#fff3d6]" />
+      <span className="flex gap-1.5 [@media(max-height:760px)]:max-lg:hidden" aria-hidden="true">
         {(["mimo", "duck"] as const).map((who) => (
           <Seat key={who}>
             <PixelFace who={who} className="h-[32px] w-auto" />
           </Seat>
         ))}
       </span>
-      <span className="mt-4 flex flex-wrap justify-center gap-2">
+      <span className="mt-2.5 flex max-w-full gap-2 max-lg:overflow-x-auto max-lg:px-2 max-lg:[scrollbar-width:none] lg:mt-4 lg:flex-wrap lg:justify-center">
         {HELLOS.map((t) => (
-          <button key={t} type="button" onClick={() => onPick(t)} className="tap group min-h-[40px]">
-            <span className="flex h-10 items-center bg-soft px-3.5 text-[14px] font-semibold group-hover:bg-line" style={{ clipPath: STEPS }}>
+          <button key={t} type="button" onClick={() => onPick(t)} className="tap group min-h-[40px] shrink-0">
+            <span className="flex h-10 items-center whitespace-nowrap bg-soft px-3 text-[14px] font-semibold lg:px-3.5 group-hover:bg-line" style={{ clipPath: STEPS }}>
               {t}
             </span>
           </button>

@@ -56,9 +56,12 @@ const STATUS: Record<PlayerStatus, { text: string; look: string }> = {
 };
 
 /** Play, pause, jump and speed, for everyone in the room. */
-function HostBar({ item, w, run, onStop, onMove }: { item: WatchItem; w: Watch; /** The one who presses comes along too. */ onMove: () => void; run: (fn: string, args: Record<string, unknown>) => Promise<boolean>; onStop: () => void }) {
+function HostBar({ item, w, run, onStop, onMove, onQuit }: { item: WatchItem; w: Watch; /** The one who presses comes along too. */ onMove: () => void; run: (fn: string, args: Record<string, unknown>) => Promise<boolean>; onStop: () => void; /** Only this member stops watching. */ onQuit: () => void }) {
   const [, tick] = useState(0);
   const [drag, setDrag] = useState<number | null>(null);
+  /** On a phone there is one row: play, the time, and a key for the rest. */
+  const [more, setMore] = useState(false);
+  const rest = more ? "" : "max-lg:hidden";
   const room = w.room!;
   useEffect(() => {
     if (!room.playing) return;
@@ -85,11 +88,11 @@ function HostBar({ item, w, run, onStop, onMove }: { item: WatchItem; w: Watch; 
   };
   const at = drag ?? place;
   return (
-    <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 xl:flex-nowrap xl:gap-x-3" role="group" aria-label="Controls for everyone">
-      <span className="order-first flex w-full items-center gap-2.5 text-[13px] font-semibold tabular-nums xl:order-none xl:w-auto xl:min-w-0 xl:flex-1">
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 lg:gap-x-1.5 lg:gap-y-1 xl:flex-nowrap xl:gap-x-3" role="group" aria-label="Controls for everyone">
+      <span className="order-2 flex min-w-0 flex-1 items-center gap-2.5 text-[13px] font-semibold tabular-nums lg:order-first lg:w-full lg:flex-none xl:order-none xl:w-auto xl:flex-1">
         {length ? (
           <>
-            <span className="min-w-[34px]">{clock(at)}</span>
+            <span className="hidden min-w-[34px] lg:inline">{clock(at)}</span>
             <PixelSeek share={at / length}>
               <input
                 type="range"
@@ -108,25 +111,35 @@ function HostBar({ item, w, run, onStop, onMove }: { item: WatchItem; w: Watch; 
                 className="absolute inset-0 m-0 h-full w-full cursor-pointer opacity-0"
               />
             </PixelSeek>
-            <span className="min-w-[34px] text-right text-mute">{clock(length)}</span>
+            <span className="min-w-[34px] text-right text-mute max-lg:text-[12px]">
+              <span className="text-ink lg:hidden">{clock(at)} / </span>
+              {clock(length)}
+            </span>
           </>
         ) : (
           <span className="py-2 font-normal text-mute">Watch too, to see the time</span>
         )}
       </span>
-      <span className="flex items-center gap-1.5 xl:order-first">
-        <PixelKey label="Back 10 seconds" onClick={() => go("seek", Math.max(0, place - 10))}>
+      <span className="contents lg:flex lg:items-center lg:gap-1.5 xl:order-first">
+        <PixelKey className={`order-5 lg:order-none ${rest}`} label="Back 10 seconds" onClick={() => go("seek", Math.max(0, place - 10))}>
           −10
         </PixelKey>
-        <PixelKey gold icon={room.playing ? "pause" : "play"} label={room.playing ? "Pause for everyone" : "Play for everyone"} onClick={() => go(room.playing ? "pause" : "play")} />
-        <PixelKey label="Forward 10 seconds" onClick={() => go("seek", place + 10)}>
+        <PixelKey gold className="order-1 lg:order-none" icon={room.playing ? "pause" : "play"} label={room.playing ? "Pause for everyone" : "Play for everyone"} onClick={() => go(room.playing ? "pause" : "play")} />
+        <PixelKey className={`order-5 lg:order-none ${rest}`} label="Forward 10 seconds" onClick={() => go("seek", place + 10)}>
           +10
         </PixelKey>
       </span>
-      <span className="ml-auto flex items-center gap-1.5 xl:ml-0">
-        <PixelSpeed value={room.rate} rates={RATES} onPick={(r) => go("rate", r)} />
-        <PixelKey icon="next" label="Next video for everyone" onClick={() => void run("watch_skip", { p_item: item.id })} />
-        <PixelKey icon="stop" label="Stop the video for everyone" onClick={onStop} />
+      <PixelKey className="order-3 lg:hidden" icon="more" label={more ? "Fewer controls" : "More controls"} expanded={more} onClick={() => setMore((m) => !m)} />
+      {more && <span className="order-4 w-full lg:hidden" />}
+      <span className="contents lg:ml-auto lg:flex lg:items-center lg:gap-1.5 xl:ml-0">
+        <PixelSpeed className={`order-5 lg:order-none ${rest}`} value={room.rate} rates={RATES} onPick={(r) => go("rate", r)} />
+        <PixelKey className={`order-5 lg:order-none ${rest}`} icon="next" label="Next video for everyone" onClick={() => void run("watch_skip", { p_item: item.id })} />
+        <PixelKey className={`order-5 lg:order-none ${rest}`} icon="stop" label="Stop the video for everyone" onClick={onStop} />
+        {more && (
+          <button type="button" onClick={onQuit} aria-label="Stop watching" title="Stop watching" className="tap order-6 ml-auto grid h-10 w-10 place-items-center rounded-md text-mute hover:bg-soft hover:text-ink lg:hidden">
+            <Icon name="exit" size={19} />
+          </button>
+        )}
       </span>
     </div>
   );
@@ -261,6 +274,8 @@ export function WatchRoomView({ w, me, host, accounts, watching, setWatching, pa
     </div>
   );
   const alert = status === "paused-here" || status === "away" || status === "blocked";
+  // A phone has one row under the video. The room admin sees the controls in it, or what is wrong.
+  const tell = alert || status === "tap" || status === "offline";
 
   return (
     <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
@@ -273,7 +288,7 @@ export function WatchRoomView({ w, me, host, accounts, watching, setWatching, pa
             </div>
           </div>
         ) : (
-          <div className="relative flex min-h-[230px] flex-col items-center justify-center gap-3 px-12 pb-5 pt-12 text-center lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
+          <div className="relative flex min-h-[230px] flex-col items-center justify-center gap-3 px-12 pb-4 pt-10 text-center lg:min-h-0 lg:pb-5 lg:pt-12 lg:flex-1 lg:overflow-y-auto">
             {!room ? (
               <p className="text-[15px] text-mute">Loading…</p>
             ) : current ? (
@@ -328,20 +343,23 @@ export function WatchRoomView({ w, me, host, accounts, watching, setWatching, pa
         )}
 
         {current && room && (
-          <div className={`relative flex shrink-0 flex-col gap-2 bg-paper px-3 pt-2 lg:px-6 lg:pb-0 lg:pt-3 ${live || people.length ? "" : "pb-2"}`}>
+          <div className={`relative flex shrink-0 flex-col gap-2 bg-paper px-3 py-2 lg:px-6 lg:pb-0 lg:pt-3 ${live ? "" : "max-lg:hidden"}`}>
             {playing && <div className="hidden lg:block">{playing}</div>}
             {host && (
-              // On a very small phone there is only room for it once the video is open.
-              <div className={live ? "" : "[@media(max-height:640px)]:max-lg:hidden"}>
-                <HostBar item={current} w={w} run={run} onStop={() => setStopping(true)} onMove={() => setRejoin((n) => n + 1)} />
+              <div className={live && !tell ? "" : "max-lg:hidden"}>
+                <HostBar item={current} w={w} run={run} onStop={() => setStopping(true)} onMove={() => setRejoin((n) => n + 1)} onQuit={() => setWatching(false)} />
               </div>
             )}
             {/* One row of one height, whatever it says: nothing below may move under a finger. */}
-            <div className={`h-[54px] items-end gap-2 ${live || people.length ? "flex" : "hidden lg:flex"}`}>
-              {!(live && alert) && <Seats list={people} me={me} />}
+            <div className={`flex h-11 items-center gap-2 lg:h-[54px] lg:items-end ${host && !tell ? "max-lg:hidden" : ""}`}>
+              {!(live && alert) && (
+                <span className="hidden min-w-0 flex-1 lg:flex">
+                  <Seats list={people} me={me} />
+                </span>
+              )}
               {live && (
-                <div className={`mb-1.5 flex items-center gap-1.5 ${alert ? "min-w-0 flex-1" : "shrink-0"}`}>
-                  <p role="status" className={status === "together" ? "sr-only" : `min-w-0 truncate text-[13.5px] font-semibold ${STATUS[status].look}`}>
+                <div className={`flex items-center gap-1.5 max-lg:min-w-0 max-lg:flex-1 lg:mb-1.5 ${alert ? "min-w-0 flex-1" : "lg:shrink-0"}`}>
+                  <p role="status" className={`${status === "together" ? "lg:sr-only" : ""} max-lg:mr-auto min-w-0 truncate text-[13.5px] font-semibold ${STATUS[status].look}`}>
                     {STATUS[status].text}
                   </p>
                   {(status === "paused-here" || status === "away") && !alone && (
@@ -371,7 +389,7 @@ export function WatchRoomView({ w, me, host, accounts, watching, setWatching, pa
                   )}
                   <button type="button" onClick={() => setWatching(false)} aria-label="Stop watching" title="Stop watching" className="tap inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl px-2.5 text-[13.5px] font-semibold text-mute hover:bg-soft hover:text-ink">
                     <Icon name="exit" size={18} />
-                    <span className="hidden sm:inline">Stop watching</span>
+                    <span className={tell ? "hidden sm:inline" : ""}>Stop watching</span>
                   </button>
                 </div>
               )}
@@ -393,6 +411,18 @@ export function WatchRoomView({ w, me, host, accounts, watching, setWatching, pa
           }
           on={tab}
           onPick={setTab}
+          side={
+            people.length > 0 && (
+              <span role="img" aria-label={`Watching now: ${people.map((a) => (a.id === me ? "You" : a.name)).join(", ")}`} className="flex shrink-0 items-center lg:hidden">
+                {people.slice(0, 3).map((a, n) => (
+                  <span key={a.id} className={`rounded-full border-2 border-[#8f1a30] ${n ? "-ml-2.5" : ""}`}>
+                    <Face a={a} size={26} />
+                  </span>
+                ))}
+                {people.length > 3 && <span className="ml-1 text-[13px] font-bold text-[#fff3d6]">+{people.length - 3}</span>}
+              </span>
+            )
+          }
         />
         <div className={`min-h-0 flex-1 flex-col ${tab === "chat" ? "flex" : "hidden"}`}>{children}</div>
         {tab === "list" && (
