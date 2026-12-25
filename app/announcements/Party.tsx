@@ -13,8 +13,11 @@ import { EmoteBox } from "./EmoteBox";
 import { Icon } from "../ui/Icon";
 import { ConfirmModal, Modal, ModalHead } from "../ui/Modal";
 import { REASONS } from "./Chat";
-import { Cinema, CinemaRoom, Closing, GoldButton, PixelDoor, PixelIcon, QuietRoom, Rod, SendKey } from "./Cinema";
-import { CategoryLabel, type Account } from "./Members";
+import { Cinema, CinemaRoom, Closing, GoldButton, Lamp, PixelDoor, QuietRoom, Rod, SendKey, Stub } from "./Cinema";
+import type { useLooks } from "@/lib/dockLooks";
+import type { Role } from "@/lib/chat";
+import { CategoryLabel, roleColor, type Account } from "./Members";
+import { Framed } from "./Wear";
 import { Face, WatchRoomView } from "./Watch";
 
 /** How many people the server lets in, with the room admin. */
@@ -351,7 +354,7 @@ function SettingsModal({ party, me, accounts, onClose, reload }: { party: Party;
 /** The same person writes on, soon after: no second picture and name. */
 const follows = (a: PartyMessage | undefined, b: PartyMessage) => a !== undefined && a.author_id === b.author_id && Date.parse(b.created_at) - Date.parse(a.created_at) < 300_000;
 
-function PartyChat({ party, me, accounts }: { party: Party; me: string; accounts: Account[] }) {
+function PartyChat({ party, me, accounts, looks, roleOf }: { party: Party; me: string; accounts: Account[] } & Dressed) {
   const { messages, reload } = usePartyChat(party.id);
   const [text, setText] = useState("");
   const { box, put } = useEmojiInto(text, setText, 500);
@@ -387,30 +390,29 @@ function PartyChat({ party, me, accounts }: { party: Party; me: string; accounts
   return (
     <>
       <div ref={list} className="relative flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-2 py-3" aria-live="polite">
-        <p className="mx-auto mb-1 max-w-[340px] text-center text-[13px] leading-snug text-mute">
-          {party.open ? "Every member can come in and read this." : "Only the people in this room read this."} It is deleted when the room closes.{" "}
-          <Link href="/rules" className="underline underline-offset-2 hover:text-ink">
-            Rules
-          </Link>
-        </p>
+        <div className="mb-1 flex items-center gap-1 px-1">
+          <Lamp />
+          <p className="min-w-0 flex-1 text-center text-[13px] leading-snug text-mute">
+            {party.open ? "Every member can come in and read this." : "Only the people in this room read this."} It is deleted when the room closes.{" "}
+            <Link href="/rules" className="underline underline-offset-2 hover:text-ink">
+              Rules
+            </Link>
+          </p>
+          <Lamp />
+        </div>
         {messages?.map((m, n) => {
           if (m.author_id === null) {
-            const plays = m.body.startsWith("Now playing: ");
+            if (m.body.startsWith("Now playing: ")) return <Stub key={m.id} label="Now playing" title={m.body.slice(13)} />;
             return (
-              <p key={m.id} className="mt-2 flex items-start gap-3 px-2 py-1 text-[14px] leading-5 text-mute">
-                <span className="grid h-5 w-[38px] shrink-0 place-items-center text-co">{plays ? <PixelIcon name="play" height={14} /> : <PixelDoor open size={18} />}</span>
-                <span className="min-w-0 break-words">
-                  {plays ? (
-                    <>
-                      Now playing <span className="font-semibold text-ink">{m.body.slice(13)}</span>
-                    </>
-                  ) : (
-                    m.body
-                  )}
+              <p key={m.id} className="mt-2 flex items-center gap-3 px-2 py-1 text-[14px] leading-5 text-mute">
+                <span className="grid w-[38px] shrink-0 place-items-center">
+                  <PixelDoor open size={18} />
                 </span>
+                <span className="min-w-0 break-words">{m.body}</span>
               </p>
             );
           }
+          const role = roleOf(m.author_id);
           const grouped = follows(messages[n - 1], m);
           const at = new Date(m.created_at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
           const mine = m.author_id === me;
@@ -429,11 +431,20 @@ function PartyChat({ party, me, accounts }: { party: Party; me: string; accounts
             // The same lines as in a channel of The Dock.
             <article key={m.id} className={`group relative rounded-md px-2 py-1 hover:bg-ink/[0.04] ${grouped ? "" : "mt-2"}`}>
               <div className="flex gap-3">
-                {grouped ? <span className="w-[38px] shrink-0 pt-1 text-right text-[11px] tabular-nums text-mute opacity-0 group-hover:opacity-100">{at}</span> : <Face a={accounts.find((a) => a.id === m.author_id) ?? { name: m.author_name, avatar: null }} size={38} />}
+                {grouped ? (
+                  <span className="w-[38px] shrink-0 pt-1 text-right text-[11px] tabular-nums text-mute opacity-0 group-hover:opacity-100">{at}</span>
+                ) : (
+                  <Framed item={looks[m.author_id]?.frame} size={38}>
+                    <Face a={accounts.find((a) => a.id === m.author_id) ?? { name: m.author_name, avatar: null }} size={38} />
+                  </Framed>
+                )}
                 <div className="min-w-0 flex-1">
                   {!grouped && (
                     <p className="flex items-center gap-x-2 leading-tight">
-                      <span className="truncate font-semibold">{m.author_name}</span>
+                      <span className={`truncate font-semibold ${role ? "role-name" : ""}`} style={roleColor(role)}>
+                        {m.author_name}
+                      </span>
+                      {m.author_id === party.owner_id && <span className="shrink-0 bg-[#ffcf6e] px-1.5 text-[11px] font-bold leading-[17px] text-[#3a1a12]">room admin</span>}
                       <time dateTime={m.created_at} className="shrink-0 text-[12.5px] text-mute">
                         {at}
                       </time>
@@ -477,15 +488,15 @@ function PartyChat({ party, me, accounts }: { party: Party; me: string; accounts
             </article>
           );
         })}
-        {messages && !messages.some((m) => m.author_id) && <QuietRoom />}
+        {messages && !messages.some((m) => m.author_id) && <QuietRoom onPick={put} />}
       </div>
-      <div className="shrink-0 px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+      <div className="shrink-0 border-t-4 border-[#8a5641] bg-[#4a2a26] px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-2.5 shadow-[inset_0_4px_0_#5f3830] [@media(max-height:640px)]:max-lg:pb-1.5 [@media(max-height:640px)]:max-lg:pt-1.5">
         {note && (
           <p role="status" className={`mb-2 rounded-xl px-3 py-2 text-[14px] ${note.bad ? "bg-badbg text-bad" : "bg-okbg text-ok"}`}>
             {note.text}
           </p>
         )}
-        <form onSubmit={(e) => void send(e)} className="relative flex items-end gap-1 rounded-xl bg-soft p-1.5 ring-co/40 focus-within:ring-2">
+        <form onSubmit={(e) => void send(e)} className="relative flex items-end gap-1 rounded-md bg-[#1a111e] p-1.5 ring-co/60 focus-within:ring-2">
           <EmoteBox
             ref={box}
             value={text}
@@ -558,8 +569,11 @@ function PartyChat({ party, me, accounts }: { party: Party; me: string; accounts
   );
 }
 
+/** What members wear, and their roles: the same as in the channels. */
+type Dressed = { looks: ReturnType<typeof useLooks>; roleOf: (id: string) => Role | null };
+
 /** One watch room, in place of a channel. */
-export function PartyRoom({ party, me, accounts, mod, notice, onMenu, onLeft, onJoined, reload }: { party: Party; me: string; accounts: Account[]; mod: boolean; notice: string | null; onMenu: () => void; onLeft: () => void; /** The code opened this room, or another one. */ onJoined: (id: string) => void; reload: () => Promise<void> }) {
+export function PartyRoom({ party, me, accounts, looks, roleOf, mod, notice, onMenu, onLeft, onJoined, reload }: { party: Party; me: string; accounts: Account[]; mod: boolean; notice: string | null; onMenu: () => void; onLeft: () => void; /** The code opened this room, or another one. */ onJoined: (id: string) => void; reload: () => Promise<void> } & Dressed) {
   const [watching, setWatching] = useState(false);
   const [panel, setPanel] = useState<"people" | "invite" | "settings" | null>(null);
   const [leaving, setLeaving] = useState(false);
@@ -637,7 +651,7 @@ export function PartyRoom({ party, me, accounts, mod, notice, onMenu, onLeft, on
       )}
       {joined ? (
         <WatchRoomView w={w} me={me} host={owner || (w.room?.shared ?? party.shared)} accounts={accounts} watching={watching} setWatching={setWatching} party={party.id}>
-          <PartyChat party={party} me={me} accounts={accounts} />
+          <PartyChat party={party} me={me} accounts={accounts} looks={looks} roleOf={roleOf} />
         </WatchRoomView>
       ) : (
         <Cinema curtains className="flex min-h-0 flex-1 flex-col">

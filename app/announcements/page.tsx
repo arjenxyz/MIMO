@@ -922,6 +922,8 @@ function TheDock() {
           party={party}
           me={user.id}
           accounts={accounts}
+          looks={looks}
+          roleOf={(id) => topRole(id, community.roles, community.given)}
           mod={can.moderate}
           notice={partyNote}
           onMenu={() => setLeft(true)}

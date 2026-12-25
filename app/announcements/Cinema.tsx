@@ -85,8 +85,8 @@ function paint(c: CanvasRenderingContext2D, w: number, h: number) {
   }
 }
 
-/** Drawn once for its size: the curtains hang still. */
-function Curtains() {
+/** A drawing behind everything in its box. It is made once for a size, and stands still. */
+function Drawing({ draw }: { draw: typeof paint }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const el = ref.current;
@@ -100,19 +100,42 @@ function Curtains() {
       el.height = h;
       el.style.width = `${w * PX}px`;
       el.style.height = `${h * PX}px`;
-      paint(c, w, h);
+      draw(c, w, h);
     });
     size.observe(box);
     return () => size.disconnect();
-  }, []);
+  }, [draw]);
   return <canvas ref={ref} width={0} height={0} aria-hidden="true" className="pointer-events-none absolute left-0 top-0 max-w-none [image-rendering:pixelated]" />;
+}
+
+/** The wallpaper of the foyer: wide stripes with small stars. It is quiet, for people read on it. */
+function wallpaper(c: CanvasRenderingContext2D, w: number, h: number) {
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const [a, b] = [x % 24, (y + (Math.floor(x / 24) % 2) * 12) % 24];
+      const star = Math.abs(a - 6) + Math.abs(b - 6) < 3 && !(a === 6 && b === 6);
+      c.fillStyle = a === 12 || a === 23 ? "#30223a" : star ? "#31233b" : a > 12 ? "#291d31" : "#24192b";
+      c.fillRect(x, y, 1, 1);
+    }
+}
+
+/** The foyer next to the hall, with the chat and the videos in it. */
+export function Foyer({ children }: { children: ReactNode }) {
+  return (
+    <div className="relative isolate flex min-h-0 flex-1 flex-col overflow-hidden bg-paper lg:w-[380px] lg:flex-none lg:border-l-4 lg:border-[#120b15]">
+      <span className="absolute inset-0 -z-10 overflow-hidden">
+        <Drawing draw={wallpaper} />
+      </span>
+      {children}
+    </div>
+  );
 }
 
 /** The dark hall. `curtains`: when no video is on the screen. */
 export function Cinema({ curtains = false, className = "", children }: { curtains?: boolean; className?: string; children: ReactNode }) {
   return (
     <div data-dock="midnight" style={DARK} className={`relative overflow-hidden bg-paper text-ink ${className}`}>
-      {curtains && <Curtains />}
+      {curtains && <Drawing draw={paint} />}
       {children}
     </div>
   );
@@ -196,6 +219,10 @@ const ICONS = {
   pause: ["aa...aa", "aa...aa", "aa...aa", "aa...aa", "aa...aa", "aa...aa", "aa...aa"],
   next: ["a...aa", "aa..aa", "aaa.aa", "aaaaaa", "aaa.aa", "aa..aa", "a...aa"],
   send: ["aa.....", "aaaa...", ".aaaaa.", "..aaaaa", ".aaaaa.", "aaaa...", "aa....."],
+  chat: ["aaaaaaaa", "aaaaaaaa", "a.a..a.a", "aaaaaaaa", "aaaaaaaa", ".aa.....", ".a......"],
+  film: ["a.aaaa.a", "aaa..aaa", "a.a..a.a", "aaaaaaaa", "a.a..a.a", "aaa..aaa", "a.aaaa.a"],
+  bin: ["..aaa..", "aaaaaaa", ".......", ".aaaaa.", ".a.a.a.", ".a.a.a.", ".aaaaa."],
+  again: [".aaaa.a", "a....aa", "a...aaa", "a......", "a.....a", "a.....a", ".aaaaa."],
   stop: ["aaaaaaa", "aaaaaaa", "aaaaaaa", "aaaaaaa", "aaaaaaa", "aaaaaaa", "aaaaaaa"],
 };
 
@@ -346,20 +373,169 @@ export function SendKey({ disabled }: { disabled: boolean }) {
   );
 }
 
-/** Nobody has written yet: Mimo and Duko wait in the front row. */
-export function QuietRoom() {
+const LIT = "polygon(0 4px,4px 4px,4px 0,calc(100% - 4px) 0,calc(100% - 4px) 4px,100% 4px,100% 100%,0 100%)";
+const BULBS = "linear-gradient(90deg,#ffe9a8 0 4px,transparent 4px 12px,#d08a2c 12px 16px,transparent 16px)";
+
+/** The red sign over the foyer, with a row of bulbs. The part you are in is lit. */
+export function Sign<T extends string>({ label, parts, on, onPick }: { label: string; parts: readonly { id: T; text: string; icon: "chat" | "film"; count?: number }[]; on: T; onPick: (id: T) => void }) {
   return (
-    <div className="m-auto flex flex-col items-center gap-3 py-6 text-center">
-      <span className="flex gap-1" aria-hidden="true">
+    <div className="relative shrink-0 bg-[#8f1a30] px-3 pb-[12px] pt-2 shadow-[inset_0_-12px_0_#6f1226] [@media(max-height:640px)]:max-lg:pb-0 [@media(max-height:640px)]:max-lg:pt-1 [@media(max-height:640px)]:max-lg:shadow-none">
+      <div role="tablist" aria-label={label} className="flex gap-1.5">
+        {parts.map((p) => (
+          <button key={p.id} type="button" role="tab" aria-selected={on === p.id} onClick={() => onPick(p.id)} className="tap group min-h-[42px] min-w-0 flex-1 [@media(max-height:640px)]:max-lg:min-h-[38px]">
+            <span className={`flex h-[42px] w-full items-center justify-center gap-2.5 [@media(max-height:640px)]:max-lg:h-[38px] font-show text-[16px] font-bold ${on === p.id ? "bg-[#fff3d6] text-[#8f1a30]" : "bg-[#7a1529] text-[#ffc9cf] group-hover:bg-[#a82038] group-hover:text-white"}`} style={{ clipPath: LIT }}>
+              <PixelIcon name={p.icon} height={14} />
+              {p.text}
+              {p.count ? <span className={`px-1.5 text-[13px] leading-[20px] tabular-nums ${on === p.id ? "bg-[#8f1a30] text-[#fff3d6]" : "bg-[#ffcf6e] text-[#3a1a12]"}`}>{p.count}</span> : null}
+            </span>
+          </button>
+        ))}
+      </div>
+      <span aria-hidden="true" className="absolute inset-x-3 bottom-1 h-1 [@media(max-height:640px)]:max-lg:hidden" style={{ backgroundImage: BULBS, backgroundSize: "24px 4px" }} />
+    </div>
+  );
+}
+
+/** A lamp on the wall, with its light in steps. */
+export function Lamp() {
+  return (
+    <svg viewBox="0 0 16 16" className="h-12 w-12 shrink-0" shapeRendering="crispEdges" aria-hidden="true">
+      <path d="M4 0h8v1h2v2h1v7h-1v2h-2v1H4v-1H2v-2H1V3h1V1h2Z" fill="#3d2a38" />
+      <path d="M5 2h6v1h2v6h-2v2H5V9H3V3h2Z" fill="#573a3c" />
+      <path d="M6 3h4v1h1v4H5V4h1Z" fill="#ffe9a8" />
+      <path d="M7 4h2v3H7Z" fill="#fffbe8" />
+      <path d="M4 8h8v1h-1v1H5V9H4Z" fill="#ffcf6e" />
+      <path d="M7 10h2v4H7ZM6 14h4v1H6Z" fill="#d08a2c" />
+    </svg>
+  );
+}
+
+/** A small ticket in the chat: another video came on the screen. */
+export function Stub({ label, title }: { label: string; title: string }) {
+  return (
+    <div className="mx-2 my-2.5 flex items-stretch bg-[#fff3d6] text-[#3a1a12]" style={{ clipPath: TICKET }}>
+      <span className="grid w-[46px] shrink-0 place-items-center border-r-4 border-dotted border-[#c93048]/60 pl-1.5 text-[#c93048]">
+        <PixelIcon name="film" height={16} />
+      </span>
+      <p className="min-w-0 flex-1 py-2 pl-3 pr-5 leading-snug">
+        <span className="block text-[12px] font-bold text-[#a8223a]">{label}</span>
+        <span className="line-clamp-2 break-words text-[14.5px] font-bold">{title}</span>
+      </p>
+    </div>
+  );
+}
+
+const HELLOS = ["Hi everyone!", "What are we watching?", "I love this video!"];
+
+/** Nobody has written yet: Mimo and Duko wait in the front row, with ideas for a first message. */
+export function QuietRoom({ onPick }: { onPick: (text: string) => void }) {
+  return (
+    <div className="m-auto flex w-full max-w-[300px] flex-col items-center py-4 text-center">
+      <span className="relative bg-[#fff3d6] px-4 py-2 text-[15px] font-bold text-[#3a1a12]" style={{ clipPath: STEPS }}>
+        No messages yet. Say hello!
+      </span>
+      <span aria-hidden="true" className="mb-1 h-2 w-2 translate-x-[-26px] bg-[#fff3d6] shadow-[-4px_4px_0_-2px_#fff3d6]" />
+      <span className="flex gap-1.5" aria-hidden="true">
         {(["mimo", "duck"] as const).map((who) => (
           <Seat key={who}>
             <PixelFace who={who} className="h-[32px] w-auto" />
           </Seat>
         ))}
       </span>
-      <p className="text-[15px] font-semibold">
-        No messages yet. <span className="text-mute">Say hello!</span>
-      </p>
+      <span className="mt-4 flex flex-wrap justify-center gap-2">
+        {HELLOS.map((t) => (
+          <button key={t} type="button" onClick={() => onPick(t)} className="tap group min-h-[40px]">
+            <span className="flex h-10 items-center bg-soft px-3.5 text-[14px] font-semibold group-hover:bg-line" style={{ clipPath: STEPS }}>
+              {t}
+            </span>
+          </button>
+        ))}
+      </span>
     </div>
+  );
+}
+
+const SKIES = [
+  ["#2b2a6b", "#4a3f94", "#ffcf6e", "#23512f", "#17381f"],
+  ["#c9546a", "#f08a6a", "#ffe9a8", "#5b2a55", "#3b1b3f"],
+  ["#2a6f97", "#5fb0c9", "#fff3d6", "#2f7d5b", "#1d5540"],
+  ["#5a2b6b", "#a24b86", "#ffd2e0", "#2d2a5c", "#1d1b40"],
+];
+
+/** A small drawn poster, for a video whose picture is not here. */
+function Poster({ id }: { id: number }) {
+  const [top, low, sun, back, front] = SKIES[id % SKIES.length];
+  const hill = (base: number, high: number, turn: number) => Array.from({ length: 32 }, (_, x) => Math.round(base - high * Math.sin(((x + turn) / 32) * Math.PI * 1.6)));
+  return (
+    <svg viewBox="0 0 32 18" className="h-full w-full" shapeRendering="crispEdges" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <rect width="32" height="18" fill={top} />
+      <rect y="7" width="32" height="11" fill={low} />
+      <path d="M1 0h4v1h1v4H5v1H1V5H0V1h1Z" transform={`translate(${6 + ((id * 7) % 18)} 3)`} fill={sun} />
+      {hill(12, 3, id * 5).map((y, x) => (
+        <rect key={`b${x}`} x={x} y={y} width="1.02" height="18" fill={back} />
+      ))}
+      {hill(15, 2, id * 11 + 9).map((y, x) => (
+        <rect key={`f${x}`} x={x} y={y} width="1.02" height="18" fill={front} />
+      ))}
+    </svg>
+  );
+}
+
+const HOLE = "linear-gradient(transparent 5px,#4f3a5a 5px 13px,transparent 13px)";
+
+/** A strip of film. Every video is one picture on it. */
+export function Film({ children }: { children: ReactNode }) {
+  return (
+    <ul className="relative bg-[#120b15] px-[22px] py-1.5">
+      {["left-[7px]", "right-[7px]"].map((side) => (
+        <li key={side} role="presentation" aria-hidden="true" className={`absolute bottom-[5px] top-[5px] w-2 ${side}`} style={{ backgroundImage: HOLE, backgroundSize: "8px 18px", backgroundRepeat: "no-repeat round" }} />
+      ))}
+      {children}
+    </ul>
+  );
+}
+
+/** One picture on the film. `src` only once YouTube may be asked for it. */
+export function Frame({ id, src, title, note, length, now = false, old = false, onPlay, onRemove }: { id: number; src: string | null; title: string; note: string; length: string | null; /** It is on the screen. */ now?: boolean; old?: boolean; onPlay?: () => void; onRemove?: () => void }) {
+  const [broken, setBroken] = useState(false);
+  const picture = (
+    <span className={`relative block h-[63px] w-[108px] overflow-hidden border-[3px] ${now ? "border-[#ffcf6e]" : "border-[#4f3a5a] group-enabled:group-hover:border-[#ffcf6e]"}`}>
+      {src && !broken ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={src} alt="" loading="lazy" onError={() => setBroken(true)} className="h-full w-full object-cover" />
+      ) : (
+        <Poster id={id} />
+      )}
+      {length && <span className="absolute bottom-0 right-0 bg-[#120b15] px-1 text-[11.5px] font-bold leading-[17px] tabular-nums text-white">{length}</span>}
+      {onPlay && (
+        <span className="absolute left-1/2 top-1/2 grid h-7 w-8 -translate-x-1/2 -translate-y-1/2 place-items-center bg-[#ffcf6e] text-[#3a1a12] shadow-[inset_0_-3px_0_#d08a2c] group-hover:bg-[#ffe08a]">
+          <PixelIcon name={old ? "again" : "play"} height={14} />
+        </span>
+      )}
+    </span>
+  );
+  const say = `${old ? "Play again" : "Play now"}: ${title}`;
+  return (
+    <li className="flex items-center gap-3 border-b-2 border-[#2a1c32] py-2.5 last:border-0">
+      {onPlay ? (
+        <button type="button" onClick={onPlay} aria-label={say} title={old ? "Play again" : "Play now"} className="tap group shrink-0">
+          {picture}
+        </button>
+      ) : (
+        <span className="shrink-0">{picture}</span>
+      )}
+      <div className="min-w-0 flex-1">
+        {now && <p className="text-[12px] font-bold text-co">On the screen now</p>}
+        <p className="line-clamp-2 break-words text-[14.5px] font-semibold leading-snug" title={title}>
+          {title}
+        </p>
+        <p className="mt-0.5 truncate text-[12.5px] text-mute">{note}</p>
+      </div>
+      {onRemove && (
+        <button type="button" onClick={onRemove} aria-label={`Remove: ${title}`} title="Remove" className="tap grid h-10 w-8 shrink-0 place-items-center rounded-md text-mute hover:bg-badbg hover:text-bad">
+          <PixelIcon name="bin" height={15} />
+        </button>
+      )}
+    </li>
   );
 }
