@@ -62,7 +62,8 @@ export function ThingArt({ thing, big = false, small = false }: { thing: Thing; 
   const look: Look = Object.fromEntries(partsOf(thing).map((p) => [p.kind, p]));
   if (thing.kind === "frame")
     return (
-      <span className="grid h-full w-full place-items-center bg-[#e8ecfa]">
+      // Beside the channels on a middle screen the places are the smallest.
+      <span className="grid h-full w-full place-items-center bg-[#e8ecfa] md:max-lg:[&>*]:scale-[0.84]">
         <Framed item={thing} size={small ? 58 : 84}>
           <Blank size={small ? 58 : 84} />
         </Framed>

@@ -427,13 +427,13 @@ function ShopWindow({ set, has, onOpen }: { set: MarketSet; has: boolean; onOpen
   return (
     <section aria-label="In the window today" className="relative overflow-hidden rounded-[24px] bg-[#0f1f6b] text-white">
       <Awning />
-      <div className="flex flex-col gap-5 px-5 pb-6 pt-5 sm:flex-row-reverse sm:items-center sm:gap-8 md:px-9 md:pb-8 md:pt-6">
-        <button type="button" onClick={onOpen} tabIndex={-1} aria-hidden="true" className="press block aspect-[4/3] w-full shrink-0 overflow-hidden rounded-[18px] border-[5px] border-white sm:w-[50%] lg:max-w-[372px]">
+      <div className="flex flex-col gap-5 px-5 pb-6 pt-5 sm:flex-row-reverse sm:items-center sm:gap-6 md:px-6 md:pb-7 lg:gap-8 lg:px-9 lg:pb-8 lg:pt-6">
+        <button type="button" onClick={onOpen} tabIndex={-1} aria-hidden="true" className="press block aspect-[4/3] w-full shrink-0 overflow-hidden rounded-[18px] border-[5px] border-white sm:w-[54%] md:max-lg:aspect-auto md:max-lg:min-h-[230px] md:max-lg:self-stretch lg:max-w-[372px]">
           <ThingArt thing={set} big />
         </button>
         <div className="min-w-0 flex-1">
           <p className="text-[15.5px] text-white/85">In the window today</p>
-          <h2 className="headword mt-1 !text-white text-[32px] leading-[1.05] md:text-[42px]">{set.name}</h2>
+          <h2 className="headword mt-1 !text-white text-[32px] leading-[1.05] md:text-[30px] lg:text-[42px]">{set.name}</h2>
           <p className="mt-2.5 max-w-[320px] text-[16px] leading-relaxed text-white/85">A frame, a card and a banner that make one big picture.</p>
           <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
             <button type="button" onClick={onOpen} className="btn btn-hl press">
