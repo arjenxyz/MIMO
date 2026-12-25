@@ -28,7 +28,7 @@ import type { RealtimeChannel } from "@supabase/supabase-js";
 import { WATCH_CHANNEL, readCode } from "@/lib/watch";
 import { useParties } from "@/lib/watchParty";
 import { Lobby } from "./Lobby";
-import { JoinPartyModal, NewPartyModal, PartyNav, PartyRoom } from "./Party";
+import { JoinPartyModal, PartyNav, PartyRoom } from "./Party";
 import { anyModalOpen } from "../ui/Modal";
 import { ChatRoom, ChatSignIn, type ChatFocus } from "./Chat";
 import { NotesModal, useNotes } from "./Notes";
@@ -403,7 +403,6 @@ function TheDock() {
   const { parties, loaded: partiesLoaded, reload: reloadParties } = useParties(roomsOpen ? user!.id : null);
   const party = parties.find((p) => p.id === room) ?? null;
   const invited = parties.filter((p) => p.mine === "invited" && p.id !== room);
-  const [making, setMaking] = useState(false);
   const [partyNote, setPartyNote] = useState<string | null>(null);
   // Joining with a code: typed here, or from an invite link (?room=CODE).
   const [joinCode, setJoinCode] = useState<string | null>(null);
@@ -993,12 +992,12 @@ function TheDock() {
           )
         ) : lobby ? (
           <Lobby
-            name={info.name}
-            topic={info.topic}
             me={user?.id ?? null}
             parties={parties}
-            onNew={() => (user ? setMaking(true) : openLogin(`/announcements?c=${WATCH_CHANNEL}`))}
-            onCode={() => (user ? setJoinCode("") : openLogin(`/announcements?c=${WATCH_CHANNEL}`))}
+            accounts={accounts}
+            onMade={(id) => void reloadParties().then(() => openParty(id))}
+            onSignIn={() => openLogin(`/announcements?c=${WATCH_CHANNEL}`)}
+            onJoined={(id) => void reloadParties().then(() => openParty(id))}
             onOpen={openParty}
           />
         ) : chat ? (
@@ -1315,15 +1314,6 @@ function TheDock() {
           onClose={() => setJoinCode(null)}
           onJoined={(id) => {
             setJoinCode(null);
-            void reloadParties().then(() => openParty(id));
-          }}
-        />
-      )}
-      {making && user && (
-        <NewPartyModal
-          onClose={() => setMaking(false)}
-          onMade={(id) => {
-            setMaking(false);
             void reloadParties().then(() => openParty(id));
           }}
         />

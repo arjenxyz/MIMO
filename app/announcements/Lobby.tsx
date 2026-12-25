@@ -1,25 +1,21 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { clock } from "@/lib/watch";
+import { createClient } from "@/lib/supabase/client";
+import { clock, readCode, watchError } from "@/lib/watch";
 import type { Party } from "@/lib/watchParty";
 import { Icon } from "../ui/Icon";
 import { Spark } from "../ui/art/Art";
-import { Friends } from "../ui/pond/PixelFriend";
-import { BotAvatar } from "./BotAvatar";
+import type { Account } from "./Members";
+import { Face } from "./Watch";
 
 const pen = { stroke: "currentColor", strokeWidth: 2.5, strokeLinecap: "round", strokeLinejoin: "round" } as const;
 
-/** One door, 60 wide and 100 high: open with light behind it, locked, or not made yet. */
-function Door({ x, y, kind }: { x: number; y: number; kind: "open" | "locked" | "new" }) {
+/** One door, 60 wide and 100 high: open with light behind it, or locked. */
+function Door({ x, y, kind }: { x: number; y: number; kind: "open" | "locked" }) {
   return (
     <g transform={`translate(${x} ${y})`}>
-      {kind === "new" ? (
-        <>
-          <rect width="60" height="100" rx="6" className="fill-paper" {...pen} strokeDasharray="7 7" />
-          <path d="M30 38v24M18 50h24" fill="none" {...pen} className="stroke-co" strokeWidth={4} />
-        </>
-      ) : kind === "open" ? (
+      {kind === "open" ? (
         <>
           <rect width="60" height="100" rx="6" className="fill-hl" {...pen} />
           <path d="M27 38v24l19-12Z" className="fill-paper" {...pen} />
@@ -67,121 +63,224 @@ export function DoorArt({ open, className = "" }: { open: boolean; className?: s
   );
 }
 
-/** Friends in front of a big screen, seen from behind. */
-function CinemaArt({ className = "" }: { className?: string }) {
-  const seat = (x: number) => <path key={x} d={`M${x - 27} 152v-20a13 13 0 0 1 13-13h28a13 13 0 0 1 13 13v20`} className="fill-co" {...pen} />;
-  return (
-    <svg viewBox="0 0 420 150" className={`text-ink ${className}`} aria-hidden="true">
-      <path d="M112 100 60 150h300l-52-50Z" className="fill-hl" opacity="0.35" />
-      <rect x="110" y="10" width="200" height="92" rx="12" className="fill-paper" {...pen} />
-      <path d="M194 36v40l36-20Z" className="fill-hl" {...pen} />
-      <path d="M126 90h168" fill="none" {...pen} className="stroke-line" strokeWidth={4} />
-      <path d="M126 90h62" fill="none" {...pen} className="stroke-co" strokeWidth={4} />
-      {/* people */}
-      <circle cx="130" cy="104" r="16" className="fill-hl" {...pen} />
-      <path d="M114 106c-3-26 35-26 32 0-3 5-8 6-16 6s-13-1-16-6Z" fill="currentColor" />
-      <path d="M192 122c-1-16-2-36 18-36s19 20 18 36Z" fill="currentColor" {...pen} />
-      <path d="M197 96q13-7 26 0" fill="none" {...pen} className="stroke-hl" strokeWidth={3.5} />
-      <circle cx="290" cy="104" r="16" className="fill-hl" {...pen} />
-      <path d="M274 103c0-22 32-22 32 0Z" className="fill-paper" {...pen} />
-      <path d="M284 103q6-6 12 0" fill="none" {...pen} />
-      {[130, 210, 290].map(seat)}
-      {/* popcorn */}
-      <g className="tb-bob">
-        <path d="M344 88h34l-5 36h-24Z" className="fill-paper" {...pen} />
-        <path d="M355 89l2 34M367 89l-2 34" fill="none" {...pen} className="stroke-co" />
-        <path d="M343 88c-5-9 6-14 10-9 2-9 14-9 16 0 6-5 15 1 10 9Z" className="fill-hl" {...pen} />
-      </g>
-      <Spark x={76} y={34} r={8} className="fill-co" />
-      <Spark x={50} y={66} r={5} className="fill-hl" delay={700} />
-      <Spark x={344} y={30} r={7} className="fill-hl" delay={400} />
-    </svg>
-  );
-}
+const line = "shadow-[inset_0_0_0_1px_rgb(var(--ink)/0.13)]";
 
-/** #make-a-room: the bot's message with its two buttons. The rooms themselves are in the channel list. */
+/** #make-a-room: make a room here, see the ones that are open, or come in with a code. */
 export function Lobby({
-  name,
-  topic,
   me,
   parties,
-  onNew,
-  onCode,
+  accounts,
+  onMade,
+  onSignIn,
+  onJoined,
   onOpen,
 }: {
-  name: string;
-  topic: string;
   /** Null: not signed in. The buttons then ask for that. */
   me: string | null;
   parties: Party[];
-  onNew: () => void;
-  onCode: () => void;
+  accounts: Account[];
+  onMade: (id: string) => void;
+  onSignIn: () => void;
+  onJoined: (id: string) => void;
   onOpen: (id: string) => void;
 }) {
   const own = parties.find((p) => p.owner_id === me);
+  const others = parties.filter((p) => p !== own);
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-[calc(1.5rem+env(safe-area-inset-bottom))] md:px-6">
-      <div className="flex flex-col items-start gap-1.5 pb-2 pt-5 md:pt-7">
-        <Friends scale={3} act="hop" className="-ml-1" />
-        <h2 className="headword mt-1 text-[23px] leading-tight md:mt-2 md:text-[28px]">
-          Welcome to #{name}
-        </h2>
-        <p className="text-[14px] text-mute md:text-[15px]">{topic}</p>
-      </div>
-      <article className="mt-3 flex gap-2.5 px-1.5 md:gap-3 md:px-2">
-        <BotAvatar name="DUKO" />
-        <div className="min-w-0 max-w-[560px] flex-1">
-          <p className="flex items-center gap-x-2 leading-tight">
-            <span className="font-semibold text-co">DUKO</span>
-            <span className="inline-flex items-center gap-0.5 rounded bg-co px-1 text-[10.5px] font-bold uppercase leading-[16px] tracking-wide text-white">
-              <Icon name="check" size={11} />
-              bot
-            </span>
-          </p>
-          <div className="mt-1.5 flex overflow-hidden rounded-lg bg-soft">
-            <span className="w-1 shrink-0 bg-co" aria-hidden="true" />
-            <div className="min-w-0 flex-1">
-              <CinemaArt className="w-full bg-co/[0.07] px-2 pt-3" />
-              <div className="px-3.5 py-3 md:px-4">
-                <p className="text-[14px] first-letter:uppercase leading-none text-co">Watch rooms</p>
-                <h3 className="headword mt-1 text-[20px] leading-tight md:text-[22px]">Watch a video with friends</h3>
-                <p className="mt-1.5 text-[15px] leading-relaxed">Make a room, add a YouTube video and watch it at the same moment. Everyone sees your room in the channel list.</p>
-                <ul className="mt-2 flex flex-col gap-1.5 text-[14.5px] leading-snug">
-                  <li className="flex gap-2">
-                    <Icon name="play" size={17} className="mt-px shrink-0 text-co" />
-                    <span>
-                      <strong>Open room:</strong> press it and you are in.
-                    </span>
-                  </li>
-                  <li className="flex gap-2">
-                    <Icon name="lock" size={17} className="mt-px shrink-0 text-co" />
-                    <span>
-                      <strong>Locked room:</strong> you need the code. The room admin has it.
-                    </span>
-                  </li>
-                </ul>
-              </div>
-            </div>
-          </div>
-          <div className="mt-2 flex flex-wrap gap-2">
-            <button type="button" onClick={own ? () => onOpen(own.id) : onNew} className="btn btn-primary press min-h-[48px] flex-1 whitespace-nowrap px-4">
-              <Icon name={own ? "arrow" : "plus"} size={18} />
-              {own ? "Go to your room" : "Create a room"}
-            </button>
-            <button type="button" onClick={onCode} className="btn btn-ghost press min-h-[48px] flex-1 whitespace-nowrap px-4">
-              <Icon name="hash" size={18} />
-              Join with a code
-            </button>
-          </div>
-          {own && own.closesAt !== null && (
-            <p className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-badbg px-3 py-2 text-[14px] text-bad">
-              Nobody is in “{own.name}”. It closes in <Closing at={own.closesAt} />
-              <span className="sr-only">less than a minute</span>
-            </p>
-          )}
-          {!me && <p className="mt-3 text-[14.5px] text-mute">Sign in to make a room or to see the rooms.</p>}
+    <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
+      <section aria-labelledby="lobby-title" className="relative isolate overflow-hidden bg-[#12163a] text-white md:flex md:min-h-[clamp(290px,25vw,460px)] md:items-center">
+        <picture>
+          <source media="(min-width: 768px)" srcSet="/dock/cinema.webp" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/dock/cinema-small.webp" alt="" className="absolute inset-x-0 top-0 -z-10 h-[240px] w-full object-cover object-[60%_50%] md:h-full md:object-[100%_80%]" />
+        </picture>
+        <div className="absolute inset-x-0 top-0 -z-10 h-[242px] bg-[linear-gradient(180deg,transparent_45%,#12163a)] md:h-full md:bg-[linear-gradient(90deg,rgb(14_17_46/0.9)_0%,rgb(14_17_46/0.72)_38%,transparent_64%)]" aria-hidden="true" />
+        <div className="px-4 pb-6 pt-[186px] md:max-w-[410px] md:px-7 md:pb-9 md:pt-9">
+          <h2 id="lobby-title" className="headword !text-white text-[28px] leading-[1.1] md:text-[34px]">
+            {own ? "Your room is open" : "Movie night?"}
+          </h2>
+          <p className="mt-2 text-[14.5px] leading-snug text-white/85">{own ? "You can have one room at a time. Close it to make a new one." : "Make a room and add a YouTube video. Everyone sees the same moment, and you talk next to it."}</p>
+          <div className="mt-4">{own ? <OwnRoom room={own} onOpen={() => onOpen(own.id)} /> : <MakeRoom signedIn={me !== null} onSignIn={onSignIn} onMade={onMade} />}</div>
         </div>
-      </article>
+      </section>
+
+      <section aria-labelledby="lobby-rooms" className="px-4 pt-5 md:px-7 md:pt-6">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+          <h2 id="lobby-rooms" className="flex items-baseline gap-2 text-[17px] font-bold">
+            {own ? "Other rooms" : "Rooms now"}
+            {others.length > 0 && <span className="text-[14px] font-normal tabular-nums text-mute">{others.length}</span>}
+          </h2>
+          <JoinByCode signedIn={me !== null} onSignIn={onSignIn} onJoined={onJoined} />
+        </div>
+        {others.length > 0 ? (
+          <ul className="mt-3.5 grid gap-2.5 sm:grid-cols-2 2xl:grid-cols-3">
+            {others.map((p) => (
+              <RoomCard key={p.id} room={p} host={accounts.find((a) => a.id === p.owner_id)} onOpen={() => onOpen(p.id)} />
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-3.5 rounded-2xl border border-dashed border-ink/20 px-4 py-6 text-center text-[14px] text-mute">{me ? (own ? "No other rooms right now." : "No rooms right now. Make the first one!") : "Sign in to see the rooms."}</p>
+        )}
+        <ol className="mt-6 grid gap-x-6 gap-y-2 border-t border-line pt-4 text-[13.5px] leading-snug text-mute sm:grid-cols-3">
+          {["Give your room a name and open the door.", "Add a YouTube video. Your friends can add more.", "Press “Watch together” and talk in the chat."].map((t, i) => (
+            <li key={t} className="flex gap-2">
+              <span className="font-bold tabular-nums text-co">{i + 1}</span>
+              {t}
+            </li>
+          ))}
+        </ol>
+      </section>
     </div>
+  );
+}
+
+/** A name, a door, and the room is there. */
+function MakeRoom({ signedIn, onSignIn, onMade }: { signedIn: boolean; onSignIn: () => void; onMade: (id: string) => void }) {
+  const [name, setName] = useState("");
+  const [open, setOpen] = useState(true);
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  async function make(e: React.FormEvent) {
+    e.preventDefault();
+    if (!signedIn) return onSignIn();
+    if (busy) return;
+    if (name.trim().length < 2) return setErr(watchError("room name"));
+    setBusy(true);
+    setErr(null);
+    // Friends share the controls; a room full of strangers better not. The settings can change it.
+    const { data, error } = await createClient().rpc("watch_create", { p_name: name, p_shared: !open, p_open: open });
+    if (!error && typeof data === "string") return onMade(data);
+    setErr(watchError(error?.message));
+    setBusy(false);
+  }
+  return (
+    <form onSubmit={(e) => void make(e)} className="flex flex-col gap-2">
+      <input
+        value={name}
+        onChange={(e) => (setName(e.target.value), setErr(null))}
+        maxLength={40}
+        autoComplete="off"
+        placeholder="Name of the room"
+        aria-label="Name of the room"
+        className="h-11 rounded-xl bg-white px-3.5 text-[16px] text-[#15171e] outline-none placeholder:text-[#5b6070] focus:shadow-[0_0_0_3px_rgb(138_164_255/0.75)] md:text-[15px]"
+      />
+      <div className="flex gap-2">
+        <fieldset className="flex h-11 shrink-0 rounded-xl bg-black/35 p-1">
+          <legend className="sr-only">Who can come in?</legend>
+          {[
+            { v: true, t: "Open", i: "eye" as const },
+            { v: false, t: "Locked", i: "lock" as const },
+          ].map((o) => (
+            <label key={o.t} className={`tap flex cursor-pointer items-center gap-1.5 rounded-lg px-3 text-[14px] font-semibold focus-within:ring-2 focus-within:ring-white ${open === o.v ? "bg-white text-[#15171e]" : "text-white/85 hover:text-white"}`}>
+              <input type="radio" name="room-door" checked={open === o.v} onChange={() => setOpen(o.v)} className="sr-only" />
+              <Icon name={o.i} size={15} />
+              {o.t}
+            </label>
+          ))}
+        </fieldset>
+        <button type="submit" disabled={busy} className="press tap h-11 min-w-0 flex-1 whitespace-nowrap rounded-xl bg-[#3f5bf0] px-3 text-[15px] font-semibold text-white hover:bg-[#3450e4] focus-visible:!outline-white disabled:opacity-60">
+          {busy ? "Making…" : signedIn ? "Make the room" : "Sign in first"}
+        </button>
+      </div>
+      <p role={err ? "alert" : undefined} className={`text-[13px] leading-snug ${err ? "rounded-lg bg-white px-3 py-1.5 font-semibold text-[#b3182b]" : "text-white/80"}`}>
+        {err ?? (open ? "Every member can see the room and come in." : "Every member sees the name. To come in, they need your code or an invitation.")}
+      </p>
+    </form>
+  );
+}
+
+/** Your own room, in the place of the form. */
+function OwnRoom({ room, onOpen }: { room: Party; onOpen: () => void }) {
+  return (
+    <div className="flex items-center gap-3 rounded-2xl bg-white p-2.5 pl-3.5 text-[#15171e]">
+      <Icon name={room.open ? "eye" : "lock"} size={18} className="shrink-0 text-[#2b44d6]" />
+      <span className="min-w-0 flex-1 leading-tight">
+        <strong className="block truncate text-[15px]">{room.name}</strong>
+        <span className={`text-[13px] ${room.closesAt !== null ? "font-semibold text-[#b3182b]" : "text-[#5b6070]"}`}>
+          {room.closesAt !== null ? (
+            <>
+              Nobody inside, closes in <Closing at={room.closesAt} />
+            </>
+          ) : (
+            `${room.people} inside`
+          )}
+        </span>
+      </span>
+      <button type="button" onClick={onOpen} className="press tap inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-[#2b44d6] px-4 text-[14.5px] font-semibold text-white hover:bg-[#2239bd]">
+        Go in
+        <Icon name="arrow" size={16} />
+      </button>
+    </div>
+  );
+}
+
+/** One room somebody else made. */
+function RoomCard({ room, host, onOpen }: { room: Party; host: Account | undefined; onOpen: () => void }) {
+  const invited = room.mine === "invited";
+  const inside = room.mine === "joined";
+  return (
+    <li>
+      <button type="button" onClick={onOpen} className={`tap group flex w-full items-center gap-3 rounded-2xl p-3 text-left hover:bg-ink/[0.035] ${line} ${invited ? "bg-co/[0.06]" : ""}`}>
+        <span className="relative shrink-0" aria-hidden="true">
+          <Face a={host ?? { name: "?", avatar: null }} size={42} />
+          <span className={`absolute -bottom-0.5 -right-1 grid h-[20px] w-[20px] place-items-center rounded-full text-white ring-2 ring-paper ${room.open ? "bg-[#12783c]" : "bg-[#4a5068]"}`}>
+            <Icon name={room.open ? "eye" : "lock"} size={11} />
+          </span>
+        </span>
+        <span className="min-w-0 flex-1 leading-tight">
+          <strong className="block truncate text-[15px]">{room.name}</strong>
+          <span className="mt-0.5 block truncate text-[13px] text-mute">
+            {invited ? `${host?.name ?? "A member"} invites you` : `by ${host?.name ?? "a member"}`} ·{" "}
+            {room.closesAt !== null ? (
+              <span className="font-semibold text-bad">
+                closes in <Closing at={room.closesAt} />
+              </span>
+            ) : (
+              `${room.people} inside`
+            )}
+          </span>
+        </span>
+        <span className="inline-flex shrink-0 items-center gap-1 text-[13.5px] font-semibold text-co">
+          {inside ? "Go in" : invited ? "Answer" : room.open ? "Join" : "Enter code"}
+          <Icon name="chevron" size={13} className="transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" />
+        </span>
+      </button>
+    </li>
+  );
+}
+
+/** For a room somebody told you about. An invite link works too. */
+function JoinByCode({ signedIn, onSignIn, onJoined }: { signedIn: boolean; onSignIn: () => void; onJoined: (id: string) => void }) {
+  const [text, setText] = useState("");
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  async function join(e: React.FormEvent) {
+    e.preventDefault();
+    if (!signedIn) return onSignIn();
+    if (busy || !text.trim()) return;
+    const code = readCode(text);
+    if (!code) return setErr("A room code has 8 letters and numbers, like ABCD-2345.");
+    setBusy(true);
+    setErr(null);
+    const { data, error } = await createClient().rpc("watch_join", { p_code: code });
+    if (!error && typeof data === "string") return onJoined(data);
+    setErr(watchError(error?.message));
+    setBusy(false);
+  }
+  return (
+    <form onSubmit={(e) => void join(e)} className="w-full sm:ml-auto sm:w-[270px]">
+      <div className={`flex h-10 items-center gap-2 rounded-xl pl-3 pr-1 focus-within:shadow-[inset_0_0_0_2px_rgb(var(--co))] max-md:h-11 ${line}`}>
+        <Icon name="hash" size={15} className="shrink-0 text-mute" />
+        <input value={text} onChange={(e) => (setText(e.target.value), setErr(null))} maxLength={200} autoComplete="off" autoCapitalize="characters" spellCheck={false} placeholder="Room code" aria-label="Room code" className="h-full min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-mute md:text-[14.5px]" />
+        <button type="submit" disabled={busy || !text.trim()} className="press tap h-8 shrink-0 rounded-lg bg-co px-3 text-[13.5px] font-semibold text-white disabled:!bg-transparent disabled:!text-mute max-md:h-9">
+          {busy ? "Joining…" : "Join"}
+        </button>
+      </div>
+      {err && (
+        <p role="alert" className="mt-1.5 text-[13px] leading-snug text-bad">
+          {err}
+        </p>
+      )}
+    </form>
   );
 }

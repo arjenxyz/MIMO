@@ -234,38 +234,6 @@ function Problem({ text }: { text: string | null }) {
   ) : null;
 }
 
-/** A name and a door. Everything else can wait until the room is there. */
-export function NewPartyModal({ onClose, onMade }: { onClose: () => void; onMade: (id: string) => void }) {
-  const [name, setName] = useState("");
-  const [open, setOpen] = useState(true);
-  const [err, setErr] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  async function make(e: React.FormEvent) {
-    e.preventDefault();
-    if (busy) return;
-    setBusy(true);
-    // Friends share the controls; a room full of strangers better not. The settings can change it.
-    const { data, error } = await createClient().rpc("watch_create", { p_name: name, p_shared: !open, p_open: open });
-    if (!error && typeof data === "string") return onMade(data);
-    setErr(watchError(error?.message));
-    setBusy(false);
-  }
-  return (
-    <Modal onClose={onClose} labelledBy="party-new" width={400} top={<PondScene h={118} act="hop" friends />}>
-      <ModalHead id="party-new" title="Create a room" onClose={onClose} />
-      <form onSubmit={(e) => void make(e)} className="flex flex-col gap-3.5">
-        <input autoFocus required minLength={2} maxLength={40} value={name} onChange={(e) => setName(e.target.value)} placeholder="Name of the room" aria-label="Name of the room" className={nameField} />
-        <Doors open={open} onPick={setOpen} />
-        <p className="text-center text-[13.5px] text-mute">Every member sees the room’s name.</p>
-        <Problem text={err} />
-        <button type="submit" disabled={busy || name.trim().length < 2} className="btn btn-primary press min-h-[50px] w-full disabled:opacity-50">
-          {busy ? "Creating…" : "Create the room"}
-        </button>
-      </form>
-    </Modal>
-  );
-}
-
 /** The code, and the member list to invite from. */
 function InviteModal({ party, accounts, onClose, reload }: { party: Party; accounts: Account[]; onClose: () => void; reload: () => Promise<void> }) {
   const [picked, setPicked] = useState<string[]>([]);
