@@ -56,12 +56,9 @@ const STATUS: Record<PlayerStatus, { text: string; look: string }> = {
 };
 
 /** Play, pause, jump and speed, for everyone in the room. */
-function HostBar({ item, w, run, onStop, onMove, onQuit }: { item: WatchItem; w: Watch; /** The one who presses comes along too. */ onMove: () => void; run: (fn: string, args: Record<string, unknown>) => Promise<boolean>; onStop: () => void; /** Only this member stops watching. */ onQuit: () => void }) {
+function HostBar({ item, w, run, onStop, onMove }: { item: WatchItem; w: Watch; /** The one who presses comes along too. */ onMove: () => void; run: (fn: string, args: Record<string, unknown>) => Promise<boolean>; onStop: () => void }) {
   const [, tick] = useState(0);
   const [drag, setDrag] = useState<number | null>(null);
-  /** On a phone there is one row: play, the time, and a key for the rest. */
-  const [more, setMore] = useState(false);
-  const rest = more ? "" : "max-lg:hidden";
   const room = w.room!;
   useEffect(() => {
     if (!room.playing) return;
@@ -88,11 +85,11 @@ function HostBar({ item, w, run, onStop, onMove, onQuit }: { item: WatchItem; w:
   };
   const at = drag ?? place;
   return (
-    <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 lg:gap-x-1.5 lg:gap-y-1 xl:flex-nowrap xl:gap-x-3" role="group" aria-label="Controls for everyone">
-      <span className="order-2 flex min-w-0 flex-1 items-center gap-2.5 text-[13px] font-semibold tabular-nums lg:order-first lg:w-full lg:flex-none xl:order-none xl:w-auto xl:flex-1">
+    <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 xl:flex-nowrap xl:gap-x-3" role="group" aria-label="Controls for everyone">
+      <span className="order-first flex w-full items-center gap-2.5 text-[13px] font-semibold tabular-nums xl:order-none xl:w-auto xl:min-w-0 xl:flex-1">
         {length ? (
           <>
-            <span className="hidden min-w-[34px] lg:inline">{clock(at)}</span>
+            <span className="min-w-[34px]">{clock(at)}</span>
             <PixelSeek share={at / length}>
               <input
                 type="range"
@@ -111,43 +108,34 @@ function HostBar({ item, w, run, onStop, onMove, onQuit }: { item: WatchItem; w:
                 className="absolute inset-0 m-0 h-full w-full cursor-pointer opacity-0"
               />
             </PixelSeek>
-            <span className="min-w-[34px] text-right text-mute max-lg:text-[12px]">
-              <span className="text-ink lg:hidden">{clock(at)} / </span>
-              {clock(length)}
-            </span>
+            <span className="min-w-[34px] text-right text-mute">{clock(length)}</span>
           </>
         ) : (
           <span className="py-2 font-normal text-mute">Watch too, to see the time</span>
         )}
       </span>
-      <span className="contents lg:flex lg:items-center lg:gap-1.5 xl:order-first">
-        <PixelKey className={`order-5 lg:order-none ${rest}`} label="Back 10 seconds" onClick={() => go("seek", Math.max(0, place - 10))}>
+      <span className="flex items-center gap-1.5 xl:order-first">
+        <PixelKey label="Back 10 seconds" onClick={() => go("seek", Math.max(0, place - 10))}>
           −10
         </PixelKey>
-        <PixelKey gold className="order-1 lg:order-none" icon={room.playing ? "pause" : "play"} label={room.playing ? "Pause for everyone" : "Play for everyone"} onClick={() => go(room.playing ? "pause" : "play")} />
-        <PixelKey className={`order-5 lg:order-none ${rest}`} label="Forward 10 seconds" onClick={() => go("seek", place + 10)}>
+        <PixelKey gold icon={room.playing ? "pause" : "play"} label={room.playing ? "Pause for everyone" : "Play for everyone"} onClick={() => go(room.playing ? "pause" : "play")} />
+        <PixelKey label="Forward 10 seconds" onClick={() => go("seek", place + 10)}>
           +10
         </PixelKey>
       </span>
-      <PixelKey className="order-3 lg:hidden" icon="more" label={more ? "Fewer controls" : "More controls"} expanded={more} onClick={() => setMore((m) => !m)} />
-      {more && <span className="order-4 w-full lg:hidden" />}
-      <span className="contents lg:ml-auto lg:flex lg:items-center lg:gap-1.5 xl:ml-0">
-        <PixelSpeed className={`order-5 lg:order-none ${rest}`} value={room.rate} rates={RATES} onPick={(r) => go("rate", r)} />
-        <PixelKey className={`order-5 lg:order-none ${rest}`} icon="next" label="Next video for everyone" onClick={() => void run("watch_skip", { p_item: item.id })} />
-        <PixelKey className={`order-5 lg:order-none ${rest}`} icon="stop" label="Stop the video for everyone" onClick={onStop} />
-        {more && (
-          <button type="button" onClick={onQuit} aria-label="Stop watching" title="Stop watching" className="tap order-6 ml-auto grid h-10 w-10 place-items-center rounded-md text-mute hover:bg-soft hover:text-ink lg:hidden">
-            <Icon name="exit" size={19} />
-          </button>
-        )}
+      <span className="ml-auto flex items-center gap-1.5 xl:ml-0">
+        <PixelSpeed value={room.rate} rates={RATES} onPick={(r) => go("rate", r)} />
+        <PixelKey icon="next" label="Next video for everyone" onClick={() => void run("watch_skip", { p_item: item.id })} />
+        <PixelKey icon="stop" label="Stop the video for everyone" onClick={onStop} />
       </span>
     </div>
   );
 }
 
 /** The watch room: the video, what comes next, and the chat beside it. The chat is passed in as `children`. */
-export function WatchRoomView({ w, me, host, accounts, watching, setWatching, party, children }: { w: Watch; me: string; host: boolean; accounts: Account[]; watching: boolean; setWatching: (v: boolean) => void; party: string; children: React.ReactNode }) {
-  const [picked, setTab] = useState<"chat" | "list">("chat");
+export function WatchRoomView({ w, me, host, accounts, watching, setWatching, party, last, onFull, children }: { /** The newest message in the chat. */ last: number | null; /** On a phone the chat or the list has the whole page, with the video over it. */ onFull: (full: boolean) => void; w: Watch; me: string; host: boolean; accounts: Account[]; watching: boolean; setWatching: (v: boolean) => void; party: string; children: React.ReactNode }) {
+  /** A phone shows one of these at a time. A wide page always has the screen, with the chat or the list beside it. */
+  const [picked, setTab] = useState<"screen" | "chat" | "list">("screen");
   const [status, setStatus] = useState<PlayerStatus>("loading");
   const [rejoin, setRejoin] = useState(0);
   const place = useRef<() => number>(() => 0);
@@ -228,7 +216,21 @@ export function WatchRoomView({ w, me, host, accounts, watching, setWatching, pa
   const live = watching && current && room;
   // An empty room has only a screen and a chat.
   const tabs = !idle || played.length > 0;
-  const tab = tabs ? picked : "chat";
+  const part = !tabs && picked === "list" ? "chat" : picked;
+  const tab = part === "list" ? "list" : "chat";
+  const onScreen = part === "screen";
+  const full = Boolean(live) && !onScreen;
+  useEffect(() => onFull(full), [full, onFull]);
+  // A dot on Chat, when somebody wrote while a phone showed something else.
+  const [seen, setSeen] = useState<number | null>(null);
+  useEffect(() => {
+    if (last !== null) setSeen((x) => (part === "chat" || x === null ? last : x));
+  }, [last, part]);
+  const fresh = last !== null && seen !== null && last > seen;
+  const parts = [
+    { id: "chat", text: "Chat", icon: "chat" },
+    { id: "list", text: "Videos", icon: "film", count: next.length },
+  ] as const;
 
   const film = (list: WatchItem[]) =>
     list.map((i) => {
@@ -274,12 +276,21 @@ export function WatchRoomView({ w, me, host, accounts, watching, setWatching, pa
     </div>
   );
   const alert = status === "paused-here" || status === "away" || status === "blocked";
-  // A phone has one row under the video. The room admin sees the controls in it, or what is wrong.
+  // What a phone shows between the video and the chat, only when there is something to do.
   const tell = alert || status === "tap" || status === "offline";
 
   return (
     <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-      <Cinema curtains={!live} className="flex shrink-0 flex-col lg:min-h-0 lg:min-w-0 lg:flex-1 lg:shrink">
+      <Sign className={`lg:hidden ${full ? "max-md:pt-[calc(0.25rem+env(safe-area-inset-top))]" : ""}`} label="Parts of the room" parts={[{ id: "screen", text: "Screen", icon: "screen" }, { ...parts[0], dot: fresh }, ...(tabs ? [parts[1]] : [])]} on={part} onPick={setTab} />
+      {!live && !onScreen && (current || next[0]) && (
+        <button type="button" onClick={() => setTab("screen")} className="tap flex min-h-[48px] shrink-0 items-center gap-3 bg-[#fff3d6] px-4 text-left text-[#3a1a12] lg:hidden">
+          <span className="min-w-0 flex-1 truncate text-[14px] font-semibold">
+            <span className="font-bold text-[#a8223a]">{current ? "On the screen" : "Up next"}</span> {(current ?? next[0]).title}
+          </span>
+          <span className="shrink-0 text-[14px] font-bold underline underline-offset-2">Go watch</span>
+        </button>
+      )}
+      <Cinema curtains={!live} className={`${onScreen ? "flex max-lg:min-h-0 max-lg:flex-1 max-lg:overflow-y-auto" : live ? "flex shrink-0" : "hidden lg:flex"} flex-col lg:min-h-0 lg:min-w-0 lg:flex-1 lg:shrink`}>
         {/* The screen. Nothing is ever drawn over YouTube's player. */}
         {live ? (
           <div className="shrink-0 lg:grid lg:min-h-[220px] lg:flex-1 lg:shrink lg:place-items-center lg:[container-type:size]">
@@ -288,7 +299,7 @@ export function WatchRoomView({ w, me, host, accounts, watching, setWatching, pa
             </div>
           </div>
         ) : (
-          <div className="relative flex min-h-[230px] flex-col items-center justify-center gap-3 px-12 pb-4 pt-10 text-center lg:min-h-0 lg:pb-5 lg:pt-12 lg:flex-1 lg:overflow-y-auto">
+          <div className="relative flex flex-1 shrink-0 flex-col items-center justify-center gap-3 px-12 pb-5 pt-12 text-center lg:min-h-0 lg:shrink lg:overflow-y-auto">
             {!room ? (
               <p className="text-[15px] text-mute">Loading…</p>
             ) : current ? (
@@ -303,6 +314,7 @@ export function WatchRoomView({ w, me, host, accounts, watching, setWatching, pa
                     // It waited for the first one.
                     if (host && !room.playing && (w.screens === 0 || room.position < 3)) w.act({ playing: true, at: new Date(w.serverNow()).toISOString() }, () => run("watch_control", { p_item: current.id, p_action: "play", p_value: null }));
                     setWatching(true);
+                    setTab((t) => (t === "screen" ? "chat" : t));
                   }}
                 >
                   Watch together
@@ -343,23 +355,23 @@ export function WatchRoomView({ w, me, host, accounts, watching, setWatching, pa
         )}
 
         {current && room && (
-          <div className={`relative flex shrink-0 flex-col gap-2 bg-paper px-3 py-2 lg:px-6 lg:pb-0 lg:pt-3 ${live ? "" : "max-lg:hidden"}`}>
-            {playing && <div className="hidden lg:block">{playing}</div>}
+          <div className={`relative flex flex-col gap-2 bg-paper px-3 lg:shrink-0 lg:px-6 lg:pb-0 lg:pt-3 ${onScreen ? "pt-3 max-lg:shrink-0" : tell && live ? "py-1.5" : "max-lg:hidden"} ${onScreen && live ? "max-lg:flex-1" : ""}`}>
+            {playing && <div className={onScreen ? "" : "hidden lg:block"}>{playing}</div>}
             {host && (
-              <div className={live && !tell ? "" : "max-lg:hidden"}>
-                <HostBar item={current} w={w} run={run} onStop={() => setStopping(true)} onMove={() => setRejoin((n) => n + 1)} onQuit={() => setWatching(false)} />
+              <div className={onScreen ? "" : "hidden lg:block"}>
+                <HostBar item={current} w={w} run={run} onStop={() => setStopping(true)} onMove={() => setRejoin((n) => n + 1)} />
               </div>
             )}
             {/* One row of one height, whatever it says: nothing below may move under a finger. */}
-            <div className={`flex h-11 items-center gap-2 lg:h-[54px] lg:items-end ${host && !tell ? "max-lg:hidden" : ""}`}>
+            <div className={`flex items-end gap-2 lg:h-[54px] ${onScreen ? "h-[54px] max-lg:mt-auto" : "h-11"}`}>
               {!(live && alert) && (
-                <span className="hidden min-w-0 flex-1 lg:flex">
+                <span className={`min-w-0 flex-1 lg:flex ${onScreen ? "flex" : "hidden"}`}>
                   <Seats list={people} me={me} />
                 </span>
               )}
               {live && (
-                <div className={`flex items-center gap-1.5 max-lg:min-w-0 max-lg:flex-1 lg:mb-1.5 ${alert ? "min-w-0 flex-1" : "lg:shrink-0"}`}>
-                  <p role="status" className={`${status === "together" ? "lg:sr-only" : ""} max-lg:mr-auto min-w-0 truncate text-[13.5px] font-semibold ${STATUS[status].look}`}>
+                <div className={`flex items-center gap-1.5 ${onScreen ? "mb-1.5" : "lg:mb-1.5"} ${alert || !onScreen ? "min-w-0 flex-1 lg:flex-initial" : "shrink-0"} ${alert ? "lg:flex-1" : ""}`}>
+                  <p role="status" className={`${status === "together" ? "sr-only" : "mr-auto"} min-w-0 truncate text-[13.5px] font-semibold ${STATUS[status].look}`}>
                     {STATUS[status].text}
                   </p>
                   {(status === "paused-here" || status === "away") && !alone && (
@@ -372,12 +384,12 @@ export function WatchRoomView({ w, me, host, accounts, watching, setWatching, pa
                             w.act({ position: to, at: new Date(w.serverNow()).toISOString() }, () => run("watch_control", { p_item: current.id, p_action: "seek", p_value: to }));
                             setRejoin((n) => n + 1);
                           }}
-                          className="press tap min-h-[40px] rounded-xl bg-soft px-2.5 text-[13.5px] font-semibold hover:bg-line"
+                          className="press tap min-h-[40px] rounded-md bg-soft px-2.5 text-[13.5px] font-semibold hover:bg-line"
                         >
                           Bring all here
                         </button>
                       )}
-                      <button type="button" onClick={() => setRejoin((n) => n + 1)} className="press tap min-h-[40px] rounded-xl bg-hl px-2.5 text-[13.5px] font-semibold text-[#15171e]">
+                      <button type="button" onClick={() => setRejoin((n) => n + 1)} className="press tap min-h-[40px] rounded-md bg-[#ffcf6e] px-2.5 text-[13.5px] font-bold text-[#3a1a12] hover:bg-[#ffe08a]">
                         Join the others
                       </button>
                     </span>
@@ -389,7 +401,7 @@ export function WatchRoomView({ w, me, host, accounts, watching, setWatching, pa
                   )}
                   <button type="button" onClick={() => setWatching(false)} aria-label="Stop watching" title="Stop watching" className="tap inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl px-2.5 text-[13.5px] font-semibold text-mute hover:bg-soft hover:text-ink">
                     <Icon name="exit" size={18} />
-                    <span className={tell ? "hidden sm:inline" : ""}>Stop watching</span>
+                    <span className="hidden sm:inline">Stop watching</span>
                   </button>
                 </div>
               )}
@@ -398,32 +410,8 @@ export function WatchRoomView({ w, me, host, accounts, watching, setWatching, pa
         )}
       </Cinema>
 
-      <Foyer>
-        <Sign
-          label="Watch room"
-          parts={
-            tabs
-              ? [
-                  { id: "chat", text: "Chat", icon: "chat" },
-                  { id: "list", text: "Videos", icon: "film", count: next.length },
-                ]
-              : [{ id: "chat", text: "Chat", icon: "chat" }]
-          }
-          on={tab}
-          onPick={setTab}
-          side={
-            people.length > 0 && (
-              <span role="img" aria-label={`Watching now: ${people.map((a) => (a.id === me ? "You" : a.name)).join(", ")}`} className="flex shrink-0 items-center lg:hidden">
-                {people.slice(0, 3).map((a, n) => (
-                  <span key={a.id} className={`rounded-full border-2 border-[#8f1a30] ${n ? "-ml-2.5" : ""}`}>
-                    <Face a={a} size={26} />
-                  </span>
-                ))}
-                {people.length > 3 && <span className="ml-1 text-[13px] font-bold text-[#fff3d6]">+{people.length - 3}</span>}
-              </span>
-            )
-          }
-        />
+      <Foyer className={onScreen ? "max-lg:hidden" : ""}>
+        <Sign className="max-lg:hidden" label="Watch room" parts={tabs ? parts : [parts[0]]} on={tab} onPick={setTab} />
         <div className={`min-h-0 flex-1 flex-col ${tab === "chat" ? "flex" : "hidden"}`}>{children}</div>
         {tab === "list" && (
           <div className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3">

@@ -354,7 +354,7 @@ function SettingsModal({ party, me, accounts, onClose, reload }: { party: Party;
 /** The same person writes on, soon after: no second picture and name. */
 const follows = (a: PartyMessage | undefined, b: PartyMessage) => a !== undefined && a.author_id === b.author_id && Date.parse(b.created_at) - Date.parse(a.created_at) < 300_000;
 
-function PartyChat({ party, me, accounts, looks, roleOf }: { party: Party; me: string; accounts: Account[] } & Dressed) {
+function PartyChat({ party, me, accounts, looks, roleOf, onLast }: { party: Party; me: string; accounts: Account[]; onLast: (id: number) => void } & Dressed) {
   const { messages, reload } = usePartyChat(party.id);
   const [text, setText] = useState("");
   const { box, put } = useEmojiInto(text, setText, 500);
@@ -372,6 +372,9 @@ function PartyChat({ party, me, accounts, looks, roleOf }: { party: Party; me: s
   }, [more]);
   const list = useRef<HTMLDivElement>(null);
   const last = messages?.at(-1)?.id;
+  useEffect(() => {
+    if (last !== undefined) onLast(last);
+  }, [last, onLast]);
   /** The newest message is in view. It stays there when the video opens and the chat gets less room. */
   const low = useRef(true);
   useEffect(() => {
@@ -592,6 +595,8 @@ type Dressed = { looks: ReturnType<typeof useLooks>; roleOf: (id: string) => Rol
 /** One watch room, in place of a channel. */
 export function PartyRoom({ party, me, accounts, looks, roleOf, mod, notice, onMenu, onLeft, onJoined, reload }: { party: Party; me: string; accounts: Account[]; mod: boolean; notice: string | null; onMenu: () => void; onLeft: () => void; /** The code opened this room, or another one. */ onJoined: (id: string) => void; reload: () => Promise<void> } & Dressed) {
   const [watching, setWatching] = useState(false);
+  const [last, setLast] = useState<number | null>(null);
+  const [full, setFull] = useState(false);
   const [panel, setPanel] = useState<"people" | "invite" | "settings" | null>(null);
   const [leaving, setLeaving] = useState(false);
   const [closing, setClosing] = useState(false);
@@ -624,7 +629,7 @@ export function PartyRoom({ party, me, accounts, looks, roleOf, mod, notice, onM
   const note = err ?? notice;
   return (
     <CinemaRoom label={party.name}>
-      <header className="relative z-[1] flex h-14 shrink-0 items-center gap-1 px-2 pt-[env(safe-area-inset-top)] md:h-[64px] md:gap-2 md:px-6 md:pt-0">
+      <header className={`${joined && full ? "hidden md:flex" : "flex"} relative z-[1] h-14 shrink-0 items-center gap-1 px-2 pt-[env(safe-area-inset-top)] md:h-[64px] md:gap-2 md:px-6 md:pt-0`}>
         <button type="button" onClick={onMenu} aria-label="Channels" className="tap grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-soft md:hidden">
           <Icon name="menu" />
         </button>
@@ -660,15 +665,15 @@ export function PartyRoom({ party, me, accounts, looks, roleOf, mod, notice, onM
           </>
         )}
       </header>
-      <Rod />
+      <Rod className={joined && full ? "max-md:hidden" : ""} />
       {note && (
         <p role="status" className="mx-3 mt-2 rounded-xl bg-badbg px-3 py-2 text-[14px] text-bad">
           {note}
         </p>
       )}
       {joined ? (
-        <WatchRoomView w={w} me={me} host={owner || (w.room?.shared ?? party.shared)} accounts={accounts} watching={watching} setWatching={setWatching} party={party.id}>
-          <PartyChat party={party} me={me} accounts={accounts} looks={looks} roleOf={roleOf} />
+        <WatchRoomView w={w} me={me} host={owner || (w.room?.shared ?? party.shared)} accounts={accounts} watching={watching} setWatching={setWatching} party={party.id} last={last} onFull={setFull}>
+          <PartyChat party={party} me={me} accounts={accounts} looks={looks} roleOf={roleOf} onLast={setLast} />
         </WatchRoomView>
       ) : (
         <Cinema curtains className="flex min-h-0 flex-1 flex-col">
