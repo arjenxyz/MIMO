@@ -278,8 +278,8 @@ export default function ProgressPage() {
         <>
           <dl className="grid grid-cols-3 gap-4 sm:max-w-[760px]">
             {[
-              { n: data.streak, t: "days in a row" },
-              { n: data.dueToday, t: "reviews today" },
+              { n: data.streak, t: data.streak === 1 ? "day in a row" : "days in a row" },
+              { n: data.dueToday, t: data.dueToday === 1 ? "review today" : "reviews today" },
               { n: data.right === null ? "–" : `${data.right}%`, t: "right this month" },
             ].map((d) => (
               <div key={d.t} className="flex flex-col-reverse justify-end">
