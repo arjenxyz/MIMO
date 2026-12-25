@@ -3,7 +3,9 @@
 import { useEffect, useRef } from "react";
 import { nextIdle, stepAir, throwPal, type Air } from "@/lib/chatPal";
 import { GEAR_H, GEAR_W, GEAR_X, GEAR_Y, gearFrame, type Gear } from "@/lib/palGear";
+import { join, type Spot } from "@/lib/palMeet";
 import { speedOf, type Sample } from "@/lib/palToss";
+import { DUCK_COLORS, duckFrame } from "@/lib/pixelFriends";
 import { PAL_COLORS, PAL_H, PAL_W, palFrame, type Pose } from "@/lib/pixelPal";
 import { useTheme } from "../ui/pond/useTheme";
 
@@ -16,15 +18,17 @@ const BODY = { x: 7 * S, w: 12 * S };
 /** So long after the last sign of life on the page Mimo goes to sleep. */
 const SLEEPY = 60_000;
 
-type Mode = "ground" | "held" | "air" | "peek" | "fly";
+type Mode = "ground" | "held" | "air" | "peek" | "fly" | "meet";
 
-const draw = (ctx: CanvasRenderingContext2D, rows: string[], flip: boolean) => {
+const BALL = [".RR.", "RRWW", "WWRR", ".RR."];
+
+const draw = (ctx: CanvasRenderingContext2D, rows: string[], flip: boolean, colors: Record<string, string> = PAL_COLORS) => {
   const w = ctx.canvas.width;
   ctx.clearRect(0, 0, w, ctx.canvas.height);
   rows.forEach((row, y) => {
     for (let x = 0; x < row.length; x++) {
       if (row[x] === ".") continue;
-      ctx.fillStyle = PAL_COLORS[row[x]];
+      ctx.fillStyle = colors[row[x]];
       ctx.fillRect(flip ? w - 1 - x : x, y, 1, 1);
     }
   });
@@ -37,13 +41,14 @@ const draw = (ctx: CanvasRenderingContext2D, rows: string[], flip: boolean) => {
  * a parachute, down it is flat for a moment, to the side it rolls and gets dizzy.
  * Decoration only: a screen reader and the keyboard don't meet it.
  */
-export function ChatPal({ typing, sent }: { /** Something is in the box. */ typing: boolean; /** Goes up with each message sent. */ sent: number }) {
+export function ChatPal({ who = "mimo", away = false, typing = false, sent = 0 }: { /** Mimo, or its friend the duck. In a watch room the two visit each other (palMeet). */ who?: "mimo" | "duck"; /** It is not here; it only comes to visit. */ away?: boolean; /** Something is in the box. */ typing?: boolean; /** Goes up with each message sent. */ sent?: number }) {
   const layer = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const spin = useRef<HTMLSpanElement>(null);
   const body = useRef<HTMLCanvasElement>(null);
   const gear = useRef<HTMLCanvasElement>(null);
   const hand = useRef<HTMLSpanElement>(null);
+  const ball = useRef<HTMLCanvasElement>(null);
   const theme = useTheme();
   const worn = useRef(theme);
   worn.current = theme;
@@ -106,7 +111,9 @@ export function ChatPal({ typing, sent }: { /** Something is in the box. */ typi
       air.style.clipPath = mode === "peek" ? `inset(${roof}px -3000px 0 -3000px)` : under && mode !== "ground" ? `inset(${roof}px -3000px -3000px -3000px)` : "";
     };
     const paint = (act: Pose["act"]) => {
-      draw(ctx, palFrame({ act, tick, hat: worn.current?.hat }), (act === "stand" || act === "walk" || act === "hop" || act === "fly") && flip);
+      const turned = act === "stand" || act === "walk" || act === "hop" || act === "fly";
+      if (who === "duck") draw(ctx, duckFrame({ act, tick }), !flip, DUCK_COLORS);
+      else draw(ctx, palFrame({ act, tick, hat: worn.current?.hat }), turned && flip);
       const some = extra.chute || extra.dizzy;
       if (some) draw(extraCtx, gearFrame({ ...extra, silk: worn.current?.silk, tick }), false);
       else if (!bare) extraCtx.clearRect(0, 0, GEAR_W, GEAR_H);
@@ -124,7 +131,7 @@ export function ChatPal({ typing, sent }: { /** Something is in the box. */ typi
       wait = 12 + Math.floor(Math.random() * 20);
     };
     const step = () => {
-      if (mode === "held" || mode === "air") return;
+      if (away || mode === "held" || mode === "air" || mode === "meet") return;
       tick++;
       const r = room();
       pos.x = Math.min(r.right, Math.max(r.left, pos.x));
@@ -362,6 +369,74 @@ export function ChatPal({ typing, sent }: { /** Something is in the box. */ typi
       if (Math.abs(dx) > 14 && Math.abs(dx) < 220 && Math.abs(e.clientY - me.bottom) < 200) flip = dx < 0;
     };
 
+    // --- a visit ---------------------------------------------------------------------
+    const toy = ball.current?.getContext("2d");
+    if (toy) draw(toy, BALL, false);
+    const middle = BODY.x + BODY.w / 2;
+    const at = (): Spot => {
+      const me = air.getBoundingClientRect();
+      // One that lives off the page comes from its right side.
+      return away ? { x: window.innerWidth + 40, y: me.bottom - 70 } : { x: me.left + pos.x + middle, y: me.bottom };
+    };
+    const leave = calm
+      ? () => {}
+      : join({
+          who,
+          away,
+          seen: () => air.clientWidth > 0,
+          ready: () => away || (mode === "ground" && finger.id === -1 && !writes.current && dizzy === 0 && Date.now() - seen < SLEEPY),
+          spot: () => {
+            const me = air.getBoundingClientRect();
+            const r = room();
+            return { ...at(), left: me.left + r.left + middle, right: me.left + r.right + middle };
+          },
+          roof: () => {
+            const u = under?.getBoundingClientRect();
+            return u && u.height > 0 ? { x: u.right, y: u.top } : null;
+          },
+          begin: () => {
+            settle();
+            hops = dizzy = flat = 0;
+            mode = "meet";
+            // Nobody catches them while they play.
+            grip.style.pointerEvents = "none";
+            el.style.visibility = "";
+          },
+          put: (p, toyAt, roof) => {
+            const me = air.getBoundingClientRect();
+            pos.x = p.x - me.left - middle;
+            pos.y = p.y - me.bottom;
+            turn = p.turn;
+            flip = p.left;
+            extra = p.chute ? { chute: true } : {};
+            show();
+            const [rx, ry] = roof ? [Math.round(roof.x - me.left), Math.round(roof.y - me.top)] : [0, 0];
+            air.style.clipPath = roof ? `polygon(-4000px ${ry}px, ${rx}px ${ry}px, ${rx}px -4000px, 4000px -4000px, 4000px 4000px, -4000px 4000px)` : "";
+            const b = ball.current;
+            if (b) {
+              b.style.visibility = toyAt ? "visible" : "hidden";
+              if (toyAt) b.style.transform = `translate(${Math.round(toyAt.x - me.left - 5)}px, ${Math.round(toyAt.y - me.bottom)}px)`;
+            }
+            const now = performance.now();
+            if (now - painted < 100) return;
+            painted = now;
+            tick++;
+            paint(p.act);
+          },
+          end: () => {
+            const r = room();
+            const x = Math.min(r.right, Math.max(r.left, pos.x));
+            settle();
+            pos.x = x;
+            if (ball.current) ball.current.style.visibility = "hidden";
+            grip.style.pointerEvents = "";
+            el.style.visibility = away ? "hidden" : "";
+            paint("stand");
+            show();
+          },
+        });
+
+    if (away) el.style.visibility = "hidden";
     paint("stand");
     show();
     let timer: ReturnType<typeof setInterval> | undefined;
@@ -379,6 +454,7 @@ export function ChatPal({ typing, sent }: { /** Something is in the box. */ typi
       document.addEventListener("pointermove", onLook, { passive: true });
     }
     return () => {
+      leave();
       clearInterval(timer);
       cancelAnimationFrame(raf);
       document.removeEventListener("visibilitychange", run);
@@ -389,7 +465,7 @@ export function ChatPal({ typing, sent }: { /** Something is in the box. */ typi
       grip.removeEventListener("pointercancel", onUp);
       wake.current = cheer.current = () => {};
     };
-  }, []);
+  }, [who, away]);
 
   return (
     <div ref={layer} className="pointer-events-none absolute inset-x-0 bottom-full z-[5] h-0" aria-hidden="true">
@@ -400,6 +476,7 @@ export function ChatPal({ typing, sent }: { /** Something is in the box. */ typi
         </span>
         <span ref={hand} className="pal-hand pointer-events-auto absolute bottom-0" style={{ left: BODY.x - 4, width: BODY.w + 8, height: H - 8 }} />
       </div>
+      <canvas ref={ball} width={4} height={4} className="absolute bottom-0 left-0 h-2.5 w-2.5 [image-rendering:pixelated]" style={{ visibility: "hidden" }} />
     </div>
   );
 }

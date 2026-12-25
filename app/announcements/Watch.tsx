@@ -313,7 +313,7 @@ function useMedia(query: string) {
   }, [query]);
   return on;
 }
-/** A wide page shows the dock and the chat together: one Mimo is enough, the one on the dock. */
+/** A wide page shows the dock and the chat together: the duck lives on the dock, Mimo on the message box. */
 export const useDesk = () => useMedia("(min-width: 1024px)");
 
 /** The watch room: the video, what comes next, and the chat beside it. The chat is passed in as `children`. */
@@ -474,7 +474,7 @@ export function WatchRoomView({ w, me, host, accounts, watching, setWatching, pa
         <div className={live ? "shrink-0 flat:flex flat:min-h-0 flat:flex-1 flat:flex-col" : "flex min-h-0 flex-1 flex-col overflow-y-auto"}>
           {/* The screen. Nothing is ever drawn over YouTube's player. */}
           {live ? (
-            <div className="shrink-0 bg-black flat:grid flat:flex-1 flat:place-items-center" style={{ "--used": host ? "260px" : "96px", "--flat": host || tell ? "100px" : "46px" } as React.CSSProperties}>
+            <div className="shrink-0 bg-paper flat:grid flat:bg-black flat:flex-1 flat:place-items-center" style={{ "--used": host ? "214px" : "96px", "--flat": host || tell ? "100px" : "46px" } as React.CSSProperties}>
               <div className="mx-auto aspect-video min-h-[200px] w-full bg-black flat:!min-h-0 wide:w-[min(100%,calc((100dvh_-_64px_-_var(--used))*1.7778))] flat:!w-[min(100%,calc((100dvh_-_var(--flat))*1.7778))]">{seen && <WatchPlayer item={current} room={room} serverNow={w.serverNow} onStatus={setStatus} onLength={onLength} onEnded={onEnded} rejoin={rejoin} place={place} onAlone={alone ? onAlone : null} />}</div>
             </div>
           ) : (
@@ -535,7 +535,7 @@ export function WatchRoomView({ w, me, host, accounts, watching, setWatching, pa
             </div>
           )}
         </div>
-        {/* What is under the screen. Mimo on the dock is never drawn over the player: it stops at the top of this box (data-pal-room). */}
+        {/* What is under the screen. The duck on the dock is never drawn over the player: it stops at the top of this box (data-pal-room). */}
         {current && room && (
           <div data-pal-room className={`relative flex flex-col bg-paper flat:!flex-none ${live ? "min-h-0 flex-1" : "shrink-0"}`}>
             <div className={`flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-3 pt-3 wide:px-6 wide:pt-4 flat:!px-3 flat:!pb-[env(safe-area-inset-bottom)] flat:!pt-0 ${live && tell ? "" : "flat:hidden"}`}>
@@ -596,11 +596,13 @@ export function WatchRoomView({ w, me, host, accounts, watching, setWatching, pa
             </div>
             {/* Only the room admin has these, always at the bottom. */}
             {host && (
-              <div className={`shrink-0 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] wide:px-6 flat:!px-2 flat:!pb-[max(0.25rem,env(safe-area-inset-bottom))] flat:!pt-1 ${live ? "pt-12" : "pt-1"} ${tell || !live ? "flat:hidden" : ""}`}>
+              <div className={`shrink-0 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] wide:px-6 flat:!px-2 flat:!pb-[max(0.25rem,env(safe-area-inset-bottom))] flat:!pt-1 ${live ? "pt-9 wide:pt-6" : "pt-1"} ${tell || !live ? "flat:hidden" : ""}`}>
                 <div className="relative mx-auto max-w-[640px] rounded-[28px] bg-soft px-2 pb-3 pt-2 sm:px-4 flat:max-w-none flat:rounded-[24px] flat:!px-1 flat:!py-0.5">
                   {live && seen && !flat && (
                     <div className="absolute inset-x-6 top-0">
-                      <ChatPal typing={false} sent={rejoin} />
+                      <ChatPal who="duck" sent={rejoin} />
+                      {/* On a phone the chat is on its own page, so Mimo comes from outside. */}
+                      {slim && <ChatPal who="mimo" away />}
                     </div>
                   )}
                   <HostBar item={current} w={w} run={run} onStop={() => setStopping(true)} onMove={() => setRejoin((n) => n + 1)} />

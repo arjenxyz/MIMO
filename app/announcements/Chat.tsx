@@ -626,7 +626,7 @@ export function Composer({
   /** Shown in a channel, not in a thread. */
   onPoll?: () => void;
   /** Mimo stands on this box. */
-  pal?: boolean;
+  pal?: boolean | "duck";
 }) {
   const [sent, setSent] = useState(0);
   const [text, setText] = useState(() => readDraft(draftId).text);
@@ -756,6 +756,7 @@ export function Composer({
   return (
     <div className="relative">
       {pal && !note && <ChatPal typing={text.trim() !== ""} sent={sent} />}
+      {pal === "duck" && !note && <ChatPal who="duck" away />}
       {emoji && (
         <div data-emoji role="dialog" aria-label="Emoji picker" className="absolute bottom-full right-0 z-10 mb-2 w-full max-w-[360px] rounded-xl bg-paper p-3 shadow-[0_4px_24px_rgb(var(--ink)/0.18)]">
           <EmojiPicker

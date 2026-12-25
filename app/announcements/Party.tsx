@@ -364,7 +364,7 @@ function SettingsModal({ party, me, accounts, onClose, reload }: { party: Party;
 }
 
 /** The chat of the room, made of the same lines, menu and message box as #general. */
-function PartyChat({ pal, party, me, accounts, looks, roleOf, onProfile, onLast }: { /** Mimo is on the message box. */ pal: boolean; party: Party; me: string; accounts: Account[]; onLast: (id: number) => void } & Dressed) {
+function PartyChat({ duck, party, me, accounts, looks, roleOf, onProfile, onLast }: { /** The duck has no dock on this page: it comes to visit from outside. */ duck: boolean; party: Party; me: string; accounts: Account[]; onLast: (id: number) => void } & Dressed) {
   const { messages, reactions, mark, reload } = usePartyChat(party.id);
   const [note, setNote] = useState<{ text: string; bad: boolean } | null>(null);
   const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
@@ -555,7 +555,7 @@ function PartyChat({ pal, party, me, accounts, looks, roleOf, onProfile, onLast 
         <Composer
           draftId={`${me}.room-${party.id}`}
           placeholder="Write a message"
-          pal={pal}
+          pal={duck ? "duck" : true}
           accounts={people}
           me={me}
           replyTo={replyTo}
@@ -733,7 +733,7 @@ export function PartyRoom({ party, me, accounts, looks, roleOf, onProfile, mod, 
       )}
       {joined ? (
         <WatchRoomView w={w} me={me} host={host} accounts={accounts} watching={watching} setWatching={setWatching} party={party.id} last={last}>
-          <PartyChat pal={!(desk && host && watching && w.room?.item_id != null)} party={party} me={me} accounts={accounts} looks={looks} roleOf={roleOf} onProfile={onProfile} onLast={setLast} />
+          <PartyChat duck={!(desk && host && watching && w.room?.item_id != null)} party={party} me={me} accounts={accounts} looks={looks} roleOf={roleOf} onProfile={onProfile} onLast={setLast} />
         </WatchRoomView>
       ) : (
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-8 text-center">

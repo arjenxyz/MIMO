@@ -112,6 +112,45 @@ export function pixelFrame(who: PixelName, { act, tick, hat }: PixelLook): { row
   return { rows, colors: f.colors };
 }
 
+/** The duck in the same frame as Mimo and with the same poses, so it can live where Mimo lives. It looks to the left. */
+export const DUCK_COLORS = { ...FRIENDS.duck.colors, L: "#e9ff5e" };
+export function duckFrame({ act, tick }: PixelLook): string[] {
+  const grid = Array.from({ length: PAL_H }, () => Array<string>(PAL_W).fill("."));
+  const air = act === "fly" || act === "held" || act === "glide";
+  const step = tick % 4;
+  const up = act === "walk" ? step % 2 : act === "hop" ? 1 : air ? 2 : 0;
+  const put = (rows: string[], x: number, y: number) => rows.forEach((row, j) => [...row].forEach((c, i) => c !== "." && grid[y + j]?.[x + i] !== undefined && (grid[y + j][x + i] = c)));
+  const X = 6;
+  let rows = FRIENDS.duck.rows.slice(0, 13);
+  const shut = act === "sleep" || (act !== "held" && act !== "dizzy" && tick % 28 === 9);
+  if (shut) rows = rows.map((r, i) => FRIENDS.duck.blink[i] ?? r);
+  if (act === "dizzy") rows[2] = "....yKyKyy.....";
+  if (act === "sleep") {
+    // It sits: no feet, and it breathes.
+    put(rows, X, PAL_H - 13);
+    if (Math.floor(tick / 7) % 2) grid[PAL_H - 13] = Array<string>(PAL_W).fill(".");
+    const z = Math.floor(tick / 5) % 4;
+    if (z > 0) put(["WWW", "..W", ".W.", "WWW"], 1 + (z % 2), 9 - z * 2);
+    return grid.map((r) => r.join(""));
+  }
+  if (air || act === "hop") {
+    // The wing leaves the body and beats.
+    rows[8] = "..yyyyyyyyyyyy.";
+    rows[9] = "..yyyyyyyyyyy..";
+  }
+  const y = PAL_H - 15 - up;
+  put(rows, X, y);
+  if (air || act === "hop") {
+    const high = Math.floor(tick / (act === "fly" ? 1 : 2)) % 2 === 0;
+    put(high ? ["...oo", ".oooo", "ooooo", "oooo."] : ["ooooo", ".oooo", "..ooo"], X + 7, high ? y + 4 : y + 9);
+  }
+  if (air) put(tick % 4 < 2 ? [".....r...r.....", "......r...r...."] : [".....r...r.....", "....r...r......"], X, y + 13);
+  else if (act === "walk" && step === 1) put([".....r.........", "....rr...rr...."], X, PAL_H - 2);
+  else if (act === "walk" && step === 3) put([".........r.....", ".....rr.rr....."], X, PAL_H - 2);
+  else put([".....r...r.....", "....rr..rr....."], X, y + 13);
+  return grid.map((r) => r.join(""));
+}
+
 export function pixelSize(who: PixelName): { w: number; h: number } {
   if (who === "mimo") return { w: PAL_W, h: PAL_H };
   const { rows } = FRIENDS[who];
