@@ -55,7 +55,7 @@ export function useNotes(me: string | null, staff: boolean) {
 }
 
 /** The bell next to your name. */
-export function NotesButton({ unread, onOpen }: { unread: number; onOpen: () => void }) {
+export function NotesButton({ unread, onOpen, className, over }: { unread: number; onOpen: () => void; className: string; /** It stands on a picture. */ over: boolean }) {
   return (
     <button
       type="button"
@@ -63,11 +63,11 @@ export function NotesButton({ unread, onOpen }: { unread: number; onOpen: () => 
       aria-haspopup="dialog"
       aria-label={unread ? `Notifications, ${unread} new` : "Notifications"}
       title="Notifications"
-      className="tap relative grid h-11 w-11 shrink-0 place-items-center rounded-xl text-ink hover:bg-ink/[0.05] hover:text-co md:w-9"
+      className={`relative ${className}`}
     >
-      <Icon name="bell" size={20} />
+      <Icon name="bell" size={18} />
       {unread > 0 && (
-        <span className="absolute right-0.5 top-1 min-w-[18px] rounded-full bg-co px-1 text-center text-[11px] font-bold leading-[18px] text-white ring-2 ring-rail md:-right-0.5">{unread > 9 ? "9+" : unread}</span>
+        <span className={`absolute -top-0.5 right-0 min-w-[18px] rounded-full bg-co px-1 text-center text-[11px] font-bold leading-[18px] text-white ring-2 md:-right-1 md:-top-1 ${over ? "ring-[#141a3c]" : "ring-paper"}`}>{unread > 9 ? "9+" : unread}</span>
       )}
     </button>
   );

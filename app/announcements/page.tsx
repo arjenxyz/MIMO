@@ -10,7 +10,7 @@ import { readWordEmbed, type WordEmbed } from "@/lib/wordOfDay";
 import { SpeakButton } from "../ui/SpeakButton";
 import { speak } from "@/lib/speak";
 import { Icon } from "../ui/Icon";
-import { Avatar as UserPicture, userPicture, userName } from "../ui/Avatar";
+import { userPicture, userName } from "../ui/Avatar";
 import { useLoginModal } from "../ui/LoginModalProvider";
 import { ConfirmModal } from "../ui/Modal";
 import { CategoryLabel, Drawer, type Member, type RoleTag } from "./Members";
@@ -31,7 +31,7 @@ import { Lobby } from "./Lobby";
 import { JoinPartyModal, NewPartyModal, PartyNav, PartyRoom } from "./Party";
 import { anyModalOpen } from "../ui/Modal";
 import { ChatRoom, ChatSignIn, type ChatFocus } from "./Chat";
-import { NotesButton, NotesModal, useNotes } from "./Notes";
+import { NotesModal, useNotes } from "./Notes";
 import { PinIcon } from "./PinIcon";
 import { SidePanel } from "./SidePanel";
 import { meet, useAccounts } from "@/lib/accounts";
@@ -56,8 +56,8 @@ import { useLooks } from "@/lib/dockLooks";
 import { MARKET } from "@/lib/market";
 import { Market } from "./Market";
 import { ShopDoor } from "./MarketArt";
+import { MeBar } from "./MeBar";
 import { MarketNav, type Place, type Stock } from "./MarketNav";
-import { Framed } from "./Wear";
 import { joinLofi, useLofi } from "@/lib/voice/lofi";
 
 const pen = { fill: "none", stroke: "currentColor", strokeWidth: 2.5, strokeLinecap: "round", strokeLinejoin: "round" } as const;
@@ -877,46 +877,22 @@ function TheDock() {
         </section>
       </nav>
       )}
-      {/* Who you are, like the bottom of a chat app's channel list. */}
-      <div className="-mx-4 -mb-4 flex shrink-0 items-center gap-1 bg-ink/[0.035] px-2.5 py-2.5">
-        {!authKnown ? (
-          <span className="flex-1" />
-        ) : user ? (
-          <button type="button" onClick={() => openMine("me")} aria-haspopup="dialog" title="You in The Dock" className="tap flex min-h-[48px] min-w-0 flex-1 items-center gap-2.5 rounded-xl px-2 text-left hover:bg-ink/[0.05]">
-            <span className="relative shrink-0">
-              <Framed item={looks[user.id]?.frame} size={34}>
-                <UserPicture user={user} size={34} />
-              </Framed>
-              <span className={`absolute -bottom-0.5 -right-0.5 grid h-[14px] w-[14px] place-items-center rounded-full border-2 border-rail ${quiet ? "bg-co" : "bg-ok"}`} aria-hidden="true" />
-            </span>
-            <span className="min-w-0">
-              <span className="block truncate text-[15px] font-semibold leading-tight">{me}</span>
-              <span className="block truncate text-[12.5px] leading-tight text-mute">{lofi.on ? "Listening to lofi" : quiet ? "Quiet hours" : "Online"}</span>
-            </span>
-          </button>
-        ) : (
-          <button
-            type="button"
-            onClick={() => openLogin("/announcements")}
-            className="tap flex min-h-[48px] flex-1 items-center gap-2 rounded-xl px-2 text-[15px] font-semibold text-co hover:bg-ink/[0.05]"
-          >
-            <Icon name="user" size={20} />
-            Sign in
-          </button>
-        )}
-        {user && (
-          <NotesButton
-            unread={quiet ? 0 : notes.unread}
-            onOpen={() => {
-              setLeft(false);
-              setNotesOpen(true);
-            }}
-          />
-        )}
-        <button type="button" onClick={() => openMine("look")} aria-haspopup="dialog" aria-label="Your Dock settings" title="Your Dock settings" className="tap grid h-11 w-11 md:w-9 shrink-0 place-items-center rounded-xl text-ink hover:bg-ink/[0.05] hover:text-co">
-          <Icon name="settings" size={20} />
-        </button>
-      </div>
+      <MeBar
+        known={authKnown}
+        user={user}
+        name={me}
+        look={user ? looks[user.id] : undefined}
+        state={lofi.on ? "Listening to lofi" : quiet ? "Quiet hours" : "Online"}
+        quiet={quiet}
+        unread={quiet ? 0 : notes.unread}
+        onProfile={() => openMine("me")}
+        onNotes={() => {
+          setLeft(false);
+          setNotesOpen(true);
+        }}
+        onSettings={() => openMine("look")}
+        onSignIn={() => openLogin("/announcements")}
+      />
     </>
   );
 
