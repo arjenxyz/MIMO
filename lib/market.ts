@@ -1,6 +1,7 @@
 import { DOCK_PICTURES } from "./dockPictures";
 import { CARD_IDS } from "./marketArt";
 import { FRAME_IDS } from "./marketFrames";
+import { isPainted } from "./painted";
 
 /** Things of the Market. Its money is called mimos: members earn it by writing in the chat. */
 export type ItemKind = "frame" | "card" | "banner";
@@ -45,7 +46,7 @@ export function readItem(v: unknown): MarketItem | null {
   const x = v as Partial<MarketItem> | null;
   if (!x || typeof x.id !== "string" || typeof x.name !== "string" || !KINDS.some((k) => k.id === x.kind)) return null;
   const image = typeof x.image === "string" && FILE.test(x.image) ? x.image : null;
-  if (!image && ![...FRAME_IDS, ...CARD_IDS, ...Object.keys(BANNER_TOPS)].includes(x.id)) return null;
+  if (!image && !isPainted(x.id) && ![...FRAME_IDS, ...CARD_IDS, ...Object.keys(BANNER_TOPS)].includes(x.id)) return null;
   return { id: x.id, kind: x.kind!, name: x.name, price: Number(x.price) || 0, image, dark: x.dark === true, on_sale: x.on_sale !== false, sold: typeof x.sold === "number" ? x.sold : undefined };
 }
 export const readItems = (v: unknown): MarketItem[] => (Array.isArray(v) ? v.map(readItem).filter((x): x is MarketItem => x !== null) : []);

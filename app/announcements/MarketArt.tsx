@@ -2,7 +2,7 @@
 
 import { useId } from "react";
 import { itemUrl, partsOf, type Look, type Thing } from "@/lib/market";
-import { MOVING_CARDS, cardStyle } from "@/lib/marketArt";
+import { cardMoves, cardStyle } from "@/lib/marketArt";
 import { SIGNS, type SignName } from "@/lib/marketSigns";
 import { Icon } from "../ui/Icon";
 import { PixelFriend } from "../ui/pond/PixelFriend";
@@ -97,7 +97,7 @@ export function ThingArt({ thing, big = false, small = false }: { thing: Thing; 
   const { banner, card, frame } = look;
   const face = big ? 76 : small ? 34 : 46;
   const seam = big ? 47 : banner ? (card ? 50 : 63) : 30;
-  const moves = card && !card.image && card.id in MOVING_CARDS;
+  const moves = card && !card.image && cardMoves(card.id);
   return (
     <span className="relative block h-full w-full overflow-hidden bg-[#f4f6fd]">
       <span className="absolute inset-x-0 top-0 block overflow-hidden bg-[#d5dcf3]" style={{ height: `${seam}%` }}>

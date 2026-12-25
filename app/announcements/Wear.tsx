@@ -4,7 +4,9 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { bannerArt, itemUrl, type MarketItem } from "@/lib/market";
 import { FRAME, FRAME_SCALE, onStep, paintFrame } from "@/lib/marketFrames";
 import { whileHovered } from "@/lib/whileHovered";
+import { isPainted } from "@/lib/painted";
 import { DockPicture } from "./DockPicture";
+import { Painted } from "./Painted";
 
 /** One of our own frames. It moves all the time with `live`; in a list it moves while the mouse is on its row. */
 function MovingFrame({ id, live, ...rest }: { id: string; live: boolean; className: string; style: CSSProperties }) {
@@ -49,7 +51,9 @@ export function Framed({ item, size, live = false, children }: { item: MarketIte
   return (
     <span className="relative block shrink-0" style={{ width: size, height: size }}>
       {children}
-      {!src ? (
+      {!src && isPainted(item.id) ? (
+        <Painted id={item.id} live={live || "hover"} {...place} />
+      ) : !src ? (
         <MovingFrame id={item.id} live={live} {...place} />
       ) : (
         // eslint-disable-next-line @next/next/no-img-element
@@ -62,6 +66,7 @@ export function Framed({ item, size, live = false, children }: { item: MarketIte
 /** A banner from the Market: a drawing that moves, or the picture the developer added. */
 export function BannerArt({ item, still = false }: { item: MarketItem; still?: boolean | "hover" }) {
   const url = itemUrl(item);
+  if (!url && isPainted(item.id)) return <Painted id={item.id} live={still === "hover" ? still : !still} className="absolute inset-0 h-full w-full" />;
   // eslint-disable-next-line @next/next/no-img-element
   return url ? <img src={url} alt="" className="absolute inset-0 h-full w-full object-cover" /> : <DockPicture id={bannerArt(item.id)} still={still} />;
 }

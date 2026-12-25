@@ -9,7 +9,7 @@ const many = Array.from({ length: 10 }, (_, i) => item(`f${i}`, 100 + i * 10));
 
 describe("the shop", () => {
   it("has a theme for every drawing that is sold alone, and none is empty", () => {
-    const alone = [...FRAME_IDS, ...CARD_IDS, ...Object.keys(BANNER_TOPS)].filter((id) => !/-set-/.test(id));
+    const alone = [...FRAME_IDS, ...CARD_IDS, ...Object.keys(BANNER_TOPS)].filter((id) => !/-(set|art)-/.test(id));
     expect(alone.filter((id) => !themeOf(id))).toEqual([]);
     expect(THEMES.filter((t) => !alone.some((id) => themeOf(id) === t.id))).toEqual([]);
     expect(themeOf("frame-from-the-developer")).toBeUndefined();

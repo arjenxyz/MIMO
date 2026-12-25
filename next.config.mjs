@@ -44,8 +44,9 @@ export default async function config() {
     reactStrictMode: true,
     env: { NEXT_PUBLIC_BUILD_ID: buildId, NEXT_PUBLIC_BUILD_NUMBER: await buildNumber() },
     // The film of The Dock is big, and a new cut gets a new name (lib/dockFilm.ts): browsers may keep it.
+    // So are the paintings of the Market: a new one gets a new folder (lib/painted.ts).
     async headers() {
-      return [{ source: "/film/:file*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] }];
+      return ["/film/:file*", "/market/:file*"].map((source) => ({ source, headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] }));
     },
     // Sharing packs by code and making new packs were removed; old links land on the pack list.
     async redirects() {
