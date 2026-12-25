@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ButtonHTMLAttributes, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ButtonHTMLAttributes, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { clock } from "@/lib/watch";
 import { DOCK_THEMES, themeVars } from "@/lib/dockThemes";
 import { PixelFace } from "../ui/pond/PixelFriend";
@@ -197,22 +197,72 @@ export function PixelKey({ icon, label, gold = false, onClick, children }: { ico
   );
 }
 
-/** The speed, as a key that opens the device's own list. */
+/** The speed: a key, and a small list above it. */
 export function PixelSpeed({ value, rates, onPick }: { value: number; rates: readonly number[]; onPick: (rate: number) => void }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLSpanElement>(null);
+  const key = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    box.current?.querySelector<HTMLElement>("[aria-checked=true]")?.focus();
+    const away = (e: PointerEvent) => !box.current?.contains(e.target as Node) && setOpen(false);
+    // A press on the video never reaches this page; it only takes the focus.
+    const left = () => setOpen(false);
+    document.addEventListener("pointerdown", away);
+    window.addEventListener("blur", left);
+    return () => {
+      document.removeEventListener("pointerdown", away);
+      window.removeEventListener("blur", left);
+    };
+  }, [open]);
+  const close = () => {
+    setOpen(false);
+    key.current?.focus();
+  };
+  const onKey = (e: KeyboardEvent<HTMLElement>) => {
+    if (!open) return;
+    if (e.key === "Escape") {
+      e.stopPropagation();
+      close();
+    } else if (e.key === "Tab") setOpen(false);
+    else if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+      e.preventDefault();
+      const all = [...box.current!.querySelectorAll<HTMLElement>("[role=menuitemradio]")];
+      const n = all.indexOf(document.activeElement as HTMLElement) + (e.key === "ArrowDown" ? 1 : -1);
+      all[(n + all.length) % all.length].focus();
+    }
+  };
   return (
-    <label className="relative block h-10 w-[56px] max-[370px]:w-[46px] shrink-0 rounded-md ring-[#ffcf6e] [&:has(:focus-visible)]:ring-2" title="Speed for everyone">
-      <span className="sr-only">Speed for everyone</span>
-      <span className="grid h-full w-full place-items-center bg-soft pb-[3px] text-[13.5px] font-bold tabular-nums shadow-[inset_0_-4px_0_#2a1c32]" style={{ clipPath: STEPS }} aria-hidden="true">
-        {value}×
-      </span>
-      <select value={value} onChange={(e) => onPick(Number(e.target.value))} className="absolute inset-0 h-full w-full cursor-pointer bg-paper text-[16px] text-ink opacity-0">
-        {rates.map((r) => (
-          <option key={r} value={r}>
-            {r}×
-          </option>
-        ))}
-      </select>
-    </label>
+    <span ref={box} onKeyDown={onKey} className="relative block h-10 w-[56px] shrink-0 max-[370px]:w-[46px]">
+      <button ref={key} type="button" onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open} aria-label={`Speed for everyone: ${value}×`} title="Speed for everyone" className="tap group h-full w-full rounded-md">
+        <span className={`grid h-full w-full place-items-center pb-[3px] text-[13.5px] font-bold tabular-nums shadow-[inset_0_-4px_0_#2a1c32] ${open ? "bg-line" : "bg-soft group-hover:bg-line"}`} style={{ clipPath: STEPS }}>
+          {value}×
+        </span>
+      </button>
+      {open && (
+        // The outer shape is the edge, the inner one the paper.
+        <span role="menu" aria-label="Speed for everyone" className="absolute bottom-full right-0 z-30 mb-1.5 block w-[104px] bg-[#6f5480] p-[3px]" style={{ clipPath: STEPS }}>
+          <span className="block bg-[#2a1c32] p-1" style={{ clipPath: STEPS }}>
+            {[...rates].reverse().map((r) => (
+              <button
+                key={r}
+                type="button"
+                role="menuitemradio"
+                aria-checked={r === value}
+                tabIndex={-1}
+                onClick={() => {
+                  close();
+                  if (r !== value) onPick(r);
+                }}
+                className={`flex h-10 w-full items-center justify-center text-[14px] font-bold tabular-nums outline-none ${r === value ? "bg-[#ffcf6e] text-[#3a1a12] focus-visible:bg-[#ffe08a]" : "text-ink hover:bg-soft focus-visible:bg-soft"}`}
+              >
+                {r}×
+              </button>
+            ))}
+          </span>
+        </span>
+      )}
+    </span>
   );
 }
 
