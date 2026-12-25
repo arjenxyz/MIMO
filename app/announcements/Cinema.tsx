@@ -22,7 +22,7 @@ const PX = 4;
 const FOLDS = ["#8f1a30", "#b8243c", "#d63a50", "#c93048", "#b8243c", "#8f1a30", "#6f1226"];
 
 /** The curtains, the gold line and a soft light on the wall. */
-function paint(c: CanvasRenderingContext2D, w: number, h: number, t: number) {
+function paint(c: CanvasRenderingContext2D, w: number, h: number) {
   const p = (x: number, y: number, a: number, b: number, colour: string) => {
     c.fillStyle = colour;
     c.fillRect(Math.round(x), Math.round(y), Math.round(a), Math.round(b));
@@ -43,7 +43,7 @@ function paint(c: CanvasRenderingContext2D, w: number, h: number, t: number) {
   const knot = Math.round(h * 0.66);
   for (let y = 0; y < h - 2; y++) {
     const near = Math.max(0, 1 - Math.abs(y - knot) / (h * 0.42));
-    const edge = Math.round(wide * (1 - 0.42 * near * near) + Math.sin(y / 9 + t / 3) * (y < knot ? 0.6 : 1.1));
+    const edge = Math.round(wide * (1 - 0.42 * near * near) + Math.sin(y / 9) * (y < knot ? 0.6 : 1.1));
     for (let x = 0; x < edge; x++) {
       const colour = x === edge - 1 ? "#6f1226" : FOLDS[Math.floor((x / edge) * wide * 0.8) % FOLDS.length];
       p(x, y, 1, 1, colour);
@@ -62,6 +62,7 @@ function paint(c: CanvasRenderingContext2D, w: number, h: number, t: number) {
   }
 }
 
+/** Drawn once for its size: the curtains hang still. */
 function Curtains() {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
@@ -69,9 +70,6 @@ function Curtains() {
     const box = el?.parentElement;
     const c = el?.getContext("2d");
     if (!el || !box || !c) return;
-    let t = 0;
-    let timer: number | undefined;
-    const draw = () => el.width > 0 && paint(c, el.width, el.height, t);
     const size = new ResizeObserver(() => {
       const [w, h] = [Math.ceil(box.clientWidth / PX), Math.ceil(box.clientHeight / PX)];
       if (el.width === w && el.height === h) return;
@@ -79,24 +77,10 @@ function Curtains() {
       el.height = h;
       el.style.width = `${w * PX}px`;
       el.style.height = `${h * PX}px`;
-      draw();
+      paint(c, w, h);
     });
     size.observe(box);
-    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const seen = new IntersectionObserver(([e]) => {
-      window.clearInterval(timer);
-      if (e.isIntersecting && !calm)
-        timer = window.setInterval(() => {
-          t++;
-          draw();
-        }, 450);
-    });
-    seen.observe(el);
-    return () => {
-      window.clearInterval(timer);
-      size.disconnect();
-      seen.disconnect();
-    };
+    return () => size.disconnect();
   }, []);
   return <canvas ref={ref} width={0} height={0} aria-hidden="true" className="pointer-events-none absolute left-0 top-0 max-w-none [image-rendering:pixelated]" />;
 }
