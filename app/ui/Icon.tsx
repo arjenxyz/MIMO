@@ -4,10 +4,9 @@ type Name =
   | "check" | "arrow" | "back" | "download" | "upload" | "link" | "trash" | "flag" | "info" | "settings" | "user" | "bolt"
   | "lock" | "eye" | "eyeOff" | "grid" | "wrench" | "refresh" | "users" | "edit" | "cards" | "pause" | "play" | "chevron" | "menu" | "help" | "mic" | "soundOff" | "megaphone" | "dock" | "hash" | "send" | "reply" | "thread" | "pin" | "smile" | "poll" | "bell" | "copy"
   | "moon"
-  | "bellOff" | "more" | "block" | "headphones" | "micOff" | "sidebar" | "userPlus" | "palette" | "store" | "hanger";
+  | "bellOff" | "more" | "block" | "headphones" | "micOff" | "sidebar" | "userPlus" | "palette" | "store";
 
 const paths: Record<Name, string> = {
-  hanger: "M9.6 6.6a2.4 2.4 0 1 1 3.6 2.1c-.8.5-1.2 1-1.2 1.9v.6M12 11.2l8.4 5a1.3 1.3 0 0 1-.7 2.4H4.3a1.3 1.3 0 0 1-.7-2.4l8.4-5Z",
   store: "M4 10v9.5h16V10M9.5 19.5V14h5v5.5M3 8.5 5 4h14l2 4.5a2.6 2.6 0 0 1-4.5 1.3 2.8 2.8 0 0 1-4.5 0 2.8 2.8 0 0 1-4.5 0A2.6 2.6 0 0 1 3 8.5Z",
   sidebar: "M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1ZM9.5 4v16M13 10l2 2-2 2",
   today: "M12 3v2M12 19v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M3 12h2M19 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z",

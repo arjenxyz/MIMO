@@ -11,8 +11,8 @@ import { Icon } from "../ui/Icon";
 import { Modal, ModalHead } from "../ui/Modal";
 import { PixelFriend } from "../ui/pond/PixelFriend";
 import { DockPicture } from "./DockPicture";
-import { Awning, Coin, Stall, ThingArt } from "./MarketArt";
-import { DEPARTMENTS, PLACES, type Place } from "./MarketNav";
+import { Awning, Coin, Sign, ThingArt } from "./MarketArt";
+import { DEPARTMENTS, PLACES, type Place, type Stock } from "./MarketNav";
 import { ThingWindow, mimos } from "./MarketWindow";
 import type { Member } from "./Members";
 import type { CardRole } from "./ProfileCard";
@@ -55,7 +55,7 @@ function Tile({ thing, has, wears, onOpen, label }: { thing: Thing; has: boolean
 }
 
 /** The Market of The Dock: things for your profile, paid with the mimos you earn by writing. */
-export function Market({ me, roles, place, onPlace: go, rules, onRules: setRules, onBack, onManage, stale }: { me: Member; roles: CardRole[]; /** Where they are in it. On a big screen the menu for it stands in the place of the channels (MarketNav). */ place: Place; onPlace: (p: Place) => void; /** The window about earning mimos is open. */ rules: boolean; onRules: (open: boolean) => void; onBack: () => void; /** For the developer. */ onManage?: () => void; /** The settings are open: when they close, the list is read again. */ stale: boolean }) {
+export function Market({ me, roles, place, onPlace: go, rules, onRules: setRules, onBack, onStock, onManage, stale }: { me: Member; roles: CardRole[]; /** Where they are in it. On a big screen the menu for it stands in the place of the channels (MarketNav). */ place: Place; onPlace: (p: Place) => void; /** The window about earning mimos is open. */ rules: boolean; onRules: (open: boolean) => void; onBack: () => void; /** How much there is, for the menu. */ onStock: (s: Stock) => void; /** For the developer. */ onManage?: () => void; /** The settings are open: when they close, the list is read again. */ stale: boolean }) {
   const [state, setState] = useState<State | null>(null);
   const [bad, setBad] = useState(false);
   const [theme, setTheme] = useState<Theme | null>(null);
@@ -78,6 +78,13 @@ export function Market({ me, roles, place, onPlace: go, rules, onRules: setRules
   useEffect(() => {
     if (!stale) void load();
   }, [load, stale]);
+
+  // The menu beside it says how much there is.
+  useEffect(() => {
+    if (!state) return;
+    const many = (kind: Thing["kind"]) => forSale(state.items.filter((i) => i.kind === kind)).length;
+    onStock({ set: forSale(state.sets).length, frame: many("frame"), card: many("card"), banner: many("banner"), mine: state.owned.filter((id) => [...state.items, ...state.sets].some((i) => i.id === id)).length, today: Math.min(state.today, state.cap), cap: state.cap });
+  }, [state, onStock]);
 
   // Another place begins at its top, with everything in it.
   useLayoutEffect(() => {
@@ -183,7 +190,7 @@ export function Market({ me, roles, place, onPlace: go, rules, onRules: setRules
           return (
             <section key={d.id} aria-label={d.many} className="mt-11 md:mt-14">
               <div className="mb-4 flex items-end gap-3">
-                <Stall kind={d.id} />
+                <Sign name={d.id} />
                 <h2 className="headword min-w-0 flex-1 truncate text-[22px] leading-none md:text-[24px]">{d.many}</h2>
                 <button type="button" onClick={() => go(d.id)} aria-label={`See all ${things.length} ${d.many.toLowerCase()}`} className="tap -my-3 -mr-2 inline-flex min-h-[44px] items-center gap-1 rounded-xl px-2 text-[15px] font-semibold text-co hover:underline">
                   See all {things.length} <Icon name="chevron" size={15} />
@@ -225,7 +232,10 @@ export function Market({ me, roles, place, onPlace: go, rules, onRules: setRules
     const mine = DEPARTMENTS.map((d) => ({ ...d, things: arrange(stock(d.id).filter(has), "name", []).sort((a, b) => Number(wears(b)) - Number(wears(a))) })).filter((d) => d.things.length);
     body = (
       <>
-        <h2 className="headword text-[28px] leading-tight md:text-[34px]">My things</h2>
+        <div className="flex items-center gap-4">
+          <Sign name="mine" size={42} tile />
+          <h2 className="headword text-[28px] leading-tight md:text-[34px]">My things</h2>
+        </div>
         <section aria-label="On now" className="mt-6">
           <h3 className="font-show text-[19px] font-bold">You wear now</h3>
           <ul className="mt-3 grid max-w-[520px] grid-cols-3 gap-3 sm:gap-4">
@@ -278,9 +288,7 @@ export function Market({ me, roles, place, onPlace: go, rules, onRules: setRules
     body = (
       <>
         <div className="flex items-start gap-4">
-          <span className="mt-1 md:mt-1.5">
-            <Stall kind={d.id} size={42} />
-          </span>
+          <Sign name={d.id} size={42} tile />
           <div className="min-w-0">
             <h2 className="headword text-[28px] leading-tight md:text-[34px]">{d.many}</h2>
             <p className="mt-0.5 max-w-[520px] text-[15.5px] leading-snug text-mute">{d.note}</p>
@@ -355,8 +363,8 @@ export function Market({ me, roles, place, onPlace: go, rules, onRules: setRules
               <Icon name="settings" size={20} />
             </button>
           )}
-          <button type="button" onClick={() => go("mine")} aria-label="My things" aria-current={place === "mine" ? "page" : undefined} className={`tap grid h-10 w-10 shrink-0 place-items-center rounded-full md:hidden ${place === "mine" ? "bg-ink text-paper" : ""}`}>
-            <Icon name="hanger" size={22} />
+          <button type="button" onClick={() => go("mine")} aria-label="My things" aria-current={place === "mine" ? "page" : undefined} className={`tap grid h-10 w-10 shrink-0 place-items-center rounded-full md:hidden ${place === "mine" ? "bg-soft ring-2 ring-co" : ""}`}>
+            <Sign name="mine" />
           </button>
           {state && (
             <button type="button" onClick={() => setRules(true)} aria-label={`You have ${mimos(state.mimos)}. How to earn mimos`} className="tap ml-1 mr-1 flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-full bg-soft pl-2.5 pr-3.5 text-[15.5px] font-bold tabular-nums hover:bg-line md:mr-0">

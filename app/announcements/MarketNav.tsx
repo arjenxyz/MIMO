@@ -4,35 +4,40 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { KINDS, SET, type Thing } from "@/lib/market";
 import { Icon } from "../ui/Icon";
-import { Coin, Stall } from "./MarketArt";
+import { Coin, Sign } from "./MarketArt";
 
 export type Place = "front" | Thing["kind"] | "mine";
 export const DEPARTMENTS = [{ ...SET, many: "Sets" }, ...KINDS];
 export const PLACES: { id: Place; name: string }[] = [{ id: "front", name: "Shop" }, ...DEPARTMENTS.map((k) => ({ id: k.id, name: k.many }))];
+/** How many things every department sells, how many they have, and the mimos of today. */
+export type Stock = Record<Thing["kind"] | "mine" | "today" | "cap", number>;
 
-const ROW = "tap flex min-h-[44px] w-full select-none items-center gap-2.5 rounded-xl px-3 text-left text-[15px]";
-const row = (on: boolean) => `${ROW} ${on ? "bg-ink/[0.07] font-semibold text-ink" : "text-mute hover:bg-ink/[0.04] hover:text-ink"}`;
-const Sign = ({ children }: { children: ReactNode }) => (
-  <span className="grid w-[22px] shrink-0 place-items-center" aria-hidden="true">
-    {children}
-  </span>
-);
-function Group({ name, children, className = "" }: { name: string; children: ReactNode; className?: string }) {
+/** One line of the menu: its sign, its name and a number. */
+function Line({ sign, name, more, said }: { sign: ReactNode; name: string; more?: ReactNode; /** The number in words. */ said?: string }) {
   return (
-    <div role="group" aria-label={name} className={`flex flex-col gap-1 ${className}`}>
-      <h2 className="flex min-h-[32px] items-center px-3 text-[12px] font-bold uppercase tracking-[0.05em] text-mute">{name}</h2>
-      {children}
-    </div>
+    <>
+      {sign}
+      <span className="min-w-0 flex-1 truncate">{name}</span>
+      {more !== undefined && (
+        <span className="shrink-0 text-[13.5px] font-medium tabular-nums text-mute" aria-hidden={said ? "true" : undefined}>
+          {more}
+        </span>
+      )}
+      {said && <span className="sr-only">, {said}</span>}
+    </>
   );
 }
+const row = (on: boolean) => `tap flex min-h-[48px] w-full shrink-0 select-none items-center gap-3 rounded-2xl pl-1 pr-3 text-left text-[15.5px] font-semibold text-ink ${on ? "bg-paper shadow-[0_1px_4px_rgb(var(--ink)/0.1)] ring-1 ring-line" : "hover:bg-ink/[0.04]"}`;
 
 /** In the Market the departments stand in the place of the channels, with the way back over them. */
-export function MarketNav({ place, news, onPlace, onEarn, onBack, children }: { place: Place; /** Something new waits in the channels. */ news: boolean; onPlace: (p: Place) => void; onEarn: () => void; onBack: () => void; children?: ReactNode }) {
+export function MarketNav({ place, stock, news, onPlace, onEarn, onBack, children }: { place: Place; stock: Stock | null; /** Something new waits in the channels. */ news: boolean; onPlace: (p: Place) => void; onEarn: () => void; onBack: () => void; children?: ReactNode }) {
   return (
-    <nav aria-label="Market" className="mt-2 flex min-h-0 flex-1 flex-col">
+    <nav aria-label="Market" className="mt-1 flex min-h-0 flex-1 flex-col">
       {/* It stays while the list under it scrolls. It stands where the door was: the second half of a double click must not go back at once. */}
-      <button type="button" data-market="back" onClick={(e) => e.detail < 2 && onBack()} className="press tap mb-2 flex min-h-[53px] w-full shrink-0 items-center gap-2.5 rounded-2xl bg-paper px-3 text-left font-show text-[16px] font-bold ring-1 ring-line hover:ring-2 hover:ring-co">
-        <Icon name="back" size={20} className="shrink-0 text-co" />
+      <button type="button" data-market="back" onClick={(e) => e.detail < 2 && onBack()} className="tap group flex min-h-[48px] w-full shrink-0 items-center gap-2.5 rounded-2xl pl-1 pr-3 text-left text-[15px] font-semibold text-mute hover:text-ink">
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-ink/[0.06] text-ink transition-transform group-hover:-translate-x-0.5 group-hover:bg-ink/10">
+          <Icon name="back" size={19} />
+        </span>
         <span className="min-w-0 flex-1 truncate">Back to channels</span>
         {news && (
           <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-co">
@@ -40,36 +45,36 @@ export function MarketNav({ place, news, onPlace, onEarn, onBack, children }: { 
           </span>
         )}
       </button>
-      <div className="list-scroll relative -mx-1 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-1 pb-3">
-      <Group name="Market">
-        {PLACES.map((p) => (
-          <button key={p.id} type="button" onClick={() => onPlace(p.id)} aria-current={place === p.id ? "page" : undefined} className={row(place === p.id)}>
-            <Sign>{p.id === "front" || p.id === "mine" ? <Icon name="store" size={20} /> : <Stall kind={p.id} size={21} />}</Sign>
-            {p.name}
-          </button>
-        ))}
-      </Group>
-      <Group name="For you" className="mt-2">
+      <hr className="mb-1 mt-1.5 shrink-0 border-line" />
+      <div className="list-scroll relative -mx-1 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-1 pb-3 pt-1">
+        {PLACES.map((p) => {
+          const n = p.id !== "front" && p.id !== "mine" ? stock?.[p.id] : undefined;
+          return (
+            <button key={p.id} type="button" onClick={() => onPlace(p.id)} aria-current={place === p.id ? "page" : undefined} className={row(place === p.id)}>
+              <Line sign={<Sign name={p.id} tile />} name={p.name} more={n} said={n === undefined ? undefined : `${n} things`} />
+            </button>
+          );
+        })}
+        <hr className="my-2 shrink-0 border-line" />
         <button type="button" onClick={() => onPlace("mine")} aria-current={place === "mine" ? "page" : undefined} className={row(place === "mine")}>
-          <Sign>
-            <Icon name="hanger" size={20} />
-          </Sign>
-          My things
+          <Line sign={<Sign name="mine" tile />} name="My things" more={stock?.mine || undefined} said={stock?.mine ? `${stock.mine} things` : undefined} />
         </button>
         <button type="button" onClick={onEarn} className={row(false)}>
-          <Sign>
-            <Coin size={18} />
-          </Sign>
-          How to earn mimos
+          <Line
+            sign={
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#fff3cc]">
+                <Coin size={24} />
+              </span>
+            }
+            name="Earn mimos"
+            more={stock ? `${stock.today}/${stock.cap}` : undefined}
+            said={stock ? `today ${stock.today} of ${stock.cap}` : undefined}
+          />
         </button>
         <Link href="/design" className={row(false)}>
-          <Sign>
-            <Icon name="palette" size={20} />
-          </Sign>
-          Make your own
+          <Line sign={<Sign name="make" tile />} name="Make your own" />
         </Link>
-      </Group>
-      {children && <div className="mt-3">{children}</div>}
+        {children && <div className="mt-3">{children}</div>}
       </div>
     </nav>
   );

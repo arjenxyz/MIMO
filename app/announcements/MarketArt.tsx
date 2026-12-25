@@ -3,6 +3,7 @@
 import { useId } from "react";
 import { itemUrl, partsOf, type Look, type Thing } from "@/lib/market";
 import { MOVING_CARDS, cardStyle } from "@/lib/marketArt";
+import { SIGNS, type SignName } from "@/lib/marketSigns";
 import { Icon } from "../ui/Icon";
 import { PixelFriend } from "../ui/pond/PixelFriend";
 import { MovingCard } from "./MovingCard";
@@ -10,7 +11,6 @@ import { BannerArt, Framed } from "./Wear";
 
 const COIN = ["...oooooo...", "..oyyyyyyo..", ".oyyllllyyo.", "oyylyyyyyyyo", "oylyKyyKyydo", "oylyKyyKyydo", "oylyyyyyyydo", "oyyKyyyyKydo", "oyyyKKKKyydo", ".oyyyyyyddo.", "..oyddddyo..", "...oooooo..."];
 const COIN_COLOURS: Record<string, string> = { o: "#b9781c", y: "#ffcf3c", l: "#fff0a0", d: "#f0ac2e", K: "#7a4a12" };
-const STALL = ["ccwwccwwccwwcc", "ccwwccwwccwwcc", "ccwwccwwccwwcc", "ccwwccwwccwwcc", "cc..cc..cc..cc", ".b..........b.", ".b..........b.", ".b..........b.", "bbbbbbbbbbbbbb", ".dddddddddddd.", ".dddddddddddd.", ".dddddddddddd."];
 
 /** Letters to pixels: every letter is one colour, a point is nothing. */
 function Pixels({ rows, colours, width, className = "" }: { rows: string[]; colours: Record<string, string>; width: number; className?: string }) {
@@ -24,9 +24,18 @@ function Pixels({ rows, colours, width, className = "" }: { rows: string[]; colo
 /** One mimo: a gold coin with a smile. */
 export const Coin = ({ size = 16, className }: { size?: number; className?: string }) => <Pixels rows={COIN} colours={COIN_COLOURS} width={size} className={className} />;
 
-/** Every department is a stall on the pier, with its own colour. */
-export const STALLS: Record<Thing["kind"], string> = { set: "#3d5cf0", frame: "#ff7f66", card: "#8a6cf0", banner: "#1fa58f" };
-export const Stall = ({ kind, size = 28 }: { kind: Thing["kind"]; size?: number }) => <Pixels rows={STALL} colours={{ c: STALLS[kind], w: "#dde3f6", b: "#8a5a3c", d: "#b57b54" }} width={size} />;
+/** What a place of the Market has on its sign. `tile`: on a soft square in its own colour. */
+export function Sign({ name, size = 28, tile = false }: { name: SignName; size?: number; tile?: boolean }) {
+  const { rows, colours, tint } = SIGNS[name];
+  const art = <Pixels rows={rows} colours={colours} width={size} />;
+  return tile ? (
+    <span className="grid shrink-0 place-items-center rounded-xl" style={{ width: size + 12, height: size + 12, backgroundColor: tint }}>
+      {art}
+    </span>
+  ) : (
+    art
+  );
+}
 
 /** The striped cloth over a shop window, with a red stripe in the middle, so both ends are the same. `px`: how big one pixel of it is. */
 export function Awning({ px, className = "" }: { px: number; className?: string }) {

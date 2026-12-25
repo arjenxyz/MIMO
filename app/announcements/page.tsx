@@ -56,7 +56,7 @@ import { useLooks } from "@/lib/dockLooks";
 import { MARKET } from "@/lib/market";
 import { Market } from "./Market";
 import { ShopDoor } from "./MarketArt";
-import { MarketNav, type Place } from "./MarketNav";
+import { MarketNav, type Place, type Stock } from "./MarketNav";
 import { Framed } from "./Wear";
 import { joinLofi, useLofi } from "@/lib/voice/lofi";
 
@@ -326,6 +326,7 @@ function TheDock() {
   // In the Market its departments stand in the place of the channels.
   const [place, setPlace] = useState<Place>("front");
   const [earn, setEarn] = useState(false);
+  const [stock, setStock] = useState<Stock | null>(null);
   const shop = room === MARKET && Boolean(user);
   /** The button that was pressed is gone: the focus goes to the one that stands there now. */
   const focusMarket = (which: "back" | "door") => requestAnimationFrame(() => [...document.querySelectorAll<HTMLElement>(`[data-market="${which}"]`)].find((e) => e.offsetParent)?.focus({ preventScroll: true }));
@@ -762,7 +763,7 @@ function TheDock() {
         }
       />
       {shop ? (
-        <MarketNav place={place} news={!quiet && (Object.values(unread).some(Boolean) || invited.length > 0)} onPlace={setPlace} onEarn={() => setEarn(true)} onBack={leaveMarket}>
+        <MarketNav place={place} stock={stock} news={!quiet && (Object.values(unread).some(Boolean) || invited.length > 0)} onPlace={setPlace} onEarn={() => setEarn(true)} onBack={leaveMarket}>
           {lofi.on && <VoiceNav on listeners={listeners} onOpen={openVoice} />}
         </MarketNav>
       ) : (
@@ -934,6 +935,7 @@ function TheDock() {
           rules={earn}
           onRules={setEarn}
           onBack={leaveMarket}
+          onStock={setStock}
           me={{ key: user.id, name: me, pic: userPicture(user), role: developer ? "developer" : "verified", joined: accounts.find((a) => a.id === user.id)?.joined ?? null, online: true, you: true }}
           roles={rolesOf(user.id)}
           onManage={developer ? () => setSheet({ tab: "market" }) : undefined}
