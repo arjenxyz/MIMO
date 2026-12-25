@@ -33,6 +33,7 @@ function AddItem({ onDone, onClose }: { onDone: () => Promise<void>; onClose: ()
     const d = await readDesign(blob);
     if (!d) return setErr("This picture can’t be opened.");
     setFile({ blob, ...d });
+    if (d.light !== undefined) setDark(d.light < 0.45);
   }
   const notes = file ? checkDesign(kind, file) : [];
   const wrong = notes.find((n) => n.bad)?.en ?? null;

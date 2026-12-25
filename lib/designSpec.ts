@@ -8,13 +8,16 @@ import type { ItemKind } from "./market";
  * something changes, also give dock_items a `spec` number, so the designs made for the old shape (all of them are 1) keep it.
  */
 export const SPEC = {
-  version: 1,
-  changes: [{ version: 1, date: "2026-12-24", en: "The first sizes.", tr: "İlk ölçüler." }],
+  version: 2,
+  changes: [
+    { version: 1, date: "2026-12-24", en: "The first sizes.", tr: "İlk ölçüler." },
+    { version: 2, date: "2026-12-25", en: "Card: the lowest part is free now, so your drawing is seen clearly there. The size is the same.", tr: "Kart: en alt kısım artık boş, çizimin orada net görünüyor. Ölçü aynı." },
+  ],
   bytes: 2 * 1024 * 1024,
   /** The picture has a round face of `face` in its middle. */
   frame: { w: 416, h: 416, min: 208, face: 320 },
-  /** `under`: this much of the top is behind the banner. `edge`: this much may be cut off. */
-  card: { w: 640, h: 960, min: 320, under: 320, edge: 80 },
+  /** `under`: this much of the top is behind the banner. `edge`: this much of the left and right may be cut off. `stage`: the lowest part, with no words over it. */
+  card: { w: 640, h: 960, min: 320, under: 320, edge: 80, stage: 180 },
   /** The round face of the member and the close button stand over it. */
   banner: { w: 960, h: 360, min: 480, edge: 40, face: { x: 186, y: 366, r: 165 }, close: { x: 822, y: 30, s: 108 } },
 } as const;
@@ -32,6 +35,8 @@ export type Design = {
   middle: number;
   /** How much of the line around the face is empty, 0 to 1. */
   gap: number;
+  /** How light it is, 0 to 1: a first guess for the colour of the words on a card. */
+  light?: number;
 };
 export type Note = { bad: boolean; en: string; tr: string };
 

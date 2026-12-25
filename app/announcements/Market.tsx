@@ -212,7 +212,7 @@ export function Market({ me, roles, place, onPlace: go, rules, onRules: setRules
             <Link href="/design" className="tap group flex items-center gap-4 rounded-xl py-5">
               <span className="min-w-0 flex-1">
                 <b className="block font-show text-[19px] leading-tight group-hover:underline">Make your own</b>
-                <span className="mt-1 block text-[15px] text-mute">Draw a frame, a card or a banner.</span>
+                <span className="mt-1 block text-[15px] text-mute">Draw it, or make it with AI.</span>
               </span>
               <Icon name="chevron" size={18} className="shrink-0 text-mute" />
             </Link>

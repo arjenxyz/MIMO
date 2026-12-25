@@ -111,7 +111,7 @@ export function ProfileFace({ m, roles, look, manage, corner, note, children }: 
           </div>
           {children}
           {/* Here the characters live. */}
-          {moves && <div className="h-[86px]" aria-hidden="true" />}
+          {moves ? <div className="h-[86px]" aria-hidden="true" /> : look?.card?.image && <div className="h-[100px]" aria-hidden="true" />}
           </div>
         </div>
     </div>

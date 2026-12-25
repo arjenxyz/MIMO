@@ -69,8 +69,9 @@ export function cardStyle(id: string, picture: string | null, dark: boolean): Re
     "--co": "52 78 222", "--coink": "40 62 190", "--onco": "255 255 255",
     color: `rgb(${c.ink})`,
     backgroundColor: `rgb(${c.paper})`,
-    backgroundImage: picture ? `linear-gradient(rgb(${c.paper} / .55), rgb(${c.paper} / .8)), url("${picture}")` : own.back,
+    // A picture is softer behind the words, and clear at the bottom, where the card leaves room for it.
+    backgroundImage: picture ? `linear-gradient(rgb(${c.paper} / .5), rgb(${c.paper} / .62) max(45%, calc(100% - 150px)), rgb(${c.paper} / 0) max(76%, calc(100% - 84px))), url("${picture}")` : own.back,
     backgroundSize: "cover",
-    backgroundPosition: "center",
+    backgroundPosition: picture ? "center bottom" : "center",
   };
 }

@@ -7,11 +7,12 @@ import { Icon } from "@/app/ui/Icon";
 import { Framed } from "@/app/announcements/Wear";
 import { Face, type Member } from "@/app/announcements/Members";
 import { ProfileFace } from "@/app/announcements/ProfileCard";
-import { readDesign, template } from "@/lib/designFile";
+import { fitDesign, readDesign, template } from "@/lib/designFile";
 import { SPEC, TYPES, checkDesign, type Design } from "@/lib/designSpec";
 import { DOCK_THEMES, themeVars } from "@/lib/dockThemes";
 import type { ItemKind, MarketItem } from "@/lib/market";
 import { SCREEN } from "@/lib/pondSpots";
+import { AiPart } from "./AiPart";
 
 type Lang = "tr" | "en";
 const MEMBER: Member = { key: "", name: "Mimo", pic: null, role: "verified", joined: "2026-08-20T00:00:00Z", online: true, you: false };
@@ -49,9 +50,10 @@ const about = (kind: ItemKind, tr: boolean): { what: string; file: string; point
           what: "Profil kartının arka planı.",
           file: "PNG, WebP, JPG veya GIF. Dikey.",
           points: [
-            `Üstteki ${card.under} piksel banner’ın altında kalır, görünmez. Önemli şeyleri aşağıya çiz.`,
-            `Kartın boyu kişiye göre değişir: kenarlardan ${card.edge} piksel kesilebilir.`,
-            "Yazılar okunsun diye resmin üstüne yarı saydam bir renk koyuyoruz. Bu yüzden renkler solar; küçük detaylar kaybolur.",
+            `Üstteki ${card.under} piksel banner’ın altında kalır, görünmez.`,
+            `En alttaki ${card.stage} piksel boş kalır ve net görünür. Önemli şeyleri oraya çiz: alçak ve yan yana.`,
+            `Kartın boyu kişiye göre değişir: sağdan ve soldan ${card.edge} piksel kesilebilir. Alt taraf hiç kesilmez.`,
+            "Ortada yazılar durur. Okunsunlar diye oraya yarı saydam bir renk koyuyoruz; renkler solar, küçük detaylar kaybolur.",
             "Resmin koyu mu açık mı olduğunu bize yaz. Koyu resimde yazılar beyaz olur.",
           ],
         }
@@ -59,9 +61,10 @@ const about = (kind: ItemKind, tr: boolean): { what: string; file: string; point
           what: "The background of the profile card.",
           file: "PNG, WebP, JPG or GIF. Higher than it is wide.",
           points: [
-            `The top ${card.under} pixels are under the banner. Nobody sees them, so draw the important things lower.`,
-            `Cards are not all the same height: up to ${card.edge} pixels of each edge may be cut off.`,
-            "We put a half clear colour over the picture, so people can read the words. Colours get softer and small details get lost.",
+            `The top ${card.under} pixels are under the banner. Nobody sees them.`,
+            `The lowest ${card.stage} pixels stay free and clear. Draw the important things there: low, and next to each other.`,
+            `Cards are not all the same height: up to ${card.edge} pixels of the left and right may be cut off. The bottom is never cut off.`,
+            "The words are in the middle. We put a half clear colour there, so people can read them. Colours get softer and small details get lost.",
             "Tell us if the picture is dark or light. On a dark one the words are white.",
           ],
         };
@@ -159,6 +162,8 @@ function Check({ lang }: { lang: Lang }) {
   const [d, setD] = useState<Design | null>(null);
   const [bad, setBad] = useState(false);
   const [dark, setDark] = useState(false);
+  const [ready, setReady] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   const turn = useRef(0);
   const url = d?.url;
   useEffect(() => () => void (url && URL.revokeObjectURL(url)), [url]);
@@ -169,13 +174,33 @@ function Check({ lang }: { lang: Lang }) {
     if (now !== turn.current) return void (next && URL.revokeObjectURL(next.url));
     setBad(!next);
     setD(next);
+    setReady(null);
+    if (next?.light !== undefined) setDark(next.light < 0.45);
+  }
+  async function fit() {
+    if (!d || busy) return;
+    setBusy(true);
+    const file = await fitDesign(kind, d).catch(() => null);
+    setBusy(false);
+    if (!file) return setBad(true);
+    await pick(file);
+    setReady(file.name);
   }
   const notes = d ? checkDesign(kind, d) : [];
+  const off = d !== null && (notes.length > 0 || d.w !== SPEC[kind].w || d.h !== SPEC[kind].h);
   const stop = notes.some((n) => n.bad);
   return (
     <>
       <div className="mt-4">
-        <Tabs kind={kind} onPick={setKind} lang={lang} label={tr ? "Ne çizdin?" : "What did you make?"} />
+        <Tabs
+          kind={kind}
+          onPick={(k) => {
+            setKind(k);
+            setReady(null);
+          }}
+          lang={lang}
+          label={tr ? "Ne yaptın?" : "What did you make?"}
+        />
       </div>
       <label className="press mt-4 flex min-h-[92px] cursor-pointer items-center gap-4 rounded-2xl border-2 border-dashed border-co/40 bg-co/[0.05] px-5 py-4 focus-within:border-co hover:border-co">
         <Icon name="palette" size={26} className="shrink-0 text-co" />
@@ -203,6 +228,28 @@ function Check({ lang }: { lang: Lang }) {
           </div>
         )}
       </div>
+      {/* A moving GIF would stop, so it stays as it is. */}
+      {d && off && !ready && d.type !== "image/gif" && (
+        <div className="mt-4 flex flex-col gap-3 rounded-2xl bg-soft p-4 sm:flex-row sm:items-center">
+          <p className="min-w-0 flex-1 text-[15px] leading-snug">
+            {kind === "frame"
+              ? tr
+                ? "Resmi biz hazırlayabiliriz: ölçüye göre küçültür, ortasını ve dışını açarız."
+                : "We can finish it: we make it the right size, and empty the middle and the outside."
+              : tr
+                ? "Resmi biz hazırlayabiliriz: ortasından tam ölçüye göre keseriz."
+                : "We can finish it: we cut the right shape out of its middle."}
+          </p>
+          <button type="button" onClick={() => void fit()} disabled={busy} className="btn btn-primary press shrink-0">
+            {busy ? (tr ? "Bir saniye…" : "One moment…") : tr ? "Hazır hale getir" : "Make it fit"}
+          </button>
+        </div>
+      )}
+      {d && ready && (
+        <a href={d.url} download={ready} className="btn btn-primary press mt-4 w-full sm:w-auto">
+          <Icon name="download" size={18} /> {tr ? "Hazır dosyayı indir" : "Save the finished file"}
+        </a>
+      )}
       {d && kind === "card" && (
         <label className="mt-4 flex min-h-[44px] cursor-pointer items-center gap-3 text-[15.5px]">
           <input type="checkbox" checked={dark} onChange={(e) => setDark(e.target.checked)} className="h-5 w-5 accent-[rgb(var(--co))]" />
@@ -240,8 +287,8 @@ export function DesignGuide() {
   const a = about(kind, tr);
   const { w, h } = SPEC[kind];
   const toc: [string, string][] = tr
-    ? [["sizes", "Ölçüler ve şablonlar"], ["check", "Tasarımını dene"], ["rules", "Kurallar"], ["send", "Nasıl gönderirim?"], ["later", "Ölçüler değişirse"]]
-    : [["sizes", "Sizes and templates"], ["check", "Try your design"], ["rules", "Rules"], ["send", "How to send it"], ["later", "If the sizes change"]];
+    ? [["sizes", "Ölçüler ve şablonlar"], ["ai", "Yapay zekâ ile yap"], ["check", "Tasarımını dene"], ["rules", "Kurallar"], ["send", "Nasıl gönderirim?"], ["later", "Ölçüler değişirse"]]
+    : [["sizes", "Sizes and templates"], ["ai", "Make it with AI"], ["check", "Try your design"], ["rules", "Rules"], ["send", "How to send it"], ["later", "If the sizes change"]];
   const title = Object.fromEntries(toc);
   return (
     <PondPage title={<span lang={lang}>{tr ? "Market için tasarla" : "Design for the Market"}</span>} longTitle note={tr ? "Çerçeve, kart ve banner" : "Frames, cards and banners"} spot={SCREEN} back={{ href: "/announcements", label: "The Dock" }} max={860}>
@@ -254,7 +301,7 @@ export function DesignGuide() {
           ))}
         </div>
         <p className="mt-6 max-w-[60ch] text-[18px] leading-relaxed">
-          {tr ? "Kendi çizimini yap, beğenirsek The Dock’un Market’inde yerini alsın. Şablonu indir, üstüne çiz, burada dene ve gönder." : "Make your own drawing. If we like it, it goes into the Market of The Dock. Get the template, draw on it, try it here and send it."}
+          {tr ? "Kendi tasarımını yap, beğenirsek The Dock’un Market’inde yerini alsın. İster şablonun üstüne çiz, ister hazır promptla yapay zekâya yaptır. Sonra burada dene ve gönder." : "Make your own design. If we like it, it goes into the Market of The Dock. Draw on the template, or use a prompt and make it with an AI. Then try it here and send it."}
         </p>
         <nav aria-label={tr ? "İçindekiler" : "On this page"} className="mt-6 border-y border-line py-3">
           <ul className="gap-8 text-[15px] sm:columns-2">
@@ -314,6 +361,10 @@ export function DesignGuide() {
           </p>
         </Section>
 
+        <Section id="ai" title={title.ai}>
+          <AiPart kind={kind} tr={tr} tabs={<Tabs kind={kind} onPick={setKind} lang={lang} label={tr ? "Ne yapacaksın?" : "What will you make?"} />} />
+        </Section>
+
         <Section id="check" title={title.check}>
           <p className="mt-2 max-w-[60ch] text-[16px] leading-7">{tr ? "Resmini seç; ölçülere bakalım ve The Dock’ta nasıl durduğunu gösterelim." : "Choose your picture. We check the sizes and show how it looks in The Dock."}</p>
           <Check lang={lang} />
@@ -324,7 +375,8 @@ export function DesignGuide() {
             items={
               tr
                 ? [
-                    "Çizimi kendin yap. Oyunlardan, filmlerden, çizgi filmlerden veya başkasından alınmış resim ve logo olmaz.",
+                    "Kendin çiz ya da kendi fikrinle yapay zekâya yaptır. Oyunlardan, filmlerden, çizgi filmlerden veya başkasından alınmış resim ve logo olmaz.",
+                    "Yapay zekâ kullandıysan bize yaz. Prompta bir sanatçının, oyunun ya da karakterin adını koyma.",
                     "Gerçek insanların fotoğrafı ya da çizimi olmaz.",
                     "Herkese uygun olsun: kötü söz, çıplaklık, kan ve nefret yok.",
                     "Hızlı yanıp sönen GIF yapma; bazı insanlara zarar verebilir.",
@@ -333,7 +385,8 @@ export function DesignGuide() {
                     "Fiyatı ve neyin Market’e gireceğini geliştirici seçer. Mimos gerçek para değildir; satıştan ödeme yapılmaz.",
                   ]
                 : [
-                    "Make it yourself. No pictures or logos from games, films, cartoons or other people.",
+                    "Draw it yourself, or make it with an AI from your own idea. No pictures or logos from games, films, cartoons or other people.",
+                    "Tell us if you used an AI. Don’t put the name of an artist, a game or a character in the prompt.",
                     "No photos or drawings of real people.",
                     "It must be fine for everyone: no bad words, no naked people, no blood and no hate.",
                     "Don’t make a GIF that flashes fast. It can hurt some people.",
@@ -378,14 +431,14 @@ export function DesignGuide() {
                     "Bir şeyin şekli değişirse yeni ölçüler ve yeni şablon bu sayfaya gelir, sürüm numarası bir artar. Değişiklik aşağıya yazılır.",
                     "Market’teki eski tasarımlar kalır. Alanlar kullanmaya devam eder; yeni ölçü yalnızca yeni tasarımlar içindir.",
                     "Katmanlı asıl dosyanı sakla ve mümkünse 2 kat büyük çalış. Böylece yeni bir ölçüye kolayca geçersin.",
-                    "Başlamadan önce bu sayfaya bak: şablonun adındaki sürüm (v1 gibi) buradakiyle aynı olmalı.",
+                    `Başlamadan önce bu sayfaya bak: şablonun adındaki sürüm (v${SPEC.version} gibi) buradakiyle aynı olmalı.`,
                   ]
                 : [
                     "If the card gets bigger or smaller on the screen, you do nothing. Your picture grows and shrinks with it.",
                     "If the shape of something changes, the new sizes and a new template come to this page, and the version number goes up. The change is written below.",
                     "Old designs stay in the Market, and people can still use them. A new size is only for new designs.",
                     "Keep your own file with all its layers, and work 2 times bigger if you can. Then a new size is easy.",
-                    "Look at this page before you begin. The version in the name of your template (like v1) must be the same as here.",
+                    `Look at this page before you begin. The version in the name of your template (like v${SPEC.version}) must be the same as here.`,
                   ]
             }
           />
