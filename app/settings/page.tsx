@@ -8,7 +8,7 @@ import { Loading } from "../ui/Loading";
 import { NewsTicker } from "../ui/NewsTicker";
 import { LinkRow, Section, Switch } from "../ui/SettingsParts";
 import { Icon } from "../ui/Icon";
-import { resetTour } from "../ui/tour/Tour";
+import { resetTour } from "@/lib/tours";
 import { PondPage } from "@/app/ui/pond/PondPage";
 import { BUOY } from "@/lib/pondSpots";
 

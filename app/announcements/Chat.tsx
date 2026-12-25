@@ -996,6 +996,7 @@ export function ChatRoom({
   const end = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const threadEnd = useRef<HTMLDivElement>(null);
+  const inside = useRef<HTMLDivElement>(null);
   // Everything after this time is new: it was written since the last visit, or while this tab was away.
   const [newFrom, setNewFrom] = useState<string | null>(() => chatSeenAt(me, channel));
   /** Marked unread by hand: reading on doesn't mark it read until you come back. */
@@ -1257,7 +1258,8 @@ export function ChatRoom({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [msgs, toEnd]);
 
-  // The box grows or a phone's keyboard opens: the newest message stays above it.
+  // The box grows or a phone's keyboard opens: the newest message stays above it. The same when the
+  // last message itself grows, with a reaction, a picture or its edit box.
   useEffect(() => {
     const el = scroller.current;
     if (!el) return;
@@ -1265,6 +1267,7 @@ export function ChatRoom({
       if (opened.current && atEnd.current) el.scrollTop = el.scrollHeight;
     });
     watch.observe(el);
+    if (inside.current) watch.observe(inside.current);
     return () => watch.disconnect();
   }, []);
 
@@ -1542,6 +1545,7 @@ export function ChatRoom({
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <div className="relative flex min-h-0 flex-1 flex-col">
         <div ref={scroller} onScroll={onScroll} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-3 md:px-6 md:pb-4">
+          <div ref={inside}>
           {older ? (
             <div className="flex justify-center py-4">
               <button type="button" onClick={() => void loadOlder()} disabled={loadingOlder} className="tap min-h-[40px] rounded-full bg-soft px-4 text-[14px] font-semibold text-co hover:bg-line disabled:opacity-60">
@@ -1595,6 +1599,7 @@ export function ChatRoom({
             </ol>
           )}
           <div ref={end} />
+          </div>
         </div>
         {away !== null && msgs && msgs.length > 0 && (
           <button

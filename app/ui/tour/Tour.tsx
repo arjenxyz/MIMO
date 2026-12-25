@@ -4,36 +4,8 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { createPortal } from "react-dom";
 import { useLearner } from "@/lib/store/LearnerProvider";
 import { useSectionLocks } from "@/lib/store/sectionLocks";
+import { markTourDone, tourDone } from "@/lib/tours";
 import { PixelFriend } from "../pond/PixelFriend";
-
-/** The home tour's flag; the other tours use mimo.tour.<id>. */
-export const TOUR_DONE = "mimo.tour.done";
-const keyOf = (id: string) => (id === "home" ? TOUR_DONE : `mimo.tour.${id}`);
-
-export function tourDone(id = "home") {
-  try {
-    return localStorage.getItem(keyOf(id)) === "1";
-  } catch {
-    return true;
-  }
-}
-
-/** Lets Settings bring every tour back: the home page, the menu and each page. */
-export function resetTour() {
-  try {
-    for (const k of Object.keys(localStorage)) if (k.startsWith("mimo.tour")) localStorage.removeItem(k);
-  } catch {
-    // Private mode: nothing was saved, so they show again anyway.
-  }
-}
-
-function markDone(id: string) {
-  try {
-    localStorage.setItem(keyOf(id), "1");
-  } catch {
-    // Private mode: it may show again next time.
-  }
-}
 
 export type TourStep = {
   id: string;
@@ -182,7 +154,7 @@ export function Tour({ id, steps, onEnd }: { id: string; steps: TourStep[]; onEn
   const last = shown ? i === shown.length - 1 : false;
 
   const end = useCallback(() => {
-    markDone(id);
+    markTourDone(id);
     // Back to the top of the page, where the tour began. The menu has its own scroll.
     if (id !== "menu") window.scrollTo({ top: 0 });
     onEnd?.();
@@ -408,16 +380,21 @@ export function TourGate({ id, steps, after = [], inMenu = false }: { id: string
   const [on, setOn] = useState(false);
   const stepsRef = useRef(steps);
   stepsRef.current = steps;
+  // A signed-in learner's answers may still be on their way; they decide if a tour is needed.
+  const { setupChecked } = useLearner();
+  const checked = useRef(setupChecked);
+  checked.current = setupChecked;
   useEffect(() => {
     if (tourDone(id) || after.some((a) => !tourDone(a))) return;
     let t: ReturnType<typeof setTimeout>;
     const tryStart = (tries: number) => {
+      if (tourDone(id)) return;
       // Wait for update, sign-in or menu windows to close, and for the page's parts to load; give up after a minute.
       const busy = [...document.querySelectorAll<HTMLElement>("dialog[open], [role='dialog'][aria-modal='true']")].some(
         (d) => !(inMenu && d.getAttribute("aria-label") === "Menu") && !d.classList.contains("tour"),
       );
       const ready = stepsRef.current.some((s) => s.targets && find(s.targets));
-      if (!busy && ready) setOn(true);
+      if (!busy && ready && checked.current) setOn(true);
       else if (tries < 60) t = setTimeout(() => tryStart(tries + 1), 1000);
     };
     t = setTimeout(() => tryStart(0), inMenu ? 650 : 900);

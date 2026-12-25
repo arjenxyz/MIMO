@@ -82,12 +82,14 @@ export default function ProgressPage() {
       d.setDate(d.getDate() - 1);
     }
 
-    // Words waiting for review by the end of today, and tomorrow.
+    // Words waiting for review by the end of today, and tomorrow. Words of a pack that was removed
+    // rest until it comes back: they can't be studied, so they don't count.
     const endToday = new Date(now);
     endToday.setHours(23, 59, 59, 999);
     const dueWords = (until: number, from = -Infinity) => {
       const s = new Set<string>();
       for (const c of cards.values()) {
+        if (!senses.has(c.senseId)) continue;
         const t = c.card.due.getTime();
         if (t <= until && t > from) s.add(c.senseId);
       }

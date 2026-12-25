@@ -396,6 +396,12 @@ function PartyChat({ party, me }: { party: Party; me: string }) {
   const [reporting, setReporting] = useState<PartyMessage | null>(null);
   const [reason, setReason] = useState<string>(REASONS[0]);
   const [more, setMore] = useState<number | null>(null);
+  useEffect(() => {
+    if (more === null) return;
+    const shut = (e: KeyboardEvent) => e.key === "Escape" && setMore(null);
+    window.addEventListener("keydown", shut);
+    return () => window.removeEventListener("keydown", shut);
+  }, [more]);
   const list = useRef<HTMLDivElement>(null);
   const last = messages?.at(-1)?.id;
   useEffect(() => {

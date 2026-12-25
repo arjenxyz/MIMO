@@ -1,5 +1,6 @@
 "use client";
 
+import { isLoadError } from "@/lib/loadError";
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useLearner } from "@/lib/store/LearnerProvider";
@@ -120,8 +121,9 @@ export function AppGate({ children }: { children: React.ReactNode }) {
     };
     const onVisible = () => document.visibilityState === "visible" && soon();
     const onError = (e: ErrorEvent | PromiseRejectionEvent) => {
-      const msg = String("reason" in e ? (e.reason as Error)?.message ?? e.reason : e.message);
-      if (/Loading chunk|ChunkLoadError|Failed to fetch dynamically imported module/i.test(msg)) void check();
+      const err = ("reason" in e ? e.reason : e.error) as Error | undefined;
+      const msg = String(err?.message ?? ("reason" in e ? e.reason : e.message));
+      if (isLoadError(msg, err?.stack)) void check();
     };
     document.addEventListener("visibilitychange", onVisible);
     window.addEventListener("focus", soon);

@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { useEffect } from "react";
+import { isLoadError } from "@/lib/loadError";
 import { BUOY } from "@/lib/pondSpots";
 import { PondPage } from "./ui/pond/PondPage";
 
 /** What a page shows when it breaks or when a part of it can't be loaded. The menus around it stay. */
 export default function PageError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
-  const lost = /Loading (CSS )?chunk|ChunkLoadError|dynamically imported module|Failed to fetch|Load failed|NetworkError/i.test(`${error.name} ${error.message}`);
+  const lost = isLoadError(`${error.name} ${error.message}`, error.stack) || /Failed to fetch|Load failed|NetworkError/i.test(error.message);
   useEffect(() => {
     // React keeps these errors to itself. Told to the window, they reach the error log and the check for a new version.
     window.dispatchEvent(new ErrorEvent("error", { message: error.message, error }));
