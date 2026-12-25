@@ -994,7 +994,6 @@ function TheDock() {
           <Lobby
             me={user?.id ?? null}
             parties={parties}
-            accounts={accounts}
             onMade={(id) => void reloadParties().then(() => openParty(id))}
             onSignIn={() => openLogin(`/announcements?c=${WATCH_CHANNEL}`)}
             onJoined={(id) => void reloadParties().then(() => openParty(id))}
@@ -1220,7 +1219,7 @@ function TheDock() {
       </section>
       )}
       {/* Who's here, like a chat app's member list. */}
-      <aside className={`hidden w-[280px] shrink-0 flex-col bg-rail px-4 pb-4 ${party || room === MARKET ? "" : "lg:flex"}`}>
+      <aside className={`hidden w-[280px] shrink-0 flex-col bg-rail px-4 pb-4 ${party || room === MARKET || (lobby && !room) ? "" : "lg:flex"}`}>
         <SidePanel myKey={myKey} onPick={setPicked} onPerson={showProfile} tag={tagOf} onGo={goTo} />
       </aside>
       <Drawer side="left" label="Channels" open={left} onClose={closeLeft}>

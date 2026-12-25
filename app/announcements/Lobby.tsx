@@ -6,8 +6,6 @@ import { clock, readCode, watchError } from "@/lib/watch";
 import type { Party } from "@/lib/watchParty";
 import { Icon } from "../ui/Icon";
 import { Spark } from "../ui/art/Art";
-import type { Account } from "./Members";
-import { Face } from "./Watch";
 
 const pen = { stroke: "currentColor", strokeWidth: 2.5, strokeLinecap: "round", strokeLinejoin: "round" } as const;
 
@@ -63,13 +61,10 @@ export function DoorArt({ open, className = "" }: { open: boolean; className?: s
   );
 }
 
-const line = "shadow-[inset_0_0_0_1px_rgb(var(--ink)/0.13)]";
-
-/** #make-a-room: make a room here, see the ones that are open, or come in with a code. */
+/** #make-a-room: a painted open-air cinema over the whole page. Make a room here, or come in with a code. The rooms themselves are in the channel list. */
 export function Lobby({
   me,
   parties,
-  accounts,
   onMade,
   onSignIn,
   onJoined,
@@ -78,57 +73,32 @@ export function Lobby({
   /** Null: not signed in. The buttons then ask for that. */
   me: string | null;
   parties: Party[];
-  accounts: Account[];
   onMade: (id: string) => void;
   onSignIn: () => void;
   onJoined: (id: string) => void;
   onOpen: (id: string) => void;
 }) {
   const own = parties.find((p) => p.owner_id === me);
-  const others = parties.filter((p) => p !== own);
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
-      <section aria-labelledby="lobby-title" className="relative isolate overflow-hidden bg-[#12163a] text-white md:flex md:min-h-[clamp(290px,25vw,460px)] md:items-center">
-        <picture>
-          <source media="(min-width: 768px)" srcSet="/dock/cinema.webp" />
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/dock/cinema-small.webp" alt="" className="absolute inset-x-0 top-0 -z-10 h-[240px] w-full object-cover object-[60%_50%] md:h-full md:object-[100%_80%]" />
-        </picture>
-        <div className="absolute inset-x-0 top-0 -z-10 h-[242px] bg-[linear-gradient(180deg,transparent_45%,#12163a)] md:h-full md:bg-[linear-gradient(90deg,rgb(14_17_46/0.9)_0%,rgb(14_17_46/0.72)_38%,transparent_64%)]" aria-hidden="true" />
-        <div className="px-4 pb-6 pt-[186px] md:max-w-[410px] md:px-7 md:pb-9 md:pt-9">
-          <h2 id="lobby-title" className="headword !text-white text-[28px] leading-[1.1] md:text-[34px]">
+    <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-[#0d102c]">
+      <section aria-labelledby="lobby-title" className="relative isolate flex min-h-full flex-col justify-end overflow-hidden text-white lg:justify-center">
+        {/* On a wide page the picture fills everything and the words stand in its dark half. On a phone it is on top and runs out into the night. */}
+        <div className="absolute inset-x-0 top-0 -z-10 aspect-[900/1101] lg:bottom-0 lg:aspect-auto" aria-hidden="true">
+          <picture>
+            <source media="(min-width: 1024px)" srcSet="/dock/cinema.webp" />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/dock/cinema-small.webp" alt="" className="h-full w-full object-cover lg:object-[100%_45%]" />
+          </picture>
+          <div className="absolute inset-0 bg-[linear-gradient(180deg,transparent_64%,rgb(13_16_44/0.72)_84%,#0d102c_100%)] lg:bg-[linear-gradient(90deg,rgb(11_14_40/0.86)_0%,rgb(11_14_40/0.6)_34%,transparent_58%)]" />
+        </div>
+        <div className="mx-auto w-full max-w-[480px] px-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-[min(94vw,520px)] md:px-6 md:pt-[min(66vw,560px)] lg:mx-0 lg:max-w-[348px] lg:py-8 lg:pl-8 lg:pr-0 min-[1160px]:max-w-[410px] min-[1160px]:pl-10 2xl:ml-[4vw] 2xl:max-w-[480px]">
+          <h2 id="lobby-title" className="headword !text-white text-[30px] leading-[1.08] lg:text-[36px] min-[1160px]:text-[40px] 2xl:text-[48px]">
             {own ? "Your room is open" : "Movie night?"}
           </h2>
-          <p className="mt-2 text-[14.5px] leading-snug text-white/85">{own ? "You can have one room at a time. Close it to make a new one." : "Make a room and add a YouTube video. Everyone sees the same moment, and you talk next to it."}</p>
-          <div className="mt-4">{own ? <OwnRoom room={own} onOpen={() => onOpen(own.id)} /> : <MakeRoom signedIn={me !== null} onSignIn={onSignIn} onMade={onMade} />}</div>
+          <p className="mt-2 text-[14.5px] leading-snug text-white/85 lg:mt-3 lg:text-[15.5px]">{own ? "You can have one room at a time. Close it to make a new one." : "Make a room and add a YouTube video. Everyone sees the same moment, and you talk next to it."}</p>
+          <div className="mt-4 lg:mt-6">{own ? <OwnRoom room={own} onOpen={() => onOpen(own.id)} /> : <MakeRoom signedIn={me !== null} onSignIn={onSignIn} onMade={onMade} />}</div>
+          {!own && <JoinByCode signedIn={me !== null} onSignIn={onSignIn} onJoined={onJoined} />}
         </div>
-      </section>
-
-      <section aria-labelledby="lobby-rooms" className="px-4 pt-5 md:px-7 md:pt-6">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-          <h2 id="lobby-rooms" className="flex items-baseline gap-2 text-[17px] font-bold">
-            {own ? "Other rooms" : "Rooms now"}
-            {others.length > 0 && <span className="text-[14px] font-normal tabular-nums text-mute">{others.length}</span>}
-          </h2>
-          <JoinByCode signedIn={me !== null} onSignIn={onSignIn} onJoined={onJoined} />
-        </div>
-        {others.length > 0 ? (
-          <ul className="mt-3.5 grid gap-2.5 sm:grid-cols-2 2xl:grid-cols-3">
-            {others.map((p) => (
-              <RoomCard key={p.id} room={p} host={accounts.find((a) => a.id === p.owner_id)} onOpen={() => onOpen(p.id)} />
-            ))}
-          </ul>
-        ) : (
-          <p className="mt-3.5 rounded-2xl border border-dashed border-ink/20 px-4 py-6 text-center text-[14px] text-mute">{me ? (own ? "No other rooms right now." : "No rooms right now. Make the first one!") : "Sign in to see the rooms."}</p>
-        )}
-        <ol className="mt-6 grid gap-x-6 gap-y-2 border-t border-line pt-4 text-[13.5px] leading-snug text-mute sm:grid-cols-3">
-          {["Give your room a name and open the door.", "Add a YouTube video. Your friends can add more.", "Press “Watch together” and talk in the chat."].map((t, i) => (
-            <li key={t} className="flex gap-2">
-              <span className="font-bold tabular-nums text-co">{i + 1}</span>
-              {t}
-            </li>
-          ))}
-        </ol>
       </section>
     </div>
   );
@@ -214,41 +184,6 @@ function OwnRoom({ room, onOpen }: { room: Party; onOpen: () => void }) {
   );
 }
 
-/** One room somebody else made. */
-function RoomCard({ room, host, onOpen }: { room: Party; host: Account | undefined; onOpen: () => void }) {
-  const invited = room.mine === "invited";
-  const inside = room.mine === "joined";
-  return (
-    <li>
-      <button type="button" onClick={onOpen} className={`tap group flex w-full items-center gap-3 rounded-2xl p-3 text-left hover:bg-ink/[0.035] ${line} ${invited ? "bg-co/[0.06]" : ""}`}>
-        <span className="relative shrink-0" aria-hidden="true">
-          <Face a={host ?? { name: "?", avatar: null }} size={42} />
-          <span className={`absolute -bottom-0.5 -right-1 grid h-[20px] w-[20px] place-items-center rounded-full text-white ring-2 ring-paper ${room.open ? "bg-[#12783c]" : "bg-[#4a5068]"}`}>
-            <Icon name={room.open ? "eye" : "lock"} size={11} />
-          </span>
-        </span>
-        <span className="min-w-0 flex-1 leading-tight">
-          <strong className="block truncate text-[15px]">{room.name}</strong>
-          <span className="mt-0.5 block truncate text-[13px] text-mute">
-            {invited ? `${host?.name ?? "A member"} invites you` : `by ${host?.name ?? "a member"}`} ·{" "}
-            {room.closesAt !== null ? (
-              <span className="font-semibold text-bad">
-                closes in <Closing at={room.closesAt} />
-              </span>
-            ) : (
-              `${room.people} inside`
-            )}
-          </span>
-        </span>
-        <span className="inline-flex shrink-0 items-center gap-1 text-[13.5px] font-semibold text-co">
-          {inside ? "Go in" : invited ? "Answer" : room.open ? "Join" : "Enter code"}
-          <Icon name="chevron" size={13} className="transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" />
-        </span>
-      </button>
-    </li>
-  );
-}
-
 /** For a room somebody told you about. An invite link works too. */
 function JoinByCode({ signedIn, onSignIn, onJoined }: { signedIn: boolean; onSignIn: () => void; onJoined: (id: string) => void }) {
   const [text, setText] = useState("");
@@ -268,16 +203,29 @@ function JoinByCode({ signedIn, onSignIn, onJoined }: { signedIn: boolean; onSig
     setBusy(false);
   }
   return (
-    <form onSubmit={(e) => void join(e)} className="w-full sm:ml-auto sm:w-[270px]">
-      <div className={`flex h-10 items-center gap-2 rounded-xl pl-3 pr-1 focus-within:shadow-[inset_0_0_0_2px_rgb(var(--co))] max-md:h-11 ${line}`}>
-        <Icon name="hash" size={15} className="shrink-0 text-mute" />
-        <input value={text} onChange={(e) => (setText(e.target.value), setErr(null))} maxLength={200} autoComplete="off" autoCapitalize="characters" spellCheck={false} placeholder="Room code" aria-label="Room code" className="h-full min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-mute md:text-[14.5px]" />
-        <button type="submit" disabled={busy || !text.trim()} className="press tap h-8 shrink-0 rounded-lg bg-co px-3 text-[13.5px] font-semibold text-white disabled:!bg-transparent disabled:!text-mute max-md:h-9">
+    <form onSubmit={(e) => void join(e)} className="mt-5 border-t border-white/20 pt-4">
+      <label htmlFor="room-code" className="text-[14px] font-semibold">
+        Did a friend give you a code?
+      </label>
+      <div className="mt-2 flex h-11 items-center gap-2 rounded-xl bg-[#0b0e28]/55 pl-3.5 pr-1 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.28)] focus-within:shadow-[inset_0_0_0_2px_#8aa4ff]">
+        <Icon name="hash" size={15} className="shrink-0 text-white/75" />
+        <input
+          id="room-code"
+          value={text}
+          onChange={(e) => (setText(e.target.value), setErr(null))}
+          maxLength={200}
+          autoComplete="off"
+          autoCapitalize="characters"
+          spellCheck={false}
+          placeholder="ABCD-2345"
+          className="h-full min-w-0 flex-1 bg-transparent text-[16px] font-semibold uppercase tracking-[0.06em] text-white outline-none placeholder:font-normal placeholder:text-white/65 md:text-[15px]"
+        />
+        <button type="submit" disabled={busy || !text.trim()} className="press tap h-9 shrink-0 rounded-lg bg-white px-4 text-[14px] font-semibold text-[#15171e] disabled:bg-transparent disabled:text-white/75">
           {busy ? "Joining…" : "Join"}
         </button>
       </div>
       {err && (
-        <p role="alert" className="mt-1.5 text-[13px] leading-snug text-bad">
+        <p role="alert" className="mt-2 rounded-lg bg-white px-3 py-1.5 text-[13px] font-semibold leading-snug text-[#b3182b]">
           {err}
         </p>
       )}
