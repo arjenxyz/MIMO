@@ -13,7 +13,7 @@ import { EmoteBox } from "./EmoteBox";
 import { Icon } from "../ui/Icon";
 import { ConfirmModal, Modal, ModalHead } from "../ui/Modal";
 import { REASONS } from "./Chat";
-import { Cinema, Closing, PixelDoor } from "./Cinema";
+import { Cinema, GoldButton, Closing, PixelDoor } from "./Cinema";
 import { CategoryLabel, type Account } from "./Members";
 import { Face, WatchRoomView } from "./Watch";
 
@@ -90,7 +90,7 @@ export function CodeForm({ code = "", focus, onJoined }: { code?: string; focus?
     <form onSubmit={(e) => void join(e)} className="flex w-full flex-col gap-2 text-left">
       <span className="flex items-center gap-1.5 rounded-2xl bg-soft p-1.5 ring-co/50 focus-within:ring-2">
         <input autoFocus={focus} value={text} onChange={(e) => setText(e.target.value)} maxLength={200} autoComplete="off" autoCapitalize="characters" spellCheck={false} placeholder="ABCD-2345" aria-label="Room code" className="min-h-[44px] min-w-0 flex-1 bg-transparent pl-2.5 text-[17px] font-bold uppercase tracking-[0.08em] outline-none placeholder:font-normal placeholder:text-mute" />
-        <button type="submit" disabled={busy || !text.trim()} className="press tap min-h-[44px] shrink-0 rounded-xl bg-co px-5 text-[15px] font-semibold text-white disabled:opacity-50">
+        <button type="submit" disabled={busy || !text.trim()} className="press tap min-h-[44px] shrink-0 rounded-xl bg-[#ffcf6e] px-5 text-[15px] font-bold text-[#3a1a12] hover:bg-[#ffe08a] disabled:opacity-50">
           {busy ? "…" : "Join"}
         </button>
       </span>
@@ -611,9 +611,9 @@ export function PartyRoom({ party, me, accounts, mod, notice, onMenu, onLeft, on
                 <>
                   <p className="text-[15.5px] leading-relaxed text-mute">{nameIn(accounts, party.owner_id)} invites you to watch together. If you join, the people in the room see your name.</p>
                   <div className="mt-1 flex flex-wrap justify-center gap-2">
-                    <button type="button" disabled={busy} onClick={() => void go("watch_answer", { p_room: party.id, p_yes: true })} className="btn btn-hl press min-h-[50px] px-6">
+                    <GoldButton type="button" disabled={busy} onClick={() => void go("watch_answer", { p_room: party.id, p_yes: true })}>
                       Join the room
-                    </button>
+                    </GoldButton>
                     <button type="button" disabled={busy} onClick={() => void go("watch_answer", { p_room: party.id, p_yes: false }, onLeft)} className="tap min-h-[50px] rounded-2xl bg-soft px-5 font-semibold hover:bg-line">
                       No, thanks
                     </button>
@@ -622,9 +622,9 @@ export function PartyRoom({ party, me, accounts, mod, notice, onMenu, onLeft, on
               ) : party.open && !out ? (
                 <>
                   <p className="text-[15.5px] leading-relaxed text-mute">This room is open. If you join, the people in the room see your name.</p>
-                  <button type="button" disabled={busy} onClick={() => void go("watch_enter", { p_room: party.id })} className="btn btn-hl press mt-1 min-h-[50px] px-6">
+                  <GoldButton type="button" disabled={busy} onClick={() => void go("watch_enter", { p_room: party.id })} className="mt-1">
                     Join the room
-                  </button>
+                  </GoldButton>
                 </>
               ) : (
                 <>

@@ -9,7 +9,7 @@ import type { Watch } from "@/lib/watchRoom";
 import { Icon } from "../ui/Icon";
 import { ConfirmModal } from "../ui/Modal";
 import type { Account } from "./Members";
-import { Cinema, PixelKey, PixelSeek, PixelSpeed, Seat } from "./Cinema";
+import { Cinema, GoldButton, PixelKey, PixelSeek, PixelSpeed, Seat, Ticket } from "./Cinema";
 import { WatchPlayer, type PlayerStatus } from "./WatchPlayer";
 
 export function Face({ a, size = 28 }: { a: { name: string; avatar: string | null }; size?: number }) {
@@ -258,7 +258,7 @@ export function WatchRoomView({ w, me, host, accounts, watching, setWatching, pa
     <div className="w-full">
       <form onSubmit={(e) => void suggest(e)} className="flex items-center gap-1.5 rounded-2xl bg-soft p-1.5 ring-co/40 focus-within:ring-2">
         <input value={link} onChange={(e) => setLink(e.target.value)} inputMode="url" autoComplete="off" maxLength={400} placeholder="Paste a YouTube link" aria-label="YouTube link" className="min-h-[44px] min-w-0 flex-1 bg-transparent pl-2.5 text-[16px] outline-none placeholder:text-mute" />
-        <button type="submit" disabled={!link.trim() || adding} className="press tap min-h-[44px] shrink-0 rounded-xl bg-co px-4 text-[15px] font-semibold text-white disabled:opacity-40">
+        <button type="submit" disabled={!link.trim() || adding} className="press tap min-h-[44px] shrink-0 rounded-xl bg-[#ffcf6e] px-4 text-[15px] font-bold text-[#3a1a12] hover:bg-[#ffe08a] disabled:opacity-40">
           {adding ? "Checking…" : "Add"}
         </button>
       </form>
@@ -296,9 +296,9 @@ export function WatchRoomView({ w, me, host, accounts, watching, setWatching, pa
               <p className="text-[15px] text-mute">Loading…</p>
             ) : current ? (
               <>
-                <p className="text-[14px] text-mute">{room.playing ? "On the screen now" : "Ready to start"}</p>
-                <h2 className="headword -mt-2 line-clamp-2 max-w-[560px] break-words text-[21px] leading-tight md:text-[30px]">{current.title}</h2>
-                <button
+                <Ticket label={room.playing ? "On the screen now" : "Ready to start"} title={current.title} />
+                <GoldButton
+                  icon
                   type="button"
                   onClick={() => {
                     leaveLofi();
@@ -307,11 +307,9 @@ export function WatchRoomView({ w, me, host, accounts, watching, setWatching, pa
                     if (host && !room.playing && (w.screens === 0 || room.position < 3)) w.act({ playing: true, at: new Date(w.serverNow()).toISOString() }, () => run("watch_control", { p_item: current.id, p_action: "play", p_value: null }));
                     setWatching(true);
                   }}
-                  className="btn btn-hl press min-h-[50px] px-6 text-[16.5px]"
                 >
-                  <Icon name="play" size={18} />
                   Watch together
-                </button>
+                </GoldButton>
                 <p className="max-w-[380px] text-[12px] leading-snug text-mute">
                   YouTube plays the video. By pressing this you agree to the{" "}
                   <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener noreferrer" className={quiet}>
@@ -334,13 +332,11 @@ export function WatchRoomView({ w, me, host, accounts, watching, setWatching, pa
               </>
             ) : (
               <>
-                <p className="text-[14px] text-mute">Up next</p>
-                <h2 className="headword -mt-2 line-clamp-2 max-w-[560px] break-words text-[21px] leading-tight md:text-[30px]">{next[0].title}</h2>
+                <Ticket label="Up next" title={next[0].title} />
                 {host ? (
-                  <button type="button" onClick={() => void begin(next[0].id)} className="btn btn-hl press min-h-[50px] px-6 text-[16.5px]">
-                    <Icon name="play" size={18} />
+                  <GoldButton icon type="button" onClick={() => void begin(next[0].id)}>
                     Start
-                  </button>
+                  </GoldButton>
                 ) : (
                   <p className="text-[15px] text-mute">The room admin starts it.</p>
                 )}

@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 import { watchError } from "@/lib/watch";
 import type { Party } from "@/lib/watchParty";
 import { Icon } from "../ui/Icon";
-import { Cinema, Closing, FrontRow } from "./Cinema";
+import { Cinema, GoldButton, Closing, FrontRow } from "./Cinema";
 import { CodeForm, Doors, Problem, nameField } from "./Party";
 
 /** #make-a-room: the cinema itself. A name and a door make a room, right here; the rooms are in the channel list. */
@@ -56,10 +56,10 @@ export function Lobby({
                     Nobody is inside. It closes in <Closing at={own.closesAt} />
                   </p>
                 )}
-                <button type="button" onClick={() => onOpen(own.id)} className="btn btn-hl press mt-4 min-h-[50px] w-full">
+                <GoldButton type="button" onClick={() => onOpen(own.id)} className="mt-4 w-full">
                   Go to your room
                   <Icon name="arrow" size={18} />
-                </button>
+                </GoldButton>
               </div>
             ) : (
               <form onSubmit={(e) => void make(e)} className="mt-6 flex flex-col gap-3">
@@ -70,9 +70,9 @@ export function Lobby({
                     <Problem text={err} />
                   </>
                 )}
-                <button type="submit" disabled={busy || (me !== null && name.trim().length < 2)} className="btn btn-hl press min-h-[50px] w-full disabled:opacity-50">
+                <GoldButton type="submit" disabled={busy || (me !== null && name.trim().length < 2)} className="w-full">
                   {me ? (busy ? "Opening…" : "Open the room") : "Sign in to open a room"}
-                </button>
+                </GoldButton>
               </form>
             )}
             {me && (

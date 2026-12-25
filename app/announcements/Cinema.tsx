@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ButtonHTMLAttributes, type CSSProperties, type ReactNode } from "react";
 import { clock } from "@/lib/watch";
 import { DOCK_THEMES, themeVars } from "@/lib/dockThemes";
 import { PixelFace } from "../ui/pond/PixelFriend";
@@ -169,11 +169,19 @@ export function Closing({ at }: { at: number }) {
 }
 
 const ICONS = {
-  play: ["a......", "aaa....", "aaaaa..", "aaaaaaa", "aaaaa..", "aaa....", "a......"],
+  play: ["a...", "aa..", "aaa.", "aaaa", "aaa.", "aa..", "a..."],
   pause: ["aa...aa", "aa...aa", "aa...aa", "aa...aa", "aa...aa", "aa...aa", "aa...aa"],
   next: ["a...aa", "aa..aa", "aaa.aa", "aaaaaa", "aaa.aa", "aa..aa", "a...aa"],
   stop: ["aaaaaaa", "aaaaaaa", "aaaaaaa", "aaaaaaa", "aaaaaaa", "aaaaaaa", "aaaaaaa"],
 };
+
+function PixelIcon({ name, height }: { name: keyof typeof ICONS; height: number }) {
+  return (
+    <svg viewBox={`0 0 ${ICONS[name][0].length} 7`} height={height} shapeRendering="crispEdges" aria-hidden="true">
+      {ICONS[name].flatMap((row, y) => [...row].map((c, x) => c === "a" && <rect key={`${x}.${y}`} x={x} y={y} width={1.02} height={1.02} fill="currentColor" />))}
+    </svg>
+  );
+}
 
 /** A box whose corners are cut in steps, like everything drawn in pixels. */
 const STEPS = "polygon(0 6px,3px 6px,3px 3px,6px 3px,6px 0,calc(100% - 6px) 0,calc(100% - 6px) 3px,calc(100% - 3px) 3px,calc(100% - 3px) 6px,100% 6px,100% calc(100% - 6px),calc(100% - 3px) calc(100% - 6px),calc(100% - 3px) calc(100% - 3px),calc(100% - 6px) calc(100% - 3px),calc(100% - 6px) 100%,6px 100%,6px calc(100% - 3px),3px calc(100% - 3px),3px calc(100% - 6px),0 calc(100% - 6px))";
@@ -183,13 +191,7 @@ export function PixelKey({ icon, label, gold = false, onClick, children }: { ico
   return (
     <button type="button" onClick={onClick} aria-label={label} title={label} className={`tap group shrink-0 rounded-md ${gold ? "h-11 w-[52px]" : "h-10 w-[42px] max-[370px]:w-[37px]"}`}>
       <span className={`grid h-full w-full place-items-center pb-[3px] text-[13.5px] font-bold tabular-nums group-active:pb-0 group-active:shadow-none ${gold ? "bg-[#ffcf6e] text-[#3a1a12] shadow-[inset_0_-4px_0_#d08a2c] group-hover:bg-[#ffe08a]" : "bg-soft text-ink shadow-[inset_0_-4px_0_#2a1c32] group-hover:bg-line"}`} style={{ clipPath: STEPS }}>
-        {icon ? (
-          <svg viewBox={`0 0 ${ICONS[icon][0].length} 7`} height={gold ? 17 : 14} shapeRendering="crispEdges" aria-hidden="true">
-            {ICONS[icon].flatMap((row, y) => [...row].map((c, x) => c === "a" && <rect key={`${x}.${y}`} x={x} y={y} width={1.02} height={1.02} fill="currentColor" />))}
-          </svg>
-        ) : (
-          children
-        )}
+        {icon ? <PixelIcon name={icon} height={gold ? 17 : 14} /> : children}
       </span>
     </button>
   );
@@ -230,5 +232,31 @@ export function PixelSeek({ share, children }: { /** 0 to 1 */ share: number; ch
       </span>
       {children}
     </span>
+  );
+}
+
+/** The big golden button of the cinema, cut like the keys below the video. */
+export function GoldButton({ icon = false, className = "", children, ...rest }: { /** With a play sign. */ icon?: boolean } & ButtonHTMLAttributes<HTMLButtonElement>) {
+  return (
+    <button {...rest} className={`tap group inline-block min-h-[52px] rounded-md disabled:opacity-50 ${className}`}>
+      <span className="flex min-h-[52px] w-full items-center justify-center gap-3 bg-[#ffcf6e] px-7 pb-[4px] font-show text-[17px] font-bold text-[#3a1a12] shadow-[inset_0_-5px_0_#d08a2c] group-enabled:group-hover:bg-[#ffe08a] group-enabled:group-active:pb-0 group-enabled:group-active:shadow-none" style={{ clipPath: STEPS }}>
+        {icon && <PixelIcon name="play" height={16} />}
+        {children}
+      </span>
+    </button>
+  );
+}
+
+/** A cinema ticket, with a bite out of each side. */
+const TICKET = "polygon(0 0,100% 0,100% calc(50% - 12px),calc(100% - 4px) calc(50% - 12px),calc(100% - 4px) calc(50% - 8px),calc(100% - 8px) calc(50% - 8px),calc(100% - 8px) calc(50% + 8px),calc(100% - 4px) calc(50% + 8px),calc(100% - 4px) calc(50% + 12px),100% calc(50% + 12px),100% 100%,0 100%,0 calc(50% + 12px),4px calc(50% + 12px),4px calc(50% + 8px),8px calc(50% + 8px),8px calc(50% - 8px),4px calc(50% - 8px),4px calc(50% - 12px),0 calc(50% - 12px))";
+const HOLES = "repeating-linear-gradient(90deg,#c93048 0 4px,transparent 4px 12px)";
+
+/** What is on the screen, or comes next, printed on a ticket. */
+export function Ticket({ label, title }: { label: string; title: string }) {
+  return (
+    <div className="w-full max-w-[460px] bg-[#fff3d6] px-5 py-3 text-[#3a1a12] md:px-9 md:py-5" style={{ clipPath: TICKET, backgroundImage: `${HOLES},${HOLES}`, backgroundSize: "calc(100% - 24px) 4px", backgroundPosition: "12px 6px, 12px calc(100% - 6px)", backgroundRepeat: "no-repeat" }}>
+      <p className="text-[13px] font-bold text-[#a8223a]">{label}</p>
+      <h2 className="headword mt-0.5 line-clamp-2 break-words text-[19px] !text-[#3a1a12] leading-tight md:text-[26px]">{title}</h2>
+    </div>
   );
 }
