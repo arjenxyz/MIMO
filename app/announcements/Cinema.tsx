@@ -167,3 +167,68 @@ export function Closing({ at }: { at: number }) {
     </span>
   );
 }
+
+const ICONS = {
+  play: ["a......", "aaa....", "aaaaa..", "aaaaaaa", "aaaaa..", "aaa....", "a......"],
+  pause: ["aa...aa", "aa...aa", "aa...aa", "aa...aa", "aa...aa", "aa...aa", "aa...aa"],
+  next: ["a...aa", "aa..aa", "aaa.aa", "aaaaaa", "aaa.aa", "aa..aa", "a...aa"],
+  stop: ["aaaaaaa", "aaaaaaa", "aaaaaaa", "aaaaaaa", "aaaaaaa", "aaaaaaa", "aaaaaaa"],
+};
+
+/** A box whose corners are cut in steps, like everything drawn in pixels. */
+const STEPS = "polygon(0 6px,3px 6px,3px 3px,6px 3px,6px 0,calc(100% - 6px) 0,calc(100% - 6px) 3px,calc(100% - 3px) 3px,calc(100% - 3px) 6px,100% 6px,100% calc(100% - 6px),calc(100% - 3px) calc(100% - 6px),calc(100% - 3px) calc(100% - 3px),calc(100% - 6px) calc(100% - 3px),calc(100% - 6px) 100%,6px 100%,6px calc(100% - 3px),3px calc(100% - 3px),3px calc(100% - 6px),0 calc(100% - 6px))";
+
+/** One key of the projector. It has a lower edge, and goes down when it is pressed. */
+export function PixelKey({ icon, label, gold = false, onClick, children }: { icon?: keyof typeof ICONS; label: string; gold?: boolean; onClick: () => void; children?: ReactNode }) {
+  return (
+    <button type="button" onClick={onClick} aria-label={label} title={label} className={`tap group shrink-0 rounded-md ${gold ? "h-11 w-[52px]" : "h-10 w-[42px] max-[370px]:w-[37px]"}`}>
+      <span className={`grid h-full w-full place-items-center pb-[3px] text-[13.5px] font-bold tabular-nums group-active:pb-0 group-active:shadow-none ${gold ? "bg-[#ffcf6e] text-[#3a1a12] shadow-[inset_0_-4px_0_#d08a2c] group-hover:bg-[#ffe08a]" : "bg-soft text-ink shadow-[inset_0_-4px_0_#2a1c32] group-hover:bg-line"}`} style={{ clipPath: STEPS }}>
+        {icon ? (
+          <svg viewBox={`0 0 ${ICONS[icon][0].length} 7`} height={gold ? 17 : 14} shapeRendering="crispEdges" aria-hidden="true">
+            {ICONS[icon].flatMap((row, y) => [...row].map((c, x) => c === "a" && <rect key={`${x}.${y}`} x={x} y={y} width={1.02} height={1.02} fill="currentColor" />))}
+          </svg>
+        ) : (
+          children
+        )}
+      </span>
+    </button>
+  );
+}
+
+/** The speed, as a key that opens the device's own list. */
+export function PixelSpeed({ value, rates, onPick }: { value: number; rates: readonly number[]; onPick: (rate: number) => void }) {
+  return (
+    <label className="relative block h-10 w-[56px] max-[370px]:w-[46px] shrink-0 rounded-md ring-[#ffcf6e] [&:has(:focus-visible)]:ring-2" title="Speed for everyone">
+      <span className="sr-only">Speed for everyone</span>
+      <span className="grid h-full w-full place-items-center bg-soft pb-[3px] text-[13.5px] font-bold tabular-nums shadow-[inset_0_-4px_0_#2a1c32]" style={{ clipPath: STEPS }} aria-hidden="true">
+        {value}×
+      </span>
+      <select value={value} onChange={(e) => onPick(Number(e.target.value))} className="absolute inset-0 h-full w-full cursor-pointer bg-paper text-[16px] text-ink opacity-0">
+        {rates.map((r) => (
+          <option key={r} value={r}>
+            {r}×
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+/** The time of the video: a red carpet, and Duko walks over it. The real slider lies on top, unseen. */
+export function PixelSeek({ share, children }: { /** 0 to 1 */ share: number; children: ReactNode }) {
+  const at = `${(Math.min(1, Math.max(0, share)) * 100).toFixed(2)}%`;
+  return (
+    <span className="group relative block h-9 min-w-0 flex-1 rounded-md ring-[#ffcf6e] [&:has(:focus-visible)]:ring-2">
+      <span className="absolute inset-x-0 bottom-[5px] h-3 bg-soft" style={{ clipPath: "polygon(0 3px,3px 3px,3px 0,calc(100% - 3px) 0,calc(100% - 3px) 3px,100% 3px,100% calc(100% - 3px),calc(100% - 3px) calc(100% - 3px),calc(100% - 3px) 100%,3px 100%,3px calc(100% - 3px),0 calc(100% - 3px))" }} aria-hidden="true">
+        <span className="absolute inset-y-0 left-0 bg-[#c93048] shadow-[inset_0_3px_0_#ffcf6e,inset_0_-3px_0_#8f1a30]" style={{ width: at }} />
+      </span>
+      {/* It stays inside the bar at both ends. */}
+      <span className="pointer-events-none absolute inset-x-[13px] bottom-[14px]" aria-hidden="true">
+        <span className="absolute bottom-0 -translate-x-1/2" style={{ left: at }}>
+          <PixelFace who="duck" className="h-[22px] w-auto -scale-x-100" />
+        </span>
+      </span>
+      {children}
+    </span>
+  );
+}

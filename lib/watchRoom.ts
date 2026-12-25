@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/client";
 import { onReturn } from "./onReturn";
-import { EMOJIS } from "./chat";
 import type { WatchItem, WatchRoom, WatchVote } from "./watch";
 
 type Sb = ReturnType<typeof createClient>;
@@ -15,8 +14,6 @@ const client = (): Sb | null => {
     return null;
   }
 };
-
-export type Cheer = { id: number; user: string; emoji: string };
 
 export type Watch = {
   /** Null until the first load; the room is closed or can't be read if it stays null. */
@@ -33,8 +30,6 @@ export type Watch = {
   watchers: string[];
   /** How many pages have the video open: one person can have two. */
   screens: number;
-  cheers: Cheer[];
-  cheer: (emoji: string) => void;
 };
 
 const ROOM_COLUMNS = "item_id,playing,position,rate,at,next_at,next_note,shared,name,open";
@@ -46,7 +41,6 @@ export function useWatch(me: string | null, open: boolean, watching: boolean, ro
   const [voteRows, setVoteRows] = useState<WatchVote[]>([]);
   const [watchers, setWatchers] = useState<string[]>([]);
   const [screens, setScreens] = useState(0);
-  const [cheers, setCheers] = useState<Cheer[]>([]);
   const offset = useRef(0);
   const load = useRef<() => void>(() => {});
   const asked = useRef(0);
@@ -70,11 +64,7 @@ export function useWatch(me: string | null, open: boolean, watching: boolean, ro
     let shownItem: number | null = null;
     const read = async () => {
       const n = ++count.current;
-      const [r, open_, played] = await Promise.all([
-        sb.from("watch_room").select(ROOM_COLUMNS).eq("id", roomId).maybeSingle(),
-        sb.from("watch_items").select("*").eq("room_id", roomId).in("status", ["suggested", "queued", "playing"]).order("created_at").limit(150),
-        sb.from("watch_items").select("*").eq("room_id", roomId).eq("status", "played").order("played_at", { ascending: false }).limit(6),
-      ]);
+      const [r, open_, played] = await Promise.all([sb.from("watch_room").select(ROOM_COLUMNS).eq("id", roomId).maybeSingle(), sb.from("watch_items").select("*").eq("room_id", roomId).in("status", ["suggested", "queued", "playing"]).order("created_at").limit(150), sb.from("watch_items").select("*").eq("room_id", roomId).eq("status", "played").order("played_at", { ascending: false }).limit(6)]);
       const list = [...((open_.data as WatchItem[] | null) ?? []), ...((played.data as WatchItem[] | null) ?? [])];
       const ids = list.filter((i) => i.status === "suggested" || i.status === "queued").map((i) => i.id);
       const v = ids.length ? await sb.from("watch_votes").select("item_id,user_id").in("item_id", ids) : { data: [] };
@@ -144,7 +134,7 @@ export function useWatch(me: string | null, open: boolean, watching: boolean, ro
     };
   }, [on, roomId]);
 
-  // Who is watching, and quick reactions. Nothing here is stored; only an account id and an emoji go out.
+  // Who is watching. Nothing here is stored; only an account id goes out.
   useEffect(() => {
     setWatchers([]);
     setScreens(0);
@@ -154,32 +144,16 @@ export function useWatch(me: string | null, open: boolean, watching: boolean, ro
     const ch = sb.channel(roomId === "main" ? "mimo-watch" : `mimo-watch-${roomId}`, { config: { presence: { key: `${me}:${Math.random().toString(36).slice(2, 8)}` } } });
     const mine = { ch, ready: false };
     live.current = mine;
-    let n = 0;
-    const timers = new Set<number>();
     ch.on("presence", { event: "sync" }, () => {
       const keys = Object.keys(ch.presenceState());
       setWatchers([...new Set(keys.map((k) => k.split(":")[0]))]);
       setScreens(keys.length);
-    })
-      .on("broadcast", { event: "cheer" }, ({ payload }) => {
-        const p = (payload ?? {}) as { u?: unknown; e?: unknown };
-        if (typeof p.u !== "string" || typeof p.e !== "string" || !(EMOJIS as readonly string[]).includes(p.e)) return;
-        const c = { id: ++n, user: p.u, emoji: p.e };
-        setCheers((l) => [...l, c].slice(-8));
-        const t = window.setTimeout(() => {
-          timers.delete(t);
-          setCheers((l) => l.filter((x) => x !== c));
-        }, 3500);
-        timers.add(t);
-      })
-      .subscribe((s) => {
-        mine.ready = s === "SUBSCRIBED";
-        if (mine.ready && here.current) void ch.track({ w: 1 });
-      });
+    }).subscribe((s) => {
+      mine.ready = s === "SUBSCRIBED";
+      if (mine.ready && here.current) void ch.track({ w: 1 });
+    });
     return () => {
       live.current = null;
-      timers.forEach((t) => window.clearTimeout(t));
-      setCheers([]);
       void sb.removeChannel(ch);
     };
   }, [on, me, roomId]);
@@ -190,21 +164,6 @@ export function useWatch(me: string | null, open: boolean, watching: boolean, ro
     if (watching) void l.ch.track({ w: 1 });
     else void l.ch.untrack();
   }, [watching]);
-
-  const last = useRef(0);
-  const cheer = useCallback(
-    (emoji: string) => {
-      const l = live.current;
-      const now = Date.now();
-      if (!l?.ready || !me || now - last.current < 400) return;
-      last.current = now;
-      void l.ch.send({ type: "broadcast", event: "cheer", payload: { u: me, e: emoji } });
-      const c = { id: -now, user: me, emoji };
-      setCheers((x) => [...x, c].slice(-8));
-      window.setTimeout(() => setCheers((x) => x.filter((y) => y !== c)), 3500);
-    },
-    [me],
-  );
 
   const votes = useMemo(() => {
     const m = new Map<number, string[]>();
@@ -223,5 +182,5 @@ export function useWatch(me: string | null, open: boolean, watching: boolean, ro
       if (!sending.current) load.current();
     });
   }, []);
-  return { room, items, votes, current, serverNow, reload, act, watchers, screens, cheers, cheer };
+  return { room, items, votes, current, serverNow, reload, act, watchers, screens };
 }
