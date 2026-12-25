@@ -426,7 +426,8 @@ export function Market({ me, roles, onMenu, onManage, stale }: { me: Member; rol
 function ShopWindow({ set, has, onOpen }: { set: MarketSet; has: boolean; onOpen: () => void }) {
   return (
     <section aria-label="In the window today" className="relative overflow-hidden rounded-[24px] bg-[#0f1f6b] text-white">
-      <Awning />
+      <Awning px={2} className="md:hidden" />
+      <Awning px={3} className="max-md:hidden" />
       <div className="flex flex-col gap-5 px-5 pb-6 pt-5 sm:flex-row-reverse sm:items-center sm:gap-6 md:px-6 md:pb-7 lg:gap-8 lg:px-9 lg:pb-8 lg:pt-6">
         <button type="button" onClick={onOpen} tabIndex={-1} aria-hidden="true" className="press block aspect-[4/3] w-full shrink-0 overflow-hidden rounded-[18px] border-[5px] border-white sm:w-[54%] md:max-lg:aspect-auto md:max-lg:min-h-[230px] md:max-lg:self-stretch lg:max-w-[372px]">
           <ThingArt thing={set} big />

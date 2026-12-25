@@ -55,7 +55,7 @@ import { useDockGate } from "@/lib/dockGate";
 import { useLooks } from "@/lib/dockLooks";
 import { MARKET } from "@/lib/market";
 import { Market } from "./Market";
-import { Coin } from "./MarketArt";
+import { ShopDoor } from "./MarketArt";
 import { Framed } from "./Wear";
 import { joinLofi, useLofi } from "@/lib/voice/lofi";
 
@@ -749,18 +749,7 @@ function TheDock() {
         }
       />
       <nav aria-label="Channels" className="list-scroll relative -mx-1 mt-1 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-1 pb-3">
-        {user && (
-          <button
-            type="button"
-            onClick={openMarket}
-            aria-current={room === MARKET ? "page" : undefined}
-            className={`tap mb-3 flex min-h-[44px] w-full shrink-0 items-center gap-2 rounded-xl px-2.5 text-left text-[15px] font-semibold ${room === MARKET ? "bg-ink/[0.07] text-ink" : "text-ink hover:bg-ink/[0.04]"}`}
-          >
-            <Icon name="store" size={20} className="shrink-0 text-co" />
-            <span className="min-w-0 flex-1 truncate">Market</span>
-            <Coin size={18} />
-          </button>
-        )}
+        {user && <ShopDoor here={room === MARKET} onOpen={openMarket} />}
         {onlyNew && (
           <button type="button" onClick={toggleOnlyNew} className="tap flex min-h-[40px] shrink-0 items-center gap-2 rounded-xl bg-hl/50 px-3 text-left text-[14px] text-ink hover:bg-hl/70">
             <span className="min-w-0 flex-1">{visible.some((c) => c.id !== channel && fresh(c)) ? "Only what’s new" : "Nothing new now"}</span>
@@ -917,7 +906,7 @@ function TheDock() {
       className="-mx-4 -mb-[calc(2.5rem+env(safe-area-inset-bottom))] -mt-5 flex h-[100dvh] flex-col md:m-0 md:h-[100dvh] md:flex-row"
     >
       {/* The server and its channels, like a chat app, drawn like the rest of MIMO. */}
-      <aside className="hidden w-[264px] shrink-0 flex-col bg-rail px-4 pb-4 md:flex">{column}</aside>
+      <aside aria-label="The Dock" className="hidden w-[264px] shrink-0 flex-col bg-rail px-4 pb-4 md:flex">{column}</aside>
 
       {room === MARKET && user ? (
         <Market
