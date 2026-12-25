@@ -3,7 +3,8 @@ import PIECES from "./paintedPieces.json";
 /**
  * The painted sets of the Market: not pixels, but digital paintings. One big picture is cut into a banner and a card,
  * and every part of it that moves is its own layer (public/market/1/<id>/<n>.webp). Where a layer stands and how it
- * moves is in paintedPieces.json, in units of a stage that is 960 wide (416 for a frame).
+ * moves is in layers.json beside it, in units of a stage that is 960 wide (416 for a frame). Only the colours are in
+ * paintedPieces.json, so a page that shows no painting loads nothing of it.
  * When a picture changes, its folder gets a new number, because browsers keep the files (next.config.mjs).
  */
 export type Move = {
@@ -27,9 +28,12 @@ export type Move = {
   spin?: number[];
   /** It swings from a point: [part of a turn, seconds, x, y, start]. */
   rock?: number[];
+  /** Wings, or a light that turns: it gets narrow and wide again: [least, seconds, x of its middle, start]. */
+  flap?: number[];
 };
 export type Layer = { file: number; x: number; y: number; w: number; h: number; /** It stands on the ground of the card. */ low?: boolean; /** It only makes lighter. */ light?: boolean; alpha?: number; move?: Move };
-export type Piece = { dark?: boolean; /** The colour of a card where its words stand. */ paper?: string; /** The colours behind it, from the top to the ground. */ sky?: string[]; layers: Layer[] };
+export type Piece = { dark?: boolean; /** The colour of a card where its words stand. */ paper?: string; /** The colours behind it, from the top to the ground. */ sky?: string[] };
+export type Art = { layers: Layer[]; img: (HTMLImageElement | HTMLCanvasElement)[] };
 export const PAINTED = PIECES as Record<string, Piece>;
 export const PAINTED_IDS = Object.keys(PAINTED);
 export const isPainted = (id: string) => id in PAINTED;
@@ -37,7 +41,7 @@ export const isPainted = (id: string) => id in PAINTED;
 const isFrame = (id: string) => id.startsWith("frame-");
 /** The moment that a picture shows while it stands still. */
 export const poseOf = (id: string) => (isFrame(id) ? 19 : 31);
-export const fileOf = (id: string, name: number | "still") => `/market/1/${id}/${name}.webp`;
+export const fileOf = (id: string, name: number | string) => `/market/1/${id}/${typeof name === "number" ? `${name}.webp` : name}`;
 
 const TAU = Math.PI * 2;
 const mod = (a: number, n: number) => ((a % n) + n) % n;
@@ -49,8 +53,8 @@ const ease = (v: number) => {
 /** One layer at one moment. `W`, `H`: the stage. */
 function drawLayer(c: CanvasRenderingContext2D, img: HTMLImageElement | HTMLCanvasElement, l: Layer, t: number, W: number, H: number) {
   const m = l.move ?? {};
-  const { w, h } = l;
-  let x = l.x;
+  const { h } = l;
+  let { x, w } = l;
   let y = l.y + (l.low ? H : 0);
   let a = l.alpha ?? 1;
   const wave = (s: number, p = 0) => Math.sin(TAU * (t / s + p));
@@ -69,6 +73,12 @@ function drawLayer(c: CanvasRenderingContext2D, img: HTMLImageElement | HTMLCanv
   // Strips lie on whole pixels of the screen, so no line shows between them.
   const px = c.getTransform().a;
   const on = (v: number) => Math.round(v * px) / px;
+  if (m.flap) {
+    const [least, s, mid, p = 0] = m.flap;
+    const k = least + (1 - least) * (0.5 + 0.5 * wave(s, p));
+    x = mid + (x - mid) * k;
+    w *= k;
+  }
   c.save();
   c.globalCompositeOperation = l.light ? "screen" : "source-over";
   c.globalAlpha = a;
@@ -121,9 +131,10 @@ function drawLayer(c: CanvasRenderingContext2D, img: HTMLImageElement | HTMLCanv
   } else if (m.spin) {
     const [s, cx, cy, above] = m.spin;
     if (above) c.globalAlpha = a * ease((Math.cos((TAU * t) / s) + 0.42) / 0.3);
-    c.translate(cx, cy);
+    const from = cy + (l.low ? H : 0);
+    c.translate(cx, from);
     c.rotate((TAU * t) / s);
-    c.drawImage(img, x - cx, y - cy, w, h);
+    c.drawImage(img, x - cx, y - from, w, h);
   } else if (m.rock) {
     const [r, s, cx, cy, p = 0] = m.rock;
     const from = cy + (l.low ? H : 0);
@@ -141,13 +152,13 @@ export function stageOf(id: string, width: number, height: number) {
   const k = Math.max(width / 960, height / 360);
   return { W: 960, H: 360, k, x: Math.round((width - 960 * k) / 2), y: Math.round((height - 360 * k) / 2) };
 }
-export function paintPiece(c: CanvasRenderingContext2D, id: string, art: (HTMLImageElement | HTMLCanvasElement)[], t: number) {
+export function paintPiece(c: CanvasRenderingContext2D, id: string, art: Art, t: number) {
   const { W, H, k, x, y } = stageOf(id, c.canvas.width, c.canvas.height);
   c.setTransform(1, 0, 0, 1, 0, 0);
   c.clearRect(0, 0, c.canvas.width, c.canvas.height);
   c.setTransform(k, 0, 0, k, x, y);
   c.imageSmoothingQuality = "high";
-  PAINTED[id].layers.forEach((l, i) => drawLayer(c, art[i], l, t, W, H));
+  art.layers.forEach((l, i) => drawLayer(c, art.img[i], l, t, W, H));
 }
 
 const kept = new Map<string, Promise<HTMLImageElement>>();
@@ -162,8 +173,19 @@ function picture(src: string): Promise<HTMLImageElement> {
   p.catch(() => kept.delete(src));
   return p;
 }
-export const layersOf = (id: string) => Promise.all(PAINTED[id].layers.map((l) => picture(fileOf(id, l.file))));
-export const stillOf = (id: string) => picture(fileOf(id, "still"));
+const arts = new Map<string, Promise<Art>>();
+/** Everything a painting needs to move. */
+export function artOf(id: string): Promise<Art> {
+  const old = arts.get(id);
+  if (old) return old;
+  const p = fetch(fileOf(id, "layers.json"))
+    .then((r) => (r.ok ? (r.json() as Promise<Layer[]>) : Promise.reject(new Error(id))))
+    .then(async (layers) => ({ layers, img: await Promise.all(layers.map((l) => picture(fileOf(id, l.file)))) }));
+  arts.set(id, p);
+  p.catch(() => arts.delete(id));
+  return p;
+}
+export const stillOf = (id: string) => picture(fileOf(id, "still.webp"));
 
 /**
  * All paintings share one clock, about 30 pictures a second. So a card always fits its banner. It stands still when

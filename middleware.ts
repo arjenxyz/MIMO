@@ -25,7 +25,7 @@ export const config = {
   matcher: [
     {
       // The questions every open page asks don't need a session, and a page that is only loaded ahead doesn't either.
-      source: "/((?!_next/static|_next/image|favicon.ico|icons/|manifest.webmanifest|api/status|api/release|api/word-of-the-day|api/ban-status|.*\\.(?:png|jpg|webp|svg|ico|woff|mp4)$).*)",
+      source: "/((?!_next/static|_next/image|favicon.ico|icons/|market/|manifest.webmanifest|api/status|api/release|api/word-of-the-day|api/ban-status|.*\\.(?:png|jpg|webp|svg|ico|woff|mp4)$).*)",
       missing: [
         { type: "header", key: "next-router-prefetch" },
         { type: "header", key: "purpose", value: "prefetch" },

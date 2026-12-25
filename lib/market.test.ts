@@ -17,7 +17,7 @@ const CARD_SCENES = [...CARDS, ...sets.CARD_SCENES];
 
 describe("market", () => {
   it("has a drawing for everything the database sells from the start", () => {
-    const sql = ["20261225180000_market", "20261225210000_banners_to_market", "20261226000000_moving_frames", "20261226030000_moving_cards", "20261226060000_more_frames", "20261226090000_full_sets", "20261227000000_painted_sets"].map((f) => readFileSync(`supabase/migrations/${f}.sql`, "utf8")).join("\n");
+    const sql = ["20261225180000_market", "20261225210000_banners_to_market", "20261226000000_moving_frames", "20261226030000_moving_cards", "20261226060000_more_frames", "20261226090000_full_sets", "20261227000000_painted_sets", "20261227030000_thirty_painted_sets"].map((f) => readFileSync(`supabase/migrations/${f}.sql`, "utf8")).join("\n");
     const sold = [...sql.matchAll(/\('((?:frame|card|banner)-[a-z-]+)', '(\w+)'/g)].map((m) => m[1]);
     expect(sold.sort()).toEqual([...new Set([...FRAME_IDS, ...CARD_IDS, ...Object.keys(BANNER_TOPS), ...PAINTED_IDS])].sort());
     expect(Object.entries(BANNER_TOPS).filter(([id]) => bannerArt(id) === id)).toEqual(SCENES.map((s) => [s.id, s.sky[0]]));

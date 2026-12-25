@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type CSSProperties } from "react";
-import { PAINTED, layersOf, onPaint, paintPiece, poseOf, stillOf } from "@/lib/painted";
+import { PAINTED, artOf, onPaint, paintPiece, poseOf, stillOf, type Art } from "@/lib/painted";
 import { whileHovered } from "@/lib/whileHovered";
 
 /**
@@ -16,9 +16,9 @@ export function Painted({ id, live, className, style }: { id: string; live: bool
     if (!el || !c) return;
     const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const pose = poseOf(id);
-    const quick = live !== true && !id.startsWith("card-");
+    const quick = live !== true;
     let on = true;
-    let art: HTMLImageElement[] | null = null;
+    let art: Art | null = null;
     let still: HTMLImageElement | null = null;
     let t = pose;
     let wanted = false;
@@ -32,10 +32,10 @@ export function Painted({ id, live, className, style }: { id: string; live: bool
       c.setTransform(1, 0, 0, 1, 0, 0);
       c.clearRect(0, 0, el.width, el.height);
       c.imageSmoothingQuality = "high";
-      c.drawImage(still, (el.width - still.width * k) / 2, (el.height - still.height * k) / 2, still.width * k, still.height * k);
+      c.drawImage(still, (el.width - still.width * k) / 2, (el.height - still.height * k) / (id.startsWith("card-") ? 1 : 2), still.width * k, still.height * k);
     };
     // Without a connection its colours stay.
-    const load = () => layersOf(id).then((a) => {
+    const load = () => artOf(id).then((a) => {
       if (!on) return;
       art = a;
       paint();

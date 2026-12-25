@@ -13,14 +13,14 @@ export const THEMES: { id: Theme; name: string }[] = [
   { id: "simple", name: "Simple" },
 ];
 const IN: Record<Theme, string> = {
-  animals: "frame-cat frame-frog frame-bunny frame-panda frame-dinos frame-snake card-pond card-cats card-dino",
+  animals: "frame-cat frame-frog frame-bunny frame-panda frame-dinos frame-snake card-pond card-cats card-dino set-art-koi set-art-savanna",
   nature:
-    "frame-flowers frame-snow frame-rainbow frame-autumn frame-blossom frame-thunder card-garden card-snow card-rain card-camp banner-farm banner-bamboo banner-rain banner-desert banner-garden banner-blossom banner-autumn banner-waterfall banner-camp banner-snow banner-volcano",
-  sea: "frame-koi frame-shark card-sea card-reef card-beach banner-dock banner-beach banner-sea banner-lighthouse banner-ship",
-  space: "frame-space frame-aurora frame-planets card-night card-space banner-space banner-lights",
-  food: "frame-donut frame-pizza frame-honey card-bakery banner-candy",
-  magic: "frame-gems frame-flame frame-wings frame-devil frame-ghosts frame-crown frame-dragon card-ghosts card-dragon banner-castle",
-  fun: "frame-hearts frame-music frame-robot frame-neon frame-friends frame-cars frame-train card-race card-balloons card-party card-robots card-train card-coins card-roofs banner-balloons banner-train banner-library banner-city banner-market",
+    "frame-flowers frame-snow frame-rainbow frame-autumn frame-blossom frame-thunder card-garden card-snow card-rain card-camp banner-farm banner-bamboo banner-rain banner-desert banner-garden banner-blossom banner-autumn banner-waterfall banner-camp banner-snow banner-volcano set-sakura set-forest set-ice set-art-aurora set-art-forest set-art-lavender set-art-autumn set-art-cranes set-art-desert set-art-sunflower set-art-raingarden set-art-volcano set-art-jungle set-art-village set-art-tulips set-art-camp",
+  sea: "frame-koi frame-shark card-sea card-reef card-beach banner-dock banner-beach banner-sea banner-lighthouse banner-ship set-ocean set-art-deep set-art-lagoon set-art-lighthouse",
+  space: "frame-space frame-aurora frame-planets card-night card-space banner-space banner-lights set-galaxy set-art-planet set-art-crystal",
+  food: "frame-donut frame-pizza frame-honey card-bakery banner-candy set-candy",
+  magic: "frame-gems frame-flame frame-wings frame-devil frame-ghosts frame-crown frame-dragon card-ghosts card-dragon banner-castle set-castle set-art-skywhale set-art-lantern set-art-dragon set-art-phoenix set-art-cave set-art-moongarden set-art-pumpkin",
+  fun: "frame-hearts frame-music frame-robot frame-neon frame-friends frame-cars frame-train card-race card-balloons card-party card-robots card-train card-coins card-roofs banner-balloons banner-train banner-library banner-city banner-market set-city set-art-sky set-art-rooftop set-art-bosphorus set-art-balloons set-art-train set-art-codenight set-art-runway",
   simple: "card-grape card-mint card-peach",
 };
 const OF = new Map(Object.entries(IN).flatMap(([theme, ids]) => ids.split(" ").map((id) => [id, theme as Theme])));
