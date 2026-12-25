@@ -29,9 +29,9 @@ function Group({ name, children, className = "" }: { name: string; children: Rea
 /** In the Market the departments stand in the place of the channels, with the way back over them. */
 export function MarketNav({ place, news, onPlace, onEarn, onBack, children }: { place: Place; /** Something new waits in the channels. */ news: boolean; onPlace: (p: Place) => void; onEarn: () => void; onBack: () => void; children?: ReactNode }) {
   return (
-    <nav aria-label="Market" className="list-scroll relative -mx-1 mt-1 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-1 pb-3">
-      {/* It stands where the door was: the second half of a double click must not go back at once. */}
-      <button type="button" data-market="back" onClick={(e) => e.detail < 2 && onBack()} className="press tap mb-3 mt-1 flex min-h-[53px] w-full shrink-0 items-center gap-2.5 rounded-2xl bg-paper px-3 text-left font-show text-[16px] font-bold ring-1 ring-line hover:ring-2 hover:ring-co">
+    <nav aria-label="Market" className="mt-2 flex min-h-0 flex-1 flex-col">
+      {/* It stays while the list under it scrolls. It stands where the door was: the second half of a double click must not go back at once. */}
+      <button type="button" data-market="back" onClick={(e) => e.detail < 2 && onBack()} className="press tap mb-2 flex min-h-[53px] w-full shrink-0 items-center gap-2.5 rounded-2xl bg-paper px-3 text-left font-show text-[16px] font-bold ring-1 ring-line hover:ring-2 hover:ring-co">
         <Icon name="back" size={20} className="shrink-0 text-co" />
         <span className="min-w-0 flex-1 truncate">Back to channels</span>
         {news && (
@@ -40,6 +40,7 @@ export function MarketNav({ place, news, onPlace, onEarn, onBack, children }: { 
           </span>
         )}
       </button>
+      <div className="list-scroll relative -mx-1 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-1 pb-3">
       <Group name="Market">
         {PLACES.map((p) => (
           <button key={p.id} type="button" onClick={() => onPlace(p.id)} aria-current={place === p.id ? "page" : undefined} className={row(place === p.id)}>
@@ -48,7 +49,7 @@ export function MarketNav({ place, news, onPlace, onEarn, onBack, children }: { 
           </button>
         ))}
       </Group>
-      <Group name="For you" className="mt-4">
+      <Group name="For you" className="mt-2">
         <button type="button" onClick={() => onPlace("mine")} aria-current={place === "mine" ? "page" : undefined} className={row(place === "mine")}>
           <Sign>
             <Icon name="hanger" size={20} />
@@ -68,7 +69,8 @@ export function MarketNav({ place, news, onPlace, onEarn, onBack, children }: { 
           Make your own
         </Link>
       </Group>
-      {children && <div className="mt-4">{children}</div>}
+      {children && <div className="mt-3">{children}</div>}
+      </div>
     </nav>
   );
 }
