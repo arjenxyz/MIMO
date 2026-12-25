@@ -477,7 +477,7 @@ function CountUp({ to }: { to: number }) {
     let raf = 0;
     const start = performance.now();
     const step = (t: number) => {
-      const k = Math.min(1, (t - start) / 700);
+      const k = Math.min(1, Math.max(0, (t - start) / 700));
       setN(Math.round(to * (1 - Math.pow(1 - k, 3))));
       if (k < 1) raf = requestAnimationFrame(step);
     };

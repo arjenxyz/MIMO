@@ -1,5 +1,6 @@
 "use client";
 
+import { spell } from "@/lib/content/spell";
 import { useRouter } from "next/navigation";
 import { checkDue } from "@/lib/store/checks";
 import { useEffect, useMemo, useState } from "react";
@@ -64,18 +65,18 @@ export default function TodayPage() {
 
   // The words of today's reviews, the closest to being forgotten first; with none, the newest words.
   const words = useMemo(() => {
-    const learned = new Set<string>();
+    const started = new Set<string>();
     for (const { senseId } of cards.values()) {
       const info = senses.get(senseId);
-      if (info) learned.add(info.entry.lemma);
+      if (info) started.add(info.entry.lemma);
     }
     // When each word was first answered, to find the ones learned last.
     const first = new Map<string, HomeWord & { at: string }>();
     for (const x of reviews) {
       const info = senses.get(x.senseId);
-      if (!info || isScreeningReview(x) || !learned.has(info.entry.lemma)) continue;
+      if (!info || isScreeningReview(x) || !started.has(info.entry.lemma)) continue;
       const had = first.get(info.entry.lemma);
-      if (!had || x.reviewedAt < had.at) first.set(info.entry.lemma, { id: x.senseId, word: info.entry.lemma, tr: info.sense.tr, memory: null, at: x.reviewedAt });
+      if (!had || x.reviewedAt < had.at) first.set(info.entry.lemma, { id: x.senseId, word: spell(info.entry.lemma, info.sense.tr), tr: info.sense.tr, memory: null, at: x.reviewedAt });
     }
     const scheduler = createScheduler();
     const now = new Date();
@@ -90,10 +91,10 @@ export default function TodayPage() {
       // Answered a moment ago and asked again soon: that word is fresh.
       if (memory > 0.95) continue;
       const had = weak.get(info.entry.lemma);
-      if (!had || memory < had.memory) weak.set(info.entry.lemma, { id: i.senseId, word: info.entry.lemma, tr: info.sense.tr, memory });
+      if (!had || memory < had.memory) weak.set(info.entry.lemma, { id: i.senseId, word: spell(info.entry.lemma, info.sense.tr), tr: info.sense.tr, memory });
     }
     const fading = [...weak.values()].sort((a, b) => a.memory - b.memory).slice(0, 3);
-    return { learned: learned.size, weak: weak.size, fading, newest: [...first.values()].sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, 3) };
+    return { started: started.size, weak: weak.size, fading, newest: [...first.values()].sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, 3) };
   }, [cards, senses, full, reviews]);
 
   if (!ready) return <Loading label="Loading" />;
@@ -145,7 +146,7 @@ export default function TodayPage() {
         weak={words.weak}
         reviewsLeft={reviewsLeft}
         newLeft={newLeft}
-        learned={words.learned}
+        started={words.started}
         action={total > 0 ? "start" : full.limitReached ? "more" : "practice"}
         going={going}
         onKeepGoing={async () => {

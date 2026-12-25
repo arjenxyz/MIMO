@@ -14,11 +14,13 @@ import { clearDraft, loadDraft, saveDraft } from "@/lib/store/draft";
 import { isStudyDraft, resumeStudy, STUDY_DRAFT as DRAFT, type Stats, type StudyDraft } from "@/lib/engine/studyDraft";
 import { studyDay } from "@/lib/engine/day";
 import { speak } from "@/lib/speak";
+import { spell } from "@/lib/content/spell";
 import { EntryView } from "../ui/EntryView";
 import { Icon } from "../ui/Icon";
 import { Loading } from "../ui/Loading";
 import { Note } from "../ui/Note";
 import { ReportButton } from "../ui/ReportButton";
+import { RunHead, RunWater } from "../ui/RunHead";
 import { NextButton } from "./NextButton";
 import { trTip } from "@/lib/content/trTips";
 import { SpeakButton } from "../ui/SpeakButton";
@@ -307,7 +309,7 @@ function Study() {
             <ul className="mt-1">
               {missed.slice(0, 8).map(({ entry, sense }) => (
                 <li key={sense.id} className="flex min-h-[52px] items-center justify-between gap-3 border-b border-line">
-                  <span className="font-serif text-[18px] font-bold">{entry.lemma}</span>
+                  <span className="font-serif text-[18px] font-bold">{spell(entry.lemma)}</span>
                   <span className="truncate text-[15px] text-mute">{sense.tr}</span>
                 </li>
               ))}
@@ -360,33 +362,19 @@ function Study() {
   }
 
   return (
-    <div className="mx-auto flex min-h-[100dvh] max-w-[640px] flex-col px-4 pb-6 pt-3 md:pt-8">
-      <header className="flex items-center gap-3">
-        <Link
-          href="/"
-          aria-label="End session"
-          className="tap grid h-11 w-11 shrink-0 place-items-center rounded-full border-2 border-line bg-paper hover:border-co/50"
-          onClick={() => {
-            clearDraft(DRAFT);
-            void sync();
-          }}
-        >
-          <Icon name="close" />
-        </Link>
-        <div
-          className="h-4 flex-1 overflow-hidden rounded-full border-2 border-line bg-paper p-[2px]"
-          role="progressbar"
-          aria-label="Progress"
-          aria-valuemin={0}
-          aria-valuemax={total}
-          aria-valuenow={index}
-        >
-          <div className="h-full min-w-[8px] rounded-full bg-co transition-[width] duration-500 ease-out" style={{ width: `${(index / total) * 100}%` }} />
-        </div>
-        <span className="shrink-0 rounded-lg border-2 border-transparent bg-hl px-2 py-0.5 text-[13px] font-bold tabular-nums">
-          {index + 1} / {total}
-        </span>
-      </header>
+    <div className="isolate mx-auto flex min-h-[100dvh] max-w-[640px] flex-col px-4 pb-6 pt-3 md:pt-8">
+      <RunWater />
+      <RunHead
+        href="/"
+        leave="End session"
+        onLeave={() => {
+          clearDraft(DRAFT);
+          void sync();
+        }}
+        share={index / total}
+        count={`${index + 1} / ${total}`}
+        happy={outcome?.verdict === "correct"}
+      />
 
       <div className="flex flex-1 flex-col pt-6" key={index}>
         {item?.kind === "intro" && info && (
@@ -394,7 +382,7 @@ function Study() {
             <p className="text-[18px] first-letter:uppercase leading-none text-co">{item.fromCheck ? "let's learn this one ✦" : item.again ? "one more look ✦" : "a new word ✦"}</p>
             <div className="flex-1">
               <div className={PROMPT}>
-                <EntryView entry={info.entry} focus={info.sense} only page examples={1} />
+                <EntryView entry={info.entry} focus={info.sense} only examples={1} />
               </div>
               <div className="mt-4">
                 <ReportButton senseId={info.sense.id} />
@@ -474,8 +462,8 @@ function Study() {
                 <label htmlFor="answer" className="sr-only">Your answer</label>
                 <input {...NO_FILL}
                   id="answer"
-                  className={`mt-5 min-h-[58px] w-full rounded-[18px] border-2 bg-paper px-4 text-[20px] text-ink shadow-[0_16px_36px_-22px_rgb(13_36_130/0.5)] outline-none placeholder:text-mute focus:ring-4 focus:ring-co/20 ${
-                    outcome ? (outcome.correct ? "border-ok bg-okbg" : "border-bad bg-badbg") : "border-transparent"
+                  className={`mt-5 min-h-[58px] w-full rounded-[18px] border-2 px-4 text-[20px] text-ink shadow-[0_16px_36px_-22px_rgb(13_36_130/0.5)] outline-none placeholder:text-mute focus:ring-4 focus:ring-co/20 ${
+                    !outcome ? "border-line bg-paper" : outcome.verdict === "correct" ? "border-ok bg-okbg" : outcome.verdict === "wrong" ? "border-bad bg-badbg" : "border-warn bg-warnbg"
                   }`}
                   value={input}
                   onChange={(e) => {
@@ -580,14 +568,14 @@ function Recognize({
       ) : (
         <div className={`${PROMPT} flex items-center justify-between gap-3`}>
           <div className="min-w-0">
-            <h1 className="headword break-words text-[42px] leading-tight">{q.lemma}</h1>
+            <h1 className="headword break-words text-[42px] leading-tight">{spell(q.lemma, q.answer)}</h1>
             {q.ipa && <p className="text-mute">{q.ipa}</p>}
           </div>
           <SpeakButton text={q.lemma} />
         </div>
       )}
       <p className="mt-5 text-[18px] first-letter:uppercase leading-none">{q.phrase ? "Which word goes in the gap?" : "Which is the Turkish meaning?"}</p>
-      <div className="mt-3 flex flex-col gap-2.5">
+      <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
         {q.options.map((opt, i) => {
           const isAnswer = opt === q.answer;
           const isPicked = outcome?.picked === opt;
@@ -596,15 +584,15 @@ function Recognize({
               ? "border-ok bg-okbg"
               : isPicked
                 ? "border-bad bg-badbg"
-                : "border-line opacity-50"
-            : "border-line hover:-translate-y-0.5 hover:border-co/50";
+                : "border-line bg-paper opacity-50"
+            : "border-line bg-paper hover:-translate-y-0.5 hover:border-co/50";
           return (
             <button
               key={opt}
               type="button"
               disabled={!!outcome}
               onClick={() => onPick(opt, Date.now() - started)}
-              className={`tap press flex min-h-[60px] items-center gap-3 rounded-[18px] border-2 bg-paper px-3.5 text-left text-[17px] font-medium transition-[transform,border-color,opacity] duration-200 ${tone}`}
+              className={`tap press flex min-h-[60px] items-center gap-3 rounded-[18px] border-2 px-3.5 py-2 text-left text-[17px] font-medium transition-[transform,border-color,opacity] duration-200 ${tone}`}
             >
               <span
                 className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg border-2 text-[13px] font-bold ${
@@ -614,7 +602,7 @@ function Recognize({
                 {outcome && isAnswer ? "✓" : outcome && isPicked ? "✕" : i + 1}
               </span>
               <span lang={q.phrase ? "en" : "tr"} className="min-w-0 flex-1">
-                {opt}
+                {q.phrase ? spell(opt) : opt}
               </span>
             </button>
           );
@@ -660,7 +648,7 @@ function Feedback({
     <div className={`mt-4 overflow-hidden rounded-[22px] border-2 pop ${tone}`} role="status">
       <p className="flex items-center gap-2.5 px-4 pt-3.5">
         <span className="mm-pop grid h-8 w-8 shrink-0 place-items-center rounded-full border-2 border-current bg-paper" aria-hidden="true">
-          <Icon name={good ? "check" : "close"} size={16} />
+          <Icon name={good ? "check" : near ? "edit" : "close"} size={16} />
         </span>
         <span className="text-[20px] first-letter:uppercase font-semibold leading-none">{title}</span>
       </p>
@@ -671,16 +659,16 @@ function Feedback({
               ? diffLetters(outcome.input, outcome.expected).map((d, i) => (
                   <span key={i} className={d.ok ? "" : "mark"}>{d.ch}</span>
                 ))
-              : outcome.expected}
+              : spell(outcome.expected, info.sense.tr)}
           </p>
         )}
         <p className={facet !== "recognize" && !good ? "mt-1" : ""}>
-          <b>{info.entry.lemma}</b> <span lang="tr" className="text-ink/80">{info.sense.tr}</span>
+          <b>{spell(info.entry.lemma, info.sense.tr)}</b> <span lang="tr" className="text-ink/80">{info.sense.tr}</span>
         </p>
         {ex && <p className="mt-1 text-[15px] leading-relaxed text-ink/75">{ex.en}</p>}
         {mixUp && (
           <p className="mt-2 border-t border-line pt-2 text-[14px] leading-relaxed text-ink/80">
-            Not to mix up: <b>{mixUp.word}</b> <span lang="tr">{mixUp.tr}</span>
+            Not to mix up: <b>{spell(mixUp.word, mixUp.tr)}</b> <span lang="tr">{mixUp.tr}</span>
           </p>
         )}
         {(info.sense.hintTr || trTip(info.entry.lemma)) && !good && (

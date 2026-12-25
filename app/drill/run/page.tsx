@@ -1,5 +1,6 @@
 "use client";
 
+import { spell } from "@/lib/content/spell";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -17,6 +18,7 @@ import { useLearner } from "@/lib/store/LearnerProvider";
 import { clearDraft, isInt, isObj, isStr, loadDraft, saveDraft } from "@/lib/store/draft";
 import { Icon } from "../../ui/Icon";
 import { Loading } from "../../ui/Loading";
+import { RunHead, RunWater } from "../../ui/RunHead";
 import { SpeakButton } from "../../ui/SpeakButton";
 import { ROUND_SIZES, oxford, packTitle, saveRoundSize, seenSenses, sourceLabel, sourcePacks, sourceSenses, storedRoundSize, weakestFirst } from "../source";
 import { EndStats, PondEnd } from "@/app/ui/pond/PondScene";
@@ -219,7 +221,7 @@ function Run() {
             <ul className="divide-y divide-line">
               {missed.map((m) => (
                 <li key={m.key} className="flex items-center gap-3 py-3">
-                  <span className="min-w-0 flex-1 truncate"><b>{m.lemma}</b> <span lang="tr" className="text-mute">· {m.tr}</span></span>
+                  <span className="min-w-0 flex-1 truncate"><b>{spell(m.lemma, m.tr)}</b> <span lang="tr" className="text-mute">· {m.tr}</span></span>
                   <span className="chip shrink-0">{m.dir === "en-tr" ? "EN → TR" : "TR → EN"}</span>
                 </li>
               ))}
@@ -284,46 +286,22 @@ function Run() {
   const progress = Math.min(state.index, state.queue.length) / state.queue.length;
 
   return (
-    <div className="mx-auto flex min-h-[100dvh] max-w-[640px] flex-col px-4 pb-6 pt-3 md:pt-8">
-      <header className="flex items-center gap-3">
-        <Link
-          href={exitHref}
-          onClick={() => clearDraft(DRAFT)}
-          aria-label="End round"
-          className="tap grid h-11 w-11 shrink-0 place-items-center rounded-full border-2 border-line bg-paper hover:border-co/50"
-        >
-          <Icon name="close" />
-        </Link>
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-[14px] first-letter:uppercase leading-none text-co">quick review · {title}</p>
-          <div
-            className="mt-1.5 h-4 overflow-hidden rounded-full border-2 border-line bg-paper p-[2px]"
-            role="progressbar"
-            aria-label="Progress"
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={Math.round(progress * 100)}
-          >
-            <div className="h-full min-w-[8px] rounded-full bg-co transition-[width] duration-500 ease-out" style={{ width: `${progress * 100}%` }} />
-          </div>
-        </div>
-        <span className="shrink-0 rounded-lg border-2 border-transparent bg-hl px-2 py-0.5 text-[13px] font-bold tabular-nums">
-          {state.firstTry} / {total}
-        </span>
-      </header>
+    <div className="isolate mx-auto flex min-h-[100dvh] max-w-[640px] flex-col px-4 pb-6 pt-3 md:pt-8">
+      <RunWater />
+      <RunHead href={exitHref} leave="End round" onLeave={() => clearDraft(DRAFT)} share={progress} count={`${state.firstTry} / ${total}`} title={<>quick review · {title}</>} happy={picked?.correct} />
 
       {question && (
         <div className="flex flex-1 flex-col pt-8 pop" key={cardKey}>
           <p className="text-[18px] first-letter:uppercase leading-none text-co">{question.dir === "en-tr" ? "English → Turkish" : "Turkish → English"}</p>
           <div className="mt-3 flex items-center justify-between gap-3 rounded-[24px] border-2 border-line bg-paper p-5 shadow-[0_16px_36px_-22px_rgb(13_36_130/0.5)]">
             <div className="min-w-0">
-              <h1 lang={question.dir === "en-tr" ? "en" : "tr"} className={`headword break-words leading-tight ${question.dir === "en-tr" ? "text-[42px]" : "text-[32px]"}`}>{question.prompt}</h1>
+              <h1 lang={question.dir === "en-tr" ? "en" : "tr"} className={`headword break-words leading-tight ${question.dir === "en-tr" ? "text-[42px]" : "text-[32px]"}`}>{question.dir === "en-tr" ? spell(question.prompt) : question.prompt}</h1>
               {question.ipa && <p className="text-mute">{question.ipa}</p>}
             </div>
             {question.dir === "en-tr" && <SpeakButton text={question.prompt} />}
           </div>
           <p className="mt-5 text-[18px] first-letter:uppercase leading-none">{question.ask}</p>
-          <div className="mt-3 flex flex-col gap-2.5">
+          <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
             {question.options.map((opt, i) => {
               const isAnswer = opt === question.answer;
               const isPicked = picked?.option === opt;
@@ -332,15 +310,15 @@ function Run() {
                   ? "border-ok bg-okbg"
                   : isPicked
                     ? "border-bad bg-badbg"
-                    : "border-line opacity-50"
-                : "border-line hover:-translate-y-0.5 hover:border-co/50";
+                    : "border-line bg-paper opacity-50"
+                : "border-line bg-paper hover:-translate-y-0.5 hover:border-co/50";
               return (
                 <button
                   key={opt}
                   type="button"
                   disabled={!!picked}
                   onClick={() => pick(opt)}
-                  className={`tap press flex min-h-[60px] items-center gap-3 rounded-[18px] border-2 bg-paper px-3.5 text-left text-[17px] font-medium transition-[transform,border-color,opacity] duration-200 ${tone}`}
+                  className={`tap press flex min-h-[60px] items-center gap-3 rounded-[18px] border-2 px-3.5 py-2 text-left text-[17px] font-medium transition-[transform,border-color,opacity] duration-200 ${tone}`}
                 >
                   <span
                     className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg border-2 text-[13px] font-bold ${
@@ -350,7 +328,7 @@ function Run() {
                     {picked && isAnswer ? "✓" : picked && isPicked ? "✕" : i + 1}
                   </span>
                   <span lang={question.dir === "en-tr" ? "tr" : "en"} className="min-w-0 flex-1">
-                    {opt}
+                    {question.dir === "en-tr" ? opt : spell(opt)}
                   </span>
                 </button>
               );
@@ -366,7 +344,7 @@ function Run() {
                   </span>
                   <span className="text-[20px] first-letter:uppercase font-semibold leading-none">The answer</span>
                 </p>
-                <p className="mt-2 text-ink"><b>{info.entry.lemma}</b> <span lang="tr" className="text-ink/80">{info.sense.tr}</span></p>
+                <p className="mt-2 text-ink"><b>{spell(info.entry.lemma, info.sense.tr)}</b> <span lang="tr" className="text-ink/80">{info.sense.tr}</span></p>
                 <p className="mt-1 text-[14px] text-ink/70">It will come back in a few questions.</p>
               </div>
               <button type="button" autoFocus className="btn btn-primary press mt-4 w-full gap-2" onClick={advance}>

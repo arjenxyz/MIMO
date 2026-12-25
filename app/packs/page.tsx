@@ -201,7 +201,7 @@ export default function PacksPage() {
                 </span>
                 <span className="mt-1 flex items-baseline gap-2 whitespace-nowrap text-white">
                   <b className="font-show text-[28px] font-extrabold leading-none tracking-[-0.03em]">{l.name}</b>
-                  <span className="text-[15px]">{!list.length ? "soon" : have.length ? `${share}%` : plural(list.length, "pack")}</span>
+                  <span className="text-[15px]">{!list.length ? (catalog === null ? "…" : "soon") : have.length ? `${share}%` : plural(list.length, "pack")}</span>
                 </span>
                 {on && <span data-perch="pad" className="absolute block h-px" style={{ right: wide ? 0 : -4, width: 78, top: 62 * s + 2 }} />}
               </button>
@@ -235,7 +235,11 @@ export default function PacksPage() {
             )}
           </div>
 
-          <ul key={`list-${shown}`} data-perch className="mt-6 grid gap-x-12 lg:grid-cols-2">
+          <div className="relative mt-6 h-0" aria-hidden="true">
+            {/* Mimo stands between the level's name and the button, not in front of them. */}
+            <span data-perch className="absolute left-[34%] top-0 hidden h-px w-[20%] md:block" />
+          </div>
+          <ul key={`list-${shown}`} className="grid gap-x-12 lg:grid-cols-2">
             {items.map((i, n) => {
               const on = Boolean(i.pack) && active(i.meta.id);
               const title = `${levelInfo.name} · Part ${i.part}`;

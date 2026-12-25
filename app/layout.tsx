@@ -6,14 +6,18 @@ import { AppShell } from "./ui/AppShell";
 import { AppGate } from "./ui/AppGate";
 import { LoginModalProvider } from "./ui/LoginModalProvider";
 import { LearnerProvider } from "@/lib/store/LearnerProvider";
+import { SHARED } from "@/lib/metadata";
 import { themeScript } from "@/lib/theme";
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://mimo.arjenofficial.com"),
   applicationName: "MIMO",
   title: "MIMO",
   appleWebApp: { capable: true, title: "MIMO", statusBarStyle: "default" },
   description: "Learn the Oxford 3000 words with Turkish meanings and example sentences. Skip what you know, review what you don't.",
   manifest: "/manifest.webmanifest",
+  openGraph: SHARED,
+  twitter: { card: "summary_large_image" },
   // The app teaches English, so the browser must not translate its pages (it turned "brave" into "cesur").
   other: { google: "notranslate" },
   icons: {

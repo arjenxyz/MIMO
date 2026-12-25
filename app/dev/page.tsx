@@ -320,7 +320,7 @@ function Console({ email }: { email: string | null }) {
           </nav>
         </div>
 
-        <main className="mx-auto w-full max-w-[880px] px-4 pb-20 pt-5 md:px-10 md:pt-10">
+        <div className="mx-auto w-full max-w-[880px] px-4 pb-20 pt-5 md:px-10 md:pt-10">
           <div className="mb-4 flex items-center justify-end gap-3 text-[13px] text-mute">
             {loadedAt && <span>Updated {clock(loadedAt)}</span>}
             <button
@@ -364,7 +364,7 @@ function Console({ email }: { email: string | null }) {
               <Overview status={status} users={users} packs={packs} locks={locks} maintenanceOn={maintenance.on} go={go} />
             )}
           </div>
-        </main>
+        </div>
       </div>
 
       {toast && (

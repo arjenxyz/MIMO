@@ -240,7 +240,7 @@ export default function SpeakingPage() {
         <FullScreenButton />
       </header>
 
-      <main className="flex flex-1 flex-col items-center justify-center py-6 text-center">
+      <div className="flex flex-1 flex-col items-center justify-center py-6 text-center">
         {exam.ended && (
           <div className="rise flex w-full max-w-[720px] flex-col items-center">
             <PondCard friends act="hop" h={230} scale={4} />
@@ -326,7 +326,7 @@ export default function SpeakingPage() {
             )}
           </div>
         )}
-      </main>
+      </div>
 
       <footer className="hidden items-center justify-center gap-4 text-[13px] text-mute sm:flex">
         <span>

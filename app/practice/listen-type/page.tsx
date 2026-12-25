@@ -11,7 +11,7 @@ import { useLearner } from "@/lib/store/LearnerProvider";
 import * as remote from "@/lib/store/remote";
 import { speak } from "@/lib/speak";
 import { Loading } from "../../ui/Loading";
-import { RunHeader } from "../../ui/RunHeader";
+import { RunHead, RunWater } from "../../ui/RunHead";
 import { SpeakButton } from "../../ui/SpeakButton";
 import { usePracticeAccess } from "../access";
 import { NO_FILL } from "@/lib/noFill";
@@ -105,8 +105,9 @@ export default function ListenTypePage() {
   }
 
   return (
-    <div className="mx-auto flex min-h-[100dvh] max-w-[640px] flex-col px-4 pb-6 pt-3 md:pt-8">
-      <RunHeader index={i} total={items.length} title="Listen and Type" />
+    <div className="isolate mx-auto flex min-h-[100dvh] max-w-[640px] flex-col px-4 pb-6 pt-3 md:pt-8">
+      <RunWater />
+      <RunHead href="/practice" leave="Leave" share={(i + (result ? 1 : 0)) / items.length} count={`${Math.min(i + 1, items.length)} / ${items.length}`} title="Listen and Type" happy={!!result && result.every((w) => w.ok)} />
       <h1 className="sr-only">Type the sentence you hear</h1>
       <form autoComplete="off"
         key={item.id}

@@ -1,8 +1,9 @@
+import { titled } from "@/lib/metadata";
 import Link from "next/link";
 import { PondPage } from "@/app/ui/pond/PondPage";
 import { LETTER } from "@/lib/pondSpots";
 
-export const metadata = { title: "Licences · MIMO" };
+export const metadata = titled("Licences");
 
 type Item = { file: string; original: string; use: string };
 

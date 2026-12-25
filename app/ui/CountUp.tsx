@@ -12,8 +12,9 @@ export function CountUp({ value, ms = 700 }: { value: number; ms?: number }) {
     }
     let raf = 0;
     const start = performance.now();
+    // The first frame can carry a time from just before `start`.
     const tick = (t: number) => {
-      const k = Math.min(1, (t - start) / ms);
+      const k = Math.min(1, Math.max(0, (t - start) / ms));
       setShown(Math.round(value * (1 - Math.pow(1 - k, 3))));
       if (k < 1) raf = requestAnimationFrame(tick);
     };

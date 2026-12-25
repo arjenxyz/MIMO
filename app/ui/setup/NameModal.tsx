@@ -10,7 +10,7 @@ import { NO_FILL } from "@/lib/noFill";
 
 /**
  * The learner's name, asked once. It can't be changed later, so it is confirmed by holding a
- * fingerprint pad (a mouse pad on a computer) for five seconds rather than by one quick tap.
+ * fingerprint pad (a mouse pad on a computer) for a moment rather than by one quick tap.
  */
 export function NameModal({ onSave, onClose }: { onSave: (name: string) => void; onClose: () => void }) {
   const id = useId();

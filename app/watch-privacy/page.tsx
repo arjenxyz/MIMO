@@ -1,8 +1,9 @@
+import { titled } from "@/lib/metadata";
 import Link from "next/link";
 import { PondPage } from "@/app/ui/pond/PondPage";
 import { SCREEN } from "@/lib/pondSpots";
 
-export const metadata = { title: "Watch together and your data · MIMO" };
+export const metadata = titled("Watch together and your data");
 
 function A({ href, children }: { href: string; children: React.ReactNode }) {
   return (

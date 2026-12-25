@@ -69,5 +69,7 @@ export const NAV_FOOT: NavItem[] = [
 
 /** Is this menu item the page we are on? */
 export function navActive(path: string, href: string) {
+  // A word's own page belongs to the dictionary.
+  if (href === "/search" && path.startsWith("/w/")) return true;
   return href === "/" ? path === "/" : path === href || path.startsWith(href + "/") || path.startsWith(href + "?");
 }

@@ -277,7 +277,7 @@ function InGame({
   }
 
   return (
-    <main className="flex flex-1 flex-col pt-4">
+    <div className="flex flex-1 flex-col pt-4">
       <div className="flex items-center gap-3 rounded-[20px] border-2 border-line bg-soft/40 py-2 pl-2 pr-3">
         <span
           className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border-2 border-transparent bg-hl font-serif text-[19px] font-bold uppercase"
@@ -401,7 +401,7 @@ function InGame({
       {view.state === "done" && view.ended !== "host_left" && (
         <Finish me={me} total={view.players.length} fastest={!!me && !!view.speedy?.some((p) => p.nick === me.nick)} onLeave={onLeave} />
       )}
-    </main>
+    </div>
   );
 }
 

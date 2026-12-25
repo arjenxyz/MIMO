@@ -45,7 +45,7 @@ export function PondPage({ title, longTitle = false, note, back, children, max =
   const inner = useRef<HTMLDivElement>(null);
   const head = useRef<HTMLDivElement>(null);
   const band = useRef<HTMLDivElement>(null);
-  const [size, setSize] = useState<{ w: number; room: number; text: number } | null>(null);
+  const [size, setSize] = useState<{ w: number; room: number; text: number; end: number } | null>(null);
   const sky = useSky() ?? "day";
   const look = POND[sky];
   const dark = isDark(sky);
@@ -54,8 +54,10 @@ export function PondPage({ title, longTitle = false, note, back, children, max =
     const [el, box, words] = [ref.current, inner.current, head.current];
     if (!el || !box || !words) return;
     const measure = () => {
-      const next = { w: Math.round(el.clientWidth), room: Math.round(box.clientWidth), text: Math.round(words.offsetHeight) };
-      if (next.w && next.room) setSize((s) => (s?.w === next.w && s.room === next.room && s.text === next.text ? s : next));
+      const left = box.getBoundingClientRect().left;
+      const end = Math.max(0, ...[...words.children].map((c) => c.getBoundingClientRect().right - left));
+      const next = { w: Math.round(el.clientWidth), room: Math.round(box.clientWidth), text: Math.round(words.offsetHeight), end: Math.round(end) };
+      if (next.w && next.room) setSize((s) => (s?.w === next.w && s.room === next.room && s.text === next.text && s.end === next.end ? s : next));
     };
     measure();
     const watch = new ResizeObserver(measure);
@@ -146,13 +148,13 @@ export function PondPage({ title, longTitle = false, note, back, children, max =
                       <Icon name="back" size={18} /> {back.label}
                     </button>
                   ))}
-                <h1 className={`font-show font-extrabold leading-none tracking-[-0.035em] ${wide ? (longTitle ? "max-w-[430px] text-[42px]" : "text-[60px]") : `max-w-[82%] ${longTitle ? "text-[34px]" : "text-[42px]"}`}`}>{title}</h1>
-                {note && <p className={`mt-2 leading-snug ${wide ? "max-w-[430px] text-[18px]" : "max-w-[78%] text-[16px]"}`}>{note}</p>}
+                <h1 className={`w-fit font-show font-extrabold leading-none tracking-[-0.035em] ${wide ? (longTitle ? "max-w-[430px] text-[42px]" : "text-[60px]") : `max-w-[82%] ${longTitle ? "text-[34px]" : "text-[42px]"}`}`}>{title}</h1>
+                {note && <p className={`mt-2 w-fit leading-snug ${wide ? "max-w-[430px] text-[18px]" : "max-w-[78%] text-[16px]"}`}>{note}</p>}
               </div>
             </div>
           </div>
           {size && scene?.({ w, side, room, wide, sky, x })}
-          {size && spot && <Spot art={spot} x={x} side={side} line={L} height={H} wide={wide} />}
+          {size && spot && <Spot art={spot} x={x} side={side} line={L} height={H} wide={wide} end={side + (size?.end ?? 0)} />}
           <div className="absolute bottom-0 left-0" aria-hidden="true">
             {size && (
               <svg className="block" width={w} height={26}>
@@ -180,12 +182,16 @@ const CLOUDS: [number, number, number, 0 | 1][] = [
 ];
 
 /** One thing on the water beside the title, and Mimo on its pad next to it. */
-function Spot({ art, x, side, line, height, wide }: { art: string; x: (p: number) => number; side: number; line: number; height: number; wide: boolean }) {
+function Spot({ art, x, side, line, height, wide, end }: { art: string; x: (p: number) => number; side: number; line: number; height: number; wide: boolean; /** Where the title’s words end. */ end: number }) {
   const s = wide ? 1.05 : 0.68;
   const cx = x(wide ? 80 : 72);
   const pad = wide ? 0.85 : 0.7;
   const px = x(wide ? 60 : 24);
   const top = line + (wide ? 26 : 22);
+  // The day's own thing on the water stands between the words and Mimo; with little room it is small, with none it stays away.
+  const [from, to] = [end + 18, px - 65 * pad - 4];
+  const ds = wide ? Math.min(0.82, (to - from) / 82) : 0.5;
+  const dx = wide ? Math.max(x(44), from + 41 * ds) : x(48);
   return (
     <div className="pointer-events-none absolute inset-0" aria-hidden="true">
       <div className="absolute inset-y-0 right-0" style={{ left: side }}>
@@ -197,7 +203,7 @@ function Spot({ art, x, side, line, height, wide }: { art: string; x: (p: number
       <At x={cx - 84 * s} y={top - 134 * s} className="pond-bob" style={{ ["--bob" as string]: "4px" }}>
         <Art art={art} box={SPOT_BOX} s={s} />
       </At>
-      <WaterDecor x={x(wide ? 44 : 48)} y={top - (wide ? 6 : 10)} s={wide ? 0.82 : 0.5} />
+      {ds >= 0.45 && <WaterDecor x={Math.min(dx, wide ? to - 41 * ds : dx)} y={top - (wide ? 6 : 10)} s={ds} />}
       <At x={px - 65 * pad} y={top - 38 * pad}>
         <Pad s={pad} late={2} />
       </At>

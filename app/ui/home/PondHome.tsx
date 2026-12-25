@@ -43,7 +43,7 @@ export function PondHome({
   weak,
   reviewsLeft,
   newLeft,
-  learned,
+  started,
   action,
   going,
   onKeepGoing,
@@ -59,7 +59,7 @@ export function PondHome({
   weak: number;
   reviewsLeft: number;
   newLeft: number;
-  learned: number;
+  started: number;
   action: "start" | "more" | "practice";
   going: boolean;
   onKeepGoing: () => void;
@@ -134,7 +134,7 @@ export function PondHome({
       <div ref={ref} className="pond-page relative overflow-hidden text-white" style={{ background: look.floor }}>
         {size && (
           <>
-            <SkyScene sky={sky} size={size} wide={wide} text={text} fading={fading} bloom={Math.max(0, learned - weak)} />
+            <SkyScene sky={sky} size={size} wide={wide} text={text} fading={fading} bloom={Math.max(0, started - weak)} />
             <Water sky={sky} size={size} wide={wide} pal={pal} />
           </>
         )}
@@ -156,7 +156,7 @@ export function PondHome({
                   {[
                     { n: reviewsLeft, label: "to review" },
                     { n: newLeft, label: newLeft === 1 ? "new word" : "new words" },
-                    { n: learned, label: "learned" },
+                    { n: started, label: "started" },
                   ].map((x) => (
                     <div key={x.label} className="flex flex-col-reverse">
                       <dt className="mt-0.5 whitespace-nowrap text-[15px] text-[#e0eaff]">{x.label}</dt>

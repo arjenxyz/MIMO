@@ -28,7 +28,7 @@ type State = { kind: "idle" } | { kind: "listening" } | { kind: "ok"; heard: str
  * Practice saying the word out loud. Only shown where the browser can listen.
  * It's for practice only: nothing is saved and it never counts as an answer.
  */
-export function SayIt({ word }: { word: string }) {
+export function SayIt({ word, className = "mt-4" }: { word: string; className?: string }) {
   const [supported, setSupported] = useState(false);
   const [state, setState] = useState<State>({ kind: "idle" });
   const rec = useRef<Recognition | null>(null);
@@ -83,7 +83,7 @@ export function SayIt({ word }: { word: string }) {
 
   const listening = state.kind === "listening";
   return (
-    <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1.5" data-pause-auto={listening ? "" : undefined}>
+    <div className={`${className} flex flex-wrap items-center gap-x-3 gap-y-1.5`} data-pause-auto={listening ? "" : undefined}>
       <button
         type="button"
         onClick={listen}
