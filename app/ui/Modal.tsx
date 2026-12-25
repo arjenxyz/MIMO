@@ -174,7 +174,7 @@ export function Modal({
     <div
       style={view ?? undefined}
       className={`fixed inset-x-0 top-0 z-[70] flex h-[100dvh] items-center justify-center ${
-        full ? "md:p-8" : place === "sheet" ? "!items-end" : place === "corner" ? "p-4 sm:items-start sm:justify-end sm:px-6 sm:pt-[70px]" : place === "foot" ? "p-4 sm:items-end sm:justify-start sm:pb-[76px]" : "p-4 sm:p-6"
+        full ? "md:p-8" : place === "sheet" ? "!items-end" : place === "corner" ? "p-4 sm:items-start sm:justify-end sm:px-6 sm:pt-[70px]" : place === "foot" ? "p-4 sm:items-end sm:justify-start sm:pb-[100px]" : "p-4 sm:p-6"
       }`}
     >
       <div className="modal-fade absolute inset-0 bg-[#0f2371]/55 backdrop-blur-[3px]" aria-hidden="true" onClick={dismissible ? onClose : undefined} />
