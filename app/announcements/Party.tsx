@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { clock, readCode, showCode, watchError } from "@/lib/watch";
 import { useInside, usePartyChat, type Party } from "@/lib/watchParty";
@@ -528,12 +527,6 @@ function PartyChat({ party, me, accounts, looks, roleOf, onProfile, onLast }: { 
           <div className="flex flex-col items-start gap-1 pb-2 pt-5 flat:pt-3">
             <Friends scale={3} className="-ml-1" />
             <h2 className="headword mt-2 max-w-full break-words text-[23px] leading-tight">Welcome to {party.name}</h2>
-            <p className="text-[14px] leading-snug text-mute">
-              {party.open ? "Every member can come in and read this chat." : "Only the people in this room read this chat."} It is deleted when the room closes.{" "}
-              <Link href="/rules" className="font-semibold text-co underline underline-offset-2">
-                Community rules
-              </Link>
-            </p>
           </div>
           {messages === null ? (
             <p className="py-6 text-[15px] text-mute">Loading…</p>

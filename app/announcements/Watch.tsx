@@ -587,18 +587,6 @@ export function WatchRoomView({ w, me, host, accounts, watching, setWatching, pa
                 <ul className="flex flex-col gap-0.5">{rows(played.slice(0, 5))}</ul>
               </section>
             )}
-            <p className="mt-5 flex flex-wrap gap-x-3 gap-y-1 text-[12.5px] text-mute">
-              Played by YouTube
-              <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener noreferrer" className={quiet}>
-                YouTube Terms
-              </a>
-              <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer" className={quiet}>
-                Google Privacy
-              </a>
-              <Link href="/watch-privacy" className={quiet}>
-                What MIMO keeps
-              </Link>
-            </p>
           </div>
         )}
       </div>
