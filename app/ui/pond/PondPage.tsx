@@ -77,12 +77,15 @@ export function PondPage({ title, longTitle = false, note, back, children, max =
   const room = size?.room ?? 0;
   const text = size?.text ?? 0;
   const side = w - room;
-  const wide = room >= 680;
+  // Under 768 px the phone's top bar is on the page, which the wide picture has no room for.
+  const wide = room >= 680 && w >= 768;
   const x = (p: number) => side + (room * p) / 100;
   // A page with its own picture knows its heights; the others leave room for their words.
   const L = line ? line(wide) : wide ? Math.max(192, text - 20) : text + 70;
   const H = height ? height(wide) : wide ? L + 112 : L + 92;
   const r = wide ? 40 : 30;
+  // The sun stands clear of the title: white words on it are hard to read.
+  const sun = wide ? side + Math.max(room * 0.6, Math.min(room * 0.72, (size?.end ?? 0) + 24 + r)) : x(88);
   // Stars stay clear of the words.
   const free = (a: number, b: number) => a > (wide ? 58 : 72) || ((L + 30) * b) / 100 > text + 8;
 
@@ -102,7 +105,7 @@ export function PondPage({ title, longTitle = false, note, back, children, max =
                       ))}
                   </svg>
                 )}
-                <At x={x(wide ? 60 : 88) - r} y={L * (wide ? 0.62 : 0.5) - r}>
+                <At x={sun - r} y={L * (wide ? 0.62 : 0.5) - r}>
                   <div
                     className="pond-sun relative rounded-full"
                     style={{ width: r * 2, height: r * 2, background: sky === "night" ? "#eef1ff" : "#e9ff5e", boxShadow: `0 0 70px 26px ${sky === "night" ? "rgba(223,230,255,.22)" : "rgba(233,255,94,.4)"}` }}
