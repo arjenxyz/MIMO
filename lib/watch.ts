@@ -121,7 +121,8 @@ export function watchError(message: string | undefined): string {
   if (m.includes("no room")) return "This room is closed, or you aren’t in it any more.";
   if (m.includes("not available")) return "This isn’t possible right now.";
   if (m.includes("slow down")) return "That’s a lot at once. Wait a few seconds.";
-  if (m.includes("length")) return "A message can have up to 500 letters.";
+  if (m.includes("length")) return "A message can have up to 2000 letters.";
+  if (m.includes("too many emoji")) return "This message has enough different reactions.";
   if (m.includes("no message")) return "That message isn’t there any more.";
   if (m.includes("no video")) return "That video isn’t there any more, or it is private.";
   if (m.includes("bad words")) return "Those words can’t be used. Each one can be up to 40 letters.";

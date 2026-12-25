@@ -33,7 +33,7 @@ import {
   type Role,
   topRole,
 } from "@/lib/chat";
-import { Icon } from "../ui/Icon";
+import { Icon, type IconName } from "../ui/Icon";
 import { chatSeenAt, markChatSeen, markChatUnread } from "@/lib/chatUnread";
 import { useTyping } from "@/lib/chatTyping";
 import { ConfirmModal, Modal, ModalHead } from "../ui/Modal";
@@ -83,7 +83,7 @@ export function dayLabel(d: Date) {
 export const timeLabel = (d: Date) => d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
 
 type Reply = { id: number; thread_root: number; embed: unknown };
-const withReaction = (list: Reaction[], r: Reaction, on: boolean): Reaction[] => {
+export const withReaction = (list: Reaction[], r: Reaction, on: boolean): Reaction[] => {
   const same = (x: Reaction) => x.message_id === r.message_id && x.user_id === r.user_id && x.emoji === r.emoji;
   if (on) return list.some(same) ? list : [...list, { message_id: r.message_id, user_id: r.user_id, emoji: r.emoji }];
   return list.filter((x) => !same(x));
@@ -254,7 +254,7 @@ function NewLine() {
 }
 
 /** "Ayla is typing…". The line keeps its height, so the message box doesn't jump. */
-function TypingLine({ names }: { names: string[] }) {
+export function TypingLine({ names }: { names: string[] }) {
   return (
     <p aria-live="polite" className="flex h-5 items-center gap-1.5 truncate px-1 text-[12.5px] text-mute">
       {names.length > 0 && (
@@ -271,7 +271,7 @@ function TypingLine({ names }: { names: string[] }) {
   );
 }
 
-type Actions = {
+export type Actions = {
   me: string;
   roleOf: (id: string) => Role | null;
   devIds: Set<string>;
@@ -307,6 +307,8 @@ type Actions = {
   picOf: (m: ChatMessage) => string | null;
   /** The frame around the writer’s picture. */
   frameOf: (m: ChatMessage) => MarketItem | undefined;
+  /** A word after the name, like "room admin". */
+  tagOf?: (id: string) => string | null;
 };
 
 /** "You are muted until 18:23.", with the day when it is not today. */
@@ -342,7 +344,7 @@ function ForYou({ kind }: { kind: "reply" | "mention" | "all" }) {
   );
 }
 
-function Line({ m, prev, a, inThread = false, firstNew = false }: { m: ChatMessage; prev: ChatMessage | undefined; a: Actions; inThread?: boolean; firstNew?: boolean }) {
+export function Line({ m, prev, a, inThread = false, firstNew = false }: { m: ChatMessage; prev: ChatMessage | undefined; a: Actions; inThread?: boolean; firstNew?: boolean }) {
   const at = new Date(m.created_at);
   const prevAt = prev ? new Date(prev.created_at) : null;
   const newDay = !prevAt || !sameDay(at, prevAt);
@@ -425,6 +427,7 @@ function Line({ m, prev, a, inThread = false, firstNew = false }: { m: ChatMessa
                     {role.name}
                   </span>
                 )}
+                {a.tagOf?.(by(m)) && <span className="rounded-md bg-co/10 px-1.5 py-px text-[11px] font-semibold uppercase tracking-wide text-co">{a.tagOf(by(m))}</span>}
                 <time dateTime={m.created_at} className="text-[12.5px] text-mute">
                   {timeLabel(at)}
                 </time>
@@ -541,13 +544,13 @@ function Line({ m, prev, a, inThread = false, firstNew = false }: { m: ChatMessa
           </div>
           {/* A phone has no hover, so its menu button is always there. */}
           {a.editing?.id !== m.id && (
-            <button type="button" onClick={() => a.menu(m)} aria-label="Message options" className="tap -mr-1 grid h-9 w-9 shrink-0 place-items-center rounded-full text-mute hover:bg-soft md:hidden">
+            <button type="button" onClick={() => a.menu(m)} aria-label="Message options" className="tap -mr-1 grid h-9 w-9 shrink-0 place-items-center rounded-full text-mute hover:bg-soft md:hidden flat:!grid">
               <Icon name="more" size={22} />
             </button>
           )}
         </div>
         {a.editing?.id !== m.id && (
-          <div className="absolute -top-3.5 right-2 hidden gap-0.5 rounded-lg bg-paper p-0.5 shadow-[0_2px_10px_rgb(var(--ink)/0.12)] md:group-focus-within:flex md:group-hover:flex">
+          <div className="absolute -top-3.5 right-2 hidden gap-0.5 rounded-lg bg-paper p-0.5 shadow-[0_2px_10px_rgb(var(--ink)/0.12)] md:group-focus-within:flex md:group-hover:flex flat:!hidden">
             {EMOJIS.slice(0, 3).map((e) => (
               <button key={e} type="button" onClick={() => a.react(m, e)} aria-label={`React ${e}`} className="tap grid h-8 w-8 place-items-center rounded-lg text-[16px] hover:bg-soft">
                 {e}
@@ -590,7 +593,7 @@ const MARKS = [
 ];
 
 /** The message box, with @ to name someone and a line for the message being answered. */
-function Composer({
+export function Composer({
   placeholder,
   accounts,
   me,
@@ -836,7 +839,7 @@ function Composer({
             aria-expanded={marks}
             aria-label="Poll and text style"
             title="Poll and text style"
-            className={`tap grid h-10 w-10 shrink-0 place-items-center rounded-lg hover:bg-ink/[0.06] ${marks ? "text-co" : "text-mute"}`}
+            className={`tap grid h-10 w-10 shrink-0 place-items-center rounded-lg hover:bg-ink/[0.06] flat:max-[780px]:hidden ${marks ? "text-co" : "text-mute"}`}
           >
             <Icon name="plus" size={20} className={`transition-transform motion-reduce:transition-none ${marks ? "rotate-45" : ""}`} />
           </button>
@@ -889,7 +892,7 @@ function Composer({
             placeholder={placeholder}
             aria-label={placeholder}
             autoComplete="off"
-            className="min-h-[40px] bg-transparent py-1.5 text-[16px] outline-none placeholder:text-mute"
+            className="min-h-[40px] bg-transparent py-1.5 text-[16px] outline-none placeholder:text-mute flat:max-[780px]:pl-1.5"
           />
           <button
             type="button"
@@ -917,6 +920,86 @@ const PAGE = 150;
 const MOST = 600;
 
 export const REASONS = ["Rude or hurtful", "Bullying", "Not safe for kids", "Spam", "Something else"];
+
+type MenuItem = { icon: IconName; label: string; on: boolean; run: () => void; danger?: boolean };
+
+/** What can be done with a message: the reactions, then the list. */
+export function MessageMenu({ items, onReact, onMoreEmoji, onClose }: { items: MenuItem[]; onReact: (emoji: string) => void; onMoreEmoji: () => void; onClose: () => void }) {
+  return (
+    <Modal onClose={onClose} label="Message options" place="center" width={380}>
+      <div className="grid grid-cols-9 gap-1 pb-3">
+        {EMOJIS.map((e) => (
+          <button key={e} type="button" onClick={() => onReact(e)} aria-label={`React ${e}`} className="tap grid h-11 w-full place-items-center rounded-xl bg-soft text-[19px] hover:bg-line">
+            {e}
+          </button>
+        ))}
+        <button type="button" onClick={onMoreEmoji} aria-label="More emoji" title="More emoji" className="tap grid h-11 w-full place-items-center rounded-xl bg-soft text-mute hover:bg-line hover:text-ink">
+          <Icon name="plus" size={17} />
+        </button>
+      </div>
+      <ul className="flex flex-col gap-0.5 text-[15.5px]">
+        {items
+          .filter((x) => x.on)
+          .map((x) => (
+            <li key={x.label}>
+              <button type="button" onClick={x.run} className={`tap flex min-h-[46px] w-full items-center gap-3 rounded-xl px-3 text-left hover:bg-soft ${x.danger ? "text-bad" : ""}`}>
+                <Icon name={x.icon} size={19} />
+                {x.label}
+              </button>
+            </li>
+          ))}
+      </ul>
+    </Modal>
+  );
+}
+
+/** Who gave which reaction. */
+export function ReactorsModal({ list, who, onClose }: { list: ReactionCount[]; who: (emoji: string) => string; onClose: () => void }) {
+  return (
+    <Modal onClose={onClose} labelledBy="reactors-title" width={400}>
+      <ModalHead id="reactors-title" title="Reactions" onClose={onClose} />
+      <ul className="flex flex-col gap-2.5">
+        {list.map((r) => (
+          <li key={r.emoji} className="flex items-start gap-3 text-[15.5px]">
+            <span className="text-[22px] leading-none">
+              <AnyEmoji e={r.emoji} size={32} quiet={false} />
+            </span>
+            <span className="min-w-0 flex-1 break-words">{who(r.emoji)}</span>
+          </li>
+        ))}
+      </ul>
+    </Modal>
+  );
+}
+
+export function ReportModal({ m, note, onClose, onSend }: { m: ChatMessage; note: string; onClose: () => void; onSend: (reason: string) => void }) {
+  const [reason, setReason] = useState(REASONS[0]);
+  return (
+    <Modal onClose={onClose} label="Report this message" width={420}>
+      <ModalHead id="report-title" title="Report this message" onClose={onClose} note={note} />
+      <p className="mb-3 line-clamp-3 rounded-xl bg-soft px-3 py-2 text-[14px]">
+        <span className="font-semibold">{m.author_name}:</span> <EmoteText text={m.body} line />
+      </p>
+      <fieldset className="flex flex-col gap-1">
+        <legend className="mb-1 text-[14px] font-semibold">What’s wrong?</legend>
+        {REASONS.map((r) => (
+          <label key={r} className="flex min-h-[40px] cursor-pointer items-center gap-2.5 rounded-lg px-2 text-[15px] hover:bg-soft">
+            <input type="radio" name="reason" checked={reason === r} onChange={() => setReason(r)} className="h-4 w-4 accent-[rgb(var(--co))]" />
+            {r}
+          </label>
+        ))}
+      </fieldset>
+      <div className="mt-4 flex justify-end gap-2">
+        <button type="button" onClick={onClose} className="tap min-h-[44px] rounded-xl px-4 font-semibold text-mute hover:bg-soft">
+          Cancel
+        </button>
+        <button type="button" onClick={() => onSend(reason)} className="press tap min-h-[44px] rounded-xl bg-co px-4 font-semibold text-white">
+          Send report
+        </button>
+      </div>
+    </Modal>
+  );
+}
 
 export type ChatFocus = { id: number; thread: number | null } | null;
 
@@ -995,7 +1078,6 @@ export function ChatRoom({
   const [picking, setPicking] = useState<ChatMessage | null>(null);
   const [word, setWord] = useState<string | null>(null);
   const [reporting, setReporting] = useState<ChatMessage | null>(null);
-  const [reason, setReason] = useState(REASONS[0]);
   const [pins, setPins] = useState<ChatMessage[]>([]);
   useEffect(() => onPinCount?.(pins.length), [pins.length, onPinCount]);
   const [highlight, setHighlight] = useState<number | null>(null);
@@ -1699,19 +1781,11 @@ export function ChatRoom({
       )}
 
       {menuFor && (
-        <Modal onClose={() => setMenuFor(null)} label="Message options" place="center" width={380}>
-          <div className="grid grid-cols-9 gap-1 pb-3">
-            {EMOJIS.map((e) => (
-              <button key={e} type="button" onClick={() => void react(menuFor, e)} aria-label={`React ${e}`} className="tap grid h-11 w-full place-items-center rounded-xl bg-soft text-[19px] hover:bg-line">
-                {e}
-              </button>
-            ))}
-            <button type="button" onClick={() => (setMenuFor(null), setEmojiFor(menuFor))} aria-label="More emoji" title="More emoji" className="tap grid h-11 w-full place-items-center rounded-xl bg-soft text-mute hover:bg-line hover:text-ink">
-              <Icon name="plus" size={17} />
-            </button>
-          </div>
-          <ul className="flex flex-col gap-0.5 text-[15.5px]">
-            {[
+        <MessageMenu
+          onClose={() => setMenuFor(null)}
+          onReact={(e) => void react(menuFor, e)}
+          onMoreEmoji={() => (setMenuFor(null), setEmojiFor(menuFor))}
+          items={[
               { icon: "reply" as const, label: "Reply", on: true, run: () => (setMenuFor(null), actions.reply(menuFor)) },
               { icon: "thread" as const, label: "Open thread", on: !menuFor.thread_root, run: () => (setMenuFor(null), actions.openThread(menuFor)) },
               { icon: "search" as const, label: "Look up a word", on: !readQuestion(menuFor.embed), run: () => (setMenuFor(null), setPicking(menuFor)) },
@@ -1732,7 +1806,7 @@ export function ChatRoom({
               },
               { icon: "edit" as const, label: "Edit", on: by(menuFor) === me && !menuFor.embed, run: () => (setMenuFor(null), setEditing({ id: menuFor.id, body: menuFor.body })) },
               { icon: "pin" as const, label: menuFor.pinned ? "Unpin" : "Pin to the channel", on: can.pin && !menuFor.thread_root, run: () => void act("chat_pin", { p_id: menuFor.id, p_on: !menuFor.pinned }, menuFor.pinned ? "Unpinned." : "Pinned.") },
-              { icon: "flag" as const, label: "Report", on: menuFor.author_id !== null && by(menuFor) !== me, run: () => (setMenuFor(null), setReason(REASONS[0]), setReporting(menuFor)) },
+              { icon: "flag" as const, label: "Report", on: menuFor.author_id !== null && by(menuFor) !== me, run: () => (setMenuFor(null), setReporting(menuFor)) },
               {
                 icon: "block" as const,
                 label: blocked.has(by(menuFor)) ? `Unblock ${menuFor.author_name}` : `Block ${menuFor.author_name}`,
@@ -1747,18 +1821,8 @@ export function ChatRoom({
               { icon: "lock" as const, label: "Mute for 1 hour", on: can.moderate && menuFor.author_id !== null && by(menuFor) !== me && !devIds.has(by(menuFor)), run: () => void act("chat_timeout", { p_user: by(menuFor), p_minutes: 60 }, `${menuFor.author_name} can’t write for 1 hour.`) },
               { icon: "lock" as const, label: "Mute for 1 day", on: can.moderate && menuFor.author_id !== null && by(menuFor) !== me && !devIds.has(by(menuFor)), run: () => void act("chat_timeout", { p_user: by(menuFor), p_minutes: 1440 }, `${menuFor.author_name} can’t write for 1 day.`) },
               { icon: "trash" as const, label: "Delete", on: by(menuFor) === me || can.moderate, run: () => (setMenuFor(null), setRemoving(menuFor)), danger: true },
-            ]
-              .filter((x) => x.on)
-              .map((x) => (
-                <li key={x.label}>
-                  <button type="button" onClick={x.run} className={`tap flex min-h-[46px] w-full items-center gap-3 rounded-xl px-3 text-left hover:bg-soft ${"danger" in x && x.danger ? "text-bad" : ""}`}>
-                    <Icon name={x.icon} size={19} />
-                    {x.label}
-                  </button>
-                </li>
-              ))}
-          </ul>
-        </Modal>
+          ]}
+        />
       )}
 
       {picking && (
@@ -1800,55 +1864,21 @@ export function ChatRoom({
         </Modal>
       )}
       {reactorsOf && (
-        <Modal onClose={() => setReactorsOf(null)} labelledBy="reactors-title" width={400}>
-          <ModalHead id="reactors-title" title="Reactions" onClose={() => setReactorsOf(null)} />
-          <ul className="flex flex-col gap-2.5">
-            {(counted.get(reactorsOf.id) ?? []).map((r) => (
-              <li key={r.emoji} className="flex items-start gap-3 text-[15.5px]">
-                <span className="text-[22px] leading-none">
-                  <AnyEmoji e={r.emoji} size={32} quiet={false} />
-                </span>
-                <span className="min-w-0 flex-1 break-words">{whoReacted(reactorsOf.id, r.emoji)}</span>
-              </li>
-            ))}
-          </ul>
-        </Modal>
+        <ReactorsModal list={counted.get(reactorsOf.id) ?? []} who={(e) => whoReacted(reactorsOf.id, e)} onClose={() => setReactorsOf(null)} />
       )}
       {word && <WordSheet key={word} word={word} onClose={() => setWord(null)} />}
       {correcting && <CorrectionModal m={correcting} onClose={() => setCorrecting(null)} onSend={(body, note) => correct(correcting, body, note)} />}
 
       {reporting && (
-        <Modal onClose={() => setReporting(null)} label="Report this message" width={420}>
-          <ModalHead id="report-title" title="Report this message" onClose={() => setReporting(null)} note="Only the developer sees reports. The writer isn’t told who reported it." />
-          <p className="mb-3 line-clamp-3 rounded-xl bg-soft px-3 py-2 text-[14px]">
-            <span className="font-semibold">{reporting.author_name}:</span> <EmoteText text={reporting.body} line />
-          </p>
-          <fieldset className="flex flex-col gap-1">
-            <legend className="mb-1 text-[14px] font-semibold">What’s wrong?</legend>
-            {REASONS.map((r) => (
-              <label key={r} className="flex min-h-[40px] cursor-pointer items-center gap-2.5 rounded-lg px-2 text-[15px] hover:bg-soft">
-                <input type="radio" name="reason" checked={reason === r} onChange={() => setReason(r)} className="h-4 w-4 accent-[rgb(var(--co))]" />
-                {r}
-              </label>
-            ))}
-          </fieldset>
-          <div className="mt-4 flex justify-end gap-2">
-            <button type="button" onClick={() => setReporting(null)} className="tap min-h-[44px] rounded-xl px-4 font-semibold text-mute hover:bg-soft">
-              Cancel
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                const m = reporting;
-                setReporting(null);
-                void act("chat_report", { p_id: m.id, p_reason: reason }, "Thanks. The developer will look at it.");
-              }}
-              className="press tap min-h-[44px] rounded-xl bg-co px-4 font-semibold text-white"
-            >
-              Send report
-            </button>
-          </div>
-        </Modal>
+        <ReportModal
+          m={reporting}
+          note="Only the developer sees reports. The writer isn’t told who reported it."
+          onClose={() => setReporting(null)}
+          onSend={(reason) => {
+            setReporting(null);
+            void act("chat_report", { p_id: reporting.id, p_reason: reason }, "Thanks. The developer will look at it.");
+          }}
+        />
       )}
 
       {pinsOpen && onPinsClose && (

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import type { Reaction } from "./chat";
 import { onReturn } from "./onReturn";
 
 /**
@@ -185,13 +186,19 @@ export function useInside(room: string | null, gone: () => void) {
   }, [room]);
 }
 
-export type PartyMessage = { id: number; author_id: string | null; author_name: string; body: string; created_at: string };
+export type PartyMessage = { id: number; author_id: string | null; author_name: string; body: string; created_at: string; reply_to: number | null; edited_at: string | null };
+/** `id` is the row: a reaction that is taken back tells only that. */
+export type PartyReaction = Reaction & { id: number };
 
-export function usePartyChat(room: string): { messages: PartyMessage[] | null; reload: () => void } {
+const sameReaction = (a: Reaction, b: Reaction) => a.message_id === b.message_id && a.user_id === b.user_id && a.emoji === b.emoji;
+
+export function usePartyChat(room: string): { messages: PartyMessage[] | null; reactions: PartyReaction[]; /** Shows a reaction at once; the live line brings the row. */ mark: (r: Reaction, on: boolean) => void; reload: () => void } {
+  const [reactions, setReactions] = useState<PartyReaction[]>([]);
   const [messages, setMessages] = useState<PartyMessage[] | null>(null);
   const load = useRef<() => void>(() => {});
   useEffect(() => {
     setMessages(null);
+    setReactions([]);
     const sb = client();
     if (!sb) return;
     let stop = false;
@@ -202,13 +209,17 @@ export function usePartyChat(room: string): { messages: PartyMessage[] | null; r
     const read = async () => {
       const n = ++asked;
       reading = true;
-      const { data, error } = await sb.from("watch_messages").select("id,author_id,author_name,body,created_at").eq("room_id", room).order("id", { ascending: false }).limit(200);
+      const [{ data, error }, { data: rx }] = await Promise.all([
+        sb.from("watch_messages").select("id,author_id,author_name,body,created_at,reply_to,edited_at").eq("room_id", room).order("id", { ascending: false }).limit(200),
+        sb.from("watch_reactions").select("id,message_id,user_id,emoji").eq("room_id", room).order("id", { ascending: false }).limit(1000),
+      ]);
       if (n === asked) reading = false;
       if (stop || error || n !== asked) return;
       const list = ((data as PartyMessage[] | null) ?? []).reverse();
       known.clear();
       list.forEach((m) => known.add(m.id));
       setMessages(list);
+      if (rx) setReactions(rx as PartyReaction[]);
     };
     const soon = () => {
       window.clearTimeout(t);
@@ -225,6 +236,20 @@ export function usePartyChat(room: string): { messages: PartyMessage[] | null; r
         known.add(m.id);
         setMessages((l) => (!l || l.some((x) => x.id === m.id) ? l : [...l, m].slice(-200)));
       })
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "watch_messages", filter: `room_id=eq.${room}` }, (p) => {
+        const m = p.new as PartyMessage;
+        if (typeof m?.id !== "number" || typeof m.body !== "string" || reading) return soon();
+        setMessages((l) => l && l.map((x) => (x.id === m.id ? m : x)));
+      })
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "watch_reactions", filter: `room_id=eq.${room}` }, (p) => {
+        const r = p.new as PartyReaction;
+        if (reading) return soon();
+        setReactions((l) => [...l.filter((x) => !sameReaction(x, r)), r]);
+      })
+      .on("postgres_changes", { event: "DELETE", schema: "public", table: "watch_reactions" }, (p) => {
+        if (reading) return soon();
+        setReactions((l) => (l.some((x) => x.id === (p.old as { id?: number }).id) ? l.filter((x) => x.id !== (p.old as { id?: number }).id) : l));
+      })
       .on("postgres_changes", { event: "DELETE", schema: "public", table: "watch_messages" }, (p) => known.has((p.old as { id?: number }).id ?? -1) && soon())
       .subscribe((s) => s === "SUBSCRIBED" && soon());
     const stopReturn = onReturn(soon);
@@ -237,5 +262,6 @@ export function usePartyChat(room: string): { messages: PartyMessage[] | null; r
     };
   }, [room]);
   const reload = useCallback(() => load.current(), []);
-  return { messages, reload };
+  const mark = useCallback((r: Reaction, on: boolean) => setReactions((l) => [...l.filter((x) => !sameReaction(x, r)), ...(on ? [{ ...r, id: 0 }] : [])]), []);
+  return { messages, reactions, mark, reload };
 }

@@ -1,4 +1,5 @@
 import type { Config } from "tailwindcss";
+import plugin from "tailwindcss/plugin";
 
 const v = (name: string) => `rgb(var(--${name}) / <alpha-value>)`;
 
@@ -37,6 +38,13 @@ const config: Config = {
       borderRadius: { xl: "14px", "2xl": "18px" },
     },
   },
-  plugins: [],
+  plugins: [
+    // The watch rooms: a phone held on its side (flat) has the screen and the chat side by side, like a wide page.
+    plugin(({ addVariant }) => {
+      addVariant("slim", ["@media (max-width: 1023.98px) and (orientation: portrait)", "@media (max-width: 1023.98px) and (orientation: landscape) and (min-height: 500.02px)"]);
+      addVariant("wide", ["@media (min-width: 1024px)", "@media (max-width: 1023.98px) and (orientation: landscape) and (max-height: 500px)"]);
+      addVariant("flat", "@media (max-width: 1023.98px) and (orientation: landscape) and (max-height: 500px)");
+    }),
+  ],
 };
 export default config;

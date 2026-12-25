@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { leaveLofi } from "@/lib/voice/lofi";
 import { RATES, byVotes, clock, placeNow, watchError, type WatchItem } from "@/lib/watch";
@@ -9,7 +9,7 @@ import type { Watch } from "@/lib/watchRoom";
 import { Icon } from "../ui/Icon";
 import { ConfirmModal } from "../ui/Modal";
 import type { Account } from "./Members";
-import { Cinema, Film, Foyer, Frame, GoldButton, PixelKey, PixelSeek, PixelSpeed, Seat, Sign, Ticket } from "./Cinema";
+import { Friends } from "../ui/pond/PixelFriend";
 import { WatchPlayer, type PlayerStatus } from "./WatchPlayer";
 
 export function Face({ a, size = 28 }: { a: { name: string; avatar: string | null }; size?: number }) {
@@ -24,22 +24,88 @@ export function Face({ a, size = 28 }: { a: { name: string; avatar: string | nul
   );
 }
 
-/** The people with the video open, in their seats. */
-function Seats({ list, me }: { list: Account[]; me: string }) {
+/** The people with the video open. */
+function Watching({ list, me }: { list: Account[]; me: string }) {
   const names = list.map((a) => (a.id === me ? "You" : a.name)).join(", ");
-  const shown = list.slice(0, 9);
   return (
-    <div role="group" aria-label={list.length ? `Watching now: ${names}` : "Nobody is watching yet"} className="flex min-w-0 flex-1 gap-1 overflow-hidden">
-      {shown.map((a) => (
-        <Seat key={a.id} title={a.id === me ? "You" : a.name}>
-          <Face a={a} size={34} />
-        </Seat>
-      ))}
-      {list.length > shown.length && <span className="self-center whitespace-nowrap px-1 text-[13.5px] font-semibold text-mute">+{list.length - shown.length}</span>}
-      {Array.from({ length: Math.max(0, 6 - list.length) }, (_, i) => (
-        <Seat key={i} />
+    <p className="flex min-w-0 items-center gap-2 text-[13.5px] text-mute" title={names}>
+      <span className="flex shrink-0 -space-x-2" aria-hidden="true">
+        {list.slice(0, 5).map((a) => (
+          <span key={a.id} className="rounded-full ring-2 ring-paper">
+            <Face a={a} size={28} />
+          </span>
+        ))}
+      </span>
+      <span className="truncate">
+        {list.length ? `${list.length} watching` : "Nobody is watching yet"}
+        {list.length > 0 && <span className="sr-only">: {names}</span>}
+      </span>
+    </p>
+  );
+}
+
+type Part = { id: "screen" | "chat" | "list"; text: string; count?: number; /** Something new is in it. */ dot?: boolean };
+
+function Tabs<T extends Part>({ label, parts, on, onPick, className = "" }: { label: string; parts: readonly T[]; on: Part["id"]; onPick: (id: T["id"]) => void; className?: string }) {
+  return (
+    <div role="tablist" aria-label={label} className={`flex shrink-0 bg-paper px-2 shadow-[0_1px_0_rgb(var(--ink)/0.08)] ${className}`}>
+      {parts.map((p) => (
+        <button key={p.id} type="button" role="tab" aria-selected={on === p.id} onClick={() => onPick(p.id)} className={`tap relative flex min-h-[46px] min-w-0 flex-1 items-center justify-center gap-1.5 text-[15px] font-semibold flat:min-h-[40px] ${on === p.id ? "text-co after:absolute after:inset-x-3 after:bottom-0 after:h-[3px] after:rounded-t-full after:bg-co" : "text-mute hover:text-ink"}`}>
+          {p.text}
+          {p.count ? <span className="min-w-[20px] rounded-full bg-soft px-1.5 text-[12px] leading-[20px] tabular-nums text-ink">{p.count}</span> : null}
+          {p.dot && (
+            <span className="h-2 w-2 rounded-full bg-co">
+              <span className="sr-only">New messages</span>
+            </span>
+          )}
+        </button>
       ))}
     </div>
+  );
+}
+
+/** A video of the list. */
+function VideoRow({ src, title, note, length, now, old, onPlay, onRemove }: { src: string | null; title: string; note: string; length: string | null; /** It is on the screen. */ now: boolean; old: boolean; onPlay?: () => void; onRemove?: () => void }) {
+  const [broken, setBroken] = useState(false);
+  const picture = (
+    <span className="relative grid h-[58px] w-[103px] place-items-center overflow-hidden rounded-lg bg-soft text-mute">
+      {src && !broken ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={src} alt="" loading="lazy" onError={() => setBroken(true)} className="absolute inset-0 h-full w-full object-cover" />
+      ) : (
+        !onPlay && <Icon name="play" size={20} />
+      )}
+      {onPlay && (
+        <span className="relative grid h-8 w-8 place-items-center rounded-full bg-co text-white group-hover:bg-coink">
+          <Icon name={old ? "refresh" : "play"} size={16} />
+        </span>
+      )}
+      {length && <span className="absolute bottom-1 right-1 rounded bg-black/75 px-1 text-[11px] font-semibold leading-[16px] tabular-nums text-white">{length}</span>}
+    </span>
+  );
+  const say = old ? "Play again" : "Play now";
+  return (
+    <li className={`flex items-center gap-3 rounded-xl p-2 ${now ? "bg-co/[0.07]" : "hover:bg-ink/[0.025]"}`}>
+      {onPlay ? (
+        <button type="button" onClick={onPlay} aria-label={`${say}: ${title}`} title={say} className="tap group shrink-0 rounded-lg">
+          {picture}
+        </button>
+      ) : (
+        <span className="shrink-0">{picture}</span>
+      )}
+      <div className="min-w-0 flex-1">
+        {now && <p className="text-[12px] font-semibold text-co">On the screen now</p>}
+        <p className="line-clamp-2 break-words text-[14.5px] font-semibold leading-snug" title={title}>
+          {title}
+        </p>
+        <p className="mt-0.5 truncate text-[12.5px] text-mute">{note}</p>
+      </div>
+      {onRemove && (
+        <button type="button" onClick={onRemove} aria-label={`Remove: ${title}`} title="Remove" className="tap grid h-10 w-9 shrink-0 place-items-center rounded-full text-mute hover:bg-badbg hover:text-bad">
+          <Icon name="trash" size={17} />
+        </button>
+      )}
+    </li>
   );
 }
 
@@ -54,6 +120,72 @@ const STATUS: Record<PlayerStatus, { text: string; look: string }> = {
   blocked: { text: "Can’t play here", look: "text-bad" },
   offline: { text: "No YouTube", look: "text-bad" },
 };
+
+/** The speed for everyone, with its own small list. */
+function Speed({ value, rates, onPick }: { value: number; rates: readonly number[]; onPick: (rate: number) => void }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLSpanElement>(null);
+  const key = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    box.current?.querySelector<HTMLElement>("[aria-checked=true]")?.focus();
+    const away = (e: PointerEvent) => !box.current?.contains(e.target as Node) && setOpen(false);
+    // A press on the video never reaches this page; it only takes the focus.
+    const left = () => setOpen(false);
+    document.addEventListener("pointerdown", away);
+    window.addEventListener("blur", left);
+    return () => {
+      document.removeEventListener("pointerdown", away);
+      window.removeEventListener("blur", left);
+    };
+  }, [open]);
+  const close = () => {
+    setOpen(false);
+    key.current?.focus();
+  };
+  const onKey = (e: KeyboardEvent<HTMLElement>) => {
+    if (!open) return;
+    if (e.key === "Escape") {
+      e.stopPropagation();
+      close();
+    } else if (e.key === "Tab") setOpen(false);
+    else if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+      e.preventDefault();
+      const all = [...box.current!.querySelectorAll<HTMLElement>("[role=menuitemradio]")];
+      const n = all.indexOf(document.activeElement as HTMLElement) + (e.key === "ArrowDown" ? 1 : -1);
+      all[(n + all.length) % all.length].focus();
+    }
+  };
+  return (
+    <span ref={box} onKeyDown={onKey} className="relative block shrink-0">
+      <button ref={key} type="button" onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open} aria-label={`Speed for everyone: ${value}×`} title="Speed for everyone" className={`tap grid h-10 min-w-[44px] place-items-center rounded-full px-2 text-[14px] font-semibold tabular-nums hover:bg-soft ${open ? "bg-soft" : ""}`}>
+        {value}×
+      </button>
+      {open && (
+        <span role="menu" aria-label="Speed for everyone" className="absolute bottom-full right-0 z-30 mb-1.5 block max-h-[calc(100dvh-110px)] w-[104px] overflow-y-auto rounded-xl bg-paper p-1 shadow-[0_4px_20px_rgb(var(--ink)/0.2)]">
+          {[...rates].reverse().map((r) => (
+            <button
+              key={r}
+              type="button"
+              role="menuitemradio"
+              aria-checked={r === value}
+              tabIndex={-1}
+              onClick={() => {
+                close();
+                if (r !== value) onPick(r);
+              }}
+              className={`flex h-10 w-full items-center justify-center rounded-lg text-[14.5px] font-semibold tabular-nums outline-none ${r === value ? "bg-co text-white" : "hover:bg-soft focus-visible:bg-soft"}`}
+            >
+              {r}×
+            </button>
+          ))}
+        </span>
+      )}
+    </span>
+  );
+}
+
+const KEY = "tap grid h-10 min-w-[40px] shrink-0 place-items-center rounded-full px-1 hover:bg-soft";
 
 /** Play, pause, jump and speed, for everyone in the room. */
 function HostBar({ item, w, run, onStop, onMove }: { item: WatchItem; w: Watch; /** The one who presses comes along too. */ onMove: () => void; run: (fn: string, args: Record<string, unknown>) => Promise<boolean>; onStop: () => void }) {
@@ -85,55 +217,83 @@ function HostBar({ item, w, run, onStop, onMove }: { item: WatchItem; w: Watch; 
   };
   const at = drag ?? place;
   return (
-    <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 xl:flex-nowrap xl:gap-x-3" role="group" aria-label="Controls for everyone">
-      <span className="order-first flex w-full items-center gap-2.5 text-[13px] font-semibold tabular-nums xl:order-none xl:w-auto xl:min-w-0 xl:flex-1">
+    <div className="flex flex-wrap items-center gap-x-1 flat:flex-nowrap xl:flex-nowrap" role="group" aria-label="Controls for everyone">
+      <span className="order-first flex w-full items-center gap-2.5 text-[13px] font-semibold tabular-nums flat:order-none flat:mx-1.5 flat:w-auto flat:min-w-0 flat:flex-1 xl:order-none xl:mx-2 xl:w-auto xl:min-w-0 xl:flex-1">
         {length ? (
           <>
             <span className="min-w-[34px]">{clock(at)}</span>
-            <PixelSeek share={at / length}>
-              <input
-                type="range"
-                min={0}
-                max={Math.floor(length)}
-                step={1}
-                value={Math.floor(at)}
-                onChange={(e) => setDrag(Number(e.target.value))}
-                onPointerUp={drop}
-                onKeyUp={drop}
-                // The finger only scrolled the page over the bar: nothing was chosen.
-                onPointerCancel={() => setDrag(null)}
-                onBlur={() => setDrag(null)}
-                aria-label="Place in the video, for everyone"
-                aria-valuetext={clock(at)}
-                className="absolute inset-0 m-0 h-full w-full cursor-pointer opacity-0"
-              />
-            </PixelSeek>
+            <input
+              type="range"
+              min={0}
+              max={Math.floor(length)}
+              step={1}
+              value={Math.floor(at)}
+              onChange={(e) => setDrag(Number(e.target.value))}
+              onPointerUp={drop}
+              onKeyUp={drop}
+              // The finger only scrolled the page over the bar: nothing was chosen.
+              onPointerCancel={() => setDrag(null)}
+              onBlur={() => setDrag(null)}
+              aria-label="Place in the video, for everyone"
+              aria-valuetext={clock(at)}
+              className="h-8 min-w-0 flex-1 cursor-pointer accent-[rgb(var(--co))]"
+            />
             <span className="min-w-[34px] text-right text-mute">{clock(length)}</span>
           </>
         ) : (
           <span className="py-2 font-normal text-mute">Watch too, to see the time</span>
         )}
       </span>
-      <span className="flex items-center gap-1.5 xl:order-first">
-        <PixelKey label="Back 10 seconds" onClick={() => go("seek", Math.max(0, place - 10))}>
+      <span className="flex items-center gap-1 flat:order-first xl:order-first">
+        <button type="button" onClick={() => go("seek", Math.max(0, place - 10))} aria-label="Back 10 seconds" title="Back 10 seconds" className={`${KEY} text-[14px] font-semibold flat:max-[780px]:hidden`}>
           −10
-        </PixelKey>
-        <PixelKey gold icon={room.playing ? "pause" : "play"} label={room.playing ? "Pause for everyone" : "Play for everyone"} onClick={() => go(room.playing ? "pause" : "play")} />
-        <PixelKey label="Forward 10 seconds" onClick={() => go("seek", place + 10)}>
+        </button>
+        <button type="button" onClick={() => go(room.playing ? "pause" : "play")} aria-label={room.playing ? "Pause for everyone" : "Play for everyone"} title={room.playing ? "Pause for everyone" : "Play for everyone"} className="press tap grid h-11 w-11 shrink-0 place-items-center rounded-full bg-co text-white hover:bg-coink">
+          <Icon name={room.playing ? "pause" : "play"} size={20} />
+        </button>
+        <button type="button" onClick={() => go("seek", place + 10)} aria-label="Forward 10 seconds" title="Forward 10 seconds" className={`${KEY} text-[14px] font-semibold flat:max-[780px]:hidden`}>
           +10
-        </PixelKey>
+        </button>
       </span>
-      <span className="ml-auto flex items-center gap-1.5 xl:ml-0">
-        <PixelSpeed value={room.rate} rates={RATES} onPick={(r) => go("rate", r)} />
-        <PixelKey icon="next" label="Next video for everyone" onClick={() => void run("watch_skip", { p_item: item.id })} />
-        <PixelKey icon="stop" label="Stop the video for everyone" onClick={onStop} />
+      <span className="ml-auto flex items-center gap-1 flat:ml-0 xl:ml-0">
+        <Speed value={room.rate} rates={RATES} onPick={(r) => go("rate", r)} />
+        <button type="button" onClick={() => void run("watch_skip", { p_item: item.id })} aria-label="Next video for everyone" title="Next video for everyone" className={KEY}>
+          <Icon name="next" size={20} />
+        </button>
+        <button type="button" onClick={onStop} aria-label="Stop the video for everyone" title="Stop the video for everyone" className={KEY}>
+          <Icon name="stop" size={20} />
+        </button>
       </span>
     </div>
   );
 }
 
+/** The video that waits to be opened. */
+function UpNext({ label, title }: { label: string; title: string }) {
+  return (
+    <div className="max-w-[460px]">
+      <p className="text-[14px] font-semibold text-co">{label}</p>
+      <h2 className="headword mt-1 line-clamp-3 break-words text-[23px] leading-tight md:text-[28px] flat:!text-[20px]">{title}</h2>
+    </div>
+  );
+}
+
+/** A phone held upright, or a small page: one part of the room at a time. The same line as `slim:` in tailwind.config.ts. */
+const SLIM = "(max-width: 1023.98px) and (orientation: portrait), (max-width: 1023.98px) and (orientation: landscape) and (min-height: 500.02px)";
+function useSlim() {
+  const [slim, setSlim] = useState(() => typeof window !== "undefined" && window.matchMedia(SLIM).matches);
+  useEffect(() => {
+    const m = window.matchMedia(SLIM);
+    const look = () => setSlim(m.matches);
+    look();
+    m.addEventListener("change", look);
+    return () => m.removeEventListener("change", look);
+  }, []);
+  return slim;
+}
+
 /** The watch room: the video, what comes next, and the chat beside it. The chat is passed in as `children`. */
-export function WatchRoomView({ w, me, host, accounts, watching, setWatching, party, last, onFull, children }: { /** The newest message in the chat. */ last: number | null; /** On a phone the chat or the list has the whole page, with the video over it. */ onFull: (full: boolean) => void; w: Watch; me: string; host: boolean; accounts: Account[]; watching: boolean; setWatching: (v: boolean) => void; party: string; children: React.ReactNode }) {
+export function WatchRoomView({ w, me, host, accounts, watching, setWatching, party, last, children }: { /** The newest message in the chat. */ last: number | null; w: Watch; me: string; host: boolean; accounts: Account[]; watching: boolean; setWatching: (v: boolean) => void; party: string; children: React.ReactNode }) {
   /** A phone shows one of these at a time. A wide page always has the screen, with the chat or the list beside it. */
   const [picked, setTab] = useState<"screen" | "chat" | "list">("screen");
   const [status, setStatus] = useState<PlayerStatus>("loading");
@@ -219,26 +379,29 @@ export function WatchRoomView({ w, me, host, accounts, watching, setWatching, pa
   const part = !tabs && picked === "list" ? "chat" : picked;
   const tab = part === "list" ? "list" : "chat";
   const onScreen = part === "screen";
-  const full = Boolean(live) && !onScreen;
-  useEffect(() => onFull(full), [full, onFull]);
-  // A dot on Chat, when somebody wrote while a phone showed something else.
-  const [seen, setSeen] = useState<number | null>(null);
+  // YouTube may not play while its player is out of sight, so on a phone the chat and the list close it here. The screen opens it again, in time with everyone.
+  const slim = useSlim();
+  const seen = !slim || onScreen;
   useEffect(() => {
-    if (last !== null) setSeen((x) => (part === "chat" || x === null ? last : x));
+    if (!seen) setStatus("loading");
+  }, [seen]);
+  // A dot on Chat, when somebody wrote while a phone showed something else.
+  const [read, setRead] = useState<number | null>(null);
+  useEffect(() => {
+    if (last !== null) setRead((x) => (part === "chat" || x === null ? last : x));
   }, [last, part]);
-  const fresh = last !== null && seen !== null && last > seen;
+  const fresh = last !== null && read !== null && last > read;
   const parts = [
-    { id: "chat", text: "Chat", icon: "chat" },
-    { id: "list", text: "Videos", icon: "film", count: next.length },
+    { id: "chat", text: "Chat" },
+    { id: "list", text: "Videos", count: next.length },
   ] as const;
 
-  const film = (list: WatchItem[]) =>
+  const rows = (list: WatchItem[]) =>
     list.map((i) => {
       const old = i.status === "played";
       return (
-        <Frame
+        <VideoRow
           key={i.id}
-          id={i.id}
           // Only who already watches has asked YouTube for something.
           src={watching ? `https://i.ytimg.com/vi/${i.yt_id}/mqdefault.jpg` : null}
           title={i.title}
@@ -253,9 +416,9 @@ export function WatchRoomView({ w, me, host, accounts, watching, setWatching, pa
     });
   const add = (
     <div className="w-full">
-      <form onSubmit={(e) => void suggest(e)} className="flex items-center gap-1.5 rounded-md bg-soft p-1.5 ring-co/40 focus-within:ring-2">
+      <form onSubmit={(e) => void suggest(e)} className="flex items-center gap-1.5 rounded-xl bg-soft p-1.5 ring-co/40 focus-within:ring-2">
         <input value={link} onChange={(e) => setLink(e.target.value)} inputMode="url" autoComplete="off" maxLength={400} placeholder="Paste a YouTube link" aria-label="YouTube link" className="min-h-[44px] min-w-0 flex-1 bg-transparent pl-2.5 text-[16px] outline-none placeholder:text-mute" />
-        <button type="submit" disabled={!link.trim() || adding} className="press tap min-h-[44px] shrink-0 rounded-md bg-[#ffcf6e] px-4 text-[15px] font-bold text-[#3a1a12] hover:bg-[#ffe08a] disabled:opacity-40">
+        <button type="submit" disabled={!link.trim() || adding} className="press tap min-h-[44px] shrink-0 rounded-xl bg-co px-4 text-[15px] font-semibold text-white disabled:opacity-40">
           {adding ? "Checking…" : "Add"}
         </button>
       </form>
@@ -271,54 +434,45 @@ export function WatchRoomView({ w, me, host, accounts, watching, setWatching, pa
   /** What is on the screen: under it on a wide page, in the list on a phone. */
   const playing = live && (
     <div className="min-w-0">
-      <h2 className="headword line-clamp-2 break-words text-[18px] leading-tight lg:line-clamp-1 lg:text-[20px]">{current.title}</h2>
+      <h2 className="headword line-clamp-2 break-words text-[18px] leading-tight wide:text-[20px]">{current.title}</h2>
       <p className="mt-0.5 truncate text-[13.5px] text-mute">{current.author}</p>
     </div>
   );
   const alert = status === "paused-here" || status === "away" || status === "blocked";
-  // What a phone shows between the video and the chat, only when there is something to do.
+  // What a phone on its side shows under the video, only when there is something to do.
   const tell = alert || status === "tap" || status === "offline";
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-      <Sign className={`lg:hidden ${full ? "max-md:pt-[calc(0.25rem+env(safe-area-inset-top))]" : ""}`} label="Parts of the room" parts={[{ id: "screen", text: "Screen", icon: "screen" }, { ...parts[0], dot: fresh }, ...(tabs ? [parts[1]] : [])]} on={part} onPick={setTab} />
-      {!live && !onScreen && (current || next[0]) && (
-        <button type="button" onClick={() => setTab("screen")} className="tap flex min-h-[48px] shrink-0 items-center gap-3 bg-[#fff3d6] px-4 text-left text-[#3a1a12] lg:hidden">
-          <span className="min-w-0 flex-1 truncate text-[14px] font-semibold">
-            <span className="font-bold text-[#a8223a]">{current ? "On the screen" : "Up next"}</span> {(current ?? next[0]).title}
-          </span>
-          <span className="shrink-0 text-[14px] font-bold underline underline-offset-2">Go watch</span>
-        </button>
-      )}
-      <Cinema curtains={!live} className={`${onScreen ? "flex max-lg:min-h-0 max-lg:flex-1 max-lg:overflow-y-auto" : live ? "flex shrink-0" : "hidden lg:flex"} flex-col lg:min-h-0 lg:min-w-0 lg:flex-1 lg:shrink`}>
+    <div className="flex min-h-0 flex-1 flex-col wide:flex-row">
+      <Tabs className="wide:hidden" label="Parts of the room" parts={[{ id: "screen", text: "Screen" }, { ...parts[0], dot: fresh }, ...(tabs ? [parts[1]] : [])]} on={part} onPick={setTab} />
+      <div className={`${onScreen ? "flex slim:min-h-0 slim:flex-1 slim:overflow-y-auto" : "hidden wide:flex"} flex-col wide:min-h-0 wide:min-w-0 wide:flex-1 wide:shrink wide:overflow-y-auto`}>
         {/* The screen. Nothing is ever drawn over YouTube's player. */}
         {live ? (
-          <div className="shrink-0 lg:grid lg:min-h-[220px] lg:flex-1 lg:shrink lg:place-items-center lg:[container-type:size]">
-            <div className="aspect-video min-h-[200px] w-full bg-black lg:w-[min(100cqw,177.78cqh)]">
-              <WatchPlayer item={current} room={room} serverNow={w.serverNow} onStatus={setStatus} onLength={onLength} onEnded={onEnded} rejoin={rejoin} place={place} onAlone={alone ? onAlone : null} />
-            </div>
+          <div className="shrink-0 bg-black flat:grid flat:flex-1 flat:place-items-center" style={{ "--used": host ? "200px" : "150px", "--flat": host || tell ? "100px" : "46px" } as React.CSSProperties}>
+            <div className="mx-auto aspect-video min-h-[200px] w-full bg-black flat:!min-h-0 wide:w-[min(100%,calc((100dvh_-_64px_-_var(--used))*1.7778))] flat:!w-[min(100%,calc((100dvh_-_var(--flat))*1.7778))]">{seen && <WatchPlayer item={current} room={room} serverNow={w.serverNow} onStatus={setStatus} onLength={onLength} onEnded={onEnded} rejoin={rejoin} place={place} onAlone={alone ? onAlone : null} />}</div>
           </div>
         ) : (
-          <div className="relative flex flex-1 shrink-0 flex-col items-center justify-center gap-3 px-12 pb-5 pt-12 text-center lg:min-h-0 lg:shrink lg:overflow-y-auto">
+          <div className="relative flex flex-1 shrink-0 flex-col items-center justify-center gap-3 px-5 py-8 text-center flat:gap-2 flat:py-3">
+            {room && <Friends scale={4} act="hop" className="flat:hidden" />}
             {!room ? (
               <p className="text-[15px] text-mute">Loading…</p>
             ) : current ? (
               <>
-                <Ticket label={room.playing ? "On the screen now" : "Ready to start"} title={current.title} />
-                <GoldButton
-                  icon
+                <UpNext label={room.playing ? "On the screen now" : "Ready to start"} title={current.title} />
+                <button
                   type="button"
+                  className="btn btn-primary press min-h-[50px] px-7"
                   onClick={() => {
                     leaveLofi();
                     setStatus("loading");
                     // It waited for the first one.
                     if (host && !room.playing && (w.screens === 0 || room.position < 3)) w.act({ playing: true, at: new Date(w.serverNow()).toISOString() }, () => run("watch_control", { p_item: current.id, p_action: "play", p_value: null }));
                     setWatching(true);
-                    setTab((t) => (t === "screen" ? "chat" : t));
                   }}
                 >
+                  <Icon name="play" size={18} />
                   Watch together
-                </GoldButton>
+                </button>
                 <p className="max-w-[380px] text-[12px] leading-snug text-mute">
                   YouTube plays the video. By pressing this you agree to the{" "}
                   <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener noreferrer" className={quiet}>
@@ -341,11 +495,12 @@ export function WatchRoomView({ w, me, host, accounts, watching, setWatching, pa
               </>
             ) : (
               <>
-                <Ticket label="Up next" title={next[0].title} />
+                <UpNext label="Up next" title={next[0].title} />
                 {host ? (
-                  <GoldButton icon type="button" onClick={() => void begin(next[0].id)}>
+                  <button type="button" onClick={() => void begin(next[0].id)} className="btn btn-primary press min-h-[50px] px-7">
+                    <Icon name="play" size={18} />
                     Start
-                  </GoldButton>
+                  </button>
                 ) : (
                   <p className="text-[15px] text-mute">The room admin starts it.</p>
                 )}
@@ -355,22 +510,22 @@ export function WatchRoomView({ w, me, host, accounts, watching, setWatching, pa
         )}
 
         {current && room && (
-          <div className={`relative flex flex-col gap-2 bg-paper px-3 lg:shrink-0 lg:px-6 lg:pb-0 lg:pt-3 ${onScreen ? "pt-3 max-lg:shrink-0" : tell && live ? "py-1.5" : "max-lg:hidden"} ${onScreen && live ? "max-lg:flex-1" : ""}`}>
-            {playing && <div className={onScreen ? "" : "hidden lg:block"}>{playing}</div>}
+          <div className={`relative flex flex-col gap-2 bg-paper px-3 wide:shrink-0 wide:px-6 wide:pb-3 wide:pt-3 flat:!px-3 flat:!pb-[env(safe-area-inset-bottom)] flat:!pt-0 ${live && (host || tell) ? "flat:!flex" : "flat:!hidden"} pt-3 slim:shrink-0`}>
+            {playing && <div className="flat:!hidden">{playing}</div>}
             {host && (
-              <div className={onScreen ? "" : "hidden lg:block"}>
+              <div className={`flat:py-1 ${tell ? "flat:!hidden" : ""}`}>
                 <HostBar item={current} w={w} run={run} onStop={() => setStopping(true)} onMove={() => setRejoin((n) => n + 1)} />
               </div>
             )}
             {/* One row of one height, whatever it says: nothing below may move under a finger. */}
-            <div className={`flex items-end gap-2 lg:h-[54px] ${onScreen ? "h-[54px] max-lg:mt-auto" : "h-11"}`}>
+            <div className={`flex items-center gap-2 wide:h-[44px] flat:!h-[52px] ${tell ? "" : "flat:!hidden"} h-[48px]`}>
               {!(live && alert) && (
-                <span className={`min-w-0 flex-1 lg:flex ${onScreen ? "flex" : "hidden"}`}>
-                  <Seats list={people} me={me} />
+                <span className={`min-w-0 flex-1 wide:flex flex flat:!hidden`}>
+                  <Watching list={people} me={me} />
                 </span>
               )}
               {live && (
-                <div className={`flex items-center gap-1.5 ${onScreen ? "mb-1.5" : "lg:mb-1.5"} ${alert || !onScreen ? "min-w-0 flex-1 lg:flex-initial" : "shrink-0"} ${alert ? "lg:flex-1" : ""}`}>
+                <div className={`flex items-center gap-1.5 flat:!flex-1 ${alert ? "min-w-0 flex-1 wide:flex-initial" : "shrink-0"} ${alert ? "wide:flex-1" : ""}`}>
                   <p role="status" className={`${status === "together" ? "sr-only" : "mr-auto"} min-w-0 truncate text-[13.5px] font-semibold ${STATUS[status].look}`}>
                     {STATUS[status].text}
                   </p>
@@ -384,12 +539,12 @@ export function WatchRoomView({ w, me, host, accounts, watching, setWatching, pa
                             w.act({ position: to, at: new Date(w.serverNow()).toISOString() }, () => run("watch_control", { p_item: current.id, p_action: "seek", p_value: to }));
                             setRejoin((n) => n + 1);
                           }}
-                          className="press tap min-h-[40px] rounded-md bg-soft px-2.5 text-[13.5px] font-semibold hover:bg-line"
+                          className="press tap min-h-[40px] rounded-xl bg-soft px-2.5 text-[13.5px] font-semibold hover:bg-line"
                         >
                           Bring all here
                         </button>
                       )}
-                      <button type="button" onClick={() => setRejoin((n) => n + 1)} className="press tap min-h-[40px] rounded-md bg-[#ffcf6e] px-2.5 text-[13.5px] font-bold text-[#3a1a12] hover:bg-[#ffe08a]">
+                      <button type="button" onClick={() => setRejoin((n) => n + 1)} className="press tap min-h-[40px] rounded-xl bg-co px-2.5 text-[13.5px] font-semibold text-white">
                         Join the others
                       </button>
                     </span>
@@ -408,10 +563,10 @@ export function WatchRoomView({ w, me, host, accounts, watching, setWatching, pa
             </div>
           </div>
         )}
-      </Cinema>
+      </div>
 
-      <Foyer className={onScreen ? "max-lg:hidden" : ""}>
-        <Sign className="max-lg:hidden" label="Watch room" parts={tabs ? parts : [parts[0]]} on={tab} onPick={setTab} />
+      <div className={`relative flex min-h-0 flex-1 flex-col bg-paper wide:w-[380px] wide:flex-none wide:shadow-[-1px_0_0_rgb(var(--ink)/0.08)] flat:!w-[clamp(264px,36%,320px)] ${onScreen ? "slim:hidden" : ""}`}>
+        <Tabs className="slim:hidden" label="Watch room" parts={tabs ? parts : [parts[0]]} on={tab} onPick={setTab} />
         <div className={`min-h-0 flex-1 flex-col ${tab === "chat" ? "flex" : "hidden"}`}>{children}</div>
         {tab === "list" && (
           <div className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3">
@@ -419,17 +574,17 @@ export function WatchRoomView({ w, me, host, accounts, watching, setWatching, pa
             {(current || !idle) && (
               <section className="mt-3">
                 <h3 className="sr-only">Now and next</h3>
-                <Film>
-                  {current && film([current])}
-                  {film(next)}
+                <ul className="flex flex-col gap-0.5">
+                  {current && rows([current])}
+                  {rows(next)}
                   {next.length === 0 && <li className="py-4 text-center text-[14px] text-mute">Nothing is next. Paste a link to add a video.</li>}
-                </Film>
+                </ul>
               </section>
             )}
             {played.length > 0 && (
               <section className="mt-5">
-                <h3 className="mb-2 font-show text-[16px] font-bold">Watched before</h3>
-                <Film>{film(played.slice(0, 5))}</Film>
+                <h3 className="mb-2 px-2 text-[12px] font-bold uppercase tracking-[0.05em] text-mute">Watched before</h3>
+                <ul className="flex flex-col gap-0.5">{rows(played.slice(0, 5))}</ul>
               </section>
             )}
             <p className="mt-5 flex flex-wrap gap-x-3 gap-y-1 text-[12.5px] text-mute">
@@ -446,7 +601,7 @@ export function WatchRoomView({ w, me, host, accounts, watching, setWatching, pa
             </p>
           </div>
         )}
-      </Foyer>
+      </div>
 
       {stopping && current && (
         <ConfirmModal
