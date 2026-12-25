@@ -1,4 +1,5 @@
 {
+  "git": { "deploymentEnabled": { "claude/*": false } },
   "crons": [{ "path": "/api/cron/keepalive", "schedule": "0 6 * * *" },
     { "path": "/api/word-of-the-day", "schedule": "5 6 * * *" }]
 }
