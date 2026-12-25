@@ -362,7 +362,7 @@ function Study() {
   }
 
   return (
-    <div className="isolate mx-auto flex min-h-[100dvh] max-w-[640px] flex-col px-4 pb-6 pt-3 md:pt-8">
+    <div className="isolate mx-auto flex min-h-[100dvh] max-w-[640px] flex-col px-4 pb-6 pt-3 md:pt-[max(2rem,7vh)]">
       <RunWater />
       <RunHead
         href="/"
@@ -381,7 +381,7 @@ function Study() {
           <div className="flex flex-1 flex-col pop">
             <h1 className="sr-only">New word: {spell(info.entry.lemma, info.sense.tr)}</h1>
             <p className="text-[18px] first-letter:uppercase leading-none text-co">{item.fromCheck ? "let's learn this one ✦" : item.again ? "one more look ✦" : "a new word ✦"}</p>
-            <div className="flex-1">
+            <div className="flex-1 md:flex-none">
               <div className={PROMPT}>
                 <EntryView entry={info.entry} focus={info.sense} only examples={1} />
               </div>
@@ -490,7 +490,7 @@ function Study() {
 
                 {outcome && <Feedback outcome={outcome} info={info} facet={question.facet} contrast={contrast} />}
 
-                <div className="mt-auto flex flex-col gap-2 pt-6">
+                <div className="mt-auto flex flex-col gap-2 pt-6 md:mt-0 md:pt-8">
                   {outcome ? (
                     <NextButton submit auto={outcome.verdict === "correct"} onNext={next} />
                   ) : (
@@ -508,7 +508,7 @@ function Study() {
             )}
 
             {question.facet === "recognize" && (
-              <div className="mt-auto pt-6">
+              <div className="mt-auto pt-6 md:mt-0 md:pt-8">
                 {outcome ? (
                   <>
                     <Feedback outcome={outcome} info={info} facet="recognize" contrast={contrast} />

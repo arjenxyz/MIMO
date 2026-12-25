@@ -209,7 +209,7 @@ export default function CheckPage() {
             <b>{spell(it.lemma)}</b>
           </p>
         )}
-        <div className="mt-auto flex flex-col gap-2 pt-6">
+        <div className="mt-auto flex flex-col gap-2 pt-6 md:mt-0 md:pt-8">
           <button type="submit" className="btn btn-primary press w-full" disabled={!shown && input.trim().length <= lead.length}>
             {shown ? (index + 1 >= items.length ? "See the result" : "Next") : "Check"}
           </button>
@@ -236,5 +236,5 @@ function fixDoubled(typed: string, word: string): string {
 }
 
 function Frame({ children }: { children: React.ReactNode }) {
-  return <div className="isolate mx-auto flex min-h-[100dvh] max-w-[640px] flex-col px-4 pb-6 pt-4 md:pt-8">{children}</div>;
+  return <div className="isolate mx-auto flex min-h-[100dvh] max-w-[640px] flex-col px-4 pb-6 pt-4 md:pt-[max(2rem,7vh)]">{children}</div>;
 }

@@ -105,7 +105,7 @@ export default function ListenTypePage() {
   }
 
   return (
-    <div className="isolate mx-auto flex min-h-[100dvh] max-w-[640px] flex-col px-4 pb-6 pt-3 md:pt-8">
+    <div className="isolate mx-auto flex min-h-[100dvh] max-w-[640px] flex-col px-4 pb-6 pt-3 md:pt-[max(2rem,7vh)]">
       <RunWater />
       <RunHead href="/practice" leave="Leave" share={(i + (result ? 1 : 0)) / items.length} count={`${Math.min(i + 1, items.length)} / ${items.length}`} title="Listen and Type" happy={!!result && result.every((w) => w.ok)} />
       <h1 className="sr-only">Type the sentence you hear</h1>
@@ -131,7 +131,7 @@ export default function ListenTypePage() {
             ))}
           </p>
         )}
-        <div className="mt-auto pt-6">
+        <div className="mt-auto pt-6 md:mt-0 md:pt-8">
           <button type="submit" className="btn btn-primary w-full" disabled={!result && !input.trim()}>{result ? "Next" : "Check"}</button>
         </div>
       </form>

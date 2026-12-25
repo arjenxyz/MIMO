@@ -105,10 +105,10 @@ function Run({ items, practice, title = "Read and Complete", deviceId }: Props &
   }
 
   return (
-    <div className="isolate mx-auto flex min-h-[100dvh] max-w-[720px] flex-col px-4 pb-6 pt-3 md:pt-8">
+    <div className="isolate mx-auto flex min-h-[100dvh] max-w-[720px] flex-col px-4 pb-6 pt-3 md:pt-[max(2rem,7vh)]">
       <RunWater />
       <RunHead href="/practice" leave="Leave" share={(i + (checked ? 1 : 0)) / items.length} count={`${Math.min(i + 1, items.length)} / ${items.length}`} title={title} />
-      <div className="mt-6 flex-1 pop" key={item.id}>
+      <div className="mt-6 flex-1 pop md:flex-none" key={item.id}>
         {item.cefr && <span className="chip mb-2 inline-block">{item.cefr}</span>}
         {item.title && <h1 className="headword mb-3 text-[24px]">{item.title}</h1>}
         <p className="mb-4 text-[15px] text-mute">Complete the passage by typing the missing letters.</p>

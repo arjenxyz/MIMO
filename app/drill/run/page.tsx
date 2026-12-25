@@ -286,7 +286,7 @@ function Run() {
   const progress = Math.min(state.index, state.queue.length) / state.queue.length;
 
   return (
-    <div className="isolate mx-auto flex min-h-[100dvh] max-w-[640px] flex-col px-4 pb-6 pt-3 md:pt-8">
+    <div className="isolate mx-auto flex min-h-[100dvh] max-w-[640px] flex-col px-4 pb-6 pt-3 md:pt-[max(2rem,7vh)]">
       <RunWater />
       <RunHead href={exitHref} leave="End round" onLeave={() => clearDraft(DRAFT)} share={progress} count={`${state.firstTry} / ${total}`} title={<>quick review · {title}</>} happy={picked?.correct} />
 
@@ -336,7 +336,7 @@ function Run() {
           </div>
 
           {picked && !picked.correct && info && (
-            <div className="mt-auto pt-6">
+            <div className="mt-auto pt-6 md:mt-0 md:pt-8">
               <div className="rounded-[22px] border-2 border-bad/60 bg-badbg px-4 py-3.5 text-bad pop" role="status">
                 <p className="flex items-center gap-2.5">
                   <span className="mm-pop grid h-8 w-8 shrink-0 place-items-center rounded-full border-2 border-current bg-paper" aria-hidden="true">

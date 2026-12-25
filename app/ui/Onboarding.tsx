@@ -24,7 +24,7 @@ const DAILY = [10, 15, 25];
 function AddFrame({ stage, name, onBack, children }: { stage: AddStage; name: string; onBack: () => void; children: ReactNode }) {
   return (
     <PondPage
-      title={stage !== "summary" ? name : "All words checked"}
+      title={stage !== "summary" ? name : "Your pack is ready"}
       note={stage === "preview" ? "Look at the words first. Then we ask which ones you know." : "Here’s what happens next."}
       back={stage === "preview" ? { onClick: onBack, label: "Packs" } : undefined}
       spot={stage === "preview" ? CHEST_SPOT : SAIL}

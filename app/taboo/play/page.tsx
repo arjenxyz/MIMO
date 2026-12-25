@@ -378,7 +378,7 @@ function Review({ game, deck, color, onSet, onDone }: {
           </ul>
         </>
       )}
-      <button type="button" onClick={onDone} className="btn btn-primary mt-auto w-full min-h-[56px] text-[17px]">
+      <button type="button" onClick={onDone} className="btn btn-primary mt-auto w-full md:mt-10 min-h-[56px] text-[17px]">
         {game.turns.length >= totalTurns(game) ? "See who won" : "See the scores"}
       </button>
     </section>
@@ -412,7 +412,7 @@ function Board({ game, onNext }: { game: TabooGame; onNext: () => void }) {
           </li>
         ))}
       </ul>
-      <button type="button" onClick={onNext} className="btn btn-primary mt-auto w-full min-h-[56px] text-[17px]">
+      <button type="button" onClick={onNext} className="btn btn-primary mt-auto w-full md:mt-10 min-h-[56px] text-[17px]">
         Next: {teamName(game.settings, next)}
       </button>
     </section>
@@ -459,7 +459,7 @@ function Over({ game, onAgain, onNew }: { game: TabooGame; onAgain: () => void; 
           </li>
         ))}
       </ol>
-      <div className="mt-auto grid gap-2 sm:grid-cols-2">
+      <div className="mt-auto grid gap-2 sm:grid-cols-2 md:mt-10">
         <button type="button" onClick={onNew} className="btn btn-ghost min-h-[52px]">
           New game
         </button>
