@@ -162,7 +162,7 @@ function Speed({ value, rates, onPick }: { value: number; rates: readonly number
         {value}×
       </button>
       {open && (
-        <span role="menu" aria-label="Speed for everyone" className="absolute bottom-full right-0 z-30 mb-1.5 block max-h-[calc(100dvh-110px)] w-[104px] overflow-y-auto rounded-xl bg-paper p-1 shadow-[0_4px_20px_rgb(var(--ink)/0.2)]">
+        <span role="menu" aria-label="Speed for everyone" className="absolute bottom-full left-0 z-30 flat:left-auto flat:right-0 mb-1.5 block max-h-[calc(100dvh-110px)] w-[104px] overflow-y-auto rounded-xl bg-paper p-1 shadow-[0_4px_20px_rgb(var(--ink)/0.2)]">
           {[...rates].reverse().map((r) => (
             <button
               key={r}
@@ -217,8 +217,8 @@ function HostBar({ item, w, run, onStop, onMove }: { item: WatchItem; w: Watch; 
   };
   const at = drag ?? place;
   return (
-    <div className="flex flex-wrap items-center gap-x-1 flat:flex-nowrap xl:flex-nowrap" role="group" aria-label="Controls for everyone">
-      <span className="order-first flex w-full items-center gap-2.5 text-[13px] font-semibold tabular-nums flat:order-none flat:mx-1.5 flat:w-auto flat:min-w-0 flat:flex-1 xl:order-none xl:mx-2 xl:w-auto xl:min-w-0 xl:flex-1">
+    <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-x-1 flat:flex" role="group" aria-label="Controls for everyone">
+      <span className="col-span-3 flex items-center gap-2.5 text-[13px] font-semibold tabular-nums flat:mx-1.5 flat:min-w-0 flat:flex-1">
         {length ? (
           <>
             <span className="min-w-[34px]">{clock(at)}</span>
@@ -244,7 +244,10 @@ function HostBar({ item, w, run, onStop, onMove }: { item: WatchItem; w: Watch; 
           <span className="py-2 font-normal text-mute">Watch too, to see the time</span>
         )}
       </span>
-      <span className="flex items-center gap-1 flat:order-first xl:order-first">
+      <span className="flex">
+        <Speed value={room.rate} rates={RATES} onPick={(r) => go("rate", r)} />
+      </span>
+      <span className="flex items-center gap-1 wide:gap-2 flat:order-first flat:!gap-1">
         <button type="button" onClick={() => go("seek", Math.max(0, place - 10))} aria-label="Back 10 seconds" title="Back 10 seconds" className={`${KEY} text-[14px] font-semibold flat:max-[780px]:hidden`}>
           −10
         </button>
@@ -255,8 +258,7 @@ function HostBar({ item, w, run, onStop, onMove }: { item: WatchItem; w: Watch; 
           +10
         </button>
       </span>
-      <span className="ml-auto flex items-center gap-1 flat:ml-0 xl:ml-0">
-        <Speed value={room.rate} rates={RATES} onPick={(r) => go("rate", r)} />
+      <span className="flex items-center justify-end gap-1">
         <button type="button" onClick={() => void run("watch_skip", { p_item: item.id })} aria-label="Next video for everyone" title="Next video for everyone" className={KEY}>
           <Icon name="next" size={20} />
         </button>
@@ -445,122 +447,125 @@ export function WatchRoomView({ w, me, host, accounts, watching, setWatching, pa
   return (
     <div className="flex min-h-0 flex-1 flex-col wide:flex-row">
       <Tabs className="wide:hidden" label="Parts of the room" parts={[{ id: "screen", text: "Screen" }, { ...parts[0], dot: fresh }, ...(tabs ? [parts[1]] : [])]} on={part} onPick={setTab} />
-      <div className={`${onScreen ? "flex slim:min-h-0 slim:flex-1 slim:overflow-y-auto" : "hidden wide:flex"} flex-col wide:min-h-0 wide:min-w-0 wide:flex-1 wide:shrink wide:overflow-y-auto`}>
-        {/* The screen. Nothing is ever drawn over YouTube's player. */}
-        {live ? (
-          <div className="shrink-0 bg-black flat:grid flat:flex-1 flat:place-items-center" style={{ "--used": host ? "200px" : "150px", "--flat": host || tell ? "100px" : "46px" } as React.CSSProperties}>
-            <div className="mx-auto aspect-video min-h-[200px] w-full bg-black flat:!min-h-0 wide:w-[min(100%,calc((100dvh_-_64px_-_var(--used))*1.7778))] flat:!w-[min(100%,calc((100dvh_-_var(--flat))*1.7778))]">{seen && <WatchPlayer item={current} room={room} serverNow={w.serverNow} onStatus={setStatus} onLength={onLength} onEnded={onEnded} rejoin={rejoin} place={place} onAlone={alone ? onAlone : null} />}</div>
-          </div>
-        ) : (
-          <div className="relative flex flex-1 shrink-0 flex-col items-center justify-center gap-3 px-5 py-8 text-center flat:gap-2 flat:py-3">
-            {room && <Friends scale={4} act="hop" className="flat:hidden" />}
-            {!room ? (
-              <p className="text-[15px] text-mute">Loading…</p>
-            ) : current ? (
-              <>
-                <UpNext label={room.playing ? "On the screen now" : "Ready to start"} title={current.title} />
-                <button
-                  type="button"
-                  className="btn btn-primary press min-h-[50px] px-7"
-                  onClick={() => {
-                    leaveLofi();
-                    setStatus("loading");
-                    // It waited for the first one.
-                    if (host && !room.playing && (w.screens === 0 || room.position < 3)) w.act({ playing: true, at: new Date(w.serverNow()).toISOString() }, () => run("watch_control", { p_item: current.id, p_action: "play", p_value: null }));
-                    setWatching(true);
-                  }}
-                >
-                  <Icon name="play" size={18} />
-                  Watch together
-                </button>
-                <p className="max-w-[380px] text-[12px] leading-snug text-mute">
-                  YouTube plays the video. By pressing this you agree to the{" "}
-                  <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener noreferrer" className={quiet}>
-                    YouTube Terms
-                  </a>{" "}
-                  and share data with{" "}
-                  <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer" className={quiet}>
-                    Google
-                  </a>
-                  .{" "}
-                  <Link href="/watch-privacy" className={quiet}>
-                    More
-                  </Link>
-                </p>
-              </>
-            ) : idle ? (
-              <>
-                <h2 className="headword text-[22px] leading-tight md:text-[32px]">What do you want to watch?</h2>
-                <div className="w-full max-w-[420px]">{add}</div>
-              </>
-            ) : (
-              <>
-                <UpNext label="Up next" title={next[0].title} />
-                {host ? (
-                  <button type="button" onClick={() => void begin(next[0].id)} className="btn btn-primary press min-h-[50px] px-7">
+      <div className={`${onScreen ? "flex slim:min-h-0 slim:flex-1" : "hidden wide:flex"} flex-col wide:min-h-0 wide:min-w-0 wide:flex-1 wide:shrink`}>
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+          {/* The screen. Nothing is ever drawn over YouTube's player. */}
+          {live ? (
+            <div className="shrink-0 bg-black flat:grid flat:flex-1 flat:place-items-center" style={{ "--used": host ? "236px" : "150px", "--flat": host || tell ? "100px" : "46px" } as React.CSSProperties}>
+              <div className="mx-auto aspect-video min-h-[200px] w-full bg-black flat:!min-h-0 wide:w-[min(100%,calc((100dvh_-_64px_-_var(--used))*1.7778))] flat:!w-[min(100%,calc((100dvh_-_var(--flat))*1.7778))]">{seen && <WatchPlayer item={current} room={room} serverNow={w.serverNow} onStatus={setStatus} onLength={onLength} onEnded={onEnded} rejoin={rejoin} place={place} onAlone={alone ? onAlone : null} />}</div>
+            </div>
+          ) : (
+            <div className="relative flex flex-1 shrink-0 flex-col items-center justify-center gap-3 px-5 py-8 text-center flat:gap-2 flat:py-3">
+              {room && <Friends scale={4} act="hop" className="flat:hidden" />}
+              {!room ? (
+                <p className="text-[15px] text-mute">Loading…</p>
+              ) : current ? (
+                <>
+                  <UpNext label={room.playing ? "On the screen now" : "Ready to start"} title={current.title} />
+                  <button
+                    type="button"
+                    className="btn btn-primary press min-h-[50px] px-7"
+                    onClick={() => {
+                      leaveLofi();
+                      setStatus("loading");
+                      // It waited for the first one.
+                      if (host && !room.playing && (w.screens === 0 || room.position < 3)) w.act({ playing: true, at: new Date(w.serverNow()).toISOString() }, () => run("watch_control", { p_item: current.id, p_action: "play", p_value: null }));
+                      setWatching(true);
+                    }}
+                  >
                     <Icon name="play" size={18} />
-                    Start
+                    Watch together
                   </button>
-                ) : (
-                  <p className="text-[15px] text-mute">The room admin starts it.</p>
-                )}
-              </>
-            )}
-          </div>
-        )}
-
-        {current && room && (
-          <div className={`relative flex flex-col gap-2 bg-paper px-3 wide:shrink-0 wide:px-6 wide:pb-3 wide:pt-3 flat:!px-3 flat:!pb-[env(safe-area-inset-bottom)] flat:!pt-0 ${live && (host || tell) ? "flat:!flex" : "flat:!hidden"} pt-3 slim:shrink-0`}>
-            {playing && <div className="flat:!hidden">{playing}</div>}
-            {host && (
-              <div className={`flat:py-1 ${tell ? "flat:!hidden" : ""}`}>
-                <HostBar item={current} w={w} run={run} onStop={() => setStopping(true)} onMove={() => setRejoin((n) => n + 1)} />
-              </div>
-            )}
-            {/* One row of one height, whatever it says: nothing below may move under a finger. */}
-            <div className={`flex items-center gap-2 wide:h-[44px] flat:!h-[52px] ${tell ? "" : "flat:!hidden"} h-[48px]`}>
-              {!(live && alert) && (
-                <span className={`min-w-0 flex-1 wide:flex flex flat:!hidden`}>
-                  <Watching list={people} me={me} />
-                </span>
-              )}
-              {live && (
-                <div className={`flex items-center gap-1.5 flat:!flex-1 ${alert ? "min-w-0 flex-1 wide:flex-initial" : "shrink-0"} ${alert ? "wide:flex-1" : ""}`}>
-                  <p role="status" className={`${status === "together" ? "sr-only" : "mr-auto"} min-w-0 truncate text-[13.5px] font-semibold ${STATUS[status].look}`}>
-                    {STATUS[status].text}
-                  </p>
-                  {(status === "paused-here" || status === "away") && !alone && (
-                    <span className="ml-auto flex shrink-0 gap-1.5">
-                      {host && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const to = place.current();
-                            w.act({ position: to, at: new Date(w.serverNow()).toISOString() }, () => run("watch_control", { p_item: current.id, p_action: "seek", p_value: to }));
-                            setRejoin((n) => n + 1);
-                          }}
-                          className="press tap min-h-[40px] rounded-xl bg-soft px-2.5 text-[13.5px] font-semibold hover:bg-line"
-                        >
-                          Bring all here
-                        </button>
-                      )}
-                      <button type="button" onClick={() => setRejoin((n) => n + 1)} className="press tap min-h-[40px] rounded-xl bg-co px-2.5 text-[13.5px] font-semibold text-white">
-                        Join the others
-                      </button>
-                    </span>
-                  )}
-                  {status === "blocked" && (
-                    <a href={`https://www.youtube.com/watch?v=${current.yt_id}`} target="_blank" rel="noopener noreferrer nofollow" className="ml-auto shrink-0 text-[13.5px] font-semibold text-co underline underline-offset-2">
-                      Open it on YouTube
+                  <p className="max-w-[380px] text-[12px] leading-snug text-mute">
+                    YouTube plays the video. By pressing this you agree to the{" "}
+                    <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener noreferrer" className={quiet}>
+                      YouTube Terms
+                    </a>{" "}
+                    and share data with{" "}
+                    <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer" className={quiet}>
+                      Google
                     </a>
+                    .{" "}
+                    <Link href="/watch-privacy" className={quiet}>
+                      More
+                    </Link>
+                  </p>
+                </>
+              ) : idle ? (
+                <>
+                  <h2 className="headword text-[22px] leading-tight md:text-[32px]">What do you want to watch?</h2>
+                  <div className="w-full max-w-[420px]">{add}</div>
+                </>
+              ) : (
+                <>
+                  <UpNext label="Up next" title={next[0].title} />
+                  {host ? (
+                    <button type="button" onClick={() => void begin(next[0].id)} className="btn btn-primary press min-h-[50px] px-7">
+                      <Icon name="play" size={18} />
+                      Start
+                    </button>
+                  ) : (
+                    <p className="text-[15px] text-mute">The room admin starts it.</p>
                   )}
-                  <button type="button" onClick={() => setWatching(false)} aria-label="Stop watching" title="Stop watching" className="tap inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl px-2.5 text-[13.5px] font-semibold text-mute hover:bg-soft hover:text-ink">
-                    <Icon name="exit" size={18} />
-                    <span className="hidden sm:inline">Stop watching</span>
-                  </button>
-                </div>
+                </>
               )}
             </div>
+          )}
+
+          {current && room && (
+            <div className={`relative flex flex-col gap-2 bg-paper px-3 wide:shrink-0 wide:px-6 wide:pb-3 wide:pt-3 flat:!px-3 flat:!pb-[env(safe-area-inset-bottom)] flat:!pt-0 ${live && tell ? "flat:!flex" : "flat:!hidden"} pt-3 slim:shrink-0`}>
+              {playing && <div className="flat:!hidden">{playing}</div>}
+              {/* One row of one height, whatever it says: nothing below may move under a finger. */}
+              <div className={`flex items-center gap-2 wide:h-[44px] flat:!h-[52px] ${tell ? "" : "flat:!hidden"} h-[48px]`}>
+                {!(live && alert) && (
+                  <span className="flex min-w-0 flex-1 flat:!hidden">
+                    <Watching list={people} me={me} />
+                  </span>
+                )}
+                {live && (
+                  <div className={`flex items-center gap-1.5 flat:!flex-1 ${alert ? "min-w-0 flex-1 wide:flex-initial" : "shrink-0"} ${alert ? "wide:flex-1" : ""}`}>
+                    <p role="status" className={`${status === "together" ? "sr-only" : "mr-auto"} min-w-0 truncate text-[13.5px] font-semibold ${STATUS[status].look}`}>
+                      {STATUS[status].text}
+                    </p>
+                    {(status === "paused-here" || status === "away") && !alone && (
+                      <span className="ml-auto flex shrink-0 gap-1.5">
+                        {host && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const to = place.current();
+                              w.act({ position: to, at: new Date(w.serverNow()).toISOString() }, () => run("watch_control", { p_item: current.id, p_action: "seek", p_value: to }));
+                              setRejoin((n) => n + 1);
+                            }}
+                            className="press tap min-h-[40px] rounded-xl bg-soft px-2.5 text-[13.5px] font-semibold hover:bg-line"
+                          >
+                            Bring all here
+                          </button>
+                        )}
+                        <button type="button" onClick={() => setRejoin((n) => n + 1)} className="press tap min-h-[40px] rounded-xl bg-co px-2.5 text-[13.5px] font-semibold text-white">
+                          Join the others
+                        </button>
+                      </span>
+                    )}
+                    {status === "blocked" && (
+                      <a href={`https://www.youtube.com/watch?v=${current.yt_id}`} target="_blank" rel="noopener noreferrer nofollow" className="ml-auto shrink-0 text-[13.5px] font-semibold text-co underline underline-offset-2">
+                        Open it on YouTube
+                      </a>
+                    )}
+                    <button type="button" onClick={() => setWatching(false)} aria-label="Stop watching" title="Stop watching" className="tap inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl px-2.5 text-[13.5px] font-semibold text-mute hover:bg-soft hover:text-ink">
+                      <Icon name="exit" size={18} />
+                      <span className="hidden sm:inline">Stop watching</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+        {/* Only the room admin has these, always at the bottom. */}
+        {host && current && room && (
+          <div className={`shrink-0 border-t border-line bg-paper px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1.5 wide:px-6 flat:!px-3 flat:!pb-[max(0.25rem,env(safe-area-inset-bottom))] flat:!pt-1 ${tell || !live ? "flat:hidden" : ""}`}>
+            <HostBar item={current} w={w} run={run} onStop={() => setStopping(true)} onMove={() => setRejoin((n) => n + 1)} />
           </div>
         )}
       </div>
