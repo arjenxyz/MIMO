@@ -50,8 +50,9 @@ export function Awning({ px, className = "" }: { px: number; className?: string 
 export function ShopDoor({ here, onOpen }: { here: boolean; onOpen: () => void }) {
   return (
     <button type="button" onClick={onOpen} aria-current={here ? "page" : undefined} className={`press tap group relative mb-3 mt-1 block w-full shrink-0 overflow-hidden rounded-2xl bg-[#0f1f6b] text-left text-white ${here ? "ring-2 ring-co ring-offset-2 ring-offset-rail" : "hover:bg-[#172b8a]"}`}>
-      <Awning px={2} />
-      <span className="block px-3.5 pb-3.5 pt-2.5 font-show text-[18px] font-bold leading-none">Market</span>
+      {/* The cloth begins a little over the edge, so the door stays low. */}
+      <Awning px={2} className="-mt-2" />
+      <span className="block px-3.5 pb-[11px] pt-[7px] font-show text-[17px] font-bold leading-none">Market</span>
       <span className="absolute bottom-0 right-3.5 flex items-end gap-1.5" aria-hidden="true">
         <PixelFriend who="frog" scale={2} still="hover" />
         <PixelFriend who="duck" scale={2} still="hover" />
