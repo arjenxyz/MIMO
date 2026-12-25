@@ -81,22 +81,23 @@ export function Lobby({
   const own = parties.find((p) => p.owner_id === me);
   return (
     <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-[#0d102c]">
-      <section aria-labelledby="lobby-title" className="relative isolate flex min-h-full flex-col justify-end overflow-hidden text-white lg:justify-center">
-        {/* On a wide page the picture fills everything and the words stand in its dark half. On a phone it is on top and runs out into the night. */}
-        <div className="absolute inset-x-0 top-0 -z-10 aspect-[900/1101] lg:bottom-0 lg:aspect-auto" aria-hidden="true">
+      {/* lay-wide: a page wider than it is high. The picture fills everything and the words stand in its dark half.
+          Else (phone, tablet on end): the picture takes what the words leave free and runs out into the night, so the form is always there. */}
+      <section aria-labelledby="lobby-title" className="relative isolate flex min-h-full flex-col overflow-hidden text-white lay-wide:justify-center">
+        <div className="relative -z-10 -mb-14 min-h-[230px] flex-1 overflow-hidden lay-wide:absolute lay-wide:inset-0 lay-wide:mb-0" aria-hidden="true">
           <picture>
-            <source media="(min-width: 1024px)" srcSet="/dock/cinema.webp" />
+            <source media="(min-width: 768px) and (min-aspect-ratio: 1/1)" srcSet="/dock/cinema.webp" />
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/dock/cinema-small.webp" alt="" className="h-full w-full object-cover lg:object-[100%_45%]" />
+            <img src="/dock/cinema-small.webp" alt="" className="absolute inset-0 h-full w-full max-w-none object-cover object-[50%_22%] lay-wide:w-[calc(100%+40px)] lay-wide:object-[100%_45%]" />
           </picture>
-          <div className="absolute inset-0 bg-[linear-gradient(180deg,transparent_64%,rgb(13_16_44/0.72)_84%,#0d102c_100%)] lg:bg-[linear-gradient(90deg,rgb(11_14_40/0.86)_0%,rgb(11_14_40/0.6)_34%,transparent_58%)]" />
+          <div className="absolute inset-0 bg-[linear-gradient(180deg,transparent_58%,rgb(13_16_44/0.75)_86%,#0d102c_100%)] lay-wide:bg-[linear-gradient(90deg,rgb(11_14_40/0.86)_0%,rgb(11_14_40/0.68)_max(36%,310px),transparent_max(60%,470px))]" />
         </div>
-        <div className="mx-auto w-full max-w-[480px] px-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-[min(94vw,520px)] md:px-6 md:pt-[min(66vw,560px)] lg:mx-0 lg:max-w-[348px] lg:py-8 lg:pl-8 lg:pr-0 min-[1160px]:max-w-[410px] min-[1160px]:pl-10 2xl:ml-[4vw] 2xl:max-w-[480px]">
-          <h2 id="lobby-title" className="headword !text-white text-[30px] leading-[1.08] lg:text-[36px] min-[1160px]:text-[40px] 2xl:text-[48px]">
+        <div className="mx-auto w-full max-w-[480px] shrink-0 px-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] lay-wide:mx-0 lay-wide:w-[clamp(352px,45%,580px)] lay-wide:max-w-none lay-wide:py-8 lay-wide:pl-[clamp(24px,4%,96px)] lay-wide:pr-0">
+          <h2 id="lobby-title" className="headword !text-white text-[30px] leading-[1.08] lay-wide:text-[clamp(32px,3.1vw,48px)]">
             {own ? "Your room is open" : "Movie night?"}
           </h2>
-          <p className="mt-2 text-[14.5px] leading-snug text-white/85 lg:mt-3 lg:text-[15.5px]">{own ? "You can have one room at a time. Close it to make a new one." : "Make a room and add a YouTube video. Everyone sees the same moment, and you talk next to it."}</p>
-          <div className="mt-4 lg:mt-6">{own ? <OwnRoom room={own} onOpen={() => onOpen(own.id)} /> : <MakeRoom signedIn={me !== null} onSignIn={onSignIn} onMade={onMade} />}</div>
+          <p className="mt-2 text-[14.5px] leading-snug text-white/85 lay-wide:mt-3 lay-wide:text-[15.5px]">{own ? "You can have one room at a time. Close it to make a new one." : "Make a room and add a YouTube video. Everyone sees the same moment, and you talk next to it."}</p>
+          <div className="mt-4 lay-wide:mt-5">{own ? <OwnRoom room={own} onOpen={() => onOpen(own.id)} /> : <MakeRoom signedIn={me !== null} onSignIn={onSignIn} onMade={onMade} />}</div>
           {!own && <JoinByCode signedIn={me !== null} onSignIn={onSignIn} onJoined={onJoined} />}
         </div>
       </section>

@@ -1,4 +1,5 @@
 import type { Config } from "tailwindcss";
+import plugin from "tailwindcss/plugin";
 
 const v = (name: string) => `rgb(var(--${name}) / <alpha-value>)`;
 
@@ -37,6 +38,9 @@ const config: Config = {
       borderRadius: { xl: "14px", "2xl": "18px" },
     },
   },
-  plugins: [],
+  plugins: [
+    // A page wider than it is high (from a tablet on). The width alone doesn't say it: a small window next to something else is narrow, too.
+    plugin(({ addVariant }) => addVariant("lay-wide", "@media (min-width: 768px) and (min-aspect-ratio: 1/1)")),
+  ],
 };
 export default config;
