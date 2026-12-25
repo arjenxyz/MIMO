@@ -14,8 +14,31 @@ const DARK = {
   "--line": "84 62 94",
   "--mute": "196 176 202",
   "--ink": "250 242 250",
+  // What is chosen, and the big buttons, are golden.
+  "--co": "255 207 110",
+  "--coink": "255 224 138",
+  "--onco": "58 26 18",
+  "--fill": "255 207 110",
+  "--fillink": "255 224 138",
   colorScheme: "dark",
 } as CSSProperties;
+
+/** The walls next to the screen: the bar above and the chat, a little lighter than the hall. */
+const WALL = { ...DARK, "--paper": "36 25 43" } as CSSProperties;
+
+/** Everything of one open room. The colours of The Dock are back as soon as it is gone. */
+export function CinemaRoom({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <section aria-label={label} data-dock="midnight" style={WALL} className="flex min-h-0 min-w-0 flex-1 flex-col bg-paper text-ink">
+      {children}
+    </section>
+  );
+}
+
+/** The golden rod under the bar. The curtains hang from it. */
+export function Rod() {
+  return <div aria-hidden="true" className="relative z-[1] h-[6px] shrink-0 bg-[linear-gradient(#ffe08a_3px,#d08a2c_3px)]" />;
+}
 
 /** One pixel of the curtain, on the screen. */
 const PX = 4;
@@ -172,10 +195,11 @@ const ICONS = {
   play: ["a...", "aa..", "aaa.", "aaaa", "aaa.", "aa..", "a..."],
   pause: ["aa...aa", "aa...aa", "aa...aa", "aa...aa", "aa...aa", "aa...aa", "aa...aa"],
   next: ["a...aa", "aa..aa", "aaa.aa", "aaaaaa", "aaa.aa", "aa..aa", "a...aa"],
+  send: ["aa.....", "aaaa...", ".aaaaa.", "..aaaaa", ".aaaaa.", "aaaa...", "aa....."],
   stop: ["aaaaaaa", "aaaaaaa", "aaaaaaa", "aaaaaaa", "aaaaaaa", "aaaaaaa", "aaaaaaa"],
 };
 
-function PixelIcon({ name, height }: { name: keyof typeof ICONS; height: number }) {
+export function PixelIcon({ name, height }: { name: keyof typeof ICONS; height: number }) {
   return (
     <svg viewBox={`0 0 ${ICONS[name][0].length} 7`} height={height} shapeRendering="crispEdges" aria-hidden="true">
       {ICONS[name].flatMap((row, y) => [...row].map((c, x) => c === "a" && <rect key={`${x}.${y}`} x={x} y={y} width={1.02} height={1.02} fill="currentColor" />))}
@@ -307,6 +331,35 @@ export function Ticket({ label, title }: { label: string; title: string }) {
     <div className="w-full max-w-[460px] bg-[#fff3d6] px-5 py-3 text-[#3a1a12] md:px-9 md:py-5" style={{ clipPath: TICKET, backgroundImage: `${HOLES},${HOLES}`, backgroundSize: "calc(100% - 24px) 4px", backgroundPosition: "12px 6px, 12px calc(100% - 6px)", backgroundRepeat: "no-repeat" }}>
       <p className="text-[13px] font-bold text-[#a8223a]">{label}</p>
       <h2 className="headword mt-0.5 line-clamp-2 break-words text-[19px] !text-[#3a1a12] leading-tight md:text-[26px]">{title}</h2>
+    </div>
+  );
+}
+
+/** The key that sends a message. */
+export function SendKey({ disabled }: { disabled: boolean }) {
+  return (
+    <button type="submit" disabled={disabled} aria-label="Send" className="tap group h-10 w-[42px] shrink-0 rounded-md disabled:opacity-40">
+      <span className="grid h-full w-full place-items-center bg-[#ffcf6e] pb-[3px] text-[#3a1a12] shadow-[inset_0_-4px_0_#d08a2c] group-enabled:group-hover:bg-[#ffe08a] group-enabled:group-active:pb-0 group-enabled:group-active:shadow-none" style={{ clipPath: STEPS }}>
+        <PixelIcon name="send" height={14} />
+      </span>
+    </button>
+  );
+}
+
+/** Nobody has written yet: Mimo and Duko wait in the front row. */
+export function QuietRoom() {
+  return (
+    <div className="m-auto flex flex-col items-center gap-3 py-6 text-center">
+      <span className="flex gap-1" aria-hidden="true">
+        {(["mimo", "duck"] as const).map((who) => (
+          <Seat key={who}>
+            <PixelFace who={who} className="h-[32px] w-auto" />
+          </Seat>
+        ))}
+      </span>
+      <p className="text-[15px] font-semibold">
+        No messages yet. <span className="text-mute">Say hello!</span>
+      </p>
     </div>
   );
 }

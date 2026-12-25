@@ -13,7 +13,7 @@ import { EmoteBox } from "./EmoteBox";
 import { Icon } from "../ui/Icon";
 import { ConfirmModal, Modal, ModalHead } from "../ui/Modal";
 import { REASONS } from "./Chat";
-import { Cinema, GoldButton, Closing, PixelDoor } from "./Cinema";
+import { Cinema, CinemaRoom, Closing, GoldButton, PixelDoor, PixelIcon, QuietRoom, Rod, SendKey } from "./Cinema";
 import { CategoryLabel, type Account } from "./Members";
 import { Face, WatchRoomView } from "./Watch";
 
@@ -360,6 +360,7 @@ function PartyChat({ party, me, accounts }: { party: Party; me: string; accounts
   const [reporting, setReporting] = useState<PartyMessage | null>(null);
   const [reason, setReason] = useState<string>(REASONS[0]);
   const [more, setMore] = useState<number | null>(null);
+  const [deleting, setDeleting] = useState<PartyMessage | null>(null);
   useEffect(() => {
     if (more === null) return;
     const shut = (e: KeyboardEvent) => e.key === "Escape" && setMore(null);
@@ -385,62 +386,98 @@ function PartyChat({ party, me, accounts }: { party: Party; me: string; accounts
   const act = "tap min-h-[36px] rounded-lg bg-soft px-3 text-[13.5px] font-semibold hover:bg-line";
   return (
     <>
-      <div ref={list} className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3" aria-live="polite">
-        <p className="mx-auto mb-3 max-w-[340px] text-center text-[13px] leading-snug text-mute">
+      <div ref={list} className="relative flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-2 py-3" aria-live="polite">
+        <p className="mx-auto mb-1 max-w-[340px] text-center text-[13px] leading-snug text-mute">
           {party.open ? "Every member can come in and read this." : "Only the people in this room read this."} It is deleted when the room closes.{" "}
           <Link href="/rules" className="underline underline-offset-2 hover:text-ink">
             Rules
           </Link>
         </p>
-        {messages && !messages.some((m) => m.author_id) && <p className="pt-2 text-center text-[14px] text-mute">No messages yet. Say hello!</p>}
-        {messages?.map((m, n) =>
-          m.author_id === null ? (
-            <p key={m.id} className="my-2 text-center text-[13.5px] text-mute">
-              {m.body}
-            </p>
-          ) : (
-            <div key={m.id} className={`group relative flex gap-2.5 ${follows(messages[n - 1], m) ? "mt-0.5" : "mt-3"}`}>
-              <span className="w-8 shrink-0">{!follows(messages[n - 1], m) && <Face a={accounts.find((a) => a.id === m.author_id) ?? { name: m.author_name, avatar: null }} size={32} />}</span>
-              <div className="min-w-0 flex-1 pr-7">
-                {!follows(messages[n - 1], m) && (
-                  <p className="flex items-baseline gap-2 text-[12.5px] text-mute">
-                    <span className="truncate text-[14.5px] font-semibold text-ink">{m.author_id === me ? "You" : m.author_name}</span>
-                    {new Date(m.created_at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}
+        {messages?.map((m, n) => {
+          if (m.author_id === null) {
+            const plays = m.body.startsWith("Now playing: ");
+            return (
+              <p key={m.id} className="mt-2 flex items-start gap-3 px-2 py-1 text-[14px] leading-5 text-mute">
+                <span className="grid h-5 w-[38px] shrink-0 place-items-center text-co">{plays ? <PixelIcon name="play" height={14} /> : <PixelDoor open size={18} />}</span>
+                <span className="min-w-0 break-words">
+                  {plays ? (
+                    <>
+                      Now playing <span className="font-semibold text-ink">{m.body.slice(13)}</span>
+                    </>
+                  ) : (
+                    m.body
+                  )}
+                </span>
+              </p>
+            );
+          }
+          const grouped = follows(messages[n - 1], m);
+          const at = new Date(m.created_at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+          const mine = m.author_id === me;
+          const says = emoteWords(m.body).slice(0, 40);
+          const report = () => {
+            setMore(null);
+            setReason(REASONS[0]);
+            setReporting(m);
+          };
+          const remove = () => {
+            setMore(null);
+            setDeleting(m);
+          };
+          const canDelete = mine || party.owner_id === me;
+          return (
+            // The same lines as in a channel of The Dock.
+            <article key={m.id} className={`group relative rounded-md px-2 py-1 hover:bg-ink/[0.04] ${grouped ? "" : "mt-2"}`}>
+              <div className="flex gap-3">
+                {grouped ? <span className="w-[38px] shrink-0 pt-1 text-right text-[11px] tabular-nums text-mute opacity-0 group-hover:opacity-100">{at}</span> : <Face a={accounts.find((a) => a.id === m.author_id) ?? { name: m.author_name, avatar: null }} size={38} />}
+                <div className="min-w-0 flex-1">
+                  {!grouped && (
+                    <p className="flex items-center gap-x-2 leading-tight">
+                      <span className="truncate font-semibold">{m.author_name}</span>
+                      <time dateTime={m.created_at} className="shrink-0 text-[12.5px] text-mute">
+                        {at}
+                      </time>
+                    </p>
+                  )}
+                  <p className="whitespace-pre-wrap break-words text-[16px] leading-relaxed">
+                    <EmoteText text={m.body} />
                   </p>
-                )}
-                <button type="button" onClick={() => setMore((x) => (x === m.id ? null : m.id))} aria-expanded={more === m.id} aria-label={`More for this message: ${emoteWords(m.body).slice(0, 40)}`} className="tap absolute -right-1.5 -top-1 grid h-9 w-9 place-items-center rounded-full text-mute hover:bg-soft hover:text-ink focus-visible:opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100">
-                  <Icon name="more" size={17} />
+                  {more === m.id && (
+                    <span className="mt-1 flex gap-1.5 md:hidden">
+                      {!mine && (
+                        <button type="button" onClick={report} className={act}>
+                          Report
+                        </button>
+                      )}
+                      {canDelete && (
+                        <button type="button" onClick={remove} className={`${act} text-bad`}>
+                          Delete
+                        </button>
+                      )}
+                    </span>
+                  )}
+                </div>
+                {/* A phone has no hover, so its menu button is always there. */}
+                <button type="button" onClick={() => setMore((x) => (x === m.id ? null : m.id))} aria-expanded={more === m.id} aria-label={`More for this message: ${says}`} className="tap -mr-1 grid h-9 w-9 shrink-0 place-items-center rounded-full text-mute hover:bg-soft md:hidden">
+                  <Icon name="more" size={22} />
                 </button>
-                <p className="whitespace-pre-wrap break-words text-[15.5px] leading-snug">
-                  <EmoteText text={m.body} />
-                </p>
-                {more === m.id && (
-                  <span className="mt-1 flex gap-1.5">
-                    {m.author_id !== me && (
-                      <button type="button" onClick={() => (setMore(null), setReason(REASONS[0]), setReporting(m))} className={act}>
-                        Report
-                      </button>
-                    )}
-                    {(m.author_id === me || party.owner_id === me) && (
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          setMore(null);
-                          const p = await ask("watch_unsay", { p_id: m.id });
-                          if (p) setNote({ text: p, bad: true });
-                          reload();
-                        }}
-                        className={`${act} text-bad`}
-                      >
-                        Delete
-                      </button>
-                    )}
-                  </span>
+              </div>
+              <div className="absolute -top-3.5 right-2 hidden gap-0.5 rounded-lg bg-soft p-0.5 shadow-[0_2px_10px_rgb(0_0_0/0.35)] md:group-focus-within:flex md:group-hover:flex">
+                {!mine && (
+                  <button type="button" onClick={report} aria-label={`Report: ${says}`} title="Report" className="tap grid h-8 w-8 place-items-center rounded-lg hover:bg-line">
+                    <Icon name="flag" size={16} />
+                  </button>
+                )}
+                {canDelete && (
+                  <button type="button" onClick={remove} aria-label={`Delete: ${says}`} title="Delete" className="tap grid h-8 w-8 place-items-center rounded-lg text-bad hover:bg-line">
+                    <Icon name="trash" size={16} />
+                  </button>
                 )}
               </div>
-            </div>
-          ),
-        )}
+            </article>
+          );
+        })}
+        {messages && !messages.some((m) => m.author_id) && <QuietRoom />}
       </div>
       <div className="shrink-0 px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
         {note && (
@@ -467,14 +504,27 @@ function PartyChat({ party, me, accounts }: { party: Party; me: string; accounts
             autoComplete="off"
             placeholder="Write in English"
             aria-label="Message to the room"
-            className="min-h-[42px] bg-transparent px-2 py-[7px] text-[16px] outline-none placeholder:text-mute"
+            className="min-h-[40px] bg-transparent px-2 py-1.5 text-[16px] outline-none placeholder:text-mute"
           />
           <EmojiButton onPick={put} />
-          <button type="submit" disabled={!text.trim() || busy} aria-label="Send" className="press tap grid h-[42px] w-[42px] shrink-0 place-items-center rounded-xl bg-co text-white disabled:opacity-40">
-            <Icon name="send" size={18} />
-          </button>
+          <SendKey disabled={!text.trim() || busy} />
         </form>
       </div>
+      {deleting && (
+        <ConfirmModal
+          title="Delete this message?"
+          text={emoteWords(deleting.body).slice(0, 140)}
+          confirm="Delete"
+          onCancel={() => setDeleting(null)}
+          onConfirm={async () => {
+            const id = deleting.id;
+            setDeleting(null);
+            const p = await ask("watch_unsay", { p_id: id });
+            if (p) setNote({ text: p, bad: true });
+            reload();
+          }}
+        />
+      )}
       {reporting && (
         <Modal onClose={() => setReporting(null)} labelledBy="party-report" width={420}>
           <ModalHead id="party-report" title="Report this message" onClose={() => setReporting(null)} note="The developer gets a copy of only this message. It stays after the room closes. The writer isn’t told who reported it." />
@@ -542,8 +592,8 @@ export function PartyRoom({ party, me, accounts, mod, notice, onMenu, onLeft, on
   };
   const note = err ?? notice;
   return (
-    <section aria-label={party.name} className="flex min-h-0 min-w-0 flex-1 flex-col bg-paper">
-      <header className="relative z-[1] flex h-14 shrink-0 items-center gap-1 bg-paper/95 px-2 pt-[env(safe-area-inset-top)] shadow-[0_1px_0_rgb(var(--ink)/0.06),0_2px_6px_rgb(var(--ink)/0.03)] md:h-[64px] md:gap-2 md:px-6 md:pt-0">
+    <CinemaRoom label={party.name}>
+      <header className="relative z-[1] flex h-14 shrink-0 items-center gap-1 px-2 pt-[env(safe-area-inset-top)] md:h-[64px] md:gap-2 md:px-6 md:pt-0">
         <button type="button" onClick={onMenu} aria-label="Channels" className="tap grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-soft md:hidden">
           <Icon name="menu" />
         </button>
@@ -560,7 +610,7 @@ export function PartyRoom({ party, me, accounts, mod, notice, onMenu, onLeft, on
           <>
             {owner ? (
               <>
-                <button type="button" onClick={() => setPanel("invite")} aria-label="Invite friends" title="Invite friends" className={`tap grid h-10 w-10 shrink-0 place-items-center rounded-full ${alone ? "bg-co text-white" : "hover:bg-soft"}`}>
+                <button type="button" onClick={() => setPanel("invite")} aria-label="Invite friends" title="Invite friends" className={`tap grid h-10 w-10 shrink-0 place-items-center rounded-full ${alone ? "bg-[#ffcf6e] text-[#3a1a12]" : "hover:bg-soft"}`}>
                   <Icon name="userPlus" size={20} />
                 </button>
                 <button type="button" onClick={() => setPanel("settings")} aria-label="Room settings" title="Room settings" className="tap grid h-10 w-10 shrink-0 place-items-center rounded-full hover:bg-soft">
@@ -579,6 +629,7 @@ export function PartyRoom({ party, me, accounts, mod, notice, onMenu, onLeft, on
           </>
         )}
       </header>
+      <Rod />
       {note && (
         <p role="status" className="mx-3 mt-2 rounded-xl bg-badbg px-3 py-2 text-[14px] text-bad">
           {note}
@@ -643,6 +694,6 @@ export function PartyRoom({ party, me, accounts, mod, notice, onMenu, onLeft, on
       {panel === "settings" && <SettingsModal party={party} me={me} accounts={accounts} onClose={() => setPanel(null)} reload={reload} />}
       {closing && <ConfirmModal title="Close this room for everyone?" text="As a moderator you can close rooms that break the rules. Its videos and messages are deleted." confirm="Close and delete" busy={busy} busyLabel="Closing…" onCancel={() => setClosing(false)} onConfirm={() => void go("watch_close", { p_room: party.id }, onLeft).then(() => setClosing(false))} />}
       {leaving && <ConfirmModal title={owner ? "Close this room?" : "Leave this room?"} text={owner ? "You are the room admin. If you leave, the room closes for everyone, and its videos and messages are deleted. They can’t be brought back." : party.open ? "You can come back while the room is open." : "To come back you need a new invitation or the code."} confirm={owner ? "Close and delete" : "Leave"} busy={busy} busyLabel={owner ? "Closing…" : "Leaving…"} onCancel={() => setLeaving(false)} onConfirm={() => void go("watch_leave", { p_room: party.id }, onLeft).then(() => setLeaving(false))} />}
-    </section>
+    </CinemaRoom>
   );
 }
