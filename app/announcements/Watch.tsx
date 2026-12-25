@@ -158,7 +158,7 @@ function Speed({ value, rates, onPick }: { value: number; rates: readonly number
   };
   return (
     <span ref={box} onKeyDown={onKey} className="relative block shrink-0">
-      <button ref={key} type="button" onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open} aria-label={`Speed for everyone: ${value}×`} title="Speed for everyone" className={`tap grid h-10 min-w-[44px] place-items-center rounded-full px-2 text-[14px] font-semibold tabular-nums hover:bg-soft ${open ? "bg-soft" : ""}`}>
+      <button ref={key} type="button" onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open} aria-label={`Speed for everyone: ${value}×`} title="Speed for everyone" className={`press tap grid h-11 w-11 place-items-center rounded-full text-[13.5px] font-semibold tabular-nums hover:bg-line flat:h-10 flat:w-10 ${open ? "bg-line" : "bg-soft"}`}>
         {value}×
       </button>
       {open && (
@@ -185,7 +185,19 @@ function Speed({ value, rates, onPick }: { value: number; rates: readonly number
   );
 }
 
-const KEY = "tap grid h-10 min-w-[40px] shrink-0 place-items-center rounded-full px-1 hover:bg-soft";
+const KEY = "press tap grid h-11 w-11 shrink-0 place-items-center rounded-full bg-soft hover:bg-line flat:h-10 flat:w-10";
+
+/** Ten seconds back or on: a round arrow with the number in it. */
+function Ten({ on = false }: { on?: boolean }) {
+  return (
+    <svg width={26} height={26} viewBox="0 0 26 26" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M8.2 5.2A9.4 9.4 0 1 0 13 3.9H9.6M12.2 1.3 9.6 3.9l2.6 2.6" transform={on ? "matrix(-1 0 0 1 26 0)" : undefined} />
+      <text x="13" y="16.4" textAnchor="middle" fill="currentColor" stroke="none" fontSize="8.6" fontWeight="700">
+        10
+      </text>
+    </svg>
+  );
+}
 
 /** Play, pause, jump and speed, for everyone in the room. */
 function HostBar({ item, w, run, onStop, onMove }: { item: WatchItem; w: Watch; /** The one who presses comes along too. */ onMove: () => void; run: (fn: string, args: Record<string, unknown>) => Promise<boolean>; onStop: () => void }) {
@@ -217,8 +229,8 @@ function HostBar({ item, w, run, onStop, onMove }: { item: WatchItem; w: Watch; 
   };
   const at = drag ?? place;
   return (
-    <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-x-1 flat:flex" role="group" aria-label="Controls for everyone">
-      <span className="col-span-3 flex items-center gap-2.5 text-[13px] font-semibold tabular-nums flat:mx-1.5 flat:min-w-0 flat:flex-1">
+    <div className="flex flex-col flat:flex-row flat:items-center flat:gap-1.5" role="group" aria-label="Controls for everyone">
+      <span className="flex items-center gap-2.5 text-[13px] font-semibold tabular-nums flat:order-2 flat:mx-1 flat:min-w-0 flat:flex-1">
         {length ? (
           <>
             <span className="min-w-[34px]">{clock(at)}</span>
@@ -236,7 +248,8 @@ function HostBar({ item, w, run, onStop, onMove }: { item: WatchItem; w: Watch; 
               onBlur={() => setDrag(null)}
               aria-label="Place in the video, for everyone"
               aria-valuetext={clock(at)}
-              className="h-8 min-w-0 flex-1 cursor-pointer accent-[rgb(var(--co))]"
+              className="seek h-8 min-w-0 flex-1"
+              style={{ "--p": `${Math.min(100, (at / length) * 100)}%` } as React.CSSProperties}
             />
             <span className="min-w-[34px] text-right text-mute">{clock(length)}</span>
           </>
@@ -244,26 +257,27 @@ function HostBar({ item, w, run, onStop, onMove }: { item: WatchItem; w: Watch; 
           <span className="py-2 font-normal text-mute">Watch too, to see the time</span>
         )}
       </span>
-      <span className="flex">
-        <Speed value={room.rate} rates={RATES} onPick={(r) => go("rate", r)} />
-      </span>
-      <span className="flex items-center gap-1 wide:gap-2 flat:order-first flat:!gap-1">
-        <button type="button" onClick={() => go("seek", Math.max(0, place - 10))} aria-label="Back 10 seconds" title="Back 10 seconds" className={`${KEY} text-[14px] font-semibold flat:max-[780px]:hidden`}>
-          −10
-        </button>
-        <button type="button" onClick={() => go(room.playing ? "pause" : "play")} aria-label={room.playing ? "Pause for everyone" : "Play for everyone"} title={room.playing ? "Pause for everyone" : "Play for everyone"} className="press tap grid h-11 w-11 shrink-0 place-items-center rounded-full bg-co text-white hover:bg-coink">
-          <Icon name={room.playing ? "pause" : "play"} size={20} />
-        </button>
-        <button type="button" onClick={() => go("seek", place + 10)} aria-label="Forward 10 seconds" title="Forward 10 seconds" className={`${KEY} text-[14px] font-semibold flat:max-[780px]:hidden`}>
-          +10
-        </button>
-      </span>
-      <span className="flex items-center justify-end gap-1">
-        <button type="button" onClick={() => void run("watch_skip", { p_item: item.id })} aria-label="Next video for everyone" title="Next video for everyone" className={KEY}>
-          <Icon name="next" size={20} />
-        </button>
-        <button type="button" onClick={onStop} aria-label="Stop the video for everyone" title="Stop the video for everyone" className={KEY}>
-          <Icon name="stop" size={20} />
+      {/* Play is in the middle; the end of the video stands apart. On its side a phone has them all in one line with the bar. */}
+      <span className="grid grid-cols-[1fr_auto_1fr] items-center flat:contents">
+        <span className="col-start-2 flex items-center gap-1 min-[360px]:gap-2 wide:gap-3 flat:contents">
+          <span className="flat:order-3">
+            <Speed value={room.rate} rates={RATES} onPick={(r) => go("rate", r)} />
+          </span>
+          <button type="button" onClick={() => go("seek", Math.max(0, place - 10))} aria-label="Back 10 seconds" title="Back 10 seconds" className={`${KEY} flat:max-[780px]:hidden`}>
+            <Ten />
+          </button>
+          <button type="button" onClick={() => go(room.playing ? "pause" : "play")} aria-label={room.playing ? "Pause for everyone" : "Play for everyone"} title={room.playing ? "Pause for everyone" : "Play for everyone"} className="press tap grid h-[52px] w-[52px] shrink-0 place-items-center rounded-full bg-co text-white hover:bg-coink flat:h-11 flat:w-11">
+            <Icon name={room.playing ? "pause" : "play"} size={22} className={room.playing ? "[stroke-width:3.4]" : "fill-current"} />
+          </button>
+          <button type="button" onClick={() => go("seek", place + 10)} aria-label="Forward 10 seconds" title="Forward 10 seconds" className={`${KEY} flat:max-[780px]:hidden`}>
+            <Ten on />
+          </button>
+          <button type="button" onClick={() => void run("watch_skip", { p_item: item.id })} aria-label="Next video for everyone" title="Next video for everyone" className={`${KEY} flat:order-3`}>
+            <Icon name="next" size={20} className="fill-current" />
+          </button>
+        </span>
+        <button type="button" onClick={onStop} aria-label="Stop the video for everyone" title="Stop the video for everyone" className={`${KEY} ml-1 justify-self-end flat:order-3 flat:ml-0`}>
+          <Icon name="stop" size={19} className="fill-current" />
         </button>
       </span>
     </div>
@@ -451,7 +465,7 @@ export function WatchRoomView({ w, me, host, accounts, watching, setWatching, pa
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
           {/* The screen. Nothing is ever drawn over YouTube's player. */}
           {live ? (
-            <div className="shrink-0 bg-black flat:grid flat:flex-1 flat:place-items-center" style={{ "--used": host ? "236px" : "150px", "--flat": host || tell ? "100px" : "46px" } as React.CSSProperties}>
+            <div className="shrink-0 bg-black flat:grid flat:flex-1 flat:place-items-center" style={{ "--used": host ? "244px" : "150px", "--flat": host || tell ? "100px" : "46px" } as React.CSSProperties}>
               <div className="mx-auto aspect-video min-h-[200px] w-full bg-black flat:!min-h-0 wide:w-[min(100%,calc((100dvh_-_64px_-_var(--used))*1.7778))] flat:!w-[min(100%,calc((100dvh_-_var(--flat))*1.7778))]">{seen && <WatchPlayer item={current} room={room} serverNow={w.serverNow} onStatus={setStatus} onLength={onLength} onEnded={onEnded} rejoin={rejoin} place={place} onAlone={alone ? onAlone : null} />}</div>
             </div>
           ) : (
