@@ -47,9 +47,9 @@ export function Awning({ px, className = "" }: { px: number; className?: string 
 }
 
 /** The way into the Market, in the list of channels: the front of the shop in small, with its two sellers. */
-export function ShopDoor({ here, onOpen }: { here: boolean; onOpen: () => void }) {
+export function ShopDoor({ onOpen }: { onOpen: () => void }) {
   return (
-    <button type="button" onClick={onOpen} aria-current={here ? "page" : undefined} className={`press tap group relative mb-3 mt-1 block w-full shrink-0 overflow-hidden rounded-2xl bg-[#0f1f6b] text-left text-white ${here ? "ring-2 ring-co ring-offset-2 ring-offset-rail" : "hover:bg-[#172b8a]"}`}>
+    <button type="button" data-market="door" onClick={(e) => e.detail < 2 && onOpen()} className="press tap group relative mb-3 mt-1 block w-full shrink-0 overflow-hidden rounded-2xl bg-[#0f1f6b] text-left text-white hover:bg-[#172b8a]">
       {/* The cloth begins a little over the edge, so the door stays low. */}
       <Awning px={2} className="-mt-2" />
       <span className="block px-3.5 pb-[11px] pt-[7px] font-show text-[17px] font-bold leading-none">Market</span>

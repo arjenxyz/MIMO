@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { setLook, useLooks } from "@/lib/dockLooks";
 import { studyDay } from "@/lib/engine/day";
-import { KINDS, SET, marketError, partsOf, readMarket, type Market as State, type MarketSet, type Thing } from "@/lib/market";
+import { KINDS, marketError, partsOf, readMarket, type Market as State, type MarketSet, type Thing } from "@/lib/market";
 import { SORTS, THEMES, arrange, forSale, inWindow, shelf, themeOf, type Sort, type Theme } from "@/lib/marketShop";
 import { createClient } from "@/lib/supabase/client";
 import { Icon } from "../ui/Icon";
@@ -12,13 +12,11 @@ import { Modal, ModalHead } from "../ui/Modal";
 import { PixelFriend } from "../ui/pond/PixelFriend";
 import { DockPicture } from "./DockPicture";
 import { Awning, Coin, Stall, ThingArt } from "./MarketArt";
+import { DEPARTMENTS, PLACES, type Place } from "./MarketNav";
 import { ThingWindow, mimos } from "./MarketWindow";
 import type { Member } from "./Members";
 import type { CardRole } from "./ProfileCard";
 
-type Place = "front" | Thing["kind"] | "mine";
-const DEPARTMENTS = [{ ...SET, many: "Sets" }, ...KINDS];
-const PLACES: { id: Place; name: string }[] = [{ id: "front", name: "Shop" }, ...DEPARTMENTS.map((k) => ({ id: k.id, name: k.many }))];
 /** Every shelf has the same places, so everything stands in line. */
 const GRID = "grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 sm:gap-x-4 sm:gap-y-7 lg:grid-cols-4 lg:gap-x-5";
 /** So many things stand in a department at first: whole rows with two, three and four places. */
@@ -57,16 +55,14 @@ function Tile({ thing, has, wears, onOpen, label }: { thing: Thing; has: boolean
 }
 
 /** The Market of The Dock: things for your profile, paid with the mimos you earn by writing. */
-export function Market({ me, roles, onMenu, onManage, stale }: { me: Member; roles: CardRole[]; onMenu: () => void; /** For the developer. */ onManage?: () => void; /** The settings are open: when they close, the list is read again. */ stale: boolean }) {
+export function Market({ me, roles, place, onPlace: go, rules, onRules: setRules, onBack, onManage, stale }: { me: Member; roles: CardRole[]; /** Where they are in it. On a big screen the menu for it stands in the place of the channels (MarketNav). */ place: Place; onPlace: (p: Place) => void; /** The window about earning mimos is open. */ rules: boolean; onRules: (open: boolean) => void; onBack: () => void; /** For the developer. */ onManage?: () => void; /** The settings are open: when they close, the list is read again. */ stale: boolean }) {
   const [state, setState] = useState<State | null>(null);
   const [bad, setBad] = useState(false);
-  const [place, setPlace] = useState<Place>("front");
   const [theme, setTheme] = useState<Theme | null>(null);
   const [sort, setSort] = useState<Sort>("low");
   const [all, setAll] = useState(false);
   const [open, setOpen] = useState<Thing | null>(null);
   const [fresh, setFresh] = useState<string | null>(null);
-  const [rules, setRules] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const page = useRef<HTMLDivElement>(null);
@@ -83,18 +79,19 @@ export function Market({ me, roles, onMenu, onManage, stale }: { me: Member; rol
     if (!stale) void load();
   }, [load, stale]);
 
+  // Another place begins at its top, with everything in it.
+  useLayoutEffect(() => {
+    setTheme(null);
+    setAll(false);
+    page.current?.scrollTo({ top: 0 });
+  }, [place]);
+
   const day = Math.floor(Date.parse(studyDay(new Date())) / 86_400_000);
   const owned = state?.owned ?? [];
   const has = (i: Thing) => owned.includes(i.id);
   const wears = (i: Thing) => partsOf(i).every((p) => look?.[p.kind]?.id === p.id);
   const stock = (kind: Thing["kind"]): Thing[] => (state ? (kind === "set" ? state.sets : state.items.filter((i) => i.kind === kind)) : []);
 
-  function go(to: Place) {
-    setPlace(to);
-    setTheme(null);
-    setAll(false);
-    page.current?.scrollTo({ top: 0 });
-  }
   function openThing(i: Thing) {
     setProblem(null);
     setFresh(null);
@@ -291,7 +288,7 @@ export function Market({ me, roles, onMenu, onManage, stale }: { me: Member; rol
         </div>
         <div className="mb-5 mt-6 flex flex-col gap-3 xl:flex-row xl:items-center">
           {themes.length > 1 && (
-            <div role="group" aria-label="Themes" className="-mx-4 flex min-w-0 gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] md:mx-0 md:flex-wrap md:px-0">
+            <div key={place} role="group" aria-label="Themes" className="-mx-4 flex min-w-0 gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] md:mx-0 md:flex-wrap md:px-0">
               <button type="button" aria-pressed={!theme} onClick={() => setTheme(null)} className={chip(!theme)}>
                 All
               </button>
@@ -334,20 +331,20 @@ export function Market({ me, roles, onMenu, onManage, stale }: { me: Member; rol
     <section aria-label="Market" className="flex min-h-0 min-w-0 flex-1 flex-col bg-paper">
       <header className="relative z-[1] shrink-0 bg-paper px-2 pt-[env(safe-area-inset-top)] shadow-[0_1px_0_rgb(var(--ink)/0.08)] md:px-6 md:pt-0">
         <div className="mx-auto flex max-w-[1032px] flex-wrap items-center gap-x-1">
-          <button type="button" onClick={onMenu} aria-label="Channels" className="tap grid h-14 w-11 place-items-center rounded-full md:hidden">
-            <Icon name="menu" />
+          <button type="button" onClick={onBack} aria-label="Back to channels" className="tap grid h-14 w-11 place-items-center rounded-full md:hidden">
+            <Icon name="back" />
           </button>
-          <h1 className="mr-auto flex h-14 items-center gap-2 text-[17px] font-bold md:h-[60px] xl:mr-7">
+          <h1 className="mr-auto flex h-14 items-center gap-2 text-[17px] font-bold md:h-[64px]">
             <Icon name="store" size={22} className="shrink-0 text-co" /> Market
           </h1>
-          <nav aria-label="Departments" className="order-last grid w-full grid-cols-5 md:-mx-2 md:flex md:gap-1 xl:order-none xl:mr-auto xl:w-auto">
+          <nav aria-label="Departments" className="order-last grid w-full grid-cols-5 md:hidden">
             {PLACES.map((p) => (
               <button
                 key={p.id}
                 type="button"
                 aria-current={place === p.id ? "page" : undefined}
                 onClick={() => go(p.id)}
-                className={`tap relative min-h-[46px] rounded-lg px-1 text-[15px] font-semibold md:px-3.5 xl:min-h-[60px] ${place === p.id ? "text-ink after:absolute after:inset-x-2 after:bottom-0 after:h-[3px] after:rounded-full after:bg-co md:after:inset-x-3.5" : "text-mute hover:text-ink"}`}
+                className={`tap relative min-h-[46px] rounded-lg px-1 text-[15px] font-semibold ${place === p.id ? "text-ink after:absolute after:inset-x-2 after:bottom-0 after:h-[3px] after:rounded-full after:bg-co" : "text-mute"}`}
               >
                 {p.name}
               </button>
@@ -358,9 +355,8 @@ export function Market({ me, roles, onMenu, onManage, stale }: { me: Member; rol
               <Icon name="settings" size={20} />
             </button>
           )}
-          <button type="button" onClick={() => go("mine")} aria-current={place === "mine" ? "page" : undefined} className={`tap flex h-10 min-w-10 shrink-0 items-center justify-center gap-2 rounded-full text-[15px] font-semibold md:px-3.5 ${place === "mine" ? "bg-ink text-paper" : "hover:bg-soft"}`}>
+          <button type="button" onClick={() => go("mine")} aria-label="My things" aria-current={place === "mine" ? "page" : undefined} className={`tap grid h-10 w-10 shrink-0 place-items-center rounded-full md:hidden ${place === "mine" ? "bg-ink text-paper" : ""}`}>
             <Icon name="hanger" size={22} />
-            <span className="max-md:sr-only">My things</span>
           </button>
           {state && (
             <button type="button" onClick={() => setRules(true)} aria-label={`You have ${mimos(state.mimos)}. How to earn mimos`} className="tap ml-1 mr-1 flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-full bg-soft pl-2.5 pr-3.5 text-[15.5px] font-bold tabular-nums hover:bg-line md:mr-0">

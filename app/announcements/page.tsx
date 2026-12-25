@@ -56,6 +56,7 @@ import { useLooks } from "@/lib/dockLooks";
 import { MARKET } from "@/lib/market";
 import { Market } from "./Market";
 import { ShopDoor } from "./MarketArt";
+import { MarketNav, type Place } from "./MarketNav";
 import { Framed } from "./Wear";
 import { joinLofi, useLofi } from "@/lib/voice/lofi";
 
@@ -322,10 +323,22 @@ function TheDock() {
       ? `Only ${community.roles.find((r) => r.id === writeRole)?.name ?? "some members"} can write here.`
       : null;
   const looks = useLooks(true);
+  // In the Market its departments stand in the place of the channels.
+  const [place, setPlace] = useState<Place>("front");
+  const [earn, setEarn] = useState(false);
+  const shop = room === MARKET && Boolean(user);
+  /** The button that was pressed is gone: the focus goes to the one that stands there now. */
+  const focusMarket = (which: "back" | "door") => requestAnimationFrame(() => [...document.querySelectorAll<HTMLElement>(`[data-market="${which}"]`)].find((e) => e.offsetParent)?.focus({ preventScroll: true }));
   const openMarket = () => {
     setMine(null);
     setLeft(false);
+    setPlace("front");
     setRoom(MARKET);
+    focusMarket("back");
+  };
+  const leaveMarket = () => {
+    setRoom(null);
+    focusMarket("door");
   };
   const rolesOf = (id: string) => community.roles.filter((r) => community.given.some((g) => g.user_id === id && g.role_id === r.id)).sort((a, b) => a.position - b.position || a.id - b.id);
   const tagOf = useCallback(
@@ -748,8 +761,13 @@ function TheDock() {
             : undefined
         }
       />
+      {shop ? (
+        <MarketNav place={place} news={!quiet && (Object.values(unread).some(Boolean) || invited.length > 0)} onPlace={setPlace} onEarn={() => setEarn(true)} onBack={leaveMarket}>
+          {lofi.on && <VoiceNav on listeners={listeners} onOpen={openVoice} />}
+        </MarketNav>
+      ) : (
       <nav aria-label="Channels" className="list-scroll relative -mx-1 mt-1 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-1 pb-3">
-        {user && <ShopDoor here={room === MARKET} onOpen={openMarket} />}
+        {user && <ShopDoor onOpen={openMarket} />}
         {onlyNew && (
           <button type="button" onClick={toggleOnlyNew} className="tap flex min-h-[40px] shrink-0 items-center gap-2 rounded-xl bg-hl/50 px-3 text-left text-[14px] text-ink hover:bg-hl/70">
             <span className="min-w-0 flex-1">{visible.some((c) => c.id !== channel && fresh(c)) ? "Only what’s new" : "Nothing new now"}</span>
@@ -857,6 +875,7 @@ function TheDock() {
           {(!closed.includes(VOICE_KEY) || lofi.on) && <VoiceNav on={lofi.on} listeners={listeners} onOpen={openVoice} />}
         </section>
       </nav>
+      )}
       {/* Who you are, like the bottom of a chat app's channel list. */}
       <div className="-mx-4 -mb-4 flex shrink-0 items-center gap-1 bg-ink/[0.035] px-2.5 py-2.5">
         {!authKnown ? (
@@ -908,11 +927,15 @@ function TheDock() {
       {/* The server and its channels, like a chat app, drawn like the rest of MIMO. */}
       <aside aria-label="The Dock" className="hidden w-[264px] shrink-0 flex-col bg-rail px-4 pb-4 md:flex">{column}</aside>
 
-      {room === MARKET && user ? (
+      {shop && user ? (
         <Market
+          place={place}
+          onPlace={setPlace}
+          rules={earn}
+          onRules={setEarn}
+          onBack={leaveMarket}
           me={{ key: user.id, name: me, pic: userPicture(user), role: developer ? "developer" : "verified", joined: accounts.find((a) => a.id === user.id)?.joined ?? null, online: true, you: true }}
           roles={rolesOf(user.id)}
-          onMenu={() => setLeft(true)}
           onManage={developer ? () => setSheet({ tab: "market" }) : undefined}
           stale={sheet !== null}
         />
