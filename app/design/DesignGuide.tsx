@@ -293,8 +293,8 @@ function Check({ lang }: { lang: Lang }) {
           <p className="min-w-0 flex-1 text-[15px] leading-snug">
             {kind === "frame"
               ? tr
-                ? "Resmi biz hazırlayabiliriz: ölçüye göre küçültür, ortasını ve dışını açarız."
-                : "We can finish it: we make it the right size, and empty the middle and the outside."
+                ? "Ortası ya da dışı pembe veya beyaz mı? Sorun değil. Resmi biz hazırlarız: ölçüye göre küçültür, o yerleri silip şeffaf yaparız."
+                : "Is the middle or the outside pink or white? That’s fine. We finish it: we make it the right size, and take those parts out until they are clear."
               : tr
                 ? "Resmi biz hazırlayabiliriz: ortasından tam ölçüye göre keseriz."
                 : "We can finish it: we cut the right shape out of its middle."}

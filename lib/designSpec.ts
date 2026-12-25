@@ -35,6 +35,8 @@ export type Design = {
   middle: number;
   /** How much of the line around the face is empty, 0 to 1. */
   gap: number;
+  /** How much of the edge of the face is covered, 0 to 1. */
+  over?: number;
   /** How light it is, 0 to 1: a first guess for the colour of the words on a card. */
   light?: number;
 };
@@ -56,6 +58,7 @@ export function checkDesign(kind: ItemKind, d: Omit<Design, "url">): Note[] {
     if (off > 0.01) add(true, "A frame must be square.", "Çerçeve kare olmalı.");
     else if (d.type === "image/jpeg") add(true, "A JPG can’t have a clear middle. Save the frame as PNG or WebP.", "JPG’nin ortası şeffaf olamaz. Çerçeveyi PNG veya WebP olarak kaydet.");
     else if (d.middle > 0.03) add(true, "The middle must be clear: the face is there.", "Ortası şeffaf olmalı: orada kişinin yüzü var.");
+    else if ((d.over ?? 0) > 0.5) add(false, "The ring is thick and covers the edge of the face a little. A bigger hole in the middle looks better.", "Halka kalın, yüzün kenarını biraz kapatıyor. Ortadaki boşluk daha büyük olursa daha iyi durur.");
     else if (d.gap > 0.25) add(false, "There is a gap between the face and the frame. Let the frame touch the circle.", "Yüz ile çerçeve arasında boşluk var. Çerçeve daireye değsin.");
   } else if (off > 0.4) add(true, kind === "card" ? "A card is higher than it is wide." : "A banner is much wider than it is high.", kind === "card" ? "Kart dikey olmalı: boyu eninden uzun." : "Banner yatay olmalı: eni boyundan çok daha uzun.");
   else if (off > 0.08) add(false, `The shape is different, so a part of it is cut off. ${s.w} × ${s.h} fits.`, `Şekli farklı, bu yüzden bir kısmı kesilir. ${s.w} × ${s.h} tam oturur.`);

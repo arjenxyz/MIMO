@@ -153,7 +153,10 @@ A decorative ring that goes around a round profile picture in a friendly online 
 ${list([
   way === "sheet" ? `A place is square, exactly 1:1 (${cell("frame")} pixels). “The canvas” means one place.` : `A square canvas, exactly 1:1. The final size is ${w} × ${h} pixels. If you can only make bigger pictures, make a big square, such as 1024 × 1024.`,
   `One perfect round hole, exactly in the middle of the canvas. It is ${pct(face, w)} as wide as the canvas (${face} of ${w} pixels). The hole is completely empty.`,
-  `All of the drawing is in the thin band between the hole and the edge of the canvas. That band is only about ${pct(band, w)} of the canvas width on each side (${band} pixels). So the ring is THIN and the hole is VERY BIG. Most pictures like this get a hole that is much too small: make it bigger than feels normal.`,
+  `All of the drawing is in the thin band between the hole and the edge of the canvas. That band is only about ${pct(band, w)} of the canvas width on each side (${band} pixels). So the ring is THIN and the hole is VERY BIG.`,
+  "The ring is as big as the canvas: its outer side almost touches all four sides of the canvas. There is no empty margin around it.",
+  `Measure it. On a canvas of 1024 × 1024 the hole goes from x = ${Math.round((1024 * band) / w)} to x = ${Math.round((1024 * (w - band)) / w)}, and the ring is at most ${Math.round((1024 * band) / w)} pixels thick at every place. Pictures like this almost always get a ring that is two times too thick. If yours looks like a normal, thick wreath, it is wrong: make it half as thick.`,
+  "Long things, such as fish, branches or a dragon, lie along the ring like a bracelet and bend with it. They are never wider than the band.",
   "The inner side of the ring touches the hole everywhere. There is no empty gap between the ring and the hole.",
   "Only two or three small parts (an ear, a leaf, a tail, a hat) may come over the edge of the hole, and only a little: at most 4% of the canvas width.",
   "The four corners outside the ring may be used for a detail that sticks out. Nothing is cut off by the edge of the canvas.",
@@ -183,7 +186,7 @@ ${list([
     `NEVER\n${list([...NEVER, "No second ring, no round button, no phone, no screen and no page around it. Show only the frame itself, from the front, not from the side."])}`,
     `CHECK IT BEFORE YOU SHOW IT
 ${steps([
-  `Is the hole a perfect circle, in the exact middle, about ${pct(face, w)} of the width? If it is smaller, make it bigger and draw again.`,
+  `Measure the hole: is it a perfect circle in the exact middle, and about ${pct(face, w)} of the width? If it is less than 70%, the ring is too thick: draw it again, thinner and closer to the edges of the canvas.`,
   "Is the hole completely empty, and is everything outside the ring empty too?",
   "Does the ring touch the hole all the way around?",
   "Make it 50 pixels wide in your mind. Can you still see what it is? If not, use fewer and bigger shapes.",
@@ -316,7 +319,7 @@ export const moveRepairs = (kind: ItemKind, way: "video" | "sheet"): Repair[] =>
 /** What to write next, when the first picture isn't right yet. */
 export const REPAIRS: Record<ItemKind, Repair[]> = {
   frame: [
-    { tr: "Ortadaki boşluk küçük kaldı", en: "The hole is too small", say: `Keep the same drawing, but make the hole in the middle much bigger: ${pct(SPEC.frame.face, SPEC.frame.w)} of the canvas width. Make the ring thinner, so it only fills the thin band between the hole and the edge of the canvas.` },
+    { tr: "Ortadaki boşluk küçük kaldı", en: "The hole is too small", say: `Keep the same drawing, but make the hole in the middle much bigger: ${pct(SPEC.frame.face, SPEC.frame.w)} of the canvas width. Make the ring half as thick, and move it out until it almost touches all four sides of the canvas.` },
     { tr: "Ortası ya da dışı dolu geldi", en: "The middle or the outside isn’t empty", say: `Keep the ring exactly as it is. Fill the hole in the middle and everything outside the ring with one flat colour, pure magenta ${KEY}: no checkerboard, no shadow, no gradient and no person.` },
     { tr: "Çok ince ve karışık", en: "It is too thin and too busy", say: "Use half as many details and make every shape two times thicker. It must be easy to understand when it is only 50 pixels wide." },
   ],

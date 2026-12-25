@@ -1,5 +1,6 @@
 import type { ItemKind } from "./market";
-import { clearFlat, cutMiddle, holeSize } from "./designFit";
+import { MIDDLE } from "./designFile";
+import { clearFlat, cutMiddle, planRing, ringOf, thinner, type RingPlan } from "./designFit";
 import { alike, calm, closes, gif, greys, places, sheetShape, slip, thereAndBack } from "./designGif";
 import { SPEC, type Design } from "./designSpec";
 
@@ -116,15 +117,14 @@ export async function moveDesign(kind: ItemKind, source: Design | string, said: 
   const { all, closed } = video ? await fromVideo(source, kind, (p) => said(p * 0.5)) : { all: await fromSheet(kind, source), closed: false };
   const ratio = SPEC[kind].h / SPEC[kind].w;
   // The ring of a frame grows or shrinks until it touches the face, in the same way in every step.
-  let more = 1;
+  let plan: RingPlan = { k: 1 };
   if (kind === "frame") {
     const n = 416;
     const t = canvas(n, n);
     all[0].draw(t.c, n, n);
     const p = { data: t.c.getImageData(0, 0, n, n).data, w: n, h: n };
     if (p.data[(n * (n / 2) + n / 2) * 4 + 3] > 40) clearFlat(p);
-    const hole = holeSize(p);
-    if (hole > 0.45 && hole < 0.97) more = Math.min(1.45, Math.max(0.82, (SPEC.frame.face / SPEC.frame.w / hole) * 0.99));
+    plan = planRing(ringOf(p), SPEC.frame.face / SPEC.frame.w);
   }
   // Big and smooth first; a video may also lose every second step.
   const tries = video ? SIZES[kind].flatMap((w, i) => (i ? [{ w, skip: 1, colours: 96 }, { w, skip: 2, colours: 64 }] : [{ w, skip: 1, colours: 128 }])) : SIZES[kind].map((w) => ({ w, skip: 1, colours: 160 }));
@@ -137,14 +137,15 @@ export async function moveDesign(kind: ItemKind, source: Design | string, said: 
       m.draw(plain.c, w, h);
       let px = plain.c.getImageData(0, 0, w, h);
       if (kind === "frame") {
-        clearFlat({ data: px.data, w, h });
-        if (more !== 1) {
+        const clean = clearFlat({ data: px.data, w, h });
+        if (plan.band) px = new ImageData(new Uint8ClampedArray(thinner({ data: px.data, w, h }, plan.band).data), w, h);
+        else if (plan.k !== 1) {
           plain.c.putImageData(px, 0, 0);
           const big = canvas(w, h);
-          big.c.drawImage(plain.el, (w - w * more) / 2, (h - h * more) / 2, w * more, h * more);
+          big.c.drawImage(plain.el, (w - w * plan.k) / 2, (h - h * plan.k) / 2, w * plan.k, h * plan.k);
           px = big.c.getImageData(0, 0, w, h);
         }
-        cutMiddle({ data: px.data, w, h }, (w * SPEC.frame.face) / SPEC.frame.w / 2 * 0.92);
+        cutMiddle({ data: px.data, w, h }, (w * SPEC.frame.face) / SPEC.frame.w / 2 * MIDDLE[clean ? "clean" : "painted"]);
       }
       if (steps.length) calm(steps[steps.length - 1], px.data, video ? 30 : 42);
       steps.push(px.data);

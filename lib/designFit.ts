@@ -9,7 +9,7 @@ const far = (d: Uint8ClampedArray, i: number, c: Colour) => Math.hypot(d[i] - c[
 
 /** The one to three flat colours in the middle: a key colour, white, or the two greys of a painted checkerboard. */
 export function flatColours({ data, w, h }: Pixels): Colour[] {
-  const r = Math.min(w, h) * 0.24;
+  const r = Math.min(w, h) * 0.15;
   const step = Math.max(1, Math.round(r / 40));
   const found: { sum: Colour; n: number }[] = [];
   let all = 0;
@@ -83,21 +83,112 @@ export function clearFlat(p: Pixels): boolean {
       }
   }
   for (let at = 0; at < seen.length; at++) if (seen[at] === 1) data[at * 4 + 3] = 0;
+  cleanEdge(p, colours);
   return true;
 }
 
-/** How far the empty middle goes, from 0 to 1 of half the width: the place where the ring begins on most sides. */
-export function holeSize({ data, w, h }: Pixels): number {
+/**
+ * The last pixels before an empty part still carry a little of the flat colour, most of all in a JPG or a video: seen as
+ * a thin purple line. They take their colour from the pixels further in; how solid they are stays the same.
+ */
+function cleanEdge({ data, w, h }: Pixels, flat: Colour[], deep = 3) {
+  const level = new Uint8Array(w * h);
+  let line: number[] = [];
+  const round = (at: number, f: (n: number) => void) => {
+    const x = at % w;
+    if (x) f(at - 1);
+    if (x < w - 1) f(at + 1);
+    if (at >= w) f(at - w);
+    if (at < w * (h - 1)) f(at + w);
+  };
+  for (let at = 0; at < w * h; at++) {
+    if (!data[at * 4 + 3]) continue;
+    let edge = false;
+    round(at, (n) => (edge ||= !data[n * 4 + 3]));
+    if (edge) {
+      level[at] = 1;
+      line.push(at);
+    }
+  }
+  const lines = [line];
+  for (let d = 2; d <= deep + 1; d++) {
+    const next: number[] = [];
+    for (const at of line)
+      round(at, (n) => {
+        if (level[n] || !data[n * 4 + 3]) return;
+        level[n] = d;
+        next.push(n);
+      });
+    lines.push(next);
+    line = next;
+  }
+  for (let d = deep; d >= 1; d--)
+    for (const at of lines[d - 1]) {
+      const sum = [0, 0, 0];
+      let n = 0;
+      const [x, y] = [at % w, (at / w) | 0];
+      for (let j = -1; j <= 1; j++)
+        for (let i = -1; i <= 1; i++) {
+          const o = (y + j) * w + x + i;
+          if (x + i < 0 || x + i >= w || y + j < 0 || y + j >= h || level[o] !== d + 1) continue;
+          n++;
+          for (const k of [0, 1, 2]) sum[k] += data[o * 4 + k];
+        }
+      if (n) for (const k of [0, 1, 2]) data[at * 4 + k] = sum[k] / n;
+      // A very thin line has nothing further in: it keeps its own colour. Only a rest of the flat colour goes.
+      else if (flat.some((c) => far(data, at * 4, c) < 170)) data[at * 4 + 3] = 0;
+    }
+}
+
+/** The ring of a frame, in parts of half the width: `hole` is where it begins and `edge` where it ends, on most sides. */
+export function ringOf({ data, w, h }: Pixels): { hole: number; edge: number } {
   const half = Math.min(w, h) / 2;
-  const reach: number[] = [];
+  const [holes, edges]: [number[], number[]] = [[], []];
   for (let k = 0; k < 180; k++) {
     const [cos, sin] = [Math.cos((k / 90) * Math.PI), Math.sin((k / 90) * Math.PI)];
+    const solid = (r: number) => data[(Math.floor(h / 2 + sin * r) * w + Math.floor(w / 2 + cos * r)) * 4 + 3] > 40;
     let r = 0;
-    while (r < half - 1 && data[(Math.floor(h / 2 + sin * r) * w + Math.floor(w / 2 + cos * r)) * 4 + 3] <= 40) r++;
-    reach.push(r / half);
+    while (r < half - 1 && !solid(r)) r++;
+    holes.push(r / half);
+    let e = half - 1;
+    while (e > r && !solid(e)) e--;
+    edges.push((e + 1) / half);
   }
-  // An ear or a leaf that comes over the edge doesn't count.
-  return reach.sort((a, b) => a - b)[Math.floor(reach.length * 0.6)];
+  // A fin or a leaf that sticks out doesn't count.
+  const most = (all: number[], part: number) => all.sort((a, b) => a - b)[Math.floor(all.length * part)];
+  return { hole: most(holes, 0.6), edge: most(edges, 0.8) };
+}
+
+/** The ring may cover this much of the edge of the face, when an AI made it too thick. */
+export const COVER = 0.82;
+/** How a ring comes to its place: all of it `k` times bigger, and, when it is much too thick, its band made thinner (from → to). */
+export type RingPlan = { k: number; band?: { from: [number, number]; to: [number, number] } };
+export function planRing({ hole, edge }: { hole: number; edge: number }, face: number): RingPlan {
+  if (hole < 0.25 || hole > 0.97 || edge <= hole) return { k: 1 };
+  const out = 0.985;
+  // Touch the face; but never grow over the edge of the picture.
+  const k = Math.min((face / hole) * 0.99, out / edge);
+  if (hole * k >= face * COVER) return { k };
+  return { k, band: { from: [hole, edge], to: [face * COVER, out] } };
+}
+
+/** Draws a ring with a thinner band. What reaches into the middle or sticks out moves along with it. */
+export function thinner({ data, w, h }: Pixels, { from, to }: NonNullable<RingPlan["band"]>): Pixels {
+  const out = new Uint8ClampedArray(w * h * 4);
+  const half = Math.min(w, h) / 2;
+  const slope = (from[1] - from[0]) / (to[1] - to[0]);
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const [dx, dy] = [x + 0.5 - w / 2, y + 0.5 - h / 2];
+      const r = Math.hypot(dx, dy) / half;
+      const back = r < to[0] ? (r * from[0]) / to[0] : from[0] + (r - to[0]) * slope;
+      const k = r ? back / r : 1;
+      const [a, b] = [Math.floor(w / 2 + dx * k), Math.floor(h / 2 + dy * k)];
+      if (a < 0 || b < 0 || a >= w || b >= h) continue;
+      const [to4, from4] = [(y * w + x) * 4, (b * w + a) * 4];
+      for (let c = 0; c < 4; c++) out[to4 + c] = data[from4 + c];
+    }
+  return { data: out, w, h };
 }
 
 /** Empties the round middle, up to `r` pixels from the centre, with a soft edge. */

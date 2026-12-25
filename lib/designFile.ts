@@ -1,6 +1,9 @@
 import type { ItemKind } from "./market";
 import { DESIGN_MAX, SPEC, type Design } from "./designSpec";
-import { clearFlat, cutMiddle, holeSize } from "./designFit";
+import { clearFlat, cutMiddle, planRing, ringOf, thinner } from "./designFit";
+
+/** The middle is emptied up to here: only a little when the flat colour is already gone, so no fin or leaf is cut through. */
+export const MIDDLE = { clean: 0.5, painted: 0.94 };
 
 /** Opens a picture from this device and looks at it here: nothing is sent. Null: it can't be opened. */
 export async function readDesign(file: File): Promise<Design | null> {
@@ -28,7 +31,7 @@ export async function readDesign(file: File): Promise<Design | null> {
   const r = (n / 2) * (SPEC.frame.face / SPEC.frame.w);
   let light = 0;
   for (let i = 0; i < px.length; i += 4) light += 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2];
-  const count = { in: 0, full: 0, line: 0, empty: 0 };
+  const count = { in: 0, full: 0, line: 0, empty: 0, rim: 0, over: 0 };
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
     const at = Math.hypot(x + 0.5 - n / 2, y + 0.5 - n / 2);
     const solid = px[(y * n + x) * 4 + 3] > 40;
@@ -36,12 +39,15 @@ export async function readDesign(file: File): Promise<Design | null> {
     if (at < r * 0.7) {
       count.in++;
       if (solid) count.full++;
+    } else if (at > r * 0.88 && at < r * 0.96) {
+      count.rim++;
+      if (solid) count.over++;
     } else if (at > r && at < r + 3) {
       count.line++;
       if (!solid) count.empty++;
     }
   }
-  return { ...out, middle: count.full / count.in, gap: count.empty / count.line, light: light / (n * n) / 255 };
+  return { ...out, middle: count.full / count.in, gap: count.empty / count.line, over: count.over / count.rim, light: light / (n * n) / 255 };
 }
 
 /** Makes a picture fit: the right size and shape, and for a frame an empty middle and outside. Nothing leaves this device. */
@@ -70,16 +76,14 @@ export async function fitDesign(kind: ItemKind, d: Design): Promise<File | null>
     cover(big.c, img, d.w, d.h, n, n);
     const px = big.c.getImageData(0, 0, n, n);
     const p = { data: px.data, w: n, h: n };
-    if (px.data[(n * (n / 2) + n / 2) * 4 + 3] > 40) clearFlat(p);
-    // A middle that is a little too small or too big: the whole ring grows or shrinks until it touches the face.
-    const hole = holeSize(p);
-    const face = SPEC.frame.face / w;
-    const more = hole > 0.45 && hole < 0.97 ? Math.min(1.45, Math.max(0.82, (face / hole) * 0.99)) : 1;
+    const clean = px.data[(n * (n / 2) + n / 2) * 4 + 3] <= 40 || clearFlat(p);
+    // The ring grows or shrinks until it touches the face, but it is never cut off.
+    const plan = planRing(ringOf(p), SPEC.frame.face / w);
+    if (plan.band) px.data.set(thinner(p, plan.band).data);
     big.c.putImageData(px, 0, 0);
-    cover(out.c, big.el, n, n, w, h, more);
+    cover(out.c, big.el, n, n, w, h, plan.band ? 1 : plan.k);
     const last = out.c.getImageData(0, 0, w, h);
-    // Ears and leaves may come a little over the face.
-    cutMiddle({ data: last.data, w, h }, (SPEC.frame.face / 2) * 0.92);
+    cutMiddle({ data: last.data, w, h }, (SPEC.frame.face / 2) * MIDDLE[clean ? "clean" : "painted"]);
     out.c.putImageData(last, 0, 0);
   } else cover(out.c, img, d.w, d.h, w, h);
   const blob = (type: string) => new Promise<Blob | null>((ok) => out.el.toBlob(ok, type, 0.92));
