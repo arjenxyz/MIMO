@@ -90,17 +90,20 @@ export function ChatPal({ typing, sent }: { /** Something is in the box. */ typi
     let extra: Omit<Gear, "tick"> = {};
     let bare = true;
 
+    const under = air.closest("[data-pal-room]");
     /** Where it may go: over the box, and up to the top of the chat. */
     const room = () => {
       const me = air.getBoundingClientRect();
-      const top = air.closest("section")?.getBoundingClientRect().top ?? 0;
+      // Under a video it stays in the box below the player.
+      const top = under ? under.getBoundingClientRect().top - 70 : (air.closest("section")?.getBoundingClientRect().top ?? 0);
       return { left: -BODY.x, right: Math.max(0, air.clientWidth - BODY.x - BODY.w), top: Math.min(-60, top + 70 + H - me.bottom) };
     };
     const show = () => {
       el.style.transform = `translate(${Math.round(pos.x)}px, ${Math.round(pos.y)}px)`;
       if (spin.current) spin.current.style.transform = turn || flat ? `rotate(${turn.toFixed(1)}deg) scale(${(1 + flat * 0.7).toFixed(3)}, ${(1 - flat).toFixed(3)})` : "";
       // Behind the box: what is under its edge can't be seen.
-      air.style.clipPath = mode === "peek" ? "inset(-3000px -3000px 0 -3000px)" : "";
+      const roof = under ? Math.round(under.getBoundingClientRect().top - air.getBoundingClientRect().top) : -3000;
+      air.style.clipPath = mode === "peek" ? `inset(${roof}px -3000px 0 -3000px)` : under && mode !== "ground" ? `inset(${roof}px -3000px -3000px -3000px)` : "";
     };
     const paint = (act: Pose["act"]) => {
       draw(ctx, palFrame({ act, tick, hat: worn.current?.hat }), (act === "stand" || act === "walk" || act === "hop" || act === "fly") && flip);

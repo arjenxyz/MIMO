@@ -16,7 +16,7 @@ import { WordPicker, WordSheet } from "./WordSheet";
 import type { useLooks } from "@/lib/dockLooks";
 import { countReactions, type ChatMessage, type Role } from "@/lib/chat";
 import { CategoryLabel, type Account } from "./Members";
-import { Face, WatchRoomView } from "./Watch";
+import { Face, useDesk, WatchRoomView } from "./Watch";
 
 /** How many people the server lets in, with the room admin. */
 const maxIn = (open: boolean) => (open ? 30 : 10);
@@ -364,7 +364,7 @@ function SettingsModal({ party, me, accounts, onClose, reload }: { party: Party;
 }
 
 /** The chat of the room, made of the same lines, menu and message box as #general. */
-function PartyChat({ party, me, accounts, looks, roleOf, onProfile, onLast }: { party: Party; me: string; accounts: Account[]; onLast: (id: number) => void } & Dressed) {
+function PartyChat({ pal, party, me, accounts, looks, roleOf, onProfile, onLast }: { /** Mimo is on the message box. */ pal: boolean; party: Party; me: string; accounts: Account[]; onLast: (id: number) => void } & Dressed) {
   const { messages, reactions, mark, reload } = usePartyChat(party.id);
   const [note, setNote] = useState<{ text: string; bad: boolean } | null>(null);
   const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
@@ -555,7 +555,7 @@ function PartyChat({ party, me, accounts, looks, roleOf, onProfile, onLast }: { 
         <Composer
           draftId={`${me}.room-${party.id}`}
           placeholder="Write a message"
-          pal
+          pal={pal}
           accounts={people}
           me={me}
           replyTo={replyTo}
@@ -662,6 +662,8 @@ export function PartyRoom({ party, me, accounts, looks, roleOf, onProfile, mod, 
   const joined = party.mine === "joined";
   const owner = party.owner_id === me;
   const w = useWatch(me, joined, watching, party.id);
+  const desk = useDesk();
+  const host = owner || (w.room?.shared ?? party.shared);
   useInside(joined ? party.id : null, () => void reload());
   const inside = party.members.filter((m) => m.status === "joined");
   const alone = owner && inside.length === 1;
@@ -730,8 +732,8 @@ export function PartyRoom({ party, me, accounts, looks, roleOf, onProfile, mod, 
         </p>
       )}
       {joined ? (
-        <WatchRoomView w={w} me={me} host={owner || (w.room?.shared ?? party.shared)} accounts={accounts} watching={watching} setWatching={setWatching} party={party.id} last={last}>
-          <PartyChat party={party} me={me} accounts={accounts} looks={looks} roleOf={roleOf} onProfile={onProfile} onLast={setLast} />
+        <WatchRoomView w={w} me={me} host={host} accounts={accounts} watching={watching} setWatching={setWatching} party={party.id} last={last}>
+          <PartyChat pal={!(desk && host && watching && w.room?.item_id != null)} party={party} me={me} accounts={accounts} looks={looks} roleOf={roleOf} onProfile={onProfile} onLast={setLast} />
         </WatchRoomView>
       ) : (
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-8 text-center">

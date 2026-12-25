@@ -1525,12 +1525,13 @@ html:not([data-awake]) .pond-fly-menu {
 @keyframes film-load { from { opacity: 0; } }
 
 /* A thin time bar: the played part is blue, the round end grows under the pointer. --p is how far it is. */
+.seek-soft { --ring: var(--soft); }
 .seek { -webkit-appearance: none; appearance: none; background: transparent; cursor: pointer; outline: none; }
 .seek::-webkit-slider-runnable-track { height: 4px; border-radius: 4px; background: linear-gradient(90deg, rgb(var(--co)) var(--p, 0%), rgb(var(--ink) / 0.14) var(--p, 0%)); }
 .seek::-moz-range-track { height: 4px; border-radius: 4px; background: rgb(var(--ink) / 0.14); }
 .seek::-moz-range-progress { height: 4px; border-radius: 4px; background: rgb(var(--co)); }
-.seek::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; margin-top: -4px; border-radius: 50%; background: rgb(var(--co)); box-shadow: 0 0 0 2px rgb(var(--paper)); transition: transform 0.12s; }
-.seek::-moz-range-thumb { width: 12px; height: 12px; border: 0; border-radius: 50%; background: rgb(var(--co)); box-shadow: 0 0 0 2px rgb(var(--paper)); }
+.seek::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; margin-top: -4px; border-radius: 50%; background: rgb(var(--co)); box-shadow: 0 0 0 2px rgb(var(--ring, var(--paper))); transition: transform 0.12s; }
+.seek::-moz-range-thumb { width: 12px; height: 12px; border: 0; border-radius: 50%; background: rgb(var(--co)); box-shadow: 0 0 0 2px rgb(var(--ring, var(--paper))); }
 .seek:hover::-webkit-slider-thumb, .seek:active::-webkit-slider-thumb { transform: scale(1.3); }
-.seek:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 2px rgb(var(--paper)), 0 0 0 5px rgb(var(--co) / 0.45); }
-.seek:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 2px rgb(var(--paper)), 0 0 0 5px rgb(var(--co) / 0.45); }
+.seek:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 2px rgb(var(--ring, var(--paper))), 0 0 0 5px rgb(var(--co) / 0.45); }
+.seek:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 2px rgb(var(--ring, var(--paper))), 0 0 0 5px rgb(var(--co) / 0.45); }
