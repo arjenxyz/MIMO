@@ -54,7 +54,8 @@ import { DockGate, DockRulesText, DockWaiting, RULES_CHANNEL } from "./Rules";
 import { useDockGate } from "@/lib/dockGate";
 import { useLooks } from "@/lib/dockLooks";
 import { MARKET } from "@/lib/market";
-import { Coin, Market } from "./Market";
+import { Market } from "./Market";
+import { Coin } from "./MarketArt";
 import { Framed } from "./Wear";
 import { joinLofi, useLofi } from "@/lib/voice/lofi";
 

@@ -9,11 +9,9 @@ import { cardStyle } from "@/lib/marketArt";
 import { createClient } from "@/lib/supabase/client";
 import { ConfirmModal } from "../../ui/Modal";
 import { Switch } from "../../ui/SettingsParts";
-import type { Member } from "../Members";
-import { Coin, ItemArt, SetArt } from "../Market";
+import { Coin, ThingArt } from "../MarketArt";
 import { Block, Field, Page, Problem, SaveBar, btn, input } from "./parts";
 
-const YOU: Member = { key: "", name: "Mimo", pic: null, role: "verified", joined: null, online: true, you: false };
 const num = (v: string) => (/^\d{1,6}$/.test(v) ? Number(v) : NaN);
 const rpc = (fn: string, args: Record<string, unknown>): Promise<string | null> =>
   Promise.resolve(createClient().rpc(fn, args)).then(({ error }) => (error ? marketError(error.message) : null), () => marketError(undefined));
@@ -147,8 +145,8 @@ function ItemRow({ item, reload, onDrop }: { item: Thing; reload: () => Promise<
     <li className="py-3">
       <div className="flex flex-wrap items-center gap-3">
         <span className="block h-[72px] w-[92px] shrink-0 overflow-hidden rounded-xl">
-          <span className={`block origin-top-left ${item.kind === "set" ? "h-[248px] w-[317px] scale-[0.291]" : item.kind === "banner" ? "h-[144px] w-[184px] scale-50" : "h-[136px] w-[174px] scale-[0.53]"}`}>
-            {item.kind === "set" ? <SetArt set={item} me={YOU} /> : <ItemArt item={item} me={YOU} />}
+          <span className="block h-[144px] w-[184px] origin-top-left scale-50">
+            <ThingArt thing={item} />
           </span>
         </span>
         <div className="grid min-w-[180px] flex-1 grid-cols-[1fr_92px] gap-2">
