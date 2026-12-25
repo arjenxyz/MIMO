@@ -1,6 +1,5 @@
 "use client";
 
-import { isScreeningReview } from "@/lib/engine/assessment";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useLearner } from "@/lib/store/LearnerProvider";
@@ -76,7 +75,7 @@ function Row({ title, hint, children }: { title: string; hint?: string; children
 }
 
 export default function SettingsPage() {
-  const { ready, settings, updateSettings, packs, reviews, senses } = useLearner();
+  const { ready, settings, updateSettings, packs, cards, senses } = useLearner();
   const router = useRouter();
   const [sound, setSound] = useState(true);
   const [savedStudy, showStudy] = useSaved();
@@ -89,8 +88,8 @@ export default function SettingsPage() {
   if (!ready) return <Loading />;
 
   const activePacks = packs.filter((p) => settings.activePackIds.includes(p.id)).length;
-  // "I know it" on a new pack is an answer too, but it isn't studying.
-  const words = new Set(reviews.filter((r) => !isScreeningReview(r)).map((r) => senses.get(r.senseId)?.entry.lemma ?? r.senseId)).size;
+  // The same count as on Today: a word that was only said to be known isn't studied.
+  const words = new Set([...cards.values()].map((c) => senses.get(c.senseId)?.entry.lemma).filter(Boolean)).size;
 
   return (
     <PondPage title="Settings" note="Study and sound, the way you like them." spot={BUOY} max={720}>
