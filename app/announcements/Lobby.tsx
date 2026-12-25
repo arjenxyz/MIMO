@@ -41,13 +41,15 @@ export function Lobby({
     setBusy(false);
   }
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-6 pt-5 md:px-6 md:pt-7">
-      <div className="max-w-[440px]">
-        <Friends scale={3} act="hop" className="-ml-1 !justify-start" />
-        <h2 className="headword mt-2 text-[23px] leading-tight md:text-[28px]">Watch together</h2>
-        <p className="mt-1 text-[14px] leading-snug text-mute md:text-[15px]">Open a room, add a YouTube video and watch it with friends.</p>
+    <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+      {/* In the middle of the page; a page that is too low scrolls from its top. */}
+      <div className="mx-auto flex min-h-full w-full max-w-[492px] flex-col px-4 pb-6 pt-7 md:justify-center md:px-6 md:pb-[9vh] md:pt-6 flat:!justify-start flat:!pt-3">
+        <Friends scale={4} act="hop" className="md:hidden flat:!hidden" />
+        <Friends scale={5} act="hop" className="hidden md:flex flat:!hidden" />
+        <h2 className="headword mt-3 text-center text-[27px] leading-tight md:mt-4 md:text-[38px] flat:!mt-0 flat:!text-[23px]">Watch together</h2>
+        <p className="mt-1 text-balance text-center text-[14.5px] leading-snug text-mute md:mt-2 md:text-[16px]">Pick a YouTube video and watch it with friends.</p>
         {own ? (
-          <div className="mt-6">
+          <div className="mt-6 text-center md:mt-8">
             <p className="text-[14.5px] text-mute">Your room is open</p>
             <p className="headword mt-0.5 break-words text-[22px] leading-tight">{own.name}</p>
             {own.closesAt !== null && (
@@ -61,7 +63,7 @@ export function Lobby({
             </button>
           </div>
         ) : (
-          <form onSubmit={(e) => void make(e)} className="mt-6 flex flex-col gap-3">
+          <form onSubmit={(e) => void make(e)} className="mt-6 flex flex-col gap-3 md:mt-8">
             {me && (
               <>
                 <input required minLength={2} maxLength={40} value={name} onChange={(e) => setName(e.target.value)} placeholder="Name of the room" aria-label="Name of the room" className={nameField} />
@@ -75,8 +77,8 @@ export function Lobby({
           </form>
         )}
         {me && (
-          <div className="mt-6">
-            <p className="mb-2 text-[14.5px] text-mute">Do you have a code?</p>
+          <div className="mt-7">
+            <p className="mb-3 flex items-center gap-3 text-[14px] text-mute before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">Do you have a code?</p>
             <CodeForm onJoined={onIn} />
           </div>
         )}
